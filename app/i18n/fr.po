@@ -16676,3 +16676,69 @@ msgstr "F6  Couper      F7  Démarrer au ralenti"
 
 msgid "W/S  Throttle      A/D  Rudder      ←/→  Roll      ↓  Nose up      ↑  Nose down"
 msgstr "W/S  Gaz      A/D  Direction      ←/→  Roulis      ↓  Cabrer      ↑  Piquer"
+
+msgid "Unquoted parts use explicit authored game allowances dated 2026-11-09 unless an aircraft profile gives a later date. They are not vendor offers or physical-fit claims."
+msgstr "Les pièces sans devis utilisent des prix de jeu définis le 2026-11-09, sauf si le profil d’un avion indique une date plus récente. Ce ne sont ni des offres de magasin ni des garanties de compatibilité."
+
+msgid "Automatic checks are scoped game assumptions, not physical health or salvage clearance. Service allowances cover cash materials/outside charges and exclude labor; optional shop labor is itemized separately."
+msgstr "Les contrôles automatiques sont des hypothèses limitées du jeu, pas une garantie d’état physique ou de récupération. Les prix d’entretien couvrent les fournitures et frais externes, sans main-d’œuvre ; la main-d’œuvre d’atelier facultative est détaillée à part."
+
+msgid "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
+msgstr "La disponibilité et la compatibilité à l’achat décrivent ce modèle de coûts hors ligne ; les stocks datés des magasins et la compatibilité physique sont des preuves distinctes."
+
+msgid "Versioned local-contact-v2 service and endpoint bounds are authored game rules. A service cash allowance excludes labor and never certifies real shaft, electronics or structural serviceability."
+msgstr "Les limites d’entretien et d’état final de local-contact-v2 sont des règles de jeu. Un prix d’entretien exclut la main-d’œuvre et ne certifie jamais que l’arbre, l’électronique ou la structure sont réellement utilisables."
+
+msgid "Rear belly station plus-six (authored x about 0.581 m) is a game exposure witness near the estimated turbine center x about 0.54 m; inward endpoint normal speed bands govern this scoped rule, not aircraft forward speed or measured turbine strength."
+msgstr "La station arrière du ventre plus six (x d’environ 0,581 m) sert dans le jeu de point d’exposition près du centre estimé de la turbine (x d’environ 0,54 m). Cette règle utilise la vitesse normale vers l’intérieur, pas la vitesse d’avancement ni une résistance mesurée de la turbine."
+
+msgid "The physical source groups five servos and control equipment: two aileron and three elevator, rudder and auxiliary. Financial groups do not create independent physical state."
+msgstr "La source physique regroupe cinq servos et l’équipement de commande : deux pour les ailerons et trois pour la profondeur, la dérive et l’auxiliaire. Les groupes de coûts ne créent pas d’états physiques indépendants."
+
+msgid "All amounts, contact targets and thresholds are provisional game assumptions, not observations or real damage predictions."
+msgstr "Tous les montants, points de contact et seuils sont des hypothèses provisoires du jeu, pas des observations ni des prévisions de dégâts réels."
+
+msgid "Service cash excludes labor and does not certify a part serviceable. DIY excludes owner time and assembly."
+msgstr "Le prix d’entretien exclut la main-d’œuvre et ne certifie pas qu’une pièce est utilisable. La réparation par vos soins exclut votre temps et le montage."
+
+msgid "The aircraft has two installed propellers, motors, spinners and ESCs plus one shared 4S 3200 mAh pack. Paired financial groups do not create independent simulated rotor state."
+msgstr "L’avion a deux hélices, moteurs, cônes et contrôleurs, plus une batterie 4S de 3200 mAh partagée. Les groupes de coûts par paire ne créent pas d’états de rotor simulés indépendants."
+
+msgid "A strike on the virtual centerline rotor assumes replacement of one unidentified propeller from the pair and inspects the paired motors and spinners. It cannot identify which rotor was struck or establish actual damage; it is not an independent physical rotor strike."
+msgstr "Un choc sur le rotor virtuel de l’axe central suppose le remplacement d’une hélice non identifiée de la paire et le contrôle des deux moteurs et cônes. Il n’indique pas quel rotor a été touché et n’établit aucun dégât réel ; ce n’est pas un choc de rotor physique indépendant."
+
+msgid "Outboard propeller-bottom probes are hull contacts, not powered rotor strikes. Paired-group damage may need quantity-specific inspection; these policies do not identify an affected side."
+msgstr "Les points sous les hélices extérieures sont des contacts de coque, pas des chocs de rotor en marche. Les dégâts d’un groupe par paire peuvent demander un contrôle par unité ; ces règles n’identifient pas le côté touché."
+
+msgid "All allowances, construction class, contact targets and thresholds are provisional game assumptions, not market prices, observations or real damage predictions."
+msgstr "Tous les prix, la classe de construction, les points de contact et les seuils sont des hypothèses provisoires du jeu, pas des prix du marché, des observations ni des prévisions de dégâts réels."
+
+msgid "The propeller and spinner share one physical inventory row. The two financial children are distinct purchase assumptions, not independent simulated parts."
+msgstr "L’hélice et le cône partagent une ligne de l’inventaire physique. Les deux postes de coût sont des hypothèses d’achat distinctes, pas des pièces simulées indépendantes."
+
+msgid "Amounts, contact targets and thresholds are provisional game assumptions, not observations or real damage predictions."
+msgstr "Les montants, points de contact et seuils sont des hypothèses provisoires du jeu, pas des observations ni des prévisions de dégâts réels."
+
+msgid "The fuel allowance assumes the reference fill rather than an incident's remaining fuel. Service cash excludes labor and does not certify serviceability."
+msgstr "Le prix du carburant suppose le plein de référence et non le carburant restant lors de l’incident. Le prix d’entretien exclut la main-d’œuvre et ne certifie pas que la pièce est utilisable."
+
+msgid "Estimated USD game allowances for the Impulso XL wood and film build, using the Extra EP service bands and adjusted allowances for the 6S drive and four servos. No retail quotes or measured failure thresholds."
+msgstr "Prix de jeu estimés en USD pour l’Impulso XL en bois et film, avec les plages d’entretien de l’Extra EP et des prix ajustés pour la propulsion 6S et quatre servos. Aucun devis de magasin ni seuil de rupture mesuré."
+
+msgid "Separate wing panels, main gear legs and canopy have disjoint financial allocations only. The physical inventory remains grouped."
+msgstr "Les panneaux d’aile, les jambes du train principal et la verrière n’ont que des parts de coût séparées. L’inventaire physique reste groupé."
+
+msgid "A prop strike checks the spinner, outrunner and motor box. Service allowances exclude labor and do not establish airworthiness."
+msgstr "Un choc d’hélice impose de vérifier le cône, le moteur et son caisson. Les prix d’entretien excluent la main-d’œuvre et ne prouvent pas l’aptitude au vol."
+
+msgid "A-10 estimates dated 2026-12-29 use the 1:6.25 Skymaster listings at https://www.skymasterjets.net/a10.htm as USD price references. Stock, fit and exact package contents are unverified. The ghost finish is an original design."
+msgstr "Les estimations de l’A-10 du 2026-12-29 prennent comme référence de prix en USD les annonces Skymaster à l’échelle 1:6,25 sur https://www.skymasterjets.net/a10.htm. Le stock, la compatibilité et le contenu exact du lot ne sont pas vérifiés. La finition fantôme est une création originale."
+
+msgid "The painted $3,495 airframe estimate is divided among bare wings, nacelles, shell, glazing and tail surfaces. The $2,295 AP1101 gear and $95 AP1105 door sets are split among three legs. No complete set or servo bundle is added again."
+msgstr "L’estimation de $3,495 pour la cellule peinte est répartie entre ailes nues, nacelles, coque, vitrage et empennage. Le train AP1101 à $2,295 et les trappes AP1105 à $95 sont répartis entre trois jambes. Aucun ensemble complet ni lot de servos n’est ajouté une seconde fois."
+
+msgid "The CARF 850100 offer supplies the price proxy once per turbine. The shared ECU and pump inventory covers disjoint controls for each side plus separate installation plumbing. Only the contacted nacelle and its own turbine are exposed at each engine probe."
+msgstr "L’offre CARF 850100 fournit le prix de comparaison une fois par turbine. L’inventaire commun de l’ECU et des pompes couvre des commandes séparées pour chaque côté et la tuyauterie. À chaque point moteur, seules la nacelle touchée et sa propre turbine sont exposées."
+
+msgid "Service costs and thresholds adapt the Vantage Jet composite, gear and turbine game rules. Neither the visual shell nor the cost model establishes physical failure, safe reuse or the condition of unseen internals."
+msgstr "Les prix d’entretien et les seuils adaptent les règles de jeu du Vantage Jet pour les composites, le train et la turbine. Ni la coque visible ni le modèle de coûts n’établissent une rupture réelle, une réutilisation sûre ou l’état des pièces internes cachées."

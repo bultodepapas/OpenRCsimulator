@@ -15755,3 +15755,69 @@ msgstr "F6  停止      F7  アイドルで始動"
 
 msgid "W/S  Throttle      A/D  Rudder      ←/→  Roll      ↓  Nose up      ↑  Nose down"
 msgstr "W/S  スロットル      A/D  ラダー      ←/→  ロール      ↓  機首上げ      ↑  機首下げ"
+
+msgid "Unquoted parts use explicit authored game allowances dated 2026-11-09 unless an aircraft profile gives a later date. They are not vendor offers or physical-fit claims."
+msgstr "見積もりのない部品には、機体プロファイルに新しい日付がない限り、2026-11-09に定めたゲーム内価格を使います。販売店の提示価格や適合の保証ではありません。"
+
+msgid "Automatic checks are scoped game assumptions, not physical health or salvage clearance. Service allowances cover cash materials/outside charges and exclude labor; optional shop labor is itemized separately."
+msgstr "自動点検は範囲を限ったゲーム上の想定で、実際の状態や再利用の可否を保証しません。整備価格は材料費と外部費用を含み、工賃は含みません。任意のショップ工賃は別に表示します。"
+
+msgid "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
+msgstr "購入時の在庫と互換性は、このオフライン費用モデル内の設定です。日付のある販売店の在庫と実際の適合は別の根拠です。"
+
+msgid "Versioned local-contact-v2 service and endpoint bounds are authored game rules. A service cash allowance excludes labor and never certifies real shaft, electronics or structural serviceability."
+msgstr "local-contact-v2の整備と最終値の限界は、ゲーム用に定めた規則です。整備価格に工賃は含まれず、軸、電子機器、構造が実際に使えることを証明しません。"
+
+msgid "Rear belly station plus-six (authored x about 0.581 m) is a game exposure witness near the estimated turbine center x about 0.54 m; inward endpoint normal speed bands govern this scoped rule, not aircraft forward speed or measured turbine strength."
+msgstr "後部胴体下面の「プラス6」点(xは約0.581 m)は、推定したタービン中心(xは約0.54 m)に近い、ゲーム上の接触点です。この規則は内向きの法線速度を使い、機体の前進速度や測定したタービン強度は使いません。"
+
+msgid "The physical source groups five servos and control equipment: two aileron and three elevator, rudder and auxiliary. Financial groups do not create independent physical state."
+msgstr "物理データは、サーボ5個と操縦機器を一つにまとめています。エルロン用が2個、エレベーター、ラダー、補助用が計3個です。費用の区分は、独立した物理状態を作りません。"
+
+msgid "All amounts, contact targets and thresholds are provisional game assumptions, not observations or real damage predictions."
+msgstr "金額、接触対象、しきい値はすべてゲームの暫定的な想定で、観測値や実際の損傷予測ではありません。"
+
+msgid "Service cash excludes labor and does not certify a part serviceable. DIY excludes owner time and assembly."
+msgstr "整備価格に工賃は含まれず、部品が使えることを証明しません。自分で修理する場合、所有者の時間と組み立ては含みません。"
+
+msgid "The aircraft has two installed propellers, motors, spinners and ESCs plus one shared 4S 3200 mAh pack. Paired financial groups do not create independent simulated rotor state."
+msgstr "この機体にはプロペラ、モーター、スピナー、ESCが2組あり、4S 3200 mAhバッテリー1個を共有します。組ごとの費用区分は、個別のローター状態を作りません。"
+
+msgid "A strike on the virtual centerline rotor assumes replacement of one unidentified propeller from the pair and inspects the paired motors and spinners. It cannot identify which rotor was struck or establish actual damage; it is not an independent physical rotor strike."
+msgstr "中心線上の仮想ローターへの接触では、2枚のうち特定できないプロペラ1枚を交換し、両方のモーターとスピナーを点検すると想定します。どちらに当たったかは特定できず、実際の損傷も示しません。独立した物理的なローター接触ではありません。"
+
+msgid "Outboard propeller-bottom probes are hull contacts, not powered rotor strikes. Paired-group damage may need quantity-specific inspection; these policies do not identify an affected side."
+msgstr "外側プロペラ下部の点は機体の接触点で、回転中のローターへの接触ではありません。組の損傷では数量ごとの点検が必要な場合があります。この規則は損傷した側を特定しません。"
+
+msgid "All allowances, construction class, contact targets and thresholds are provisional game assumptions, not market prices, observations or real damage predictions."
+msgstr "価格、構造の種類、接触対象、しきい値はすべてゲームの暫定的な想定で、市場価格、観測値、実際の損傷予測ではありません。"
+
+msgid "The propeller and spinner share one physical inventory row. The two financial children are distinct purchase assumptions, not independent simulated parts."
+msgstr "プロペラとスピナーは、物理的な部品表では1行にまとまっています。2つの費用項目は別々の購入を想定したもので、個別にシミュレートされる部品ではありません。"
+
+msgid "Amounts, contact targets and thresholds are provisional game assumptions, not observations or real damage predictions."
+msgstr "金額、接触対象、しきい値はゲームの暫定的な想定で、観測値や実際の損傷予測ではありません。"
+
+msgid "The fuel allowance assumes the reference fill rather than an incident's remaining fuel. Service cash excludes labor and does not certify serviceability."
+msgstr "燃料価格は基準の搭載量を想定し、事故時の残量ではありません。整備価格に工賃は含まれず、使用できることを証明しません。"
+
+msgid "Estimated USD game allowances for the Impulso XL wood and film build, using the Extra EP service bands and adjusted allowances for the 6S drive and four servos. No retail quotes or measured failure thresholds."
+msgstr "木材とフィルムで作るImpulso XL向けの、米ドル建ての推定ゲーム内価格です。Extra EPの整備区分を使い、6S動力とサーボ4個に合わせて調整しました。小売価格の見積もりや、測定した破損しきい値はありません。"
+
+msgid "Separate wing panels, main gear legs and canopy have disjoint financial allocations only. The physical inventory remains grouped."
+msgstr "左右の主翼パネル、主脚、キャノピーは費用だけを分けています。物理的な部品表ではまとめたままです。"
+
+msgid "A prop strike checks the spinner, outrunner and motor box. Service allowances exclude labor and do not establish airworthiness."
+msgstr "プロペラが接触した場合は、スピナー、アウトランナー、モーターボックスを点検します。整備価格に工賃は含まれず、飛行可能であることを示すものではありません。"
+
+msgid "A-10 estimates dated 2026-12-29 use the 1:6.25 Skymaster listings at https://www.skymasterjets.net/a10.htm as USD price references. Stock, fit and exact package contents are unverified. The ghost finish is an original design."
+msgstr "2026-12-29のA-10の推定では、https://www.skymasterjets.net/a10.htm にある1:6.25スケールのSkymaster製品を米ドル価格の参考にしています。在庫、適合、セットの正確な内容は未確認です。ゴースト塗装は独自のデザインです。"
+
+msgid "The painted $3,495 airframe estimate is divided among bare wings, nacelles, shell, glazing and tail surfaces. The $2,295 AP1101 gear and $95 AP1105 door sets are split among three legs. No complete set or servo bundle is added again."
+msgstr "塗装済み機体の推定額$3,495は、主翼単体、ナセル、外殻、風防、尾翼に分けています。$2,295のAP1101脚と$95のAP1105ドアは3本の脚に分けています。完成セットやサーボセットを重ねて加算することはありません。"
+
+msgid "The CARF 850100 offer supplies the price proxy once per turbine. The shared ECU and pump inventory covers disjoint controls for each side plus separate installation plumbing. Only the contacted nacelle and its own turbine are exposed at each engine probe."
+msgstr "CARF 850100の価格を、タービン1基ごとに1回、参考価格として使います。共有のECUとポンプの項目には、左右別々の制御機器と配管が含まれます。各エンジン点では、接触したナセルとそのタービンだけが対象です。"
+
+msgid "Service costs and thresholds adapt the Vantage Jet composite, gear and turbine game rules. Neither the visual shell nor the cost model establishes physical failure, safe reuse or the condition of unseen internals."
+msgstr "整備価格としきい値は、Vantage Jetの複合材、脚、タービン用のゲーム規則を調整したものです。見た目の外殻も費用モデルも、実際の破損、安全な再利用、見えない内部の状態を示すものではありません。"

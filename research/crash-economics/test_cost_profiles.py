@@ -159,6 +159,24 @@ class CostProfileTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "installation changed"):
                 build_profiles.build()
 
+    def test_every_report_assumption_is_translated(self):
+        """The report prints these sentences, so each language needs its own."""
+        document = build_profiles.build()
+        sentences = set(document["assumptions"]).union(*(p["assumptions"] for p in document["aircraft"].values()))
+        for path in sorted((build_profiles.ROOT / "app/i18n").glob("*.po")):
+            entries, key, field = {}, "", ""
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.startswith("msgid "):
+                    key, field = json.loads(line[6:]), "msgid"
+                elif line.startswith("msgstr "):
+                    entries[key], field = json.loads(line[7:]), "msgstr"
+                elif line.startswith('"') and field == "msgid":
+                    key += json.loads(line)
+                elif line.startswith('"'):
+                    entries[key] += json.loads(line)
+            with self.subTest(language=path.stem):
+                self.assertEqual([], sorted(text for text in sentences if not entries.get(text)))
+
     def test_pack_change_requires_review(self):
         original = Path.read_bytes
         target = build_profiles.ROOT / "app/data/aircraft/battery/turbo_lumber_evolution_4s_pack.json"

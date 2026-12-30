@@ -15704,3 +15704,69 @@ msgstr "F6  熄火      F7  怠速启动"
 
 msgid "W/S  Throttle      A/D  Rudder      ←/→  Roll      ↓  Nose up      ↑  Nose down"
 msgstr "W/S  油门      A/D  方向舵      ←/→  横滚      ↓  抬头      ↑  低头"
+
+msgid "Unquoted parts use explicit authored game allowances dated 2026-11-09 unless an aircraft profile gives a later date. They are not vendor offers or physical-fit claims."
+msgstr "没有报价的零件采用 2026-11-09 设定的游戏价格，除非飞机配置注明更晚的日期。这些价格不是商家报价，也不保证适配。"
+
+msgid "Automatic checks are scoped game assumptions, not physical health or salvage clearance. Service allowances cover cash materials/outside charges and exclude labor; optional shop labor is itemized separately."
+msgstr "自动检查只是范围有限的游戏假设，不证明零件的实际状况或可回收性。维修价格包含材料和外部费用，不含人工；可选的维修店人工另行列出。"
+
+msgid "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
+msgstr "购买时的供货和兼容性只描述这个离线费用模型；注明日期的商家库存和实际适配是另外的依据。"
+
+msgid "Versioned local-contact-v2 service and endpoint bounds are authored game rules. A service cash allowance excludes labor and never certifies real shaft, electronics or structural serviceability."
+msgstr "local-contact-v2 的维修限值和终点限值是设定的游戏规则。维修价格不含人工，也绝不证明轴、电子设备或结构在现实中可用。"
+
+msgid "Rear belly station plus-six (authored x about 0.581 m) is a game exposure witness near the estimated turbine center x about 0.54 m; inward endpoint normal speed bands govern this scoped rule, not aircraft forward speed or measured turbine strength."
+msgstr "机腹后部“加六”站位（x 约 0.581 m）在游戏中作为接触点，靠近估计的涡轮中心（x 约 0.54 m）。这条规则采用向内的法向速度，而不是飞机前进速度或实测的涡轮强度。"
+
+msgid "The physical source groups five servos and control equipment: two aileron and three elevator, rudder and auxiliary. Financial groups do not create independent physical state."
+msgstr "物理数据把五个舵机和控制设备归为一组：两个用于副翼，三个用于升降舵、方向舵和辅助功能。费用分组不会产生独立的物理状态。"
+
+msgid "All amounts, contact targets and thresholds are provisional game assumptions, not observations or real damage predictions."
+msgstr "所有金额、接触目标和阈值都是暂定的游戏假设，不是观测结果，也不预测真实损坏。"
+
+msgid "Service cash excludes labor and does not certify a part serviceable. DIY excludes owner time and assembly."
+msgstr "维修价格不含人工，也不证明零件可用。自行维修不计入机主的时间和组装。"
+
+msgid "The aircraft has two installed propellers, motors, spinners and ESCs plus one shared 4S 3200 mAh pack. Paired financial groups do not create independent simulated rotor state."
+msgstr "这架飞机装有两套螺旋桨、电机、桨罩和电调，并共用一块 4S 3200 mAh 电池。成对的费用分组不会产生独立的模拟旋翼状态。"
+
+msgid "A strike on the virtual centerline rotor assumes replacement of one unidentified propeller from the pair and inspects the paired motors and spinners. It cannot identify which rotor was struck or establish actual damage; it is not an independent physical rotor strike."
+msgstr "虚拟中线旋翼受到撞击时，假设更换其中一支无法确定的螺旋桨，并检查两台电机和两个桨罩。它不能判断哪一侧被撞，也不能证明实际损坏；这不是独立的物理旋翼撞击。"
+
+msgid "Outboard propeller-bottom probes are hull contacts, not powered rotor strikes. Paired-group damage may need quantity-specific inspection; these policies do not identify an affected side."
+msgstr "外侧螺旋桨下方的点是机体接触点，不是转动旋翼的撞击。成对分组受损时可能需要按数量检查；这些规则不判断受损的一侧。"
+
+msgid "All allowances, construction class, contact targets and thresholds are provisional game assumptions, not market prices, observations or real damage predictions."
+msgstr "所有价格、结构类别、接触目标和阈值都是暂定的游戏假设，不是市场价格或观测结果，也不预测真实损坏。"
+
+msgid "The propeller and spinner share one physical inventory row. The two financial children are distinct purchase assumptions, not independent simulated parts."
+msgstr "螺旋桨和桨罩在物理清单中共用一行。两个费用项目是不同的购买假设，不是独立模拟的零件。"
+
+msgid "Amounts, contact targets and thresholds are provisional game assumptions, not observations or real damage predictions."
+msgstr "金额、接触目标和阈值都是暂定的游戏假设，不是观测结果，也不预测真实损坏。"
+
+msgid "The fuel allowance assumes the reference fill rather than an incident's remaining fuel. Service cash excludes labor and does not certify serviceability."
+msgstr "燃油价格按标准加注量计算，而不是事故时的剩余燃油。维修价格不含人工，也不证明零件可用。"
+
+msgid "Estimated USD game allowances for the Impulso XL wood and film build, using the Extra EP service bands and adjusted allowances for the 6S drive and four servos. No retail quotes or measured failure thresholds."
+msgstr "为木材加蒙皮结构的 Impulso XL 估算的美元游戏价格，采用 Extra EP 的维修区间，并针对 6S 动力和四个舵机作了调整。没有零售报价，也没有实测的损坏阈值。"
+
+msgid "Separate wing panels, main gear legs and canopy have disjoint financial allocations only. The physical inventory remains grouped."
+msgstr "左右机翼、主起落架支柱和座舱盖只在费用上分开。物理清单仍然合并。"
+
+msgid "A prop strike checks the spinner, outrunner and motor box. Service allowances exclude labor and do not establish airworthiness."
+msgstr "螺旋桨触碰后需要检查桨罩、外转子电机和电机盒。维修价格不含人工，也不证明飞机适合飞行。"
+
+msgid "A-10 estimates dated 2026-12-29 use the 1:6.25 Skymaster listings at https://www.skymasterjets.net/a10.htm as USD price references. Stock, fit and exact package contents are unverified. The ghost finish is an original design."
+msgstr "2026-12-29 的 A-10 估价以 https://www.skymasterjets.net/a10.htm 上 1:6.25 比例的 Skymaster 产品作为美元价格参考。库存、适配和套装的准确内容未经核实。幽灵涂装为原创设计。"
+
+msgid "The painted $3,495 airframe estimate is divided among bare wings, nacelles, shell, glazing and tail surfaces. The $2,295 AP1101 gear and $95 AP1105 door sets are split among three legs. No complete set or servo bundle is added again."
+msgstr "涂装机体的估价 $3,495 分摊到裸机翼、发动机短舱、外壳、透明件和尾翼。$2,295 的 AP1101 起落架和 $95 的 AP1105 舱门分摊到三个支柱。不会重复加入整套组件或舵机套装。"
+
+msgid "The CARF 850100 offer supplies the price proxy once per turbine. The shared ECU and pump inventory covers disjoint controls for each side plus separate installation plumbing. Only the contacted nacelle and its own turbine are exposed at each engine probe."
+msgstr "CARF 850100 的报价为每台涡轮提供一次参考价格。共用的 ECU 和油泵清单包括左右各自的控制设备以及安装管路。每个发动机接触点只涉及被碰到的短舱及其自身的涡轮。"
+
+msgid "Service costs and thresholds adapt the Vantage Jet composite, gear and turbine game rules. Neither the visual shell nor the cost model establishes physical failure, safe reuse or the condition of unseen internals."
+msgstr "维修价格和阈值改编自 Vantage Jet 的复合材料、起落架和涡轮游戏规则。可见外壳和费用模型都不能证明实际损坏、可安全复用或看不见的内部状况。"
