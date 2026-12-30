@@ -29,7 +29,7 @@ const Surfaces := preload("res://physics/control_surfaces.gd")
 const RHO := 1.225
 const G := 9.80665
 const BETA_STEP_DEG := 0.25
-const ROLL_BRACKET_PHAT := 0.6 # upper end of the roll-rate bisection, p·b/(2V)
+const ROLL_BRACKET_PHAT := 0.8 # upper end of the roll-rate bisection, p·b/(2V); the Impulso XL reaches 0.6 at full 3D throw
 const ROLL_ITERATIONS := 60
 const QUANTITIES := ["CYb", "Clb", "Cnb", "roll"]
 ## Default relative bands on the oracle's value.
