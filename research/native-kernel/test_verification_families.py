@@ -446,6 +446,22 @@ class FamilyPromotion(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertEqual(builder.verification_error(key, data), "")
 
+    def test_every_catalog_airplane_is_mirrored_and_has_an_oracle_family(self):
+        """The A-10 and the Impulso XL flew natively for days without either."""
+        catalog = (builder.ROOT / "app/app_state/aircraft_catalog.gd").read_text(encoding="utf-8")
+        rows = re.findall(r'\bid = "([^"]+)".*?\bdata = "res://([^"]+)"', catalog, re.S)
+        rows = [row for row in rows if row[0] != "xcell-60-research"]
+        self.assertGreater(len(rows), 15)
+        paths = {"app/" + path for _, path in rows} | {
+            "app/" + path for path in re.findall(r'\bbattery_data = "res://([^"]+)"', catalog)}
+        paths |= {"app/data/ground/" + Path(path).stem + "/wheel_profiles.json" for _, path in rows
+                  if (builder.ROOT / "app/data/ground" / Path(path).stem / "wheel_profiles.json").is_file()}
+        self.assertEqual(paths - set(builder.REFERENCE_SOURCES), set())
+        # These three have component coverage only: propeller, spatial wake and the fleet campaign.
+        listed = (builder.ELECTRIC_IDS | builder.LIQUID_IDS | builder.GLOW_IDS
+                  | {"jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter"})
+        self.assertEqual({name for name, _ in rows}, listed)
+
     def test_all_oracle_runtime_and_data_sources_are_mirrored(self):
         mirrored = set(builder.REFERENCE_SOURCES)
         self.assertEqual(len(mirrored), len(builder.REFERENCE_SOURCES), "duplicate source path")
