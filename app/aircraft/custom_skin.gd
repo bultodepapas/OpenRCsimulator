@@ -357,6 +357,8 @@ static func _base(aircraft_id: String = "moonrunner-x99") -> Dictionary:
 	var names := {}
 	for group: Dictionary in spec.get("paints", []):
 		for name: String in group.materials: names[name] = true
+	# Coverings without a paint image. A Blender export gives each one a plain colour.
+	for name: String in spec.get("solids", []): names[name] = true
 	# Earlier X8 Blender exports included the complete original material set.
 	if visual_family in ["skywalker-x8", "moonrunner-x99"]:
 		for name: String in spec.get("material_names", []): names[name] = true

@@ -326,6 +326,34 @@ def bake_film_mapping(material, image_node):
             material.node_tree.links.remove(link)
 
 
+def attach_paint(material, path, lib):
+    """Give a material the stock paint that its airplane installs at load time instead of keeping it in the GLB."""
+    shader = lib["_shader"](material)
+    if shader.inputs["Base Color"].is_linked:
+        raise ValueError(f"{material.name} already has a paint image in the model")
+    node = material.node_tree.nodes.new("ShaderNodeTexImage")
+    node.image = bpy.data.images.load(str(path))
+    node.image.pack()
+    # Do not ship the builder's own folders.
+    node.image.filepath_raw = "//" + path.name
+    for packed in node.image.packed_files:
+        packed.filepath = "//" + path.name
+    node.location = (shader.location.x - 400, shader.location.y)
+    material.node_tree.links.new(node.outputs["Color"], shader.inputs["Base Color"])
+
+
+def detach_alpha(material, lib):
+    """The exporter wants one Alpha value. A translucent print keeps its opacity in the PNG's own alpha channel."""
+    shader = lib["_shader"](material)
+    color, alpha = shader.inputs["Base Color"], shader.inputs["Alpha"]
+    if not alpha.is_linked:
+        return
+    if not color.is_linked or alpha.links[0].from_node != color.links[0].from_node:
+        raise ValueError(f"{material.name}: Alpha does not come from the paint image")
+    material.node_tree.links.remove(alpha.links[0])
+    alpha.default_value = 1.0
+
+
 def build(family, model, output=None, source_override=None):
     if not family or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in family):
         raise ValueError("Unsafe aircraft family identity")
@@ -376,6 +404,10 @@ def build(family, model, output=None, source_override=None):
     selected, colors, extensions, group_images = [], {}, {}, []
     for group in model["paints"]:
         materials = [bpy.data.materials[name] for name in group["materials"]]
+        for mat in materials:
+            if "paint_source" in group:
+                attach_paint(mat, local_path(group["paint_source"]), lib)
+            detach_alpha(mat, lib)
         if not materials or any(name in selected for name in group["materials"]):
             raise ValueError("Empty or repeated paint material group")
         nodes = []
@@ -422,6 +454,11 @@ def build(family, model, output=None, source_override=None):
         materials[0].node_tree.nodes.active = nodes[0]
         selected.extend(group["materials"])
         group_images.append((group, materials, image, nodes[0].extension))
+    # Coverings without UVs. Blender exports their Base Color; the PNG packer leaves them at the stock colour.
+    for name in model.get("solids", []):
+        if name in selected or lib["_shader"](bpy.data.materials[name]).inputs["Base Color"].is_linked:
+            raise ValueError(f"{family}: {name} is not a separate solid colour")
+        selected.append(name)
     if len(selected) > 9:
         raise ValueError("More than nine paint material records")
     bpy.ops.file.pack_all()
@@ -458,6 +495,8 @@ def build(family, model, output=None, source_override=None):
     kit = {"format": "openrc-skin-kit-v1", "aircraft_id": family,
            "display_name": model["display_name"], "stock_sha256": model["stock_sha256"],
            "template_kind": model.get("template_kind", "stock_atlas"), "paints": model["paints"]}
+    if model.get("solids"):
+        kit["solids"] = model["solids"]
     guide = GUIDE.read_bytes()
     needle = b'data-aircraft-id=""'
     if guide.count(needle) != 1:
@@ -485,6 +524,10 @@ def build(family, model, output=None, source_override=None):
                 for name, data in files.items():
                     add_zip_file(archive, name, data)
                 readme = quickstart()
+                if model.get("solids"):
+                    readme += ("\nSolid colours: the parts with these materials have no paint image: " +
+                               ", ".join(model["solids"]) + ".\nTo change them, open Aircraft.blend, edit the Base Color "
+                               "of the material and run the exporter.\npack_image.py leaves them at the stock colour.\n")
                 if family in ASSET_RIGHTS:
                     readme += "\n" + RIGHTS_WARNING
                     rights = ASSET_RIGHTS[family]

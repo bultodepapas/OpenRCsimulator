@@ -172,6 +172,9 @@ class SkinKits(unittest.TestCase):
                     self.assertEqual(kit["stock_sha256"], model["stock_sha256"])
                     self.assertEqual(kit["template_kind"], model.get("template_kind", "stock_atlas"))
                     self.assertEqual(kit["paints"], model["paints"])
+                    solids = model.get("solids", [])
+                    self.assertEqual(kit.get("solids", []), solids)
+                    self.assertLessEqual(sum(len(p["materials"]) for p in kit["paints"]) + len(solids), 9)
                     self.assertEqual(archive.read("pack_image.py"), (ROOT / "tools/skins/pack_image.py").read_bytes())
                     self.assertEqual(archive.read("Export OpenRC Skin.py"), (ROOT / "tools/skins/export_openrc_skin.py").read_bytes())
                     if family in ASSET_RIGHTS:

@@ -176,6 +176,15 @@ scratch. The generator checks imported GLB hashes or prepared-scene hashes again
 the registry, and writes each ZIP atomically. Source deliveries and stock GLBs
 are unchanged. `.blend` output need not be byte-identical across rebuilds.
 
+Two optional registry fields cover airplanes whose paint is not all in the GLB:
+
+- `paint_source`, in a paint group, names the image when the game installs it at load time (A-10).
+- `solids`, next to `paints`, lists materials that have a plain colour and no UVs (the cowl and fairings of the
+  Impulso XL). The Blender exporter writes their Base Color. `pack_image.py` leaves them at the stock colour.
+  Images and solids share the limit of nine materials.
+
+A translucent print keeps its opacity in the alpha channel of its PNG.
+
 Then compact the new kits. [`compact_kits.py`](compact_kits.py) recompresses only
 `Aircraft.blend` with a long zstd window, checks that the expanded model and every
 other member are unchanged, and writes copies to scratch. It needs the `zstd`

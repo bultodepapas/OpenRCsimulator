@@ -195,6 +195,29 @@
       "paints": [
         {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["MS_skin"], "base_colors": {"MS_skin": [1, 1, 1, 1]}, "width": 2048, "height": 2048}
       ]
+    },
+    "a10-thunderbolt": {
+      "display_name": "A-10 Thunderbolt II",
+      "stock_sha256": "1370a97aa83113e8d65c3ede5577738d4bb6d39a0e17cd022211ab151442d036",
+      "source_path": "res://assets/aircraft/a10-thunderbolt/a10-thunderbolt.glb",
+      "kit": "res://assets/skin-kit/a10-thunderbolt.zip",
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["skin"], "base_colors": {"skin": [1, 1, 1, 1]}, "width": 2048, "height": 2048, "paint_source": "res://assets/aircraft/a10-thunderbolt/paint_2048.png"}
+      ]
+    },
+    "impulso-xl": {
+      "display_name": "Impulso XL",
+      "stock_sha256": "f16b02febb537bc231d261a7a2b907d3f24bbd1c09d4212228bb5a5be6ec1cda",
+      "source_path": "res://assets/aircraft/impulso-xl/impulso-xl.glb",
+      "kit": "res://assets/skin-kit/impulso-xl.zip",
+      "solids": ["red", "ivory", "navy", "teal"],
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["Print • port"], "base_colors": {"Print • port": [1, 1, 1, 1]}, "width": 3840, "height": 960, "source_width": 4800, "source_height": 1200},
+        {"image": "Paint-02.png", "uv": "UV-02.png", "materials": ["Print • starboard"], "base_colors": {"Print • starboard": [1, 1, 1, 1]}, "width": 3840, "height": 960, "source_width": 4800, "source_height": 1200},
+        {"image": "Paint-03.png", "uv": "UV-03.png", "materials": ["Print • upper"], "base_colors": {"Print • upper": [1, 1, 1, 1]}, "width": 3040, "height": 1120},
+        {"image": "Paint-04.png", "uv": "UV-04.png", "materials": ["Print • checks"], "base_colors": {"Print • checks": [1, 1, 1, 1]}, "width": 3040, "height": 1120},
+        {"image": "Paint-05.png", "uv": "UV-05.png", "materials": ["Print • tail"], "base_colors": {"Print • tail": [1, 1, 1, 1]}, "width": 2160, "height": 1080}
+      ]
     }
   }
 }
