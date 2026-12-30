@@ -51,13 +51,15 @@ Read the [dossier rules](../../../../docs/aircraft/damage-cost-dossiers.md) and 
 
 | Zone | Free below | Replace at |
 | --- | --- | --- |
-| Hull depth, Ugly Stik 60 | 3 mm | 25 mm, or a hit that ends the flight |
+| Hull depth | 3 mm | 25 mm, or a hit that ends the flight |
 | Belly of a belly lander | 8 mm | 25 mm |
 | Gear compression | 0.8 | 1.0 |
 | Parts behind a propeller strike | 12 m/s and 6,000 rpm | 45 m/s or 20,000 rpm. Use 10,000 rpm for a large slow propeller |
 | Engine or turbine | 1–6 m/s | 18–40 m/s |
 
-Write the depth limits for the 2.88 kg Ugly Stik 60. `build_profiles.py` scales them for your airplane: by the cube root of its mass, between 0.75 and 1.5, and by its `crash_depth` against 0.08 m. The replacement depth becomes 19 mm at 0.8 kg and 37.5 mm above 10 kg. The free depth never drops below 3 mm, because a resting airplane sinks 2.7 mm. Depth follows vertical speed: about 7.6 mm for each m/s.
+Use the same depth limits for every size of airplane. The hull spring is normalized by mass, so depth measures vertical speed: about 7.6 mm for each m/s at any weight. The speed that breaks similar structures of one material does not grow with size either. The free depth stays at 3 mm or more, because a resting airplane sinks 2.7 mm.
+
+Only an airplane with its own `crash_depth` gets other limits: `build_profiles.py` multiplies them by that depth over the shared 0.08 m. For the MoonRunner (0.12 m) the belly is free to 12 mm and is replaced at 37.5 mm.
 
 A folding propeller may add a follow-up row for itself. Below its two free limits a strike costs nothing; above them the propeller is replaced.
 

@@ -14,12 +14,10 @@ SOURCE = Path("research/crash-economics/cost-profiles.json")
 OUTPUT = Path("app/data/economy/cost-profiles.json")
 FORMAT = "openrc-cost-profiles v3"
 POLICY = "local-contact-v2"
-# The depth limits are written once, for the Ugly Stik 60 (2.88 kg). Output limits follow the airplane:
-# size = cube root of the mass ratio, kept between 0.75 and 1.5, and the structure's own crash depth
-# (`crash_tolerance.crash_depth`) against the shared 0.08 m. A resting airplane sinks about 2.7 mm at
-# any mass, so size never lowers the free limit.
-REFERENCE_MASS_KG = 2.88
-SIZE_LIMITS = (0.75, 1.5)
+# Depth limits do not depend on size. The hull spring (app/physics/hull_contact.gd) is normalized by mass, so depth
+# measures vertical speed, about 7.6 mm for each m/s at any weight: equal limits already mean equal impact speed.
+# The speed that breaks similar structures of one material does not grow with size either. Only an airplane with its
+# own crash depth (`crash_tolerance.crash_depth`) against the shared 0.08 m gets other limits.
 SHARED_CRASH_DEPTH_M = 0.08
 DEPTH_STEP_M = 0.0005
 
@@ -156,30 +154,26 @@ def build(root: Path = ROOT) -> dict:
             hashes.append(digest((root / "app" / battery.group(1).removeprefix("res://")).read_bytes()))
         if sorted(set(hashes)) != profile["source_hashes"]:
             raise ValueError(f"{aircraft_id}: selected installation changed; review source hashes, mappings and prices before authoring")
-        result["aircraft"][aircraft_id] = {**profile, "zones": _scaled_zones(profile["zones"], depth_scales(physical))}
+        result["aircraft"][aircraft_id] = {**profile, "zones": _scaled_zones(profile["zones"], depth_scale(physical))}
     return result
 
 
-def depth_scales(physical: dict) -> tuple[float, float]:
-    """Return the factors for the free and the replacement depth limits of one airplane."""
-    mass = sum(row["mass"]["value"] for row in physical["inventory"])
-    size = min(max((mass / REFERENCE_MASS_KG) ** (1.0 / 3.0), SIZE_LIMITS[0]), SIZE_LIMITS[1])
+def depth_scale(physical: dict) -> float:
+    """Return the factor for the depth limits of one airplane: how much deeper than usual it survives."""
     tolerance = physical.get("crash_tolerance", {}).get("crash_depth")
-    structure = tolerance["value"] / SHARED_CRASH_DEPTH_M if tolerance else 1.0
-    return max(1.0, size) * structure, size * structure
+    return tolerance["value"] / SHARED_CRASH_DEPTH_M if tolerance else 1.0
 
 
-def _scaled_response(rule: dict, scales: tuple[float, float]) -> dict:
+def _scaled_response(rule: dict, scale: float) -> dict:
     if rule.get("channel") != "depth_m":
         return rule
-    limits = [round(round(rule[key] * scale / DEPTH_STEP_M) * DEPTH_STEP_M, 4)
-              for key, scale in zip(("clear_below", "replace_at"), scales)]
+    limits = [round(round(rule[key] * scale / DEPTH_STEP_M) * DEPTH_STEP_M, 4) for key in ("clear_below", "replace_at")]
     return {**rule, "clear_below": limits[0], "replace_at": limits[1]}
 
 
-def _scaled_zones(zones: list[dict], scales: tuple[float, float]) -> list[dict]:
-    return [{**zone, "response": _scaled_response(zone["response"], scales),
-             "component_responses": {ident: _scaled_response(rule, scales)
+def _scaled_zones(zones: list[dict], scale: float) -> list[dict]:
+    return [{**zone, "response": _scaled_response(zone["response"], scale),
+             "component_responses": {ident: _scaled_response(rule, scale)
                                      for ident, rule in zone["component_responses"].items()}} for zone in zones]
 
 

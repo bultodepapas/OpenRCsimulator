@@ -15555,8 +15555,8 @@ msgstr "価格は類似の模型用部品を参考にしています。販売価
 msgid "Water inside the vehicle and hidden damage are not assessed."
 msgstr "内部への浸水と隠れた損傷は評価しません。"
 
-msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
-msgstr "接触深さの限界は機体によって変わります。2.88 kgのUgly Stik 60用に定めた限界を、質量の立方根(0.75~1.5)と機体構造の破壊深さに応じて調整します。"
+msgid "Contact depth limits are the same for airplanes of every size, because depth follows vertical speed and not weight. An airplane with its own structural crash depth gets limits in proportion."
+msgstr "接触深さの限界は、機体の大きさにかかわらず同じです。深さは重さではなく垂直速度で決まるためです。固有の破壊深さを持つ機体では、限界もそれに比例します。"
 
 msgid "Left float"
 msgstr "左フロート"

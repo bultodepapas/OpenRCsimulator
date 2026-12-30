@@ -125,21 +125,15 @@ class CostProfileTests(unittest.TestCase):
             doc["aircraft"]["jensen-das-ugly-stik-60"]["propeller_followups"][0]["service_minor"] = 10000000
         self.mutate_source(followup_service, "more than a new one")
 
-    def test_depth_limits_follow_mass_and_structure(self):
-        def airplane(mass, depth=None):
-            data = {"inventory": [{"mass": {"value": mass}}]}
-            if depth:
-                data["crash_tolerance"] = {"crash_depth": {"value": depth}}
-            return data
-        self.assertEqual((1.0, 1.0), build_profiles.depth_scales(airplane(2.88)))
-        # Resting contact sinks 2.7 mm at any mass, so a small airplane keeps the 3 mm free limit.
-        self.assertEqual((1.0, 0.75), build_profiles.depth_scales(airplane(0.5)))
-        self.assertEqual((1.5, 1.5), build_profiles.depth_scales(airplane(25.0)))
-        self.assertEqual((1.5, 1.5), build_profiles.depth_scales(airplane(2.88, 0.12)))
-        document = build_profiles.build()
-        limit = lambda ident: next(z["response"]["replace_at"] for z in document["aircraft"][ident]["zones"]
-                                   if z["response"].get("channel") == "depth_m")
-        self.assertEqual([0.019, 0.025, 0.0375], [limit("extra-300-electric"), limit("jensen-das-ugly-stik-60"), limit("a10-thunderbolt")])
+    def test_depth_limits_follow_structure_and_not_size(self):
+        """Depth measures vertical speed at any weight, so only the structure's own crash depth changes a limit."""
+        self.assertEqual(1.0, build_profiles.depth_scale({}))
+        self.assertEqual(1.5, build_profiles.depth_scale({"crash_tolerance": {"crash_depth": {"value": 0.12}}}))
+        limits = {}
+        for ident, profile in build_profiles.build()["aircraft"].items():
+            limits[ident] = {z["response"]["replace_at"] for z in profile["zones"] if z["response"].get("channel") == "depth_m"}
+        self.assertEqual({0.0375}, limits.pop("moonrunner-x99"))
+        self.assertEqual({0.025}, set().union(*limits.values()))
 
     def test_moonrunner_adapter_and_mount_have_disjoint_declared_coverage(self):
         profile = build_profiles.build()["aircraft"]["moonrunner-x99"]

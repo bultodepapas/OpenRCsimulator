@@ -22,7 +22,7 @@ var failures := 0
 func _initialize() -> void:
 	_belly_landings()
 	_zones_bill_their_own_part()
-	_limits_follow_size()
+	_limits_ignore_size()
 	print("landing costs: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -88,8 +88,8 @@ func _is_body(part: String) -> bool:
 	return part.contains("fuselage") or part in ["body", "cabane"]
 
 
-func _limits_follow_size() -> void:
-	# The same three vertical speeds on a 0.8 kg, a 9 kg and a 25 kg airplane.
+func _limits_ignore_size() -> void:
+	# The same vertical speeds on a 0.8 kg, a 9 kg and a 25 kg airplane.
 	var table := {}
 	for spec: Array in [["extra-300-electric", "wing"], ["mega-stick", "wing"], ["a10-thunderbolt", "wing"]]:
 		table[spec[0]] = []
@@ -113,7 +113,9 @@ func _limits_follow_size() -> void:
 	var small := _wing_limit("extra-300-electric")
 	var reference := _wing_limit("jensen-das-ugly-stik-60")
 	var large := _wing_limit("a10-thunderbolt")
-	check("replacement depth grows with the airplane", small < reference and reference < large, [small, reference, large])
+	# The hull spring is normalized by mass: equal depth is equal vertical speed at any weight.
+	check("replacement depth is the same for every size", small == reference and reference == large and large > 0.0, [small, reference, large])
+	check("a structure with its own crash depth survives in proportion", is_equal_approx(_wing_limit("moonrunner-x99"), reference * 1.5), _wing_limit("moonrunner-x99"))
 	check("no airplane is billed for resting on the ground", _routes().all(func(id: String) -> bool:
 		return Catalog.load_for(id).damage_profile.zones.all(func(zone: Dictionary) -> bool:
 			return zone.response.channel != "depth_m" or zone.response.clear_below >= 0.003)))

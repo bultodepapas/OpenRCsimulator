@@ -16331,8 +16331,8 @@ msgstr "I prezzi si riferiscono a ricambi di modellismo simili. Non sono offerte
 msgid "Water inside the vehicle and hidden damage are not assessed."
 msgstr "L’acqua all’interno del veicolo e i danni nascosti non sono valutati."
 
-msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
-msgstr "I limiti di profondità di contatto dipendono dall’aereo: i limiti definiti per l’Ugly Stik 60 da 2,88 kg sono scalati con la radice cubica della sua massa, tra 0,75 e 1,5, e con la profondità di rottura della sua struttura."
+msgid "Contact depth limits are the same for airplanes of every size, because depth follows vertical speed and not weight. An airplane with its own structural crash depth gets limits in proportion."
+msgstr "I limiti di profondità di contatto sono uguali per aerei di ogni dimensione, perché la profondità dipende dalla velocità verticale e non dal peso. Un aereo con una propria profondità di rottura riceve limiti in proporzione."
 
 msgid "Left float"
 msgstr "Galleggiante sinistro"

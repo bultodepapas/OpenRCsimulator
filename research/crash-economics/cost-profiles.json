@@ -10,7 +10,7 @@
     "Only observed local regions are assessed; unobserved secondary/internal damage remains outside this preview scope.",
     "Automatic checks are scoped game assumptions, not physical health or salvage clearance. Service allowances cover cash materials/outside charges and exclude labor; optional shop labor is itemized separately.",
     "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence.",
-    "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
+    "Contact depth limits are the same for airplanes of every size, because depth follows vertical speed and not weight. An airplane with its own structural crash depth gets limits in proportion."
   ],
   "aircraft": {
     "jensen-das-ugly-stik-60": {

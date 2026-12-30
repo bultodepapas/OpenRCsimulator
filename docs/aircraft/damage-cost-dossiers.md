@@ -36,7 +36,7 @@ python3 research/crash-economics/test_runtime_data.py
 python3 research/crash-economics/audit_game_costs.py
 ```
 
-The profile generator refuses a service that costs more than the new part. It also scales the depth limits, which are written for the 2.88 kg Ugly Stik 60, by the size and structure of each airplane. [Damage and costs](../../.agents/skills/openrc-vehicles/references/damage-and-costs.md#rules-for-zones-and-prices) has the rule.
+The profile generator refuses a service that costs more than the new part. Depth limits are the same for every size of airplane and change only for one with its own crash depth. [Damage and costs](../../.agents/skills/openrc-vehicles/references/damage-and-costs.md#rules-for-zones-and-prices) has the rule.
 
 ## Cars and boats
 
