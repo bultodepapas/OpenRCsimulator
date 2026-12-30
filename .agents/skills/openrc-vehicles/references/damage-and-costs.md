@@ -26,9 +26,9 @@ Read the [dossier rules](../../../../docs/aircraft/damage-cost-dossiers.md) and 
    python3 research/crash-economics/audit_game_costs.py
    ```
 
-   The audit lists services that cost more than a new part. It does not fail. Your vehicle should add none.
-8. **Test:** `test_economy_catalog`, `test_cost_profiles`, `test_crash_cost_fleet`, `test_crash_cost_common_coverage`, `test_crash_sections`, `test_crash_locality`, `test_crash_masses`. Several hold a fleet count or list.
-9. **Try four landings.** No fleet test does this yet.
+   The generator refuses a service that costs more than the new part.
+8. **Test:** `test_economy_catalog`, `test_cost_profiles`, `test_crash_cost_fleet`, `test_crash_cost_common_coverage`, `test_landing_costs`, `test_crash_sections`, `test_crash_locality`, `test_crash_masses`. Several hold a fleet count or list.
+9. **Try four landings.** `test_landing_costs` flies them for the MoonRunner only. Add your belly lander there.
 
    | Case | Expected |
    | --- | --- |
@@ -43,7 +43,7 @@ Read the [dossier rules](../../../../docs/aircraft/damage-cost-dossiers.md) and 
 
 ## Rules for zones and prices
 
-- Bill the part a pilot would point at. The generator checks that a component exists. It cannot tell that a fin was charged to the fuselage.
+- Bill the part a pilot would point at. The generator checks that a component exists. `test_landing_costs` checks that wingtip and tail points bill the wing and the tail.
 - `service_minor` is never above the replacement price. Do not copy it from another airplane.
 - Keep one component per side. A group of two that needs one replacement makes the total unknown.
 - Electronics, battery and tanks have no zone on purpose.
@@ -51,12 +51,15 @@ Read the [dossier rules](../../../../docs/aircraft/damage-cost-dossiers.md) and 
 
 | Zone | Free below | Replace at |
 | --- | --- | --- |
-| Hull depth | 3 mm | 25 mm, or a hit that ends the flight |
+| Hull depth, Ugly Stik 60 | 3 mm | 25 mm, or a hit that ends the flight |
+| Belly of a belly lander | 8 mm | 25 mm |
 | Gear compression | 0.8 | 1.0 |
 | Parts behind a propeller strike | 12 m/s and 6,000 rpm | 45 m/s or 20,000 rpm. Use 10,000 rpm for a large slow propeller |
 | Engine or turbine | 1–6 m/s | 18–40 m/s |
 
-These defaults do not scale with weight. Review them below 1 kg and above 10 kg.
+Write the depth limits for the 2.88 kg Ugly Stik 60. `build_profiles.py` scales them for your airplane: by the cube root of its mass, between 0.75 and 1.5, and by its `crash_depth` against 0.08 m. The replacement depth becomes 19 mm at 0.8 kg and 37.5 mm above 10 kg. The free depth never drops below 3 mm, because a resting airplane sinks 2.7 mm. Depth follows vertical speed: about 7.6 mm for each m/s.
+
+A folding propeller may add a follow-up row for itself. Below its two free limits a strike costs nothing; above them the propeller is replaced.
 
 ## Other families
 

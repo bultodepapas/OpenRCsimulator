@@ -235,6 +235,13 @@ static func propeller_followup(profile: Dictionary, event: Dictionary, component
 	return {matched = false}
 
 
+## A folding propeller lies back when it touches at low speed with the motor off. The follow-up row for the propeller
+## itself holds that limit: at or below it nothing is billed. Only its clear limits are read. Above them, and for every
+## propeller without such a row, a strike replaces the propeller.
+static func propeller_folds_clear(profile: Dictionary, event: Dictionary, propeller_id: String) -> bool:
+	return not propeller_id.is_empty() and propeller_followup(profile, event, propeller_id).get("recommendation") == "scope_clear"
+
+
 static func _channel(event: Dictionary, channel: String) -> Variant:
 	if channel == "contact_normal_proxy_mps":
 		if event.get("source") == "hull" and event.get("event_type") == "hull_contact":

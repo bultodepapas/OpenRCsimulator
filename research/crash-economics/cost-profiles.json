@@ -9,7 +9,8 @@
     "Water exposure requires assessment; delayed thermal/fire propagation, stopped-blade phase and scenery prop strikes are not modeled.",
     "Only observed local regions are assessed; unobserved secondary/internal damage remains outside this preview scope.",
     "Automatic checks are scoped game assumptions, not physical health or salvage clearance. Service allowances cover cash materials/outside charges and exclude labor; optional shop labor is itemized separately.",
-    "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
+    "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence.",
+    "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
   ],
   "aircraft": {
     "jensen-das-ugly-stik-60": {
@@ -241,7 +242,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "propeller": 2299
+              "propeller": 269
             }
           },
           "component_responses": {}
@@ -735,7 +736,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "spinner": 2299
+              "spinner": 500
             }
           },
           "component_responses": {}
@@ -833,7 +834,7 @@
           "replace_speed_mps": 45.0,
           "replace_rpm": 20000.0,
           "middle_action": "repair",
-          "service_minor": 2500
+          "service_minor": 1000
         }
       ],
       "labor_policy": {
@@ -1112,7 +1113,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "propeller": 2299
+              "propeller": 269
             }
           },
           "component_responses": {}
@@ -1606,7 +1607,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "spinner": 2299
+              "spinner": 500
             }
           },
           "component_responses": {}
@@ -1704,7 +1705,7 @@
           "replace_speed_mps": 45.0,
           "replace_rpm": 20000.0,
           "middle_action": "repair",
-          "service_minor": 2500
+          "service_minor": 1000
         }
       ],
       "labor_policy": {
@@ -1983,7 +1984,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "propeller": 2299
+              "propeller": 269
             }
           },
           "component_responses": {}
@@ -2477,7 +2478,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "spinner": 2299
+              "spinner": 500
             }
           },
           "component_responses": {}
@@ -2575,7 +2576,7 @@
           "replace_speed_mps": 45.0,
           "replace_rpm": 20000.0,
           "middle_action": "repair",
-          "service_minor": 2500
+          "service_minor": 1000
         }
       ],
       "labor_policy": {
@@ -2854,7 +2855,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "propeller": 2299
+              "propeller": 582
             }
           },
           "component_responses": {}
@@ -3348,7 +3349,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "spinner": 2299
+              "spinner": 500
             }
           },
           "component_responses": {}
@@ -3446,7 +3447,7 @@
           "replace_speed_mps": 45.0,
           "replace_rpm": 20000.0,
           "middle_action": "repair",
-          "service_minor": 2500
+          "service_minor": 1000
         }
       ],
       "labor_policy": {
@@ -4068,7 +4069,7 @@
           "source": "hull",
           "probe_id": "probe_rudder_te",
           "component_ids": [
-            "item_fuselage_rear"
+            "item_fin_rudder"
           ],
           "response": {
             "kind": "channel_bands",
@@ -4078,7 +4079,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "item_fuselage_rear": 2299
+              "item_fin_rudder": 2299
             }
           },
           "component_responses": {}
@@ -4249,7 +4250,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "item_spinner_main": 2299
+              "item_spinner_main": 500
             }
           },
           "component_responses": {}
@@ -4325,7 +4326,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "item_propeller_main": 2299
+              "item_propeller_main": 243
             }
           },
           "component_responses": {}
@@ -4369,7 +4370,7 @@
           "replace_speed_mps": 45.0,
           "replace_rpm": 20000.0,
           "middle_action": "repair",
-          "service_minor": 2500
+          "service_minor": 1000
         },
         {
           "component_id": "item_prop_adapter",
@@ -4379,7 +4380,7 @@
           "replace_speed_mps": 45.0,
           "replace_rpm": 20000.0,
           "middle_action": "repair",
-          "service_minor": 1200
+          "service_minor": 500
         },
         {
           "component_id": "item_fuselage_front",
@@ -4520,15 +4521,15 @@
         {
           "id": "receiver_battery",
           "quantity": 1,
-          "unit_minor": 6999,
-          "low_unit_minor": 6999,
-          "high_unit_minor": 6999,
+          "unit_minor": 2500,
+          "low_unit_minor": 1400,
+          "high_unit_minor": 3500,
           "physical_inventory_ids": [
             "receiver_battery"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance (USD minor units), 2026-11-09. Per installed receiver_battery unit/group; quantity 1. Economic scope only; no exact commercial fit established."
+          "notes": "Estimate, 2026-12-30, for one 4.8 V NiMH receiver pack of about 1100 mAh, the same allowance as the Ugly Stik pack. Market check that day: Tenergy 4.8 V 2000 mAh flat pack $15.99 (https://power.tenergy.com/tenergy-nimh-4-8v-2000mah-flat-receiver-rx-battery-pack-for-rc-airplanes, search listing), RobotShop 4.8 V 2000 mAh pack $17.75. The allowance adds the connector and switch lead. The earlier $69.99 was a copy of the receiver price."
         },
         {
           "id": "receiver_radio",
@@ -4715,7 +4716,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "propeller": 2299
+              "propeller": 269
             }
           },
           "component_responses": {}
@@ -4810,7 +4811,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "spinner_main": 2299
+              "spinner_main": 500
             }
           },
           "component_responses": {}
@@ -5005,7 +5006,7 @@
           "replace_speed_mps": 45.0,
           "replace_rpm": 20000.0,
           "middle_action": "repair",
-          "service_minor": 2500
+          "service_minor": 1000
         },
         {
           "component_id": "spinner_main",
@@ -5015,7 +5016,7 @@
           "replace_speed_mps": 45.0,
           "replace_rpm": 20000.0,
           "middle_action": "repair",
-          "service_minor": 1200
+          "service_minor": 500
         },
         {
           "component_id": "fuselage_front",
@@ -5660,7 +5661,7 @@
           "source": "hull",
           "probe_id": "probe_canopy_top",
           "component_ids": [
-            "fuselage_front"
+            "canopy_pilot"
           ],
           "response": {
             "kind": "channel_bands",
@@ -5670,7 +5671,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "fuselage_front": 2299
+              "canopy_pilot": 2299
             }
           },
           "component_responses": {}
@@ -5780,7 +5781,7 @@
           "clear_speed_mps": 12.0,
           "clear_rpm": 6000.0,
           "replace_speed_mps": 45.0,
-          "replace_rpm": 20000.0,
+          "replace_rpm": 10000.0,
           "middle_action": "repair",
           "service_minor": 2500
         },
@@ -5790,7 +5791,7 @@
           "clear_speed_mps": 12.0,
           "clear_rpm": 6000.0,
           "replace_speed_mps": 45.0,
-          "replace_rpm": 20000.0,
+          "replace_rpm": 10000.0,
           "middle_action": "repair",
           "service_minor": 1200
         },
@@ -5800,7 +5801,7 @@
           "clear_speed_mps": 12.0,
           "clear_rpm": 6000.0,
           "replace_speed_mps": 45.0,
-          "replace_rpm": 20000.0,
+          "replace_rpm": 10000.0,
           "middle_action": "repair",
           "service_minor": 1200
         },
@@ -5810,7 +5811,7 @@
           "clear_speed_mps": 12.0,
           "clear_rpm": 6000.0,
           "replace_speed_mps": 45.0,
-          "replace_rpm": 20000.0,
+          "replace_rpm": 10000.0,
           "middle_action": "repair",
           "service_minor": 2500
         },
@@ -5820,7 +5821,7 @@
           "clear_speed_mps": 12.0,
           "clear_rpm": 6000.0,
           "replace_speed_mps": 45.0,
-          "replace_rpm": 20000.0,
+          "replace_rpm": 10000.0,
           "middle_action": "repair",
           "service_minor": 1200
         },
@@ -5830,7 +5831,7 @@
           "clear_speed_mps": 12.0,
           "clear_rpm": 6000.0,
           "replace_speed_mps": 45.0,
-          "replace_rpm": 20000.0,
+          "replace_rpm": 10000.0,
           "middle_action": "repair",
           "service_minor": 1200
         }
@@ -6264,7 +6265,7 @@
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Two stabilizer sides plus right and left elevators: $111 + $111 + $111 + $121 = $454. Both sides are priced only when an explicit inspection selects replacement of this grouped physical inventory item; a tip contact merely requests inspection. Parts-only composite estimate from CARF single-color spares, observed 2026-10-25; not a sold assembly. Paint surcharge, installed hinges/linkages/hardware, inspection, assembly labor, tax and freight remain unresolved. These costs do not follow automatically from contact or C0-C4 severity. Composite estimate from separate offers, not one sold package: 1 x f4u_carf_791301_20261025: 11100 USD cents each; observed 2026-10-25; Add to Cart shown; stock quantity and delivery not stated; https://carf-models.com/en/products/f4u-1d-corsair/id/301/region/5 | 1 x f4u_carf_791302_20261025: 11100 USD cents each; observed 2026-10-25; Add to Cart shown; stock quantity and delivery not stated; https://carf-models.com/en/products/f4u-1d-corsair/id/301/region/5 | 1 x f4u_carf_791303_20261025: 11100 USD cents each; observed 2026-10-25; Add to Cart shown; stock quantity and delivery not stated; https://carf-models.com/en/products/f4u-1d-corsair/id/301/region/5 | 1 x f4u_carf_791304_20261025: 12100 USD cents each; observed 2026-10-25; Add to Cart shown; stock quantity and delivery not stated; https://carf-models.com/en/products/f4u-1d-corsair/id/301/region/5"
+          "notes": "Two stabilizer sides plus right and left elevators: $111 + $111 + $111 + $121 = $454. Both sides are one physical inventory item, so a hard hit on either tip replaces the pair and a light one charges the service allowance. Parts-only composite estimate from CARF single-color spares, observed 2026-10-25; not a sold assembly. Paint surcharge, installed hinges/linkages/hardware, inspection, assembly labor, tax and freight remain unresolved. These costs do not follow automatically from contact or C0-C4 severity. Composite estimate from separate offers, not one sold package: 1 x f4u_carf_791301_20261025: 11100 USD cents each; observed 2026-10-25; Add to Cart shown; stock quantity and delivery not stated; https://carf-models.com/en/products/f4u-1d-corsair/id/301/region/5 | 1 x f4u_carf_791302_20261025: 11100 USD cents each; observed 2026-10-25; Add to Cart shown; stock quantity and delivery not stated; https://carf-models.com/en/products/f4u-1d-corsair/id/301/region/5 | 1 x f4u_carf_791303_20261025: 11100 USD cents each; observed 2026-10-25; Add to Cart shown; stock quantity and delivery not stated; https://carf-models.com/en/products/f4u-1d-corsair/id/301/region/5 | 1 x f4u_carf_791304_20261025: 12100 USD cents each; observed 2026-10-25; Add to Cart shown; stock quantity and delivery not stated; https://carf-models.com/en/products/f4u-1d-corsair/id/301/region/5"
         },
         {
           "id": "vertical_tail",
@@ -6277,7 +6278,7 @@
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Vertical fin plus rudder: $130 + $111 = $241. Grouped physical inventory replacement reference; a fin or rudder contact does not prove both parts are lost. Parts-only composite estimate from CARF single-color spares, observed 2026-10-25; not a sold assembly. Paint surcharge, installed hinges/linkages/hardware, inspection, assembly labor, tax and freight remain unresolved. These costs do not follow automatically from contact or C0-C4 severity. Composite estimate from separate offers, not one sold package: 1 x f4u_carf_791305_20261025: 13000 USD cents each; observed 2026-10-25; Add to Cart shown; stock quantity and delivery not stated; https://carf-models.com/en/products/f4u-1d-corsair/id/301/region/5 | 1 x f4u_carf_791306_20261025: 11100 USD cents each; observed 2026-10-25; Add to Cart shown; stock quantity and delivery not stated; https://carf-models.com/en/products/f4u-1d-corsair/id/301/region/5"
+          "notes": "Vertical fin plus rudder: $130 + $111 = $241. Grouped physical inventory replacement reference; a hard fin or rudder hit replaces both because they are one physical inventory item. Parts-only composite estimate from CARF single-color spares, observed 2026-10-25; not a sold assembly. Paint surcharge, installed hinges/linkages/hardware, inspection, assembly labor, tax and freight remain unresolved. These costs do not follow automatically from contact or C0-C4 severity. Composite estimate from separate offers, not one sold package: 1 x f4u_carf_791305_20261025: 13000 USD cents each; observed 2026-10-25; Add to Cart shown; stock quantity and delivery not stated; https://carf-models.com/en/products/f4u-1d-corsair/id/301/region/5 | 1 x f4u_carf_791306_20261025: 11100 USD cents each; observed 2026-10-25; Add to Cart shown; stock quantity and delivery not stated; https://carf-models.com/en/products/f4u-1d-corsair/id/301/region/5"
         },
         {
           "id": "control_hardware",
@@ -6412,7 +6413,7 @@
           "source": "hull",
           "probe_id": "probe_stabilizer_left_aft",
           "component_ids": [
-            "fuselage_rear"
+            "horizontal_tail"
           ],
           "response": {
             "kind": "channel_bands",
@@ -6422,7 +6423,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "fuselage_rear": 2500
+              "horizontal_tail": 2500
             }
           },
           "component_responses": {}
@@ -6431,7 +6432,7 @@
           "source": "hull",
           "probe_id": "probe_stabilizer_right_aft",
           "component_ids": [
-            "fuselage_rear"
+            "horizontal_tail"
           ],
           "response": {
             "kind": "channel_bands",
@@ -6441,7 +6442,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "fuselage_rear": 2500
+              "horizontal_tail": 2500
             }
           },
           "component_responses": {}
@@ -6450,7 +6451,7 @@
           "source": "hull",
           "probe_id": "probe_fin_aft_upper",
           "component_ids": [
-            "fuselage_rear"
+            "vertical_tail"
           ],
           "response": {
             "kind": "channel_bands",
@@ -6460,7 +6461,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "fuselage_rear": 2500
+              "vertical_tail": 2500
             }
           },
           "component_responses": {}
@@ -6640,7 +6641,7 @@
           "source": "hull",
           "probe_id": "probe_rudder_bottom",
           "component_ids": [
-            "fuselage_rear"
+            "vertical_tail"
           ],
           "response": {
             "kind": "channel_bands",
@@ -6650,7 +6651,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "fuselage_rear": 2500
+              "vertical_tail": 2500
             }
           },
           "component_responses": {}
@@ -6659,7 +6660,7 @@
           "source": "hull",
           "probe_id": "probe_fin_top",
           "component_ids": [
-            "fuselage_rear"
+            "vertical_tail"
           ],
           "response": {
             "kind": "channel_bands",
@@ -6669,7 +6670,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "fuselage_rear": 2500
+              "vertical_tail": 2500
             }
           },
           "component_responses": {}
@@ -6678,7 +6679,7 @@
           "source": "hull",
           "probe_id": "probe_stabilizer_left_tip",
           "component_ids": [
-            "fuselage_rear"
+            "horizontal_tail"
           ],
           "response": {
             "kind": "channel_bands",
@@ -6688,7 +6689,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "fuselage_rear": 2500
+              "horizontal_tail": 2500
             }
           },
           "component_responses": {}
@@ -6697,7 +6698,7 @@
           "source": "hull",
           "probe_id": "probe_stabilizer_right_tip",
           "component_ids": [
-            "fuselage_rear"
+            "horizontal_tail"
           ],
           "response": {
             "kind": "channel_bands",
@@ -6707,7 +6708,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "fuselage_rear": 2500
+              "horizontal_tail": 2500
             }
           },
           "component_responses": {}
@@ -6716,7 +6717,7 @@
           "source": "hull",
           "probe_id": "probe_canopy_top",
           "component_ids": [
-            "fuselage_front"
+            "canopy_pilot"
           ],
           "response": {
             "kind": "channel_bands",
@@ -6726,7 +6727,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "fuselage_front": 2500
+              "canopy_pilot": 2500
             }
           },
           "component_responses": {}
@@ -6735,7 +6736,7 @@
           "source": "hull",
           "probe_id": "probe_cowl_bottom",
           "component_ids": [
-            "fuselage_front"
+            "cowl_main"
           ],
           "response": {
             "kind": "channel_bands",
@@ -6745,7 +6746,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "fuselage_front": 2500
+              "cowl_main": 2500
             }
           },
           "component_responses": {}
@@ -6835,7 +6836,7 @@
           "clear_speed_mps": 12.0,
           "clear_rpm": 6000.0,
           "replace_speed_mps": 45.0,
-          "replace_rpm": 20000.0,
+          "replace_rpm": 10000.0,
           "middle_action": "repair",
           "service_minor": 2500
         },
@@ -6845,7 +6846,7 @@
           "clear_speed_mps": 12.0,
           "clear_rpm": 6000.0,
           "replace_speed_mps": 45.0,
-          "replace_rpm": 20000.0,
+          "replace_rpm": 10000.0,
           "middle_action": "repair",
           "service_minor": 1200
         },
@@ -6855,7 +6856,7 @@
           "clear_speed_mps": 12.0,
           "clear_rpm": 6000.0,
           "replace_speed_mps": 45.0,
-          "replace_rpm": 20000.0,
+          "replace_rpm": 10000.0,
           "middle_action": "repair",
           "service_minor": 2500
         },
@@ -6865,7 +6866,7 @@
           "clear_speed_mps": 12.0,
           "clear_rpm": 6000.0,
           "replace_speed_mps": 45.0,
-          "replace_rpm": 20000.0,
+          "replace_rpm": 10000.0,
           "middle_action": "repair",
           "service_minor": 1200
         },
@@ -6875,7 +6876,7 @@
           "clear_speed_mps": 12.0,
           "clear_rpm": 6000.0,
           "replace_speed_mps": 45.0,
-          "replace_rpm": 20000.0,
+          "replace_rpm": 10000.0,
           "middle_action": "repair",
           "service_minor": 1200
         },
@@ -6885,7 +6886,7 @@
           "clear_speed_mps": 12.0,
           "clear_rpm": 6000.0,
           "replace_speed_mps": 45.0,
-          "replace_rpm": 20000.0,
+          "replace_rpm": 10000.0,
           "middle_action": "repair",
           "service_minor": 1200
         }
@@ -8258,7 +8259,7 @@
           "replace_speed_mps": 45.0,
           "replace_rpm": 20000.0,
           "middle_action": "repair",
-          "service_minor": 1200
+          "service_minor": 449
         },
         {
           "component_id": "motor_main",
@@ -8704,7 +8705,7 @@
           "response": {
             "kind": "channel_bands",
             "channel": "depth_m",
-            "clear_below": 0.003,
+            "clear_below": 0.008,
             "replace_at": 0.025,
             "terminal_replace": true,
             "middle_action": "repair",
@@ -8742,7 +8743,7 @@
           "response": {
             "kind": "channel_bands",
             "channel": "depth_m",
-            "clear_below": 0.003,
+            "clear_below": 0.008,
             "replace_at": 0.025,
             "terminal_replace": true,
             "middle_action": "repair",
@@ -8761,7 +8762,7 @@
           "response": {
             "kind": "channel_bands",
             "channel": "depth_m",
-            "clear_below": 0.003,
+            "clear_below": 0.008,
             "replace_at": 0.025,
             "terminal_replace": true,
             "middle_action": "repair",
@@ -8785,7 +8786,7 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "propeller_main": 600
+              "propeller_main": 243
             }
           },
           "component_responses": {}
@@ -8818,7 +8819,7 @@
           "response": {
             "kind": "channel_bands",
             "channel": "depth_m",
-            "clear_below": 0.003,
+            "clear_below": 0.008,
             "replace_at": 0.025,
             "terminal_replace": true,
             "middle_action": "repair",
@@ -8989,7 +8990,7 @@
           "response": {
             "kind": "channel_bands",
             "channel": "depth_m",
-            "clear_below": 0.003,
+            "clear_below": 0.008,
             "replace_at": 0.025,
             "terminal_replace": true,
             "middle_action": "repair",
@@ -9135,6 +9136,7 @@
       ],
       "propeller_component_id": "propeller_main",
       "propeller_inspection_ids": [
+        "propeller_main",
         "motor_main",
         "motor_mount",
         "body_main"
@@ -9158,10 +9160,20 @@
       "construction_class": "foam",
       "propeller_followups": [
         {
+          "component_id": "propeller_main",
+          "kind": "powered_envelope_bands",
+          "clear_speed_mps": 18.0,
+          "clear_rpm": 6500.0,
+          "replace_speed_mps": 45.0,
+          "replace_rpm": 20000.0,
+          "middle_action": "repair",
+          "service_minor": 487
+        },
+        {
           "component_id": "motor_main",
           "kind": "powered_envelope_bands",
-          "clear_speed_mps": 12.0,
-          "clear_rpm": 6000.0,
+          "clear_speed_mps": 18.0,
+          "clear_rpm": 6500.0,
           "replace_speed_mps": 45.0,
           "replace_rpm": 20000.0,
           "middle_action": "repair",
@@ -9170,18 +9182,18 @@
         {
           "component_id": "motor_mount",
           "kind": "powered_envelope_bands",
-          "clear_speed_mps": 12.0,
-          "clear_rpm": 6000.0,
+          "clear_speed_mps": 18.0,
+          "clear_rpm": 6500.0,
           "replace_speed_mps": 45.0,
           "replace_rpm": 20000.0,
           "middle_action": "repair",
-          "service_minor": 2500
+          "service_minor": 1000
         },
         {
           "component_id": "body_main",
           "kind": "powered_envelope_bands",
-          "clear_speed_mps": 12.0,
-          "clear_rpm": 6000.0,
+          "clear_speed_mps": 18.0,
+          "clear_rpm": 6500.0,
           "replace_speed_mps": 45.0,
           "replace_rpm": 20000.0,
           "middle_action": "repair",
@@ -12773,8 +12785,7 @@
           "source": "hull",
           "probe_id": "probe_wing_left_le",
           "component_ids": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -12784,41 +12795,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_left": 1200,
-              "fuselage": 1200
+              "wing_left": 1200
             }
           },
-          "component_responses": {
-            "wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_left": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_wing_right_le",
           "component_ids": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -12828,34 +12814,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_right": 1200,
-              "fuselage": 1200
+              "wing_right": 1200
             }
           },
-          "component_responses": {
-            "wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_right": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -12899,8 +12861,7 @@
           "source": "hull",
           "probe_id": "probe_wing_left_top_front",
           "component_ids": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -12910,41 +12871,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_left": 1200,
-              "fuselage": 1200
+              "wing_left": 1200
             }
           },
-          "component_responses": {
-            "wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_left": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_wing_right_top_front",
           "component_ids": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -12954,34 +12890,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_right": 1200,
-              "fuselage": 1200
+              "wing_right": 1200
             }
           },
-          "component_responses": {
-            "wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_right": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -14196,28 +14108,28 @@
         {
           "id": "wing_left",
           "quantity": 1,
-          "unit_minor": 42000,
-          "low_unit_minor": 42000,
-          "high_unit_minor": 42000,
+          "unit_minor": 44000,
+          "low_unit_minor": 33000,
+          "high_unit_minor": 55000,
           "physical_inventory_ids": [
             "wing_left"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for wing_left; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for one left wing half with aileron, flap, joiner share and servos: standard $420 half plus $20 for the retract mounts it carries. No matched offer."
         },
         {
           "id": "wing_right",
           "quantity": 1,
-          "unit_minor": 42000,
-          "low_unit_minor": 42000,
-          "high_unit_minor": 42000,
+          "unit_minor": 44000,
+          "low_unit_minor": 33000,
+          "high_unit_minor": 55000,
           "physical_inventory_ids": [
             "wing_right"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for wing_right; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for one right wing half with aileron, flap, joiner share and servos: standard $420 half plus $20 for the retract mounts it carries. No matched offer."
         },
         {
           "id": "fuselage",
@@ -14261,15 +14173,15 @@
         {
           "id": "main_gear",
           "quantity": 1,
-          "unit_minor": 9000,
-          "low_unit_minor": 9000,
-          "high_unit_minor": 9000,
+          "unit_minor": 29000,
+          "low_unit_minor": 20000,
+          "high_unit_minor": 42000,
           "physical_inventory_ids": [
             "main_gear"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for main_gear; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for a pair of electric retract units with trailing-link legs and wheels. Market check that day: E-flite EFLG500 60-120 size 90-degree main retract $139.99 at Horizon Hobby (https://www.horizonhobby.com/product/60---120-90-degree-strut-ready-main-electric-retract/EFLG500.html), made for 8-15 lb. This airplane weighs about 21 lb and needs legs and wheels, so the allowance is about double. Not a fit claim."
         },
         {
           "id": "tailwheel",
@@ -14445,8 +14357,7 @@
           "source": "hull",
           "probe_id": "probe_wing_left_le",
           "component_ids": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -14456,41 +14367,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_left": 1200,
-              "fuselage": 1200
+              "wing_left": 1200
             }
           },
-          "component_responses": {
-            "wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_left": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_wing_right_le",
           "component_ids": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -14500,34 +14386,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_right": 1200,
-              "fuselage": 1200
+              "wing_right": 1200
             }
           },
-          "component_responses": {
-            "wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_right": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -14571,8 +14433,7 @@
           "source": "hull",
           "probe_id": "probe_wing_left_top_front",
           "component_ids": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -14582,41 +14443,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_left": 1200,
-              "fuselage": 1200
+              "wing_left": 1200
             }
           },
-          "component_responses": {
-            "wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_left": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_wing_right_top_front",
           "component_ids": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -14626,34 +14462,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_right": 1200,
-              "fuselage": 1200
+              "wing_right": 1200
             }
           },
-          "component_responses": {
-            "wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_right": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -15868,28 +15680,28 @@
         {
           "id": "wing_left",
           "quantity": 1,
-          "unit_minor": 42000,
-          "low_unit_minor": 42000,
-          "high_unit_minor": 42000,
+          "unit_minor": 46000,
+          "low_unit_minor": 34500,
+          "high_unit_minor": 57500,
           "physical_inventory_ids": [
             "wing_left"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for wing_left; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for one left wing half with aileron, flap, joiner share and servos: standard $420 half plus $20 for the retract mounts and $20 for skewed ribs and joiner. No matched offer."
         },
         {
           "id": "wing_right",
           "quantity": 1,
-          "unit_minor": 42000,
-          "low_unit_minor": 42000,
-          "high_unit_minor": 42000,
+          "unit_minor": 46000,
+          "low_unit_minor": 34500,
+          "high_unit_minor": 57500,
           "physical_inventory_ids": [
             "wing_right"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for wing_right; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for one right wing half with aileron, flap, joiner share and servos: standard $420 half plus $20 for the retract mounts and $20 for skewed ribs and joiner. No matched offer."
         },
         {
           "id": "fuselage",
@@ -15933,15 +15745,15 @@
         {
           "id": "main_gear",
           "quantity": 1,
-          "unit_minor": 9000,
-          "low_unit_minor": 9000,
-          "high_unit_minor": 9000,
+          "unit_minor": 29000,
+          "low_unit_minor": 20000,
+          "high_unit_minor": 42000,
           "physical_inventory_ids": [
             "main_gear"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for main_gear; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for a pair of electric retract units with trailing-link legs and wheels. Market check that day: E-flite EFLG500 60-120 size 90-degree main retract $139.99 at Horizon Hobby (https://www.horizonhobby.com/product/60---120-90-degree-strut-ready-main-electric-retract/EFLG500.html), made for 8-15 lb. This airplane weighs about 21 lb and needs legs and wheels, so the allowance is about double. Not a fit claim."
         },
         {
           "id": "tailwheel",
@@ -16117,8 +15929,7 @@
           "source": "hull",
           "probe_id": "probe_wing_left_le",
           "component_ids": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -16128,41 +15939,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_left": 1200,
-              "fuselage": 1200
+              "wing_left": 1200
             }
           },
-          "component_responses": {
-            "wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_left": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_wing_right_le",
           "component_ids": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -16172,34 +15958,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_right": 1200,
-              "fuselage": 1200
+              "wing_right": 1200
             }
           },
-          "component_responses": {
-            "wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_right": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -16243,8 +16005,7 @@
           "source": "hull",
           "probe_id": "probe_wing_left_top_front",
           "component_ids": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -16254,41 +16015,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_left": 1200,
-              "fuselage": 1200
+              "wing_left": 1200
             }
           },
-          "component_responses": {
-            "wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_left": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_wing_right_top_front",
           "component_ids": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -16298,34 +16034,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_right": 1200,
-              "fuselage": 1200
+              "wing_right": 1200
             }
           },
-          "component_responses": {
-            "wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_right": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -17540,28 +17252,28 @@
         {
           "id": "wing_left",
           "quantity": 1,
-          "unit_minor": 42000,
-          "low_unit_minor": 42000,
-          "high_unit_minor": 42000,
+          "unit_minor": 46000,
+          "low_unit_minor": 34500,
+          "high_unit_minor": 57500,
           "physical_inventory_ids": [
             "wing_left"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for wing_left; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for one left wing half with aileron, flap, joiner share and servos: standard $420 half plus $20 for the retract mounts and $20 for skewed ribs and joiner. No matched offer."
         },
         {
           "id": "wing_right",
           "quantity": 1,
-          "unit_minor": 42000,
-          "low_unit_minor": 42000,
-          "high_unit_minor": 42000,
+          "unit_minor": 46000,
+          "low_unit_minor": 34500,
+          "high_unit_minor": 57500,
           "physical_inventory_ids": [
             "wing_right"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for wing_right; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for one right wing half with aileron, flap, joiner share and servos: standard $420 half plus $20 for the retract mounts and $20 for skewed ribs and joiner. No matched offer."
         },
         {
           "id": "fuselage",
@@ -17605,15 +17317,15 @@
         {
           "id": "main_gear",
           "quantity": 1,
-          "unit_minor": 9000,
-          "low_unit_minor": 9000,
-          "high_unit_minor": 9000,
+          "unit_minor": 29000,
+          "low_unit_minor": 20000,
+          "high_unit_minor": 42000,
           "physical_inventory_ids": [
             "main_gear"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for main_gear; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for a pair of electric retract units with trailing-link legs and wheels. Market check that day: E-flite EFLG500 60-120 size 90-degree main retract $139.99 at Horizon Hobby (https://www.horizonhobby.com/product/60---120-90-degree-strut-ready-main-electric-retract/EFLG500.html), made for 8-15 lb. This airplane weighs about 21 lb and needs legs and wheels, so the allowance is about double. Not a fit claim."
         },
         {
           "id": "tailwheel",
@@ -17789,8 +17501,7 @@
           "source": "hull",
           "probe_id": "probe_wing_left_le",
           "component_ids": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -17800,41 +17511,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_left": 1200,
-              "fuselage": 1200
+              "wing_left": 1200
             }
           },
-          "component_responses": {
-            "wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_left": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_wing_right_le",
           "component_ids": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -17844,34 +17530,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_right": 1200,
-              "fuselage": 1200
+              "wing_right": 1200
             }
           },
-          "component_responses": {
-            "wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_right": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -17915,8 +17577,7 @@
           "source": "hull",
           "probe_id": "probe_wing_left_top_front",
           "component_ids": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -17926,41 +17587,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_left": 1200,
-              "fuselage": 1200
+              "wing_left": 1200
             }
           },
-          "component_responses": {
-            "wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_left": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_wing_right_top_front",
           "component_ids": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -17970,34 +17606,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_right": 1200,
-              "fuselage": 1200
+              "wing_right": 1200
             }
           },
-          "component_responses": {
-            "wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_right": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -19212,28 +18824,28 @@
         {
           "id": "wing_left",
           "quantity": 1,
-          "unit_minor": 42000,
-          "low_unit_minor": 42000,
-          "high_unit_minor": 42000,
+          "unit_minor": 62500,
+          "low_unit_minor": 46875,
+          "high_unit_minor": 78125,
           "physical_inventory_ids": [
             "wing_left"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for wing_left; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for one left wing half with aileron, flap, joiner share and servos: extended panel: 1.49 times the area of the $420 standard half, same price per area. No matched offer."
         },
         {
           "id": "wing_right",
           "quantity": 1,
-          "unit_minor": 42000,
-          "low_unit_minor": 42000,
-          "high_unit_minor": 42000,
+          "unit_minor": 62500,
+          "low_unit_minor": 46875,
+          "high_unit_minor": 78125,
           "physical_inventory_ids": [
             "wing_right"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for wing_right; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for one right wing half with aileron, flap, joiner share and servos: extended panel: 1.49 times the area of the $420 standard half, same price per area. No matched offer."
         },
         {
           "id": "fuselage",
@@ -19461,8 +19073,7 @@
           "source": "hull",
           "probe_id": "probe_wing_left_le",
           "component_ids": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -19472,41 +19083,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_left": 1200,
-              "fuselage": 1200
+              "wing_left": 1200
             }
           },
-          "component_responses": {
-            "wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_left": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_wing_right_le",
           "component_ids": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -19516,34 +19102,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_right": 1200,
-              "fuselage": 1200
+              "wing_right": 1200
             }
           },
-          "component_responses": {
-            "wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_right": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -19587,8 +19149,7 @@
           "source": "hull",
           "probe_id": "probe_wing_left_top_front",
           "component_ids": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -19598,41 +19159,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_left": 1200,
-              "fuselage": 1200
+              "wing_left": 1200
             }
           },
-          "component_responses": {
-            "wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_left": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_wing_right_top_front",
           "component_ids": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -19642,34 +19178,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_right": 1200,
-              "fuselage": 1200
+              "wing_right": 1200
             }
           },
-          "component_responses": {
-            "wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_right": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -20884,28 +20396,28 @@
         {
           "id": "wing_left",
           "quantity": 1,
-          "unit_minor": 42000,
-          "low_unit_minor": 42000,
-          "high_unit_minor": 42000,
+          "unit_minor": 44000,
+          "low_unit_minor": 33000,
+          "high_unit_minor": 55000,
           "physical_inventory_ids": [
             "wing_left"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for wing_left; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for one left wing half with aileron, flap, joiner share and servos: standard $420 half plus $20 for the retract mounts it carries. No matched offer."
         },
         {
           "id": "wing_right",
           "quantity": 1,
-          "unit_minor": 42000,
-          "low_unit_minor": 42000,
-          "high_unit_minor": 42000,
+          "unit_minor": 44000,
+          "low_unit_minor": 33000,
+          "high_unit_minor": 55000,
           "physical_inventory_ids": [
             "wing_right"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for wing_right; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for one right wing half with aileron, flap, joiner share and servos: standard $420 half plus $20 for the retract mounts it carries. No matched offer."
         },
         {
           "id": "fuselage",
@@ -20949,15 +20461,15 @@
         {
           "id": "main_gear",
           "quantity": 1,
-          "unit_minor": 9000,
-          "low_unit_minor": 9000,
-          "high_unit_minor": 9000,
+          "unit_minor": 29000,
+          "low_unit_minor": 20000,
+          "high_unit_minor": 42000,
           "physical_inventory_ids": [
             "main_gear"
           ],
           "price_basis": "estimated",
           "offer_id": null,
-          "notes": "Authored game allowance, 2026-12-17, for main_gear; no matched offer, installation fit or real replacement price is established."
+          "notes": "Estimate, 2026-12-30, for a pair of electric retract units with trailing-link legs and wheels. Market check that day: E-flite EFLG500 60-120 size 90-degree main retract $139.99 at Horizon Hobby (https://www.horizonhobby.com/product/60---120-90-degree-strut-ready-main-electric-retract/EFLG500.html), made for 8-15 lb. This airplane weighs about 21 lb and needs legs and wheels, so the allowance is about double. Not a fit claim."
         },
         {
           "id": "tailwheel",
@@ -21172,8 +20684,7 @@
           "source": "hull",
           "probe_id": "probe_wing_left_le",
           "component_ids": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -21183,41 +20694,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_left": 1200,
-              "fuselage": 1200
+              "wing_left": 1200
             }
           },
-          "component_responses": {
-            "wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_left": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_wing_right_le",
           "component_ids": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -21227,34 +20713,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_right": 1200,
-              "fuselage": 1200
+              "wing_right": 1200
             }
           },
-          "component_responses": {
-            "wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_right": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -21298,8 +20760,7 @@
           "source": "hull",
           "probe_id": "probe_wing_left_top_front",
           "component_ids": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -21309,41 +20770,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_left": 1200,
-              "fuselage": 1200
+              "wing_left": 1200
             }
           },
-          "component_responses": {
-            "wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_left": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_wing_right_top_front",
           "component_ids": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -21353,34 +20789,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "wing_right": 1200,
-              "fuselage": 1200
+              "wing_right": 1200
             }
           },
-          "component_responses": {
-            "wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "wing_right": 1200
-              }
-            },
-            "fuselage": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "fuselage": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -22290,8 +21702,7 @@
           "source": "hull",
           "probe_id": "probe_upper_wing_left_le",
           "component_ids": [
-            "upper_wing_left",
-            "cabane"
+            "upper_wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -22301,41 +21712,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "upper_wing_left": 1200,
-              "cabane": 1200
+              "upper_wing_left": 1200
             }
           },
-          "component_responses": {
-            "upper_wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "upper_wing_left": 1200
-              }
-            },
-            "cabane": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "cabane": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_upper_wing_right_le",
           "component_ids": [
-            "upper_wing_right",
-            "cabane"
+            "upper_wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -22345,34 +21731,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "upper_wing_right": 1200,
-              "cabane": 1200
+              "upper_wing_right": 1200
             }
           },
-          "component_responses": {
-            "upper_wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "upper_wing_right": 1200
-              }
-            },
-            "cabane": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "cabane": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
@@ -22416,8 +21778,7 @@
           "source": "hull",
           "probe_id": "probe_upper_wing_left_top_front",
           "component_ids": [
-            "upper_wing_left",
-            "cabane"
+            "upper_wing_left"
           ],
           "response": {
             "kind": "channel_bands",
@@ -22427,41 +21788,16 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "upper_wing_left": 1200,
-              "cabane": 1200
+              "upper_wing_left": 1200
             }
           },
-          "component_responses": {
-            "upper_wing_left": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "upper_wing_left": 1200
-              }
-            },
-            "cabane": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "cabane": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",
           "probe_id": "probe_upper_wing_right_top_front",
           "component_ids": [
-            "upper_wing_right",
-            "cabane"
+            "upper_wing_right"
           ],
           "response": {
             "kind": "channel_bands",
@@ -22471,34 +21807,10 @@
             "terminal_replace": true,
             "middle_action": "repair",
             "service_minor_by_component": {
-              "upper_wing_right": 1200,
-              "cabane": 1200
+              "upper_wing_right": 1200
             }
           },
-          "component_responses": {
-            "upper_wing_right": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "upper_wing_right": 1200
-              }
-            },
-            "cabane": {
-              "kind": "channel_bands",
-              "channel": "depth_m",
-              "clear_below": 0.003,
-              "replace_at": 0.025,
-              "terminal_replace": true,
-              "middle_action": "repair",
-              "service_minor_by_component": {
-                "cabane": 1200
-              }
-            }
-          }
+          "component_responses": {}
         },
         {
           "source": "hull",

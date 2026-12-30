@@ -112,7 +112,34 @@ class CostProfileTests(unittest.TestCase):
         for aircraft, component in (("p51d-mustang-120", "muffler_pair"), ("f4u-corsair-250", "throttle_choke_servos")):
             follow = next(r for r in document["aircraft"][aircraft]["propeller_followups"] if r["component_id"] == component)
             self.assertEqual(45.0, follow["replace_speed_mps"])
-            self.assertEqual(20000.0, follow["replace_rpm"])
+            self.assertEqual(10000.0, follow["replace_rpm"])
+
+    def test_service_dearer_than_a_new_part_is_refused(self):
+        def zone_service(doc):
+            profile = doc["aircraft"]["jensen-das-ugly-stik-60"]
+            zone = next(z for z in profile["zones"] if z["probe_id"] == "probe_spinner_tip")
+            zone["response"]["service_minor_by_component"]["spinner"] = 2299
+        self.mutate_source(zone_service, "more than a new one")
+
+        def followup_service(doc):
+            doc["aircraft"]["jensen-das-ugly-stik-60"]["propeller_followups"][0]["service_minor"] = 10000000
+        self.mutate_source(followup_service, "more than a new one")
+
+    def test_depth_limits_follow_mass_and_structure(self):
+        def airplane(mass, depth=None):
+            data = {"inventory": [{"mass": {"value": mass}}]}
+            if depth:
+                data["crash_tolerance"] = {"crash_depth": {"value": depth}}
+            return data
+        self.assertEqual((1.0, 1.0), build_profiles.depth_scales(airplane(2.88)))
+        # Resting contact sinks 2.7 mm at any mass, so a small airplane keeps the 3 mm free limit.
+        self.assertEqual((1.0, 0.75), build_profiles.depth_scales(airplane(0.5)))
+        self.assertEqual((1.5, 1.5), build_profiles.depth_scales(airplane(25.0)))
+        self.assertEqual((1.5, 1.5), build_profiles.depth_scales(airplane(2.88, 0.12)))
+        document = build_profiles.build()
+        limit = lambda ident: next(z["response"]["replace_at"] for z in document["aircraft"][ident]["zones"]
+                                   if z["response"].get("channel") == "depth_m")
+        self.assertEqual([0.019, 0.025, 0.0375], [limit("extra-300-electric"), limit("jensen-das-ugly-stik-60"), limit("a10-thunderbolt")])
 
     def test_moonrunner_adapter_and_mount_have_disjoint_declared_coverage(self):
         profile = build_profiles.build()["aircraft"]["moonrunner-x99"]

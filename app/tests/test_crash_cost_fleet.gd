@@ -74,7 +74,8 @@ func _initialize() -> void:
 		else:
 			var prop := Incident.new()
 			prop.begin_with_catalog(loaded, id, loaded.dossier.source_sha256)
-			var strike := {"tick": 1, "rpm": 1000.0, "point_ned": M.v3(0, 0, 0), "velocity_ned": M.v3(10, 0, 0)}
+			# A folding propeller survives a slow touch, so its strike needs power.
+			var strike := {"tick": 1, "rpm": 9000.0 if id == "moonrunner-x99" else 1000.0, "point_ned": M.v3(0, 0, 0), "velocity_ned": M.v3(10, 0, 0)}
 			prop.observe(_snapshot(1, [Events.strike_event(strike, 1, Hull.law(), bindings)]), bindings, false)
 			prop.evaluate_pending()
 			_check(id + " prop bill with explicit pending scope", prop.report.get("known_subtotal_minor", 0) > 0 and prop.report.get("errors", []).is_empty())

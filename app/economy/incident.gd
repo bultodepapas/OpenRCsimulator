@@ -876,6 +876,8 @@ func _observe_event(event: Dictionary, bindings: Dictionary) -> bool:
 		else:
 			_open_contacts[episode] = event.tick
 	if event.source == "propeller" and event.event_type == "strike":
+		if DamageAssessment.propeller_folds_clear(_damage_profile, event, str(dossier.get("propeller_component_id", ""))):
+			return false
 		if not _confirmed_facts.has("propeller_strike"):
 			_confirmed_facts.propeller_strike = event.duplicate(true)
 		_fact_revisions.propeller_strike = _revision + 1
