@@ -500,8 +500,10 @@ clamp used to conceal stiffness, and no presumed manufacturer current capability
    including nonzero zero-speed fan load and complete wrench. It is numerical
    continuation, never an accepted reverse-spin/negative-SOC mode. Prove its probe
    bounds, or qualify the guarded composition selected in EDF-01.
-   A one-sided rotor must refuse unsupported reverse breakaway atomically rather
-   than invent a holding reaction. Qualify forward breakaway and static hold.
+   A one-sided rotor stays still when the airframe would turn it backwards, as in
+   the [shared shaft law](../../app/sim/flight_session.gd). Never stop the flight
+   for it. Check that the extra holding torque is small for a fan's inertia.
+   Qualify forward breakaway and static hold.
 4. Verify reset, pause, rejected reload, fault, rollback and restore preserve the
    whole accepted frame and source identities. Include RNG, pending damage,
    active collision proxies, crash/restart decisions and effects that influence

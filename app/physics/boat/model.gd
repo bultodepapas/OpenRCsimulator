@@ -15,7 +15,10 @@ const GRAVITY := 9.80665
 const CELL := 6
 const SHAFT_INERTIA := 0.0000028
 const RUDDER_TRAVEL := PI / 6.0
-## Planing lift coefficient per radian of incidence and per unit of wetted bottom area.
+## Planing lift coefficient per radian of incidence and per unit of wetted bottom area. High-speed approximation of
+## Savitsky (1964) for a flat plate, C_L0 = 0.0120 tau^1.1 sqrt(lambda), tau in degrees and C_L0 on beam squared:
+## 0.37 to 0.41 per radian from 2 to 6 degrees at a wetted length-beam ratio lambda of 4, and 0.52 to 0.58 at 2.
+## Quoted as eq. 35 by Ghadimi et al. (2015), doi 10.3329/jname.v12i2.22351. No deadrise loss, no small-hull test.
 const PLANING_SLOPE := 0.37
 ## Smallest spread of the wetted length, squared. Keeps the pressure continuous while
 ## the first cells touch the water.
@@ -76,7 +79,8 @@ static func hull_loads(body: PackedFloat64Array, plane: PackedFloat64Array, cell
 	var resistance := 2.0 * (1.0 + damage)
 	# First pass: mean and spread of the wetted length. The planing pressure then rises
 	# toward the leading edge as the square of the distance from the trailing edge of the
-	# equivalent rectangle. That centers it 75% of the wetted length ahead of the transom.
+	# equivalent rectangle. That centers it 75% of the wetted length ahead of the transom, the high-speed limit
+	# of Savitsky's l_p / L = 0.75 - 1 / (5.21 Cv^2 / lambda^2 + 2.39), eq. 3.12 in Chen (2013), City University London.
 	# Side force made by forward speed has the same distribution, as on any slender keel.
 	# Spread evenly it would act behind the CG once the bow lifts and hold the boat straight.
 	var middle := 0.0

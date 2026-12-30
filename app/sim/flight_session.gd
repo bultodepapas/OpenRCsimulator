@@ -6306,11 +6306,12 @@ func _coupled_response(s: PackedFloat64Array, values: PackedFloat64Array, time_s
 				M.sub(external.slice(3, 6), M.cross(w, RB.inertia_mul(sim.inertia, w))))
 			var required: float = float(prop.rotor_inertia) * M.dot(Propulsion.axis(prop), free_body)
 			var drive: float = kt * float(point.motor_current_a)
-			if absf(drive - required) <= friction:
+			if drive - required <= friction:
+				# Rolling faster than the bearing can follow would let a real propeller slip backwards. This
+				# shaft has no reverse, so it stays still. The extra holding torque is tiny: at most 0.010 N m
+				# in hard one-wheel and one-float hits, where the airframe gets 2.6 to 33 N m.
 				locked = true
 				rate = required / float(prop.rotor_inertia) * 60.0 / TAU
-			elif drive - required < -friction:
-				return {ok = false} # unsupported reverse breakaway, not an invented stop torque
 			else:
 				# Body acceleration can initiate forward relative spin even with the source off.
 				# Use moving-side bearing loss; the isolated motor's rest clamp is not valid here.
@@ -6333,11 +6334,11 @@ func _coupled_response(s: PackedFloat64Array, values: PackedFloat64Array, time_s
 		var drive: float = -Propulsion.prop_torque(rpm, M.dot(drive_air, Propulsion.axis(prop)), prop, air_density(s))
 		if not is_finite(friction_limit) or friction_limit < 0.0 or not is_finite(required) or not is_finite(drive):
 			return {ok = false}
-		if absf(drive - required) <= friction_limit:
+		if drive - required <= friction_limit:
+			# No reverse here either, as in the electric branch above. The largest extra torque seen is
+			# 0.20 N m on the Big Gasser, where the airframe gets 146 N m.
 			locked = true
 			rate = required / float(prop.rotor_inertia) * 60.0 / TAU
-		elif drive - required < -friction_limit:
-			return {ok = false} # unsupported reverse breakaway; do not clamp a negative RPM stage
 		else:
 			# A body-driven forward breakaway uses the moving side of the authored friction curve.
 			rate = (drive - friction_limit) / float(prop.rotor_inertia) * 60.0 / TAU

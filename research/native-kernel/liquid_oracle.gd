@@ -165,7 +165,7 @@ func _check_case(id: String) -> void:
 			var external := PackedFloat64Array()
 			for k: int in 6: external.append(_rng.randf_range(-10.0, 10.0))
 			if live_ok and i % 11 <= 2:
-				# Explicit rest hold, forward release and reverse refusal, all with source off.
+				# Explicit rest hold, forward release and reverse hold, all with source off.
 				running = false
 				rpm = 0.0
 				base[rotor_index] = 0.0
