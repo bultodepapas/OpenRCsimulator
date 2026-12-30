@@ -7,6 +7,8 @@ const ProceduralSkin := preload("res://aircraft/procedural_skin.gd")
 const ElectricSkin := preload("res://aircraft/stik_electric_skin.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
 const TIMBER := "turbo-lumber-evolution"
+# These fly without a player paint kit so far, and Home offers them no template or import.
+const NO_KIT := ["impulso-xl", "a10-thunderbolt"]
 var checks := 0
 var failures := 0
 var paths: Array[String] = []
@@ -51,6 +53,9 @@ func _run() -> void:
 	var packages := {}
 	for id: String in ids:
 		var spec := Skins.kit(id)
+		if id in NO_KIT:
+			check(id + " offers no custom paint without a kit", spec.is_empty() and not Skins.supports(id))
+			continue
 		check(id + " has a kit", not spec.is_empty() and FileAccess.file_exists(Skins.kit_path(id)))
 		if spec.is_empty(): continue
 		check(id + " matches its stock identity", Skins.base_identity(id) == spec.stock_sha256)
