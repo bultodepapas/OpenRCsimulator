@@ -255,8 +255,10 @@ def blade_section(r, s):
 
 
 def blade_axes(r):
+    """Chord (towards the leading edge) and forward face of the blade along +X. The propeller turns clockwise seen from
+    behind, so this blade goes down (-Y) and its leading edge sits low and forward."""
     beta = math.atan(P["pitch"] / (2 * math.pi * r))
-    return v3(0, math.cos(beta), -math.sin(beta)), v3(0, -math.sin(beta), -math.cos(beta))
+    return v3(0, -math.cos(beta), -math.sin(beta)), v3(0, math.sin(beta), -math.cos(beta))
 
 
 def blade_ring(r, samples=18):
@@ -266,7 +268,7 @@ def blade_ring(r, samples=18):
     x, mid, half = blade_section(r, s)
     up = np.outer(x, along) + np.outer(mid + half, face)
     lo = np.outer(x, along) + np.outer(mid - half, face)
-    return np.vstack([up, lo[-2:0:-1]]) + v3(r, 0, 0)
+    return np.vstack([up, lo[-2:0:-1]])[::-1] + v3(r, 0, 0)
 
 
 def blade_point(r, x, side, out=.00022):
@@ -293,19 +295,19 @@ def stencil(m, text, r, x, side, h=.0042):
                 d = unit(np.append(b - a, 0))[:2]
                 n = np.array([-d[1], d[0]]) * w
                 corners = [a - d * w * .6 - n, b + d * w * .6 - n, b + d * w * .6 + n, a - d * w * .6 + n]
-                m.add([blade_point(r + c[0], x - side * c[1], side) for c in corners], [(0, 1, 2, 3)], "prop_tip")
+                m.add([blade_point(r + c[0], x + side * c[1], side) for c in corners], [(0, 1, 2, 3)], "prop_tip")
         r += 3 * k
 
 
 def plate(m, r, side, a=.0135, b=.0082):
     """Oval maker's plate without a name: gold rim, red field and a white two-blade propeller."""
     ang = np.linspace(0, 2 * math.pi, 33)[:-1]
-    ring = lambda f, out: [blade_point(r + f * a * math.cos(q), f * b * math.sin(q), side, out) for q in ang]
+    ring = lambda f, out: [blade_point(r + f * a * math.cos(q), -f * b * math.sin(q), side, out) for q in ang]
     m.grid([ring(1, .00005), ring(1, .00024), ring(.76, .00026)], "strap", close_u=True)
     m.cap(ring(.76, .00026), "red", blade_point(r, 0, side, .00026))
     q = np.linspace(-1, 1, 13)
     half = .0011 * np.sqrt(np.maximum(1 - q**2, 0)) * (.55 + .9 * np.abs(q)) + .0001
-    m.grid([[blade_point(r + v * a * .74, e * h, side, .00040) for v, h in zip(q, half)] for e in (-1, 1)], "white")
+    m.grid([[blade_point(r + v * a * .74, -e * h, side, .00040) for v, h in zip(q, half)] for e in (-1, 1)], "white")
 
 
 def blade():
@@ -327,7 +329,7 @@ def blade():
     for side in (1, -1):
         plate(m, ROOT_R + .43 * (TIP - ROOT_R), side)
     for k, line in enumerate(("DWG NO 6523A-24", "LOW ANGLE 23", "HIGH ANGLE 65")):
-        stencil(m, line, base + .019, -.0085 + k * .0068, 1)
+        stencil(m, line, base + .019, .0085 - k * .0068, 1)
     m.tube([v3(ROOT_R - .012, 0, 0), v3(base + .012, 0, 0)], .0128, "prop", 20, caps=(False, False))
     # Opening in the spinner (S56), draped 0.35 mm over the dome; it turns with the blade.
     rows = []

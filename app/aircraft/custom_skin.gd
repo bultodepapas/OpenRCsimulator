@@ -33,6 +33,27 @@ const EXTRA_LEGACY_PAINT_IDENTITY := "7140c5cd31758a880f955bb13016a300847aee448e
 # was 2be252a5f0be9b31ef647a497b779537062e30f2f62b0dba4e003df8a5ea7d4c.
 # FW-RGB-17 changes stock finish antialiasing only. All 17 custom-paint surfaces retain their UVs.
 const EXTRA_CURRENT_PAINT_IDENTITY := "1c22f1d606ad6392e677f0bda2ea27bca1430dc3e8a19c767f17916121d993a9"
+# [distributed kit, current model] for repairs that left every paint surface, UV and material alone: the tail wheels
+# of 2026-12-30 (their forks no longer spin) and the P-51 and Twin Porter propellers (mirrored blades). The kits
+# and the paints made with them keep working.
+const RETAINED_PAINT := {
+	"mega-stick": ["6f2f1234d456365a66f3eea0b9c4657b22a005aeef9319e8999da0307fca1cf5",
+		"94a9188f107ebd074a914ad9bdf827202e3c3e38eb4cb4c92e13fe2c48adcec9"],
+	"mega-stick-low-wing": ["509fdeeb4825826906b6ab10e2e6d74fb97dde3e02c9fa7214bed06783d9f5ca",
+		"bf796768a1317d3414a34cd3c705a6d74b7f224c945e6176dde1defb91ebaedc"],
+	"mega-stick-forward-sweep": ["4316131ca8ad0867180d48815033c121c8a688b555ecb95cf20d55fbca6f8356",
+		"e0f745a562536e3d712985f98d66d90be6bae90ad2287eafe8043c2025b5b79c"],
+	"mega-stick-aft-sweep": ["c40ee1553195a94e052324dadd049edc2bb540b40f5211fe648838501899bb7a",
+		"272349942de479613acfce9c44c8b416d85ef45ba3532f3e532514a0d5500dd3"],
+	"mega-stick-glider": ["45559cf8d33d54835ce0fd58fb05b3770adeda88b60081f276bb0a6283ecc7ed",
+		"4fcd4d4b0db7f5b5dfe9149aa6e119cf6262dccfd481d153d2e7ba1064a791d4"],
+	"mega-stick-biplane": ["e4fdb5f394a6ddf0156685aa600361fe95cfd707c58555182230cd317795b66b",
+		"ad72d34801cd49e26c8673130280597fc63124274234998c33b1993f31905969"],
+	"guaro3d-twin-porter": ["e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+		"e5de9f48b8f5bc68aa449c2706350738355ce668caeedb455de8f212ccfdf02f"],
+	"p51d-mustang-120": ["6d16ecac9f9a259cff685875f4fdf9a286e81865e91d7448204bcd366154ea70",
+		"96e2ede26be6a29e5880a3059977577bd84baf958db8a06d243e1f8949be88a3"],
+}
 const ROOT := "user://skins/"
 const ARCHIVE_LIMIT := 32 * 1024 * 1024
 const MANIFEST_LIMIT := 64 * 1024
@@ -330,7 +351,8 @@ static func _base(aircraft_id: String = "moonrunner-x99") -> Dictionary:
 			adapter_identity = str(adapter.identity(visual_family)) if adapter != null else ""
 			if adapter_identity != sha and not _compatible_paint_template(visual_family, sha, adapter_identity):
 				return _failure("The paint template no longer matches the stock model.")
-		elif str(described.manifest.asset.get("sha256", "")) != sha:
+		elif str(described.manifest.asset.get("sha256", "")) != sha \
+				and not _compatible_paint_template(visual_family, sha, str(described.manifest.asset.get("sha256", ""))):
 			return _failure("The paint template no longer matches the stock model.")
 	var names := {}
 	for group: Dictionary in spec.get("paints", []):
@@ -355,7 +377,7 @@ static func _compatible_paint_template(visual_family: String, template_identity:
 		return template_identity == ELECTRIC_STIK_TEMPLATE_IDENTITY and actual_identity == ELECTRIC_STIK_CURRENT_PAINT_IDENTITY
 	if visual_family == "gp-extra-300s-60":
 		return template_identity == EXTRA_LEGACY_PAINT_IDENTITY and actual_identity == EXTRA_CURRENT_PAINT_IDENTITY
-	return false
+	return RETAINED_PAINT.get(visual_family, []) == [template_identity, actual_identity]
 
 
 static func _load_id(aircraft_id: String, id: String, base: Dictionary, decode_textures := true, tier := "high") -> Dictionary:

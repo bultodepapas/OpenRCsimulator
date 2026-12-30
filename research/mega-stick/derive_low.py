@@ -18,7 +18,8 @@ The master is never saved. Steps:
    with simple metal, rubber, carbon or plastic materials chosen from the source material names.
 5. Measure each control pivot by driving the master's own control properties, build *_hinge
    nodes whose local +X turns the surface in the app's positive sense, a thrust frame from the
-   crankshaft's animated axis, and wheel axle nodes.
+   crankshaft's animated axis, and wheel axle nodes. split_tailwheel.py then moves the tail wheel's
+   wire and collar from its axle to a steering pivot, so only the wheel spins.
 6. Convert to metres in the glTF frame (+X right, +Y up, nose -Z after export) about datum D0,
    tag every mesh and pivot with `openrc_section`, and export one GLB.
 
@@ -33,6 +34,7 @@ import hashlib
 import json
 import math
 import os
+import pathlib
 import sys
 import time
 
@@ -40,6 +42,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import split_tailwheel  # noqa: E402
 
 GENERATOR = "research/mega-stick/derive_low.py"
 MASTER_SHA256 = "0db1b168af237fafd1490e9f019ac999c7afa968357d9487bed39258c3c2af1a"
@@ -1059,6 +1064,8 @@ def main():
         "glb_sha256": file_sha256(glb),
         "export_map": export_map,
     }
+    data = split_tailwheel.finish(pathlib.Path(glb), report)
+    pathlib.Path(glb).write_bytes(data)
     with open(os.path.join(out, "derive-low-report.json"), "w", encoding="utf-8", newline="\n") as handle:
         json.dump(report, handle, ensure_ascii=False, indent=1)
         handle.write("\n")

@@ -165,7 +165,8 @@ def measured(geometry):
                     position=frame.point([0.0, lo[1] + 0.4 * v_height, lo[2] + 0.25 * v_chord]))
     wheels = {}
     for key, node in (("main_left", "wheel_left_axle"), ("main_right", "wheel_right_axle"), ("tail", "tailwheel_axle")):
-        centre = frame.point(geometry["articulations"][node]["rest_translation"])
+        axle = geometry["articulations"][node]
+        centre = frame.point(axle.get("model_translation", axle["rest_translation"]))
         radius = geometry["wheels"]["tailwheel" if key == "tail" else ("wheel_left" if key == "main_left" else "wheel_right")]["radius_m"]
         wheels[key] = dict(bottom=[centre[0], centre[1], centre[2] - radius], radius=radius)
     # The mesh centres differ from exact symmetry by tenths of a millimetre; contacts are symmetric.

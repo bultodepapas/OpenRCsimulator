@@ -6,6 +6,7 @@ Scripts that turn the owner's Ultra Stick Blender masters into the Mega Stick as
 | --- | --- | --- | --- |
 | MGS-01 | [inventory.py](inventory.py) | One master `.blend` | [source-inventory-high-wing.json](../../assets/aircraft/mega-stick/source-inventory-high-wing.json) |
 | MGS-02/03 | [derive_low.py](derive_low.py) (Blender, GPU bake) | High-wing master | Runtime GLB and [derive-low-report.json](../../assets/aircraft/mega-stick/derive-low-report.json) |
+| MGS-03 | [split_tailwheel.py](split_tailwheel.py) (Python, `--check`; `derive_low.py` calls it) | Runtime GLBs and reports | The same GLBs with the tail wheel separated from its steered wire |
 | MGS-03 | [build_visual.py](build_visual.py) (Python, `--check`) | Runtime GLB and report | [geometry.json](../../assets/aircraft/mega-stick/geometry.json), [model-bindings.json](../../assets/aircraft/mega-stick/model-bindings.json), `app/aircraft/mega_stick_geometry.gd` |
 | MGS-04/08 | [build_covering.gd](build_covering.gd) (Godot, `--check`) | Imported exploration packs and flight rigs | [Stock film, structure and hardware](../../assets/aircraft/mega-stick/README.md#stock-covering-and-structure) for all six variants |
 | MGS-06 | [build_aircraft.py](build_aircraft.py) (Python, `--check`) | geometry.json, Stik donor, evidence | `app/data/aircraft/mega_stick.json`, wheel profiles |

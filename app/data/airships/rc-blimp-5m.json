@@ -6,7 +6,7 @@
  "provenance": {
   "generator": "research/rc-airship/build_data.py",
   "geometry_sha256": "2c9fde9d03ecf2e85ded74f3bcdc5df6f4d4b706ed8af5fe1d54f1efcb61253f",
-  "design_sha256": "a05cadbf4f9bc73c59f348fddd3bce2a3ff478d7e0cba73f7acd848f482a7e51",
+  "design_sha256": "03055ed5f342d6247e234100ccafb89611f2d113e174bf0d8e30a50e7b0df022",
   "notes": "Generic experimental RC blimp. Geometry is measured from the owner's model scaled to a 5.0 m envelope; every physical input below is a documented engineering estimate or design choice, not a measurement of a real aircraft. Positions are anchors resolved by build_data.py against assets/aircraft/rc-blimp-5m/geometry.json."
  },
  "envelope": {
@@ -884,7 +884,7 @@
     "source": "Rotor starboard blade-tip radius; geometry.json measured from the owner's model scaled to a 5.0 m envelope"
    },
    "rotation_sense": {
-    "value": 1,
+    "value": -1,
     "unit": "1",
     "kind": "design",
     "source": "Design: 2212-class 1000 kV outrunners on 3S with 7x4 (side, stern) and 6x3 reversible (lateral) props sized to the scaled 2.7/2.2 m full-scale diameters. Static thrust from momentum theory with figure of merit 0.6 at the stated shaft power; pitch speed = rpm x geometric pitch x 0.9; torque ratio Q/T ~ 0.065 D; reverse efficiency of a reversed fixed-pitch prop ~0.7; first-order spool-up 0.12-0.14 s. Estimates, not bench measurements (BL-T02 open)."
@@ -962,7 +962,7 @@
     "source": "Rotor stern_axial blade-tip radius; geometry.json measured from the owner's model scaled to a 5.0 m envelope"
    },
    "rotation_sense": {
-    "value": 1,
+    "value": -1,
     "unit": "1",
     "kind": "design",
     "source": "Design: 2212-class 1000 kV outrunners on 3S with 7x4 (side, stern) and 6x3 reversible (lateral) props sized to the scaled 2.7/2.2 m full-scale diameters. Static thrust from momentum theory with figure of merit 0.6 at the stated shaft power; pitch speed = rpm x geometric pitch x 0.9; torque ratio Q/T ~ 0.065 D; reverse efficiency of a reversed fixed-pitch prop ~0.7; first-order spool-up 0.12-0.14 s. Estimates, not bench measurements (BL-T02 open)."
@@ -1040,7 +1040,7 @@
     "source": "Rotor stern_lateral blade-tip radius; geometry.json measured from the owner's model scaled to a 5.0 m envelope"
    },
    "rotation_sense": {
-    "value": 1,
+    "value": -1,
     "unit": "1",
     "kind": "design",
     "source": "Design: 2212-class 1000 kV outrunners on 3S with 7x4 (side, stern) and 6x3 reversible (lateral) props sized to the scaled 2.7/2.2 m full-scale diameters. Static thrust from momentum theory with figure of merit 0.6 at the stated shaft power; pitch speed = rpm x geometric pitch x 0.9; torque ratio Q/T ~ 0.065 D; reverse efficiency of a reversed fixed-pitch prop ~0.7; first-order spool-up 0.12-0.14 s. Estimates, not bench measurements (BL-T02 open)."

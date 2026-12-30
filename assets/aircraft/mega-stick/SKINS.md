@@ -103,7 +103,7 @@ Keep signed span for directional text, asymmetric marks and the spine. For a sta
 
 ### Finish the moving parts
 
-Target `mesh_spinner`, `mesh_gear` and `mesh_tailwheel` individually. They share `MS_metal` with the engine. Use `MS_rubber` for the main wheels and `MS_carbon` for the blades after checking the assembled surfaces. [Pivot-based paint](../../../app/assets/vehicle-paints/mega-stick/parts.gdshader) uses `metadata/paint_in_pivot`, `paint_to_pivot` and the mesh diameter. Wheel sizes and thrust-line positions vary.
+Target `mesh_spinner`, `mesh_gear` and `mesh_tailwheel*` individually. The pattern covers the tail wheel, which spins, and `mesh_tailwheel_fork`, its wire and collar, which only steer. They share `MS_metal` with the engine. Use `MS_rubber` for the main wheels and `MS_carbon` for the blades after checking the assembled surfaces. [Pivot-based paint](../../../app/assets/vehicle-paints/mega-stick/parts.gdshader) uses `metadata/paint_in_pivot`, `paint_to_pivot` and the mesh diameter. Wheel sizes and thrust-line positions vary.
 
 Check each variant's [hardware library](README.md#stock-covering-and-structure) before judging a repaint. A cold Low aircraft build uses the GLB. Balanced and Full require `<build-id>-hardware.res` even for opaque paint. Switch Low → Full → Low on one model and verify that the gear and wheel materials survive while their bounds follow the installed mesh.
 
@@ -118,9 +118,9 @@ Inherit family templates and override the dominant sRGB `albedo` alongside `shad
 | Armadura Carmesí | 14 | 15 | 16 | 17 | 4 |
 | Ojo del Tiempo | 18 | 19 | 20 | 21 | 5 |
 
-Each wheel is one reflection caster. The satin, armor and Ojo finishes use an area-weighted swatch for the entire mesh. Average in linear space, sampling across triangles where a color boundary crosses a face. Include the fork on the tailwheel. Convert the mean to sRGB for the registry and keep the visible rubber dark in the shader.
+Each wheel is one reflection caster. The satin, armor and Ojo finishes use an area-weighted swatch for the entire mesh. Average in linear space, sampling across triangles where a color boundary crosses a face. Include the fork on the tailwheel: it wears the same material. Convert the mean to sRGB for the registry and keep the visible rubber dark in the shader.
 
-Use the 23.69 mm [tail tire radius](geometry.json) because the mesh includes the fork. For fixed gear, normalize local vertex Y from `mesh_y_min` over the Y extent supplied as `diameter`. High and low wings have different origins and heights. Check the installed blade radius before adapting a source pattern to the 26-inch propeller.
+Use the 23.69 mm [tail tire radius](geometry.json) because the fork reaches farther than the tire. For fixed gear, normalize local vertex Y from `mesh_y_min` over the Y extent supplied as `diameter`. High and low wings have different origins and heights. Check the installed blade radius before adapting a source pattern to the 26-inch propeller.
 
 Follow the [propeller template](../../../app/assets/vehicle-paints/mega-stick/prop.tres). Keep the parked blade opaque. Give [PropellerBlur](../../../app/render/propeller_blur.gd) a blending shader through `rotor_fade`. Share the [radial color function](../../../app/assets/vehicle-paints/mega-stick/prop.gdshaderinc) across pivot YZ for blades and disc XY for the sweep. Preserve disc coverage in `COLOR.a`. Inspect stopped, partial and full blur. On this three-blade propeller, 600 rpm exercises a half fade and 4400 rpm a full sweep.
 

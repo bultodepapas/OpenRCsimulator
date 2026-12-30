@@ -203,7 +203,7 @@
     },
     {
       "path": "res://assets/aircraft/p51d-mustang-120/p51d_visual.glb",
-      "sha256": "6a9eafdce3b3d5a09e77a3a518ec2b913d92a56f4f017d101f73e5f44a22ccf3",
+      "sha256": "651430c464e4cc8db7d45497f4dff3ce6ee244d0cc1d1f3a21594399836c8084",
       "hash_mode": "raw",
       "role": "resource_dependency"
     }

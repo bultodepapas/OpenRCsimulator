@@ -8,6 +8,7 @@ const Visual := preload("res://vehicles/airship/airship_visual.gd")
 const Catalog := preload("res://vehicles/airship/airship_catalog.gd")
 const Data := preload("res://physics/airship/airship_data.gd")
 const Dynamics := preload("res://physics/airship/airship_dynamics.gd")
+const Propellers := preload("res://tests/test_propeller_direction.gd")
 
 const GEOMETRY := "res://../assets/aircraft/rc-blimp-5m/geometry.json"
 const AXIS_TOLERANCE := 1e-3
@@ -89,6 +90,7 @@ func _run() -> void:
 		_check("%s: posed GLB rotor axes match the Blender inventory at every vector angle" % skin_id, worst_axis < AXIS_TOLERANCE, str(worst_axis))
 		_check("%s: physics thrust directions match the Blender inventory" % skin_id, worst_physics < AXIS_TOLERANCE, str(worst_physics))
 		_check("%s: posed rotor hubs sit where the physics applies thrust" % skin_id, worst_hub < HUB_TOLERANCE_M, str(worst_hub) + " m")
+		_check_rotors(skin_id, visual, model, rest)
 		# Stable hinge names (AGENTS.md): every inventory node exists in the GLB.
 		var missing: Array = []
 		for item: Dictionary in geometry.glb_nodes:
@@ -97,6 +99,30 @@ func _run() -> void:
 		_check("%s: every inventoried GLB node exists" % skin_id, missing.is_empty(), str(missing))
 		visual.root.free()
 	_finish()
+
+
+## Forward throttle must turn each drawn propeller the way its shaft torque says, with blades that push along its thrust.
+func _check_rotors(skin_id: String, visual: RefCounted, model: Dictionary, rest: PackedFloat64Array) -> void:
+	var stopped := PackedFloat64Array()
+	stopped.resize(Data.CONTINUOUS_SIZE)
+	for i in model.rotors.size():
+		var rotor: Dictionary = model.rotors[i]
+		visual.pose(rest, stopped, 0.0)
+		var node: Node3D = visual._bindings[Visual.ROTOR_KEYS[i]].node
+		var before := node.global_basis.orthonormalized()
+		var running := stopped.duplicate()
+		running[i] = 1.0
+		visual.pose(rest, running, 0.2 / (TAU * Visual.FULL_SPEED_REV_S))
+		var q := (node.global_basis.orthonormalized() * before.transposed()).get_rotation_quaternion()
+		var axis := Vector3(q.x, q.y, q.z).normalized() * (1.0 if q.w > 0.0 else -1.0)
+		var t: PackedFloat64Array = rotor.thrust_axis
+		var thrust := Vector3(t[1], -t[2], -t[0])
+		var blade: Dictionary = Propellers.blade_shape(node, visual.root, axis, thrust)
+		_check("%s: %s propeller turns as its torque says" % [skin_id, rotor.id],
+			absf(axis.dot(thrust) - float(rotor.rotation_sense)) < 0.001, "drawn %.3f, data %.0f" % [axis.dot(thrust), rotor.rotation_sense])
+		_check("%s: %s propeller blades push along its thrust" % [skin_id, rotor.id], blade.area > 0.0 and blade.pitch > 0.1,
+			"pitch %.3f" % blade.pitch)
+	visual.pose(rest, stopped, 0.0)
 
 
 func _finish() -> void:

@@ -26,12 +26,12 @@ Home draws the preview live. A new vehicle needs no stored picture.
 | Hinges | `*_hinge`, turning about local +X. The sign lives in the geometry file |
 | Control signs | Aircraft data: trailing edge down and left are positive. Pilot side: up and right |
 | Wheels | Axle on +X. **Everything under the axle node spins**, so keep wires, forks and brackets outside it |
-| Propeller | It must turn clockwise seen from behind, with the leading edge first. In a GLB, name the node `propeller_spin` or similar, directly under a thrust frame. **The name `propeller` is refused**, because the loader creates that node. `rotor.axis` in `model-bindings.json` sets the direction: it points forward along the shaft, or aft for an engine with a `glow` block |
+| Propeller | It must turn clockwise seen from behind, with the leading edge first. In a GLB, name the node `propeller_spin` or similar, directly under a thrust frame. **The name `propeller` is refused**, because the loader creates that node. `rotor.axis` in `model-bindings.json` is the shaft, pointing forward or aft: the game reads which from the built node and turns it the right way for any engine |
 | Crash sections | `openrc_section` on every mesh and moving pivot ([values](damage-and-costs.md#airplane)) |
 | Detail | Godot makes the mesh levels on import. Do not ship copies |
 | Size | 175,000–500,000 triangles in recent airplanes. Each surface is a draw call: 70 in the A-10, 236 in the Impulso ([fleet](../../../../docs/research/vehicle-fleet-2026-12-30/fleet-tables.md#models)) |
 
-**Look at the propeller yourself.** Only engines with a `glow` block get the reversed drawing sign that procedural models need. Three airplanes draw it backwards today and no test notices ([audit](../../../../docs/research/vehicle-fleet-2026-12-30/README.md#looks-and-sound)).
+**The propeller has a fleet test.** [test_propeller_direction.gd](../../../../app/tests/test_propeller_direction.gd) builds every catalog airplane and checks, against its flight data, that each propeller turns clockwise seen from behind and that its blades push forward with the leading edge first. A mirrored blade fails it. On a twin with one drive, both sides need the same propeller, not a mirrored pair. `test_airship_assets.gd` does the same for the blimp.
 
 ## Other families
 

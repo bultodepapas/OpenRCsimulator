@@ -355,8 +355,8 @@ func _process(delta: float) -> void:
 	Heron.set_surfaces(visual, session.surface_angles_deg())
 	Heron.set_flaps(visual, session.flap_angle_deg())
 	var rpm: float = sim.aux[0]
-	# Rotation is clockwise when viewed from behind the aircraft.
-	visual.propeller.rotation.z = fposmod(visual.propeller.rotation.z - TAU * rpm * maxf(0.0, clock - _clock) / 60.0, TAU)
+	visual.propeller.rotation.z = fposmod(visual.propeller.rotation.z
+		+ visual.propeller_spin_sign * TAU * rpm * maxf(0.0, clock - _clock) / 60.0, TAU)
 	if _blur != null: _blur.update(rpm)
 	if clock > _clock and not _wakes.is_empty(): _update_wakes(clock, velocity)
 	_clock = clock

@@ -142,7 +142,7 @@ func _render(view: String) -> Dictionary:
 	var s: PackedFloat64Array = _session.sim.state
 	var pose := {pos = Frames.ned_to_render([s[0], s[1], s[2]]), basis = Frames.quat_to_render(s.slice(6, 10))}
 	_airplane.root.transform = Frames.root_transform(pose.basis, pose.pos, _cg_model)
-	_airplane.propeller.rotation.z = _prop_angle
+	_airplane.propeller.rotation.z = _prop_angle * float(_airplane.get("propeller_spin_sign", 1.0))
 	AirplaneBuilder.apply_surfaces(_airplane, Commands.hinge_rotations(_session.surfaces(), _session.throws_deg()))
 	Shadow.update(_shadow, pose.basis, pose.pos, _extent.x, _extent.y, Atmosphere.shadow_direction())
 	var target: Vector3 = pose.pos

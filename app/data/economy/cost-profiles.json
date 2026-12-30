@@ -13,8 +13,8 @@
     "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
   ],
   "generated_from": {
-    "source_sha256": "09133ee43382e4adf81c75c2a5d37b7a8d7c98a4aeac8890289a03c1fb6b2d11",
-    "legacy_catalog_sha256": "841ef65167c743f059b552b145ea78ade18eda849bc6de5173d8828f5f2999ad",
+    "source_sha256": "64ac62358b77c9973fa934bf376e181321027883862dc33aac77d796c6fd0e56",
+    "legacy_catalog_sha256": "0f867734033e22833a38051ba2962454a3dfbf28b9f68e4586f0b0ccfd460722",
     "generator_sha256": "959b386c2e2c315ebc686e96cd68dcf0abb0c090d9bb621b774b07ce2453a65d"
   },
   "aircraft": {
@@ -17081,7 +17081,7 @@
         ]
       },
       "source_hashes": [
-        "782b47dd3dbccf160649ca398ca4a433e09016dfc6ab0a1927370e3fc020c26f"
+        "da47f5c65abfeafc4213f4203baba89d01b3c3fce85fb30a12199cd9875cab9d"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -18653,7 +18653,7 @@
         ]
       },
       "source_hashes": [
-        "e7def3e470b89767d8536ebd04a9405b4dea8d02834ab667b38ac1a5a05f776b"
+        "72f4c5769def34fe8335db08d509fedceeb6c1d24b8366e70f114534fa6ce9bc"
       ],
       "construction_class": "wood",
       "propeller_followups": [

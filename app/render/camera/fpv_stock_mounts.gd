@@ -12,7 +12,7 @@ const GLOW_CONFIGURATIONS := ["stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-gl
 ## each is a fixed point in the model, even where it was measured from a spinning part.
 const NOSES := {
 	# GTP-04: foremost retained source vertex; experimental rig revision is pinned.
-	"guaro3d-twin-porter": {sha = "7c6f0b9ce5d41661df28f8381fa0c1a65b1a63c0cca317e7b6873d30822d59cf",
+	"guaro3d-twin-porter": {sha = "55f8ecd96230f5576415a1a80b6c1fe5f1d20b3294b0c7fa7ef96a5df100151f",
 		station = Vector3(-0.000618081, -0.096450620, -0.299048544)},
 	# Both builders place the shaft at equipment.prop_z/shaft_y. The glow drive nut
 	# projects 22 mm beyond the hub. The electric uses its own adapter and blade geometry.
@@ -27,23 +27,23 @@ const NOSES := {
 	"big-gasser-123": {sha = "ca8ebf6474d84eeb2aba1bb068a278c60bd6657bb275f6632b5135b7884fa045",
 		station = Vector3(0.0003830773, 0.0895671508, -0.4530747968)},
 	# MGS-14: foremost spinner point on the hub axis of the Mega Stick Low-tier visual (geometry.json).
-	"mega-stick": {sha = "54fd71dbd92498f2fafbc7061e3fc596937f9760f3b22ba4bbda4431e85778ee",
+	"mega-stick": {sha = "b5bb91b74ce636e8986ede9fabcd9b38d697a18ecac6b128f5ef44303f9fba90",
 		station = Vector3(0.0, -0.074160, -0.616660)},
 	# MGS-16: the variants share the fuselage and engine; each nose comes from its own geometry.json landmark.
-	"mega-stick-low-wing": {sha = "01672b28e88e7544756f86c87ede4fa0c1e64f432089862ab08e7d69508ae3e8",
+	"mega-stick-low-wing": {sha = "f2978649e0afd013189cb928c8d8579f91de657942e9a7b44d7948f1443a444f",
 		station = Vector3(0.000000, 0.042024, -0.645500)},
-	"mega-stick-forward-sweep": {sha = "7a42e2799055b2f43ecb608aba8fdbeb8e515ceaa466585c8c8ea23fbf70d1af",
+	"mega-stick-forward-sweep": {sha = "f01e23ede383d9c2ee7987c2129299633bc816a656255c761170779b6b948718",
 		station = Vector3(0.000000, 0.042024, -0.641034)},
-	"mega-stick-aft-sweep": {sha = "1a4aa470df63d6d8791a112a9d05ce2467918836a06877e1958bc800167ba8b6",
+	"mega-stick-aft-sweep": {sha = "d1bffa0a3a2fdcb37350cf88db5b5f03121a1b04f131ae5bf8457a26bcb3a51e",
 		station = Vector3(0.000000, 0.042024, -0.645500)},
-	"mega-stick-glider": {sha = "cb871945e4efcfddad3f0c36a4490a2ce95480bf8057ea72b51c680a1ba6697a",
+	"mega-stick-glider": {sha = "1bcf8d0c32c61185c3fd3a14a868cb1762b22d187cbd4498ab9bca30d1c95524",
 		station = Vector3(0.000000, -0.074160, -0.616660)},
-	"mega-stick-biplane": {sha = "d73dacbe133c7b399a00ecd9f85a464dfadae6c89b1d791d159dbdc61c29df88",
+	"mega-stick-biplane": {sha = "299c123dad54b831d810e7b5179d26d21bd71633b557848ee3976f45f72eac76",
 		station = Vector3(0.000000, 0.042024, -0.645500)},
 	# Procedural spinner.tip_z, transformed about spinner.back_z by the builder's right/down thrust.
 	"gp-extra-300s-60": {sha = "8f7a03ebf636bfa28204bf2118fcfdefa91a03e7620b1c53c1e037714eedeba8",
 		station = Vector3(0.002548, -0.000637, -0.443653)},
-	"p51d-mustang-120": {sha = "1bd06c857f57386a7624e8dba0c6da3a96490eb7339f43cdc2e3727e4f5da527",
+	"p51d-mustang-120": {sha = "5a3e7df5aac3954293b3b39194be64999248ebdf65943957759bd34d66b4a3dc",
 		station = Vector3(0.0, -0.005188, -0.668521)},
 	# Corsair shaft centre at the foremost propeller_rotor vertex station of its stock GLBs.
 	"f4u-corsair-250": {sha = "22da1949ed87fdc32907f426e7aea2512b823814f94e5124fb47e6f7759c06ab",
