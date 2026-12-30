@@ -79,6 +79,8 @@ Throws (manual p43 high rate): aileron 17.6°, elevator 23.9°, rudder 30.0°.
 | lateral | Cnb body, omitted (1/rad) | -0.01826 | DATCOM -K_N K_Rl (S_side/S)(L/b), K_N ~0.001/deg, K_Rl 1.4: destabilizing; not in v1 (Cnb must equal the fin term), same as the Stik |
 | lateral | Clb low-wing interference (1/rad) | 0.01308 | DATCOM: 1.2 sqrt(AR) (z_w/b)(2d/b), destabilizing for a low wing |
 | lateral | Clb wing at CL_ref (1/rad) | -0.00895 | DATCOM Clb/CL ~ -0.0006/deg for an unswept AR 5.5 taper 0.5 wing (estimated) |
+| lateral | body angle at CL_ref (rad) | 0.06047 | turns the wing's roll and yaw terms from stability to body axes (research/aero/wing_axes.py) |
+| lateral | Cnp per CL, adverse-yaw factor K (stability axes) | -0.0598, 0.1749 | tilted lift and induced drag on the kappa-Weissinger lattice; charts in NASA TN D-6800 figs. 6.4.1-1 and 4.4.2-1 |
 | aero | aileron lift-increment centre (chord fraction) | 0.4363 | thin airfoil: 1/4 + dCm_c/4 / dCl for the flap |
 | drag | CD0 | 0.03004 | skin friction (40 % laminar on surfaces) x form factors (Raymer ch. 12) + gear + engine, x1.1 excrescences: wing 0.0043 m2, tails 0.0015 m2, fuselage 0.0033 m2, main gear, pants, tail wheel 0.0025 m2, exposed cylinder head, cooling flow 0.0015 m2 |
 | drag | Oswald e | 0.78 | estimated: Stik/UltraStick identified value (0.78) at similar AR and Re; Raymer's 0.885 is optimistic at Re 3e5 |
@@ -116,10 +118,10 @@ Throws (manual p43 high rate): aileron 17.6°, elevator 23.9°, rudder 30.0°.
 | CYr | 0.32869 | derived |
 | CYdr | 0.24259 | derived |
 | Clb | -0.034748 | derived |
-| Clp | -0.4188 | derived |
-| Clr | 0.1018 | derived |
-| Clda_right | -0.12373 | derived |
-| Clda_left | 0.12373 | derived |
+| Clp | -0.42035 | derived |
+| Clr | 0.077308 | derived |
+| Clda_right | -0.12385 | derived |
+| Clda_left | 0.12385 | derived |
 | Cldr | 0.02656 | derived |
 | Cm0 | 0.015019 | derived |
 | Cma | -0.90621 | derived |
@@ -127,10 +129,10 @@ Throws (manual p43 high rate): aileron 17.6°, elevator 23.9°, rudder 30.0°.
 | Cmde | -1.0551 | derived |
 | Cmda_each | -0.10207 | derived |
 | Cnb | 0.16666 | derived |
-| Cnp | -0.002239 | derived |
-| Cnr | -0.18301 | derived |
-| Cnda_right | 0.009771 | derived |
-| Cnda_left | -0.009771 | derived |
+| Cnp | -0.009564 | derived |
+| Cnr | -0.18146 | derived |
+| Cnda_right | -0.001793 | derived |
+| Cnda_left | 0.001793 | derived |
 | Cndr | -0.11385 | derived |
 
 ## Known simplifications

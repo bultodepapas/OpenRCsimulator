@@ -660,25 +660,25 @@
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md; FWU-38 step 3: aileron and dihedral strip terms x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"
       },
       "Clp": {
-        "value": -0.5092279105817942,
+        "value": -0.5148601646492502,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: FWU-38 step 1: kappa-Weissinger wing term (research/aero/roll_damping.py, lattice Clp/CLa instead of the strip -1/6, f3D 0.679) plus the referred stabiliser term, the wing strip drag term -CD_ref/6 at the reference CL and the fin's kinematic term, transferred once to the ARP; model estimate, not flight identified; see derivation.md"
       },
       "Clr": {
-        "value": 0.15632467581068732,
+        "value": 0.12066543829151204,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Clda_right": {
-        "value": -0.10180692669505013,
+        "value": -0.10223443252190928,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md; FWU-38 step 3: aileron and dihedral strip terms x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"
       },
       "Clda_left": {
-        "value": 0.10180692669505013,
+        "value": 0.10223443252190928,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md; FWU-38 step 3: aileron and dihedral strip terms x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"
@@ -726,25 +726,25 @@
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Cnp": {
-        "value": -0.0716330133748389,
+        "value": -0.07072162369718289,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Cnr": {
-        "value": -0.05771210606235395,
+        "value": -0.052079851994897945,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Cnda_right": {
-        "value": 0.019088798755321892,
+        "value": 0.0023762458628367013,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Cnda_left": {
-        "value": -0.019088798755321892,
+        "value": -0.0023762458628367013,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"

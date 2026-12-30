@@ -1109,28 +1109,28 @@
         "source": "research/extra-300/ex05/derive_physics.py: wing at CL_ref + low-wing interference + fin moment about ARP"
       },
       "Clp": {
-        "value": -0.418796,
+        "value": -0.420345,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/extra-300/ex05/derive_physics.py: FWU-38: kappa-Weissinger wing and stabiliser roll damping on the generator's own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin at reference CG, transferred with CYp to ARP"
       },
       "Clr": {
-        "value": 0.101796,
+        "value": 0.077308,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300/ex05/derive_physics.py: CL_ref/4 + fin at reference CG, transferred with CYr to ARP"
+        "source": "research/extra-300/ex05/derive_physics.py: wing CL_ref/4 in body axes (FWU-48) + fin at reference CG, transferred with CYr to ARP"
       },
       "Clda_right": {
-        "value": -0.123731,
+        "value": -0.123849,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300/ex05/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3)"
+        "source": "research/extra-300/ex05/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3), body axes (FWU-48)"
       },
       "Clda_left": {
-        "value": 0.123731,
+        "value": 0.123849,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300/ex05/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3)"
+        "source": "research/extra-300/ex05/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3), body axes (FWU-48)"
       },
       "Cldr": {
         "value": 0.026560450890428043,
@@ -1175,25 +1175,25 @@
         "source": "research/extra-300/ex05/derive_physics.py: fin only (v1 contract: equals the vertical surface)"
       },
       "Cnp": {
-        "value": -0.002239,
+        "value": -0.009564,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300/ex05/derive_physics.py: -CL_ref/8 + fin at reference CG, transferred with CYp to ARP"
+        "source": "research/extra-300/ex05/derive_physics.py: wing tilted lift and induced drag in body axes (FWU-48) + fin at reference CG, transferred with CYp to ARP"
       },
       "Cnr": {
-        "value": -0.183008,
+        "value": -0.181459,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/extra-300/ex05/derive_physics.py: fin + wing profile drag + fuselage at reference CG, transferred with CYr to ARP"
       },
       "Cnda_right": {
-        "value": 0.009771,
+        "value": -0.001793,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300/ex05/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15 (Nelson, AR 5.5, taper 0.5)"
+        "source": "research/extra-300/ex05/derive_physics.py: wing induced drag K CL_ref Clda, K from the lattice, in body axes (FWU-48)"
       },
       "Cnda_left": {
-        "value": -0.009771,
+        "value": 0.001793,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/extra-300/ex05/derive_physics.py: adverse yaw"

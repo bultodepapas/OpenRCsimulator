@@ -111,6 +111,8 @@ Throws (manual high rate): aileron 30.0° up / 25.0° down, elevator ±30.0°, r
 | lateral | Clb sweep at CL_ref (1/rad) | -0.03714 | strip theory: each strip's lift goes with cos2 of its normal velocity, d ln cos2(sweep - beta)/d beta = 2 tan(sweep), so Clb = -2 CL tan(sweep_c/4) ybar/b (ybar: semi-span area centroid) |
 | lateral | Clb dihedral (1/rad) | -0.0164 | strip theory -CLa_w Gamma (1 + 2 lambda) / (6 (1 + lambda)) x the antisymmetric factor (FWU-38 step 3) |
 | lateral | Clb wing-body (1/rad) | -0.001641 | DATCOM: 1.2 sqrt(AR) (z_w/b)(2d/b): mid/low wing, sign with the wing above (+) or below (-) the body centre |
+| lateral | body angle at CL_ref (rad) | 0.06699 | turns the wing's roll and yaw terms from stability to body axes (research/aero/wing_axes.py) |
+| lateral | Cnp per CL, adverse-yaw factor K (stability axes) | -0.06406, 0.1594 | tilted lift and induced drag on the kappa-Weissinger lattice; charts in NASA TN D-6800 figs. 6.4.1-1 and 4.4.2-1 |
 | drag | CD0 | 0.03515 | estimated Raymer build-up at V_start=29 m/s (about Mach 0.09), cf_mix laminar fractions 0.15 wing/tails and 0.05 fuselage, fixed wing Raymer Mach multiplier evaluated at M=0.34, tail form factor 1.12, listed item drag areas, then x excrescence factor 1.15; not matched to measured local Re/Mach or Avanti flight data. Components: wing 0.0073 m2, tails 0.0037 m2, fuselage 0.0068 m2, side intakes, spillage and tube gap 0.0025 m2, canopy and cockpit 0.0012 m2 |
 | drag | Oswald e | 0.75 | Nita-Scholz for AR 5.7, taper 0.46, 17 deg sweep: 0.71-0.77 (docs/research/avanti-s-av06-aero-references.md) |
 | drag | CD_ref at CL_ref | 0.04232 | CD0 + k_induced CL_ref^2, level flight at the start speed; sets the wing strip-drag term of Clp |
@@ -145,10 +147,10 @@ The clean-airframe coefficient is an estimate, not an Avanti flight measurement 
 | CYr | 0.38881 | derived |
 | CYdr | 0.32028 | derived |
 | Clb | -0.1357 | derived |
-| Clp | -0.44406 | derived |
-| Clr | 0.12491 | derived |
-| Clda_right | -0.10899 | derived |
-| Clda_left | 0.10899 | derived |
+| Clp | -0.44603 | derived |
+| Clr | 0.096613 | derived |
+| Clda_right | -0.10911 | derived |
+| Clda_left | 0.10911 | derived |
 | Cldr | 0.03904 | derived |
 | Cm0 | -0 | derived |
 | Cma | -0.85079 | derived |
@@ -156,10 +158,10 @@ The clean-airframe coefficient is an estimate, not an Avanti flight measurement 
 | Cmde | -0.9546 | derived |
 | Cmda_each | -0.14906 | derived |
 | Cnb | 0.20234 | derived |
-| Cnp | 0.009509 | derived |
-| Cnr | -0.1441 | derived |
-| Cnda_right | 0.010139 | derived |
-| Cnda_left | -0.010139 | derived |
+| Cnp | 0.000104 | derived |
+| Cnr | -0.14213 | derived |
+| Cnda_right | -0.001921 | derived |
+| Cnda_left | 0.001921 | derived |
 | Cndr | -0.098109 | derived |
 
 ## Keyboard pitch response
@@ -192,8 +194,8 @@ AV-17-R3 keeps the accepted pitch policy and adds fixed gamepad yaw travel 0.50
 command state and bypassed by full/radio/keyboard modes; it is not a physical servo time or feedback damper.
 The same normal yaw command feeds nosewheel steering. See `docs/research/avanti-realism/AV-17-R3/README.md`.
 
-The lateral build-up obtains Cnp/Cnr about CG (0.007615, -0.139429). AV-17-R3 writes their ARP values
-(0.009509, -0.144102) by subtracting CYp/CYr times the ARP's forward CG arm / span, so the runtime's
+The lateral build-up obtains Cnp/Cnr about CG (-0.001790, -0.137459). AV-17-R3 writes their ARP values
+(0.000104, -0.142132) by subtracting CYp/CYr times the ARP's forward CG arm / span, so the runtime's
 ARP-to-CG force-moment transfer applies exactly once. Static yaw stability, the fin, and its local flow law are unchanged.
 AV-17-R4 likewise converts the pitch build-up about the authored inventory CG (-7.751139) to
 the stored ARP value (-8.165939): `Cmq_ARP = Cmq_O - CLq*(x_O-x_ARP)/c`, with
@@ -212,7 +214,7 @@ Earlier keyboard and yaw evidence: `docs/research/avanti-realism/AV-17-R1/README
 
 FWU-39: the fin's roll arms in Clb, Clp and Clr are built about the flight CG, then transferred once to the ARP, which lies
 5.2 mm below the CG on the root wing plane: `Cl_ARP = Cl_CG - CY*(z_ARP - z_CG)/b` with the fin's CYb, CYp and CYr
-(Clb -0.133973 -> -0.135701, Clp -0.443645 -> -0.444057, Clr 0.123898 -> 0.124915), so the runtime's transfer applies
+(Clb -0.133973 -> -0.135701, Clp -0.445614 -> -0.446026, Clr 0.095596 -> 0.096613), so the runtime's transfer applies
 once. The body side force stays at the ARP, where the oracle's CYb puts it; Cldr takes its height from the ARP's.
 
 FWU-30/FWU-37: `wing_body_cl_beta` -0.055185 /rad is the exact residual of the oracle Clb minus the

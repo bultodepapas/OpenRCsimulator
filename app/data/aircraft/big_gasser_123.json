@@ -1326,28 +1326,28 @@
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
       },
       "Clp": {
-        "value": -0.428408297985337,
+        "value": -0.43095860043612655,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; FWU-38: Extra 300 EP kappa-Weissinger wing and stabiliser terms by similarity, this airplane's strip drag and fin at the wet CG, fin moment about the ARP"
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; FWU-38: Extra 300 EP kappa-Weissinger wing and stabiliser terms by similarity, this airplane's strip drag and fin at the wet CG, fin moment about the ARP; FWU-48: body axes, research/aero/wing_axes.py"
       },
       "Clr": {
-        "value": 0.12346019818876573,
+        "value": 0.09239891492700616,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; FWU-39: wing CL/4 plus the fin's yaw-rate side force at the wet CG, moment about the ARP"
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; FWU-39: wing CL/4 plus the fin's yaw-rate side force at the wet CG, moment about the ARP; FWU-48: body axes, research/aero/wing_axes.py"
       },
       "Clda_right": {
-        "value": -0.14193378513799354,
+        "value": -0.14216251194747698,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
       },
       "Clda_left": {
-        "value": 0.14193378513799354,
+        "value": 0.14216251194747698,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
       },
       "Cldr": {
         "value": 0.029850993859158098,
@@ -1392,28 +1392,28 @@
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
       },
       "Cnp": {
-        "value": -0.009781166323568485,
+        "value": -0.018657096757947203,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; FWU-39: wing -CL/8 plus the fin's roll-rate side force at the wet CG, moment about the ARP"
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; FWU-48: tilted lift and induced drag of the wing in body axes (research/aero/wing_axes.py) plus the fin's roll-rate side force at the wet CG, moment about the ARP"
       },
       "Cnr": {
-        "value": -0.1976063271388998,
+        "value": -0.19505602468811034,
         "unit": "1/rad",
         "kind": "derived",
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; CG damping transferred to ARP by research/aero/rate_moments.py"
       },
       "Cnda_right": {
-        "value": 0.014553165397245408,
+        "value": -0.0023040500323202404,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; FWU-48: induced drag K CL Clda, K from the lattice, in body axes (research/aero/wing_axes.py)"
       },
       "Cnda_left": {
-        "value": -0.014553165397245408,
+        "value": 0.0023040500323202404,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; FWU-48: induced drag K CL Clda, K from the lattice, in body axes (research/aero/wing_axes.py)"
       },
       "Cndr": {
         "value": -0.13161350104734676,

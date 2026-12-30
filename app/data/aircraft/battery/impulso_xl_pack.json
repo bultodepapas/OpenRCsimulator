@@ -692,7 +692,7 @@
     }
   },
   "aero": {
-    "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP",
+    "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes",
     "ground_effect": {
       "induced_coefficient": {
         "value": 17.6993522133,
@@ -739,25 +739,25 @@
         "value": 3.57565954665,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "CLq": {
         "value": 2.10447306583,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "CLde": {
         "value": 0.319224841751,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "CLda_each": {
         "value": 0.754015583794,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "CD0": {
         "value": 0.042,
@@ -775,7 +775,7 @@
         "value": 0.123450513111,
         "unit": "1",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "CDda_each": {
         "value": 0.0151,
@@ -799,61 +799,61 @@
         "value": -0.340127909926,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "CYp": {
         "value": -0.0193919407594,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "CYr": {
         "value": 0.287000723239,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "CYdr": {
         "value": 0.216855221258,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Clb": {
         "value": -0.0173754940139,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Clp": {
-        "value": -0.316994204706,
+        "value": -0.319059655654,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Clr": {
-        "value": 0.0729316037185,
+        "value": 0.0514043119331,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Clda_right": {
-        "value": -0.123282640733,
+        "value": -0.123610918767,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Clda_left": {
-        "value": 0.123282640733,
+        "value": 0.123610918767,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Cldr": {
         "value": 0.0079513581128,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Cm0": {
         "value": 0.0,
@@ -865,61 +865,61 @@
         "value": -0.36696551943,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Cmq": {
         "value": -3.57576620933,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Cmde": {
         "value": -0.542403426704,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Cmda_each": {
         "value": -0.0904818700553,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Cnb": {
         "value": 0.149156344341,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Cnp": {
-        "value": -0.0192716143859,
+        "value": -0.020938987079,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Cnr": {
-        "value": -0.2066011117,
+        "value": -0.204535660753,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Cnda_right": {
-        "value": 0.00923262372882,
+        "value": 0.000389294796392,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Cnda_left": {
-        "value": -0.00923262372882,
+        "value": -0.000389294796392,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       },
       "Cndr": {
         "value": -0.133438246148,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
       }
     },
     "reference_coefficients": {
