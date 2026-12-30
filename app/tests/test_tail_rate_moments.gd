@@ -2,14 +2,18 @@
 ## tail's own arm about the CG. The fin also has a residual body yaw term.
 ## FWU-39: the Turbo Lumber builds Cmq and Cnr about the CG and transfers them to
 ## its reference point; its residual yaw damping is the wing profile term -CD0/3.
+## FWU-48: the wing's share turns with the wind, so it is checked in stability axes.
 extends SceneTree
 
 const Data := preload("res://physics/aircraft_data.gd")
 const Aero := preload("res://physics/aero.gd")
 const RB := preload("res://physics/rigid_body.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const WingRates := preload("res://tests/wing_rate_terms.gd")
 const RHO := 1.225
 const RATE := 0.1
+## Speed whose lift each generator used for the wing's yaw terms. The others use the start speed.
+const REFERENCE_SPEED := {"extra_300_electric": 14.0, "guaro3d_twin_porter": 14.0}
 var failures := 0
 
 
@@ -64,11 +68,21 @@ func _check(file: String, model: Dictionary, speed: float) -> void:
 		var delta_m := .5*(plus[moment] - minus[moment])
 		# Local incidence increment = rate * tail arm / airspeed.
 		var expected: float = air.qbar * tail.area * slope * RATE * arm / speed
-		var body_cnr: float = -float(model.aero.CD0) / 3. if file.contains("turbo_lumber") else -.03
-		var body: float = body_cnr * air.qbar * model.reference.S * model.reference.b ** 2 * RATE / (2.*speed) if yaw else 0.
-		if not (absf(delta_f - (expected if yaw else -expected)) < 1.e-9 and absf(delta_m - (body - expected*arm)) < 1.e-9):
+		var moment_ok := true
+		if yaw:
+			# The Turbo Lumber has only the wing's profile drag; the others share an estimated -0.03 between wing and fuselage.
+			var lumber := file.contains("turbo_lumber")
+			var wing_cnr: float = -float(model.aero.CD0) / (3. if lumber else 4.)
+			var at: float = REFERENCE_SPEED.get(file.get_file().trim_suffix("_pack"), model.start_speed)
+			var wing := WingRates.in_stability_axes(model, at, 0. if lumber else -.03 - wing_cnr)
+			moment_ok = absf(wing.cnr - wing_cnr) < 1.e-9 and absf(wing.clr - wing.cl / 4.) < 1.e-9
+			if not moment_ok:
+				printerr(file, " wing Cnr=", wing.cnr, " expected ", wing_cnr, " Clr=", wing.clr, " expected ", wing.cl / 4.)
+		else:
+			moment_ok = absf(delta_m + expected*arm) < 1.e-9
+		if not (absf(delta_f - (expected if yaw else -expected)) < 1.e-9 and moment_ok):
 			failures += 1
-			printerr(file, " yaw=", yaw, " V=", speed, " F=", delta_f, " M=", delta_m, " expected M=", body - expected*arm)
+			printerr(file, " yaw=", yaw, " V=", speed, " F=", delta_f, " M=", delta_m)
 
 
 ## FWU-39. At a given point, translation alone must reproduce the load due to

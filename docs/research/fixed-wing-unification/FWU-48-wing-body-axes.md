@@ -94,10 +94,12 @@ Roll rate over the real one was 0.96, 0.91 and 1.00 at 145, 197 and 253 mph. It 
 
 Their generators already call the tool; **their data is not regenerated**, because other work was open on those files. A trial generation gave:
 
-| Airplane | `Clr` | `Cnda` | `Cnp` |
-| --- | ---: | ---: | ---: |
-| A-10 | 0.0990 → 0.0836 | 0.0103 → 0.0015 | −0.0260 → −0.0226 |
-| Mega Stick | 0.1080 → 0.0779 | 0.0104 → 0.0019 | −0.0446 → −0.0445 |
+| Airplane | `Clr` | `Cnda` | `Cnp` | Yaw in a steady roll | Strips |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A-10 | 0.0990 → 0.0836 | 0.0103 → 0.0015 | −0.0260 → −0.0226 | −0.069 → −0.029 | −0.032 |
+| Mega Stick | 0.1080 → 0.0779 | 0.0104 → 0.0019 | −0.0446 → −0.0445 | −0.101 → −0.055 | −0.049 |
+
+The first three columns are the numbers in the file, about the reference point; the last two are about the CG. The other five Mega Sticks also end within 0.007 of the strips. None of these has flown yet.
 
 To finish it:
 
