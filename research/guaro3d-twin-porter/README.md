@@ -23,9 +23,11 @@ decimation; it has SHA-256
 `98d7ba15cb10cbb9a83384addb36c5dff9b4976c892073f721c799247a583168`.
 [`build_game_visual.py`](build_game_visual.py) clips the ailerons to the modeled
 outboard span, leaving inboard aft panels and wingtip caps fixed, and separates
-the tail tire from its fixed fork. It adds estimated pivots and section tags and
+the tail tire from its fixed fork. The source mirrors the right propeller; the
+script replaces it with a copy of the left one, because one drive turns both the
+same way. It adds estimated pivots and section tags and
 produces the 147,490-triangle game GLB. Its SHA-256 is
-`e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61`.
+`e5de9f48b8f5bc68aa449c2706350738355ce668caeedb455de8f212ccfdf02f`.
 These operations preserve the source UVs. They overlap and repeat, so the skin
 kit's three OpenRC 512×512 flat-color paint bases support repeated patterns,
 not independent marks everywhere. The missing author material is not recreated.

@@ -33,7 +33,7 @@
     },
     "game_glb": {
       "path": "app/assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb",
-      "sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+      "sha256": "e5de9f48b8f5bc68aa449c2706350738355ce668caeedb455de8f212ccfdf02f",
       "generator": "research/guaro3d-twin-porter/build_game_visual.py"
     }
   }

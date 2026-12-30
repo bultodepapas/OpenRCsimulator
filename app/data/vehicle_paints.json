@@ -6504,7 +6504,7 @@
 						"roughness": 0.42
 					}
 				},
-				"mesh_tailwheel": {
+				"mesh_tailwheel*": {
 					"MS_metal": {
 						"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
 						"shader_part": 4,
@@ -6529,7 +6529,7 @@
 								"roughness": 0.32
 							}
 						},
-						"mesh_tailwheel": {
+						"mesh_tailwheel*": {
 							"MS_metal": {
 								"shader_part": 5,
 								"albedo": "#091222"
@@ -6650,7 +6650,7 @@
 								"albedo": "#747983"
 							}
 						},
-						"mesh_tailwheel": {
+						"mesh_tailwheel*": {
 							"MS_metal": {
 								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
 								"shader_part": 91,
@@ -6682,7 +6682,7 @@
 								"albedo": "#705340"
 							}
 						},
-						"mesh_tailwheel": {
+						"mesh_tailwheel*": {
 							"MS_metal": {
 								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
 								"shader_part": 92,
@@ -6714,7 +6714,7 @@
 								"albedo": "#705340"
 							}
 						},
-						"mesh_tailwheel": {
+						"mesh_tailwheel*": {
 							"MS_metal": {
 								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
 								"shader_part": 93,
@@ -6752,7 +6752,7 @@
 								"albedo": "#705340"
 							}
 						},
-						"mesh_tailwheel": {
+						"mesh_tailwheel*": {
 							"MS_metal": {
 								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
 								"shader_part": 94,
@@ -6826,7 +6826,7 @@
 								"albedo": "#747983"
 							}
 						},
-						"mesh_tailwheel": {
+						"mesh_tailwheel*": {
 							"MS_metal": {
 								"spatial_shader": "res://assets/vehicle-paints/mega-stick/acrylic.tres",
 								"shader_part": 96,
@@ -6858,7 +6858,7 @@
 								"albedo": "#747983"
 							}
 						},
-						"mesh_tailwheel": {
+						"mesh_tailwheel*": {
 							"MS_metal": {
 								"spatial_shader": "res://assets/vehicle-paints/mega-stick/acrylic.tres",
 								"shader_part": 97,
@@ -7187,7 +7187,7 @@
 								"albedo": "#ed9fbc"
 							}
 						},
-						"mesh_tailwheel": {
+						"mesh_tailwheel*": {
 							"MS_metal": {
 								"shader_part": 8,
 								"albedo": "#ac8590"
@@ -7234,7 +7234,7 @@
 								"albedo": "#f3b8cd"
 							}
 						},
-						"mesh_tailwheel": {
+						"mesh_tailwheel*": {
 							"MS_metal": {
 								"shader_part": 12,
 								"albedo": "#a88691"
@@ -7281,7 +7281,7 @@
 								"albedo": "#75152c"
 							}
 						},
-						"mesh_tailwheel": {
+						"mesh_tailwheel*": {
 							"MS_metal": {
 								"shader_part": 16,
 								"albedo": "#7a5a42"
@@ -7328,7 +7328,7 @@
 								"albedo": "#5c2949"
 							}
 						},
-						"mesh_tailwheel": {
+						"mesh_tailwheel*": {
 							"MS_metal": {
 								"shader_part": 20,
 								"albedo": "#6b4c3c"

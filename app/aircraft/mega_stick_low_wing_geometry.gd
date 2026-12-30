@@ -3,7 +3,7 @@ extends RefCounted
 
 const DATA := {
 	"schema": "openrc-mega-stick-geometry v1",
-	"revision": "low-v1-509fdeeb4825",
+	"revision": "low-v1-bf796768a131",
 	"catalog_id": "mega-stick-low-wing",
 	"source_alias": "mega_stick_low_wing",
 	"status": "Experimental Low tier derived from the owner's Ultra Stick low-wing master",
@@ -12,9 +12,9 @@ const DATA := {
 		"master_sha256": "0320ae1b821a780433df88b6aa9e5c5522a94c43c4f107b825137955cfb9d56a",
 		"deriver": "research/mega-stick/derive_low.py",
 		"glb": "app/assets/aircraft/mega-stick/mega-stick-low-wing.glb",
-		"glb_sha256": "509fdeeb4825826906b6ab10e2e6d74fb97dde3e02c9fa7214bed06783d9f5ca",
+		"glb_sha256": "bf796768a1317d3414a34cd3c705a6d74b7f224c945e6176dde1defb91ebaedc",
 		"report": "assets/aircraft/mega-stick/variants/mega-stick-low-wing/derive-low-report.json",
-		"report_sha256": "1c584acc6bc2171060354c98f80f3b247ff33ec90be685e171267b5e2b70fa94"
+		"report_sha256": "073bce5b8e089a7657f8d4ed1459cd4d39fe94a01e7103b9d23eea5488c2a7f2"
 	},
 	"units": "m",
 	"axes": {
@@ -323,11 +323,11 @@ const DATA := {
 		},
 		"tailwheel_axle": {
 			"node": "tailwheel_axle",
-			"parent": "MegaStick",
+			"parent": "tailwheel_steering",
 			"rest_translation": [
 				-0.000411782705,
-				-0.065095990896,
-				1.182440042496
+				0.0,
+				0.049199382251
 			],
 			"rest_basis": {
 				"x": [
@@ -337,13 +337,44 @@ const DATA := {
 				],
 				"y": [
 					0.0,
-					1.0,
-					0.0
+					0.996061706878,
+					0.088662709698
 				],
 				"z": [
 					0.0,
+					-0.088662709698,
+					0.996061706878
+				]
+			},
+			"model_translation": [
+				-0.000411782705,
+				-0.065095990896,
+				1.182440042496
+			]
+		},
+		"tailwheel_steering": {
+			"node": "tailwheel_steering",
+			"parent": "MegaStick",
+			"rest_translation": [
+				0.0,
+				-0.069458141442,
+				1.133434421834
+			],
+			"rest_basis": {
+				"x": [
+					1.0,
 					0.0,
-					1.0
+					0.0
+				],
+				"y": [
+					0.0,
+					0.996061706878,
+					-0.088662709698
+				],
+				"z": [
+					0.0,
+					0.088662709698,
+					0.996061706878
 				]
 			}
 		}
@@ -561,13 +592,13 @@ const DATA := {
 		},
 		"mesh_tailwheel": {
 			"min": [
-				-0.012707,
+				-0.009068,
 				-0.088722,
-				1.120704
+				1.158789
 			],
 			"max": [
-				0.011712,
-				0.066129,
+				0.008175,
+				-0.041571,
 				1.206171
 			]
 		},
@@ -618,6 +649,18 @@ const DATA := {
 				-0.246031,
 				0.001989
 			]
+		},
+		"mesh_tailwheel_fork": {
+			"min": [
+				-0.012707,
+				-0.068465,
+				1.120704
+			],
+			"max": [
+				0.011712,
+				0.066129,
+				1.185702
+			]
 		}
 	},
 	"triangles": {
@@ -633,12 +676,13 @@ const DATA := {
 		"propeller": 2500,
 		"rudder": 2417,
 		"spinner": 1500,
-		"tailwheel": 800,
+		"tailwheel": 602,
 		"vertical_tail": 2000,
 		"wheel_left": 1500,
 		"wheel_right": 1500,
 		"wing_left": 7215,
-		"wing_right": 10554
+		"wing_right": 10554,
+		"tailwheel_fork": 198
 	},
 	"limits": [
 		"Low tier only: voxel-remeshed airframe skin with baked colour, decimated mechanisms; no interior.",

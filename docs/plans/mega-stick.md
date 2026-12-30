@@ -2,7 +2,7 @@
 
 The owner's Ultra Stick Blender delivery as a flyable aircraft: an Ultra Stick 30cc-class airframe with a GP123 twin and a 26×12 three-blade propeller. Steps MGS-00…17. The Ugly Stik stays the flight reference.
 
-**Status.** Six wing variants fly, marked experimental, with stock finishes, working detail settings and native physics. Mass, balance, power and handling are estimates, and no real aircraft of this kind has been tested. Still open: linkages and fuel level on the flying model, swept control throws, custom-paint shell defects, rights review, performance and pilot acceptance.
+**Status.** Six wing variants fly, marked experimental, with stock finishes, working detail settings and native physics. Mass, balance, power and handling are estimates, and no real aircraft of this kind has been tested. Still open: linkages and fuel level on the flying model, a control clearance sweep, custom-paint shell defects, rights review, performance and pilot acceptance.
 
 **Try it.** Home → **Mega Stick** → **Variants** for the wing, **Change skin** for the finish, **Explore This Model** for the parts. [Asset guide and finishes](../../assets/aircraft/mega-stick/README.md) · [Exploration mode](aircraft-exploration-mode.md) · [Blender delivery contract](../aircraft/BLENDER-AIRCRAFT-DELIVERY.md)
 
@@ -32,7 +32,7 @@ Solid finishes never load timber. Physics is the same at every setting. Custom p
 | Step | Remaining |
 | --- | --- |
 | **MGS-04** | The remeshed shell used by custom kits still shows [streaks and gaps](../research/mega-stick/2026-12-17-low-tier.md#open-skin-defect-mgs-04). The stock layers avoid it but have no player atlas. Owner review of finishes against the masters |
-| **MGS-06** | Validate throws and flight for the swept wings. The generator turns one trailing-edge travel into degrees from each variant's measured chord, giving 16.9° (aft sweep) and 58.5° (forward sweep) of aileron against about 38° on the others. The masters measure the same [102 mm true chord](../../assets/aircraft/mega-stick/README.md#stock-covering-and-structure) on both sides, so these values are suspect. No clearance sweep has been run |
+| **MGS-06** | Clearance sweep of every moving surface, and pilot flights on the swept wings. Their aileron travel was corrected on 30 December 2026: [build_visual.py](../../research/mega-stick/build_visual.py) measured the chord from a hinge line that ignored the sweep, which gave 16.9° (aft) and 58.5° (forward). Measured along the swept hinge the chords are 100 and 101 mm, so both now get 38°, like the other variants. In the flight-test card, full-aileron roll at 1.3 times the stall speed went from about 145 to 280°/s (aft) and from 410 to 287°/s (forward); the straight high wing rolls at 262°/s |
 | **MGS-07** | One shared, data-driven linkage solver, then visible servo arms, pushrods, horns and throttle linkage in flight. Today the [Stik](../../app/aircraft/ugly_stik_controls.gd) and [electric Extra](../../app/aircraft/extra_300_electric_linkage.gd) each have their own, and the flying Mega Stick has none |
 | **MGS-08** | Shared cull and shadow tags in [aircraft_detail.gd](../../app/render/aircraft_detail.gd), which still uses a material list for the Extra. A detail change after a wreck is prepared can keep the earlier hardware |
 | **MGS-09** | Fuel-level component on a bound tank |
