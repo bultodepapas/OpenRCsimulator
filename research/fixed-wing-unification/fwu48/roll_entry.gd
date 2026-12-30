@@ -5,7 +5,7 @@
 #   godot --headless --path app --script "$PWD/research/fixed-wing-unification/fwu48/roll_entry.gd" [-- --only=<id>,<id>]
 extends SceneTree
 
-const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const Fleet := preload("res://tests/regime_aircraft.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
 const Maneuvers := preload("res://sim/maneuvers.gd")
 
@@ -19,12 +19,16 @@ func _initialize() -> void:
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=").split(",")
 	print("ENTRY id V_mps stick yaw_dps@0.1s yaw_dps@0.25s slip_deg@0.25s slip_peak_deg roll_peak_dps")
-	for id: String in Catalog.airplane_flyable_ids():
+	for entry: Dictionary in Fleet.entries():
+		var id: String = entry.id
 		if not only.is_empty() and not only.has(id):
 			continue
 		var session := FlightSession.new()
 		session.input_enabled = false
-		session.setup(Catalog.entry(id).data, id)
+		# Gliders answer to their file name.
+		var glider: bool = String(entry.data).contains("/glider/")
+		session.soft_hull_contacts = id == "glider-trainer"
+		session.setup(entry.data, String(entry.data).get_file().get_basename() if glider else id)
 		root.add_child(session)
 		if not session.is_flyable():
 			session.free()
@@ -48,7 +52,7 @@ func _initialize() -> void:
 ## [yaw rate 0.1 s and 0.25 s after the step, slip at 0.25 s, largest slip against the roll until the bank reaches 90 degrees,
 ## largest roll rate], in degrees.
 func _entry(session: Node, speed: float, stick: float) -> PackedFloat64Array:
-	var trace: RefCounted = Maneuvers.fly(session, { mode = "level", speed = speed, altitude = 300.0, duration = STEP_AT + SPAN,
+	var trace: RefCounted = Maneuvers.fly(session, { mode = Fleet.trim_mode(session.aircraft.model), speed = speed, altitude = 300.0, duration = STEP_AT + SPAN,
 		sticks = func(t: float, _s: PackedFloat64Array) -> Dictionary: return Maneuvers._pulse(t, STEP_AT, STEP_AT + SPAN, { roll = stick }) })
 	if trace == null or trace.row_count() < 2:
 		return PackedFloat64Array()

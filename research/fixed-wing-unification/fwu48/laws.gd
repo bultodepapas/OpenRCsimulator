@@ -11,6 +11,7 @@ const Aero := preload("res://physics/aero.gd")
 const Air := preload("res://physics/air_data.gd")
 const Trim := preload("res://physics/trim.gd")
 const RHO := 1.225
+const Fleet := preload("res://tests/regime_aircraft.gd")
 const G := 9.80665
 const FOLDERS := ["res://data/aircraft", "res://data/aircraft/glider", "res://data/floatplanes"]
 const NAMES := ["Clp", "Cnp", "Clr", "Cnr", "Clda", "Cnda"]
@@ -38,7 +39,7 @@ func _airplane(file: String) -> void:
 		return
 	var model: Dictionary = loaded.model
 	var speed: float = model.start_speed
-	var trim := Trim.solve("level", speed, model, G, model.controls.throw_rad)
+	var trim := Trim.solve(Fleet.trim_mode(model), speed, model, G, model.controls.throw_rad)
 	if not trim.ok:
 		print("LAW %s no trim: %s" % [file.get_file(), trim.message])
 		return

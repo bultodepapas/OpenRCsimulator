@@ -23,6 +23,7 @@ from physical_identity import validate_physical_identity
 from build_installations import static_rpm, fuel_feed
 from rate_moments import rate_moments_at_arp
 from roll_damping import refer_to_wing, surface_roll_damping
+from wing_axes import aileron_moments, induced_yaw, level_angle, wing_rates
 import carburetor
 import cycle_oracle
 import stik_witness
@@ -160,22 +161,30 @@ def aerodynamics(aero, mass, cg):
     clp += refer_to_wing(surface_roll_damping(ah, H_SPAN, SH, 1., kappa=.9), surface_area=SH, surface_span=H_SPAN,
                          wing_area=AREA, wing_span=SPAN, dynamic_pressure_ratio=TAIL_FLOW)
     drag = aero['coefficients']['CD0']['value'] + .052 * (clref - aero['coefficients']['CL_minD']['value'])**2
-    clp += cyp * zv / SPAN + dz * cyp / SPAN - drag / 6
+    # FWU-48: wing theory works in stability axes, the coefficient table in body axes. The fin already does.
+    zero_lift = .25  # 2 degrees of zero-lift angle for the drawn camber and about one of rigging
+    angle = level_angle(clref, zero_lift, cla)
+    planform = [(0., CHORD), (SPAN / 2, CHORD)]
+    factors = induced_yaw(SPAN, planform, lambda y: float(inner <= y <= outer), kappa=.9)
+    profile = aero['coefficients']['CD0']['value'] / 3
+    wing_clp, wing_clr, wing_cnp, wing_cnr = wing_rates(angle, clref, factors, clp=clp - drag / 6, cnr=-profile)
+    roll_body, yaw_body = aileron_moments(angle, clref, factors, clda=roll)
+    clp = wing_clp + cyp * zv / SPAN + dz * cyp / SPAN
+    cnr += wing_cnr + profile  # the lumped -0.02 above holds the wing's share in stability axes
     cross = -2 * cy_v * lv * zv / SPAN**2
     h_arm, v_arm, v_z = H_POS[0] - ARP[0], V_POS[0] - ARP[0], V_POS[2] - ARP[2]
     cma = -share * h_arm / CHORD
-    # Cnp takes CL/6 for this untapered wing (strip theory), where the tapered airplanes take CL/8.
     coefficients = dict(
         CLa=cla, CLq=clq, CLde=clde, CLda_each=lift, Cma=cma, Cmq=cmq, Cmde=-clde * h_arm / CHORD,
         Cm0=SECTION_CM + cma * TAIL_INCIDENCE, Cmda_each=-.12 * lift,
         CYb=cy_v + body_cy, CYp=cyp, CYr=cyr, CYdr=cy_dr, Clb=cy_v * v_z / SPAN + body_cl, Clp=clp,
-        Clr=clref / 4 + cross + dz * cyr / SPAN, Clda_right=roll, Clda_left=-roll, Cldr=cy_dr * v_z / SPAN,
-        Cnb=-cy_v * v_arm / SPAN + body_cn, Cnp=-clref / 6 + cross - dx * cyp / SPAN, Cnr=cnr,
-        Cnda_right=-.3 * clref * roll, Cnda_left=.3 * clref * roll, Cndr=-cy_dr * v_arm / SPAN)
+        Clr=wing_clr + cross + dz * cyr / SPAN, Clda_right=roll_body, Clda_left=-roll_body, Cldr=cy_dr * v_z / SPAN,
+        Cnb=-cy_v * v_arm / SPAN + body_cn, Cnp=wing_cnp + cross - dx * cyp / SPAN, Cnr=cnr,
+        Cnda_right=yaw_body, Cnda_left=-yaw_body, Cndr=-cy_dr * v_arm / SPAN)
     for key, value in coefficients.items():
         aero['coefficients'][key] = derived(value, aero['coefficients'][key]['unit'])
-    # 2 degrees of zero-lift angle for the drawn camber and about one of rigging. Trefftz efficiency 0.77.
-    aero['coefficients'].update(CL0=q(.25, '1'), k_induced=q(.052, '1'))
+    # Trefftz efficiency 0.77.
+    aero['coefficients'].update(CL0=q(zero_lift, '1'), k_induced=q(.052, '1'))
     aero['reference_coefficients']['CLadot'] = derived(
         2 * TAIL_FLOW * ah * SH / AREA * h_arm / CHORD * gradient, '1/rad', ', tail downwash lag')
     aero['ground_effect'] = {
