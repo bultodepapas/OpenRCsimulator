@@ -1063,7 +1063,7 @@
     },
     "max_throw": {
       "aileron": {
-        "value": 16.9,
+        "value": 38.0,
         "unit": "deg",
         "kind": "derived",
         "source": "HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) p.27 high rate at the trailing edge, measured chord (MGS-16: measured on the runtime model (assets/aircraft/mega-stick/variants/mega-stick-aft-sweep/geometry.json))"

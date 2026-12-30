@@ -20,17 +20,17 @@
   "root_node": "airplane",
   "source_registry": {
     "path": "assets/aircraft/mega-stick/model-bindings.json",
-    "sha256": "2f41a770ed1bd7a0c5c5f680063271ab278216bf59d47c657e82a7b80adb6b09",
+    "sha256": "0f52b88be2c812bb1fa3d159c59e3d809cf9df50689040ae644d866b9227e970",
     "hash_mode": "lf_text"
   },
   "geometry": {
     "script": "res://aircraft/mega_stick_biplane_geometry.gd",
     "source": {
       "path": "assets/aircraft/mega-stick/variants/mega-stick-biplane/geometry.json",
-      "sha256": "bd42d7dba08c9e4bda54b885deb099b00949a4638b8b8a113473bc5d008e467f",
+      "sha256": "bed6e5c60ae883bdc56ca1c32c058de0587f5b516898bb641bd28cd002139736",
       "hash_mode": "lf_text"
     },
-    "revision": "low-v1-e4fdb5f394a6",
+    "revision": "low-v1-ad72d34801cd",
     "datum_source": {
       "model_z_le": {
         "value": 0
@@ -43,9 +43,9 @@
   "asset": {
     "kind": "imported_glb",
     "identity": "mega_stick_biplane",
-    "revision": "low-v1-e4fdb5f394a6",
+    "revision": "low-v1-ad72d34801cd",
     "path": "res://assets/aircraft/mega-stick/mega-stick-biplane.glb",
-    "sha256": "e4fdb5f394a6ddf0156685aa600361fe95cfd707c58555182230cd317795b66b"
+    "sha256": "ad72d34801cd49e26c8673130280597fc63124274234998c33b1993f31905969"
   },
   "bindings": {
     "controls": {
@@ -152,7 +152,8 @@
       "keys": {
         "left": "left",
         "right": "right",
-        "tail": "tail"
+        "tail": "tail",
+        "steering": "steering"
       }
     },
     "crash": {
@@ -164,7 +165,7 @@
   "authoring_sources": [
     {
       "path": "assets/aircraft/mega-stick/variants/mega-stick-biplane/geometry.json",
-      "sha256": "bd42d7dba08c9e4bda54b885deb099b00949a4638b8b8a113473bc5d008e467f",
+      "sha256": "bed6e5c60ae883bdc56ca1c32c058de0587f5b516898bb641bd28cd002139736",
       "hash_mode": "lf_text",
       "role": "geometry"
     }
@@ -184,7 +185,7 @@
     },
     {
       "path": "res://aircraft/mega_stick_biplane_geometry.gd",
-      "sha256": "c0906c71fa4669225d1ede2027e4a0d761e27ce0da4fa9e5633dd21f06a860dc",
+      "sha256": "a698cb869d9c125c529baf0a71f58b163e3ccabdb951f98781f3b59cf5c5f5eb",
       "hash_mode": "lf_text",
       "role": "generated_geometry"
     },
@@ -202,7 +203,7 @@
     },
     {
       "path": "res://assets/aircraft/mega-stick/mega-stick-biplane.glb",
-      "sha256": "e4fdb5f394a6ddf0156685aa600361fe95cfd707c58555182230cd317795b66b",
+      "sha256": "ad72d34801cd49e26c8673130280597fc63124274234998c33b1993f31905969",
       "hash_mode": "raw",
       "role": "imported_asset"
     },
@@ -239,6 +240,12 @@
         "node": "tailwheel_axle",
         "wrapper": "gear_tail_wheel",
         "geometry_ref": "articulations.tailwheel_axle"
+      },
+      {
+        "role": "steering",
+        "node": "tailwheel_steering",
+        "wrapper": "gear_steering",
+        "geometry_ref": "articulations.tailwheel_steering"
       }
     ],
     "material_grow": []

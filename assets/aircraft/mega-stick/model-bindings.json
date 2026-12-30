@@ -110,7 +110,8 @@
           "keys": {
             "left": "left",
             "right": "right",
-            "tail": "tail"
+            "tail": "tail",
+            "steering": "steering"
           }
         },
         "crash": {
@@ -146,6 +147,12 @@
             "node": "tailwheel_axle",
             "wrapper": "gear_tail_wheel",
             "geometry_ref": "articulations.tailwheel_axle"
+          },
+          {
+            "role": "steering",
+            "node": "tailwheel_steering",
+            "wrapper": "gear_steering",
+            "geometry_ref": "articulations.tailwheel_steering"
           }
         ],
         "material_grow": []
@@ -259,7 +266,8 @@
           "keys": {
             "left": "left",
             "right": "right",
-            "tail": "tail"
+            "tail": "tail",
+            "steering": "steering"
           }
         },
         "crash": {
@@ -295,6 +303,12 @@
             "node": "tailwheel_axle",
             "wrapper": "gear_tail_wheel",
             "geometry_ref": "articulations.tailwheel_axle"
+          },
+          {
+            "role": "steering",
+            "node": "tailwheel_steering",
+            "wrapper": "gear_steering",
+            "geometry_ref": "articulations.tailwheel_steering"
           }
         ],
         "material_grow": []
@@ -408,7 +422,8 @@
           "keys": {
             "left": "left",
             "right": "right",
-            "tail": "tail"
+            "tail": "tail",
+            "steering": "steering"
           }
         },
         "crash": {
@@ -444,6 +459,12 @@
             "node": "tailwheel_axle",
             "wrapper": "gear_tail_wheel",
             "geometry_ref": "articulations.tailwheel_axle"
+          },
+          {
+            "role": "steering",
+            "node": "tailwheel_steering",
+            "wrapper": "gear_steering",
+            "geometry_ref": "articulations.tailwheel_steering"
           }
         ],
         "material_grow": []
@@ -557,7 +578,8 @@
           "keys": {
             "left": "left",
             "right": "right",
-            "tail": "tail"
+            "tail": "tail",
+            "steering": "steering"
           }
         },
         "crash": {
@@ -593,6 +615,12 @@
             "node": "tailwheel_axle",
             "wrapper": "gear_tail_wheel",
             "geometry_ref": "articulations.tailwheel_axle"
+          },
+          {
+            "role": "steering",
+            "node": "tailwheel_steering",
+            "wrapper": "gear_steering",
+            "geometry_ref": "articulations.tailwheel_steering"
           }
         ],
         "material_grow": []
@@ -706,7 +734,8 @@
           "keys": {
             "left": "left",
             "right": "right",
-            "tail": "tail"
+            "tail": "tail",
+            "steering": "steering"
           }
         },
         "crash": {
@@ -742,6 +771,12 @@
             "node": "tailwheel_axle",
             "wrapper": "gear_tail_wheel",
             "geometry_ref": "articulations.tailwheel_axle"
+          },
+          {
+            "role": "steering",
+            "node": "tailwheel_steering",
+            "wrapper": "gear_steering",
+            "geometry_ref": "articulations.tailwheel_steering"
           }
         ],
         "material_grow": []
@@ -879,7 +914,8 @@
           "keys": {
             "left": "left",
             "right": "right",
-            "tail": "tail"
+            "tail": "tail",
+            "steering": "steering"
           }
         },
         "crash": {
@@ -915,6 +951,12 @@
             "node": "tailwheel_axle",
             "wrapper": "gear_tail_wheel",
             "geometry_ref": "articulations.tailwheel_axle"
+          },
+          {
+            "role": "steering",
+            "node": "tailwheel_steering",
+            "wrapper": "gear_steering",
+            "geometry_ref": "articulations.tailwheel_steering"
           }
         ],
         "material_grow": []

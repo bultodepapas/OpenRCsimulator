@@ -30,12 +30,13 @@
   "propeller": 2500,
   "rudder": 2417,
   "spinner": 1500,
-  "tailwheel": 800,
+  "tailwheel": 602,
   "vertical_tail": 2000,
   "wheel_left": 1500,
   "wheel_right": 1500,
   "wing_left": 8251,
-  "wing_right": 8078
+  "wing_right": 8078,
+  "tailwheel_fork": 198
  },
  "triangles_total": 80145,
  "materials": [
@@ -98,7 +99,7 @@
   "wheel_right": 0.034925004243850706,
   "tailwheel": 0.023690000587508538
  },
- "glb_sha256": "6f2f1234d456365a66f3eea0b9c4657b22a005aeef9319e8999da0307fca1cf5",
+ "glb_sha256": "94a9188f107ebd074a914ad9bdf827202e3c3e38eb4cb4c92e13fe2c48adcec9",
  "export_map": [
   {
    "source": "A09_Contraplaca_Aleron_Der",
@@ -10243,5 +10244,14 @@
    "source_triangles": 156,
    "low": false
   }
- ]
+ ],
+ "tailwheel_axle_m": [
+  -0.00041178270475938916,
+  -0.1812799870967865,
+  1.211280107498169
+ ],
+ "tailwheel_split": {
+  "generator": "research/mega-stick/split_tailwheel.py",
+  "exported_glb_sha256": "6f2f1234d456365a66f3eea0b9c4657b22a005aeef9319e8999da0307fca1cf5"
+ }
 }

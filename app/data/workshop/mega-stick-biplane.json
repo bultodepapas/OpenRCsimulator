@@ -91,7 +91,7 @@
   ],
   "presentation": {
     "visual_family": "mega-stick-biplane",
-    "model_manifest_sha256": "d73dacbe133c7b399a00ecd9f85a464dfadae6c89b1d791d159dbdc61c29df88",
+    "model_manifest_sha256": "299c123dad54b831d810e7b5179d26d21bd71633b557848ee3976f45f72eac76",
     "scale_root": "airplane"
   }
 }
