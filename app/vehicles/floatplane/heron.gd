@@ -22,6 +22,7 @@ const Scenery := preload("res://scenery/scenery.gd")
 const LakeWorld := preload("res://render/lake/lake_world.gd")
 const Water := preload("res://render/lake/water_material.gd")
 const Frames := preload("res://render/frames.gd")
+const Bill := preload("res://vehicles/floatplane/heron_bill.gd")
 const Pilot := preload("res://render/pilot_camera.gd")
 const Chase := preload("res://render/camera/chase_view.gd")
 const CameraCollision := preload("res://render/camera/camera_collision.gd")
@@ -31,6 +32,11 @@ const STATIONS := [
 ]
 
 var enable_world := true
+## Repair bill, as for the other airplanes. Off with --accident-report=off or when a caller clears the flag.
+var accident_reports_enabled := true
+## Empty keeps the saved report that all airplanes share.
+var accident_archive_path := ""
+var _bill: Node
 var controller_service: ControllerService
 var has_home := true
 var _focused := true
@@ -131,6 +137,10 @@ func _ready() -> void:
 	controller_service.attach_session(session)
 	controller_service.flight_selection_changed.connect(_bind_controls)
 	_bind_controls()
+	_bill = Bill.create(self, session, session.aircraft.model.id, accident_reports_enabled, accident_archive_path)
+	if _bill != null:
+		_bill.restart_requested.connect(_restart)
+		_bill.home_requested.connect(_leave)
 	_process(0.0)
 
 
@@ -278,6 +288,8 @@ func _toggle_pause() -> void:
 
 func _restart() -> void:
 	session.reset()
+	if _bill != null:
+		_bill.restarted()
 	_require_neutral = true
 	if _engine != null:
 		EngineSound.restart(_engine)
@@ -295,18 +307,22 @@ func _cycle_camera() -> void:
 	_chase.reset()
 
 
+func _leave() -> void:
+	if vehicle_id.is_empty():
+		get_tree().quit()
+		return
+	if session.sim != null:
+		session.sim.set_paused(true)
+	get_viewport().set_input_as_handled()
+	home_requested.emit()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _focused or not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
 	if key == KEY_ESCAPE:
-		if vehicle_id.is_empty():
-			get_tree().quit()
-		else:
-			if session.sim != null:
-				session.sim.set_paused(true)
-			get_viewport().set_input_as_handled()
-			home_requested.emit()
+		_leave()
 		return
 	if camera == null:
 		return
@@ -364,6 +380,8 @@ func _process(delta: float) -> void:
 		_engine.volume_db = 0.0 if session.propulsion_source_running() else -80.0
 		if not sim.paused:
 			EngineSound.update(_engine, 0.0, rpm, session.aircraft.model.propulsion.max_rpm)
+	if _bill != null:
+		_bill.update(pos.y - _water_y <= Session.TwinFloats.RADIUS)
 	_update_hud(velocity.length(), pos.y - _water_y, rpm)
 
 

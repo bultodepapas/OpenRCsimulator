@@ -8,7 +8,7 @@ const MAX_BYTES := 1048576
 const MAX_COMPONENTS := 128
 const MAX_ZONES := 256
 const MAX_MINOR := 9000000000000000
-const AircraftCatalog := preload("res://app_state/aircraft_catalog.gd")
+const Routes := preload("res://economy/routes.gd")
 const Damage := preload("res://economy/damage_assessment.gd")
 
 ## CR-03c. Reuse the authored construction hint even with the report switched off.
@@ -53,7 +53,7 @@ static func apply(loaded: Dictionary, aircraft_id: String) -> Dictionary:
 		return _failure("Game cost profile is stale for the current price catalog; rebuild and review the companion.")
 	var profile: Dictionary = value.aircraft[aircraft_id]
 	var source_hash: String = str(loaded.dossier.get("source_sha256", ""))
-	var entry := AircraftCatalog.entry(aircraft_id)
+	var entry := Routes.entry(aircraft_id)
 	var physical: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(entry.get("data", ""))))
 	var checked := validate(profile, loaded.dossier, physical if physical is Dictionary else {})
 	if not checked.is_empty():

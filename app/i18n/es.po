@@ -15096,3 +15096,45 @@ msgstr "No se evalúan el agua dentro del vehículo ni los daños ocultos."
 
 msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
 msgstr "Los límites de profundidad de contacto dependen del avión: los límites escritos para el Ugly Stik 60 de 2,88 kg se escalan con la raíz cúbica de su masa, entre 0,75 y 1,5, y con la profundidad de rotura de su propia estructura."
+
+msgid "Left float"
+msgstr "Flotador izquierdo"
+
+msgid "Right float"
+msgstr "Flotador derecho"
+
+msgid "Left water rudder"
+msgstr "Timón de agua izquierdo"
+
+msgid "Right water rudder"
+msgstr "Timón de agua derecho"
+
+msgid "Float struts"
+msgstr "Montantes de los flotadores"
+
+msgid "Engine and silencer"
+msgstr "Motor y silenciador"
+
+msgid "Engine mount"
+msgstr "Bancada del motor"
+
+msgid "Ignition battery"
+msgstr "Batería de encendido"
+
+msgid "Motor mount"
+msgstr "Soporte del motor"
+
+msgid "Speed controller"
+msgstr "Variador"
+
+msgid "Flight battery"
+msgstr "Batería de vuelo"
+
+msgid "Estimated USD game allowances for the built-up Heron 110. Only the float set and the 30 cc engine compare with a dated shop price."
+msgstr "Precios de juego estimados en USD para el Heron 110 construido en madera. Solo el juego de flotadores y el motor de 30 cc se comparan con un precio de tienda con fecha."
+
+msgid "Every keel point bills the float on its side, with the limits of the belly. A hard float landing counts as a structural hit; water entry of any other part needs an inspection."
+msgstr "Cada punto de la quilla cobra el flotador de su lado, con los límites de la panza. Un amerizaje brusco sobre los flotadores cuenta como golpe estructural; la entrada en el agua de cualquier otra parte requiere una inspección."
+
+msgid "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
+msgstr "Un golpe de hélice obliga a revisar el motor y su soporte. Los precios de servicio no incluyen mano de obra y no demuestran que el avión pueda volar."

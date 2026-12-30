@@ -15557,3 +15557,45 @@ msgstr "内部への浸水と隠れた損傷は評価しません。"
 
 msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
 msgstr "接触深さの限界は機体によって変わります。2.88 kgのUgly Stik 60用に定めた限界を、質量の立方根(0.75~1.5)と機体構造の破壊深さに応じて調整します。"
+
+msgid "Left float"
+msgstr "左フロート"
+
+msgid "Right float"
+msgstr "右フロート"
+
+msgid "Left water rudder"
+msgstr "左水中舵"
+
+msgid "Right water rudder"
+msgstr "右水中舵"
+
+msgid "Float struts"
+msgstr "フロート支柱"
+
+msgid "Engine and silencer"
+msgstr "エンジンとサイレンサー"
+
+msgid "Engine mount"
+msgstr "エンジンマウント"
+
+msgid "Ignition battery"
+msgstr "点火用バッテリー"
+
+msgid "Motor mount"
+msgstr "モーターマウント"
+
+msgid "Speed controller"
+msgstr "スピードコントローラー"
+
+msgid "Flight battery"
+msgstr "飛行用バッテリー"
+
+msgid "Estimated USD game allowances for the built-up Heron 110. Only the float set and the 30 cc engine compare with a dated shop price."
+msgstr "木製構造のHeron 110向けに見積もった、米ドル建てのゲーム内価格です。日付のある販売価格と比較したのは、フロートセットと30 ccエンジンだけです。"
+
+msgid "Every keel point bills the float on its side, with the limits of the belly. A hard float landing counts as a structural hit; water entry of any other part needs an inspection."
+msgstr "キールの各点は、同じ側のフロートに費用を計上し、胴体下面の限界を使います。フロートでの強い着水は構造への衝撃として扱い、ほかの部分が水に入った場合は点検が必要です。"
+
+msgid "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
+msgstr "プロペラが接触した場合は、エンジンまたはモーターとマウントの点検が必要です。整備価格に工賃は含まれず、飛行可能であることを示すものではありません。"

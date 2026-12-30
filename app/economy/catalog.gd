@@ -2,6 +2,7 @@ extends RefCounted
 ## Economic valuation sidecar loader. Prices are advisory and never gate physical aircraft loading.
 
 const AircraftCatalog := preload("res://app_state/aircraft_catalog.gd")
+const Routes := preload("res://economy/routes.gd")
 const CostProfile := preload("res://economy/cost_profile.gd")
 
 const FORMAT := "openrc-aircraft-economics v1"
@@ -25,7 +26,7 @@ static func load_for(aircraft_id: String, physical_source_hash: String = "") -> 
 ## Historical v1 reader remains closed and available for frozen-contract verification.
 static func load_legacy_for(aircraft_id: String, physical_source_hash: String = "") -> Dictionary:
 	var errors: Array[String] = []
-	var entry: Dictionary = AircraftCatalog.entry(aircraft_id)
+	var entry: Dictionary = Routes.entry(aircraft_id)
 	if entry.is_empty():
 		return _failure(["unknown aircraft route: " + aircraft_id])
 	var data_path: String = str(entry.get("data", ""))
@@ -210,7 +211,7 @@ static func _valid_hash(value: String) -> bool:
 
 
 static func _is_aircraft_data_path(path: String) -> bool:
-	if not path.begins_with("res://data/aircraft/") or path.contains("..") or path.contains("\\"):
+	if not (path.begins_with("res://data/aircraft/") or path in Routes.FLOATPLANES.values()) or path.contains("..") or path.contains("\\"):
 		return false
 	return path.ends_with(".json")
 
@@ -300,7 +301,7 @@ static func _validate_document(node: Variant, verify_physical_aircraft_id: Strin
 				errors.append(path + ".sold_package_quantity must be a positive integer")
 	var aircraft_records: Variant = doc.get("aircraft")
 	var dossier_by_id: Dictionary = {}
-	var route_ids: PackedStringArray = AircraftCatalog.ids()
+	var route_ids: PackedStringArray = Routes.ids()
 	if typeof(aircraft_records) != TYPE_ARRAY:
 		errors.append("aircraft must be an array")
 		return errors
@@ -329,7 +330,7 @@ static func _validate_document(node: Variant, verify_physical_aircraft_id: Strin
 		var physical_ids: Dictionary = {}
 		var source: Dictionary = {}
 		var source_ok := false
-		var entry: Dictionary = AircraftCatalog.entry(aircraft_id)
+		var entry: Dictionary = Routes.entry(aircraft_id)
 		var data_path: String = str(entry.get("data", ""))
 		var verify_source := verify_physical_aircraft_id.is_empty() or verify_physical_aircraft_id == aircraft_id
 		if verify_source and _is_aircraft_data_path(data_path):

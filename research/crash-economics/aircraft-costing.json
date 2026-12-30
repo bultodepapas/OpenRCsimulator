@@ -6309,6 +6309,590 @@
         "propeller_component_id": "",
         "propeller_inspection_ids": []
       }
+    },
+    {
+      "aircraft_id": "heron-110-g30",
+      "status": "independent_partial_inventory_costing",
+      "price_observations": [],
+      "replacement_total_minor": null,
+      "missing": [
+        "No matched replacement offers or complete assembly cost have been reviewed; every component remains unpriced."
+      ],
+      "notes": "Original floatplane with estimated equipment. The game profile holds its allowances.",
+      "dossier": {
+        "expected_source_sha256": "cb4c3c2c29595fe6c1e4908dd444c56b67af6d3060622f073e8c79625a7c6e61",
+        "lines": [
+          {
+            "id": "wing_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "water_rudder_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "water_rudder_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "wing_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "water_rudder_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "water_rudder_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_frame",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_frame"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "engine",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "engine"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "propeller",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "propeller"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "ignition_pack",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "ignition_pack"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuel_tank",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuel_tank"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuselage",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuselage"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "radio",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "radio"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuel_flight",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuel_flight"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "final_assembly_and_commissioning",
+            "quantity": 1,
+            "physical_inventory_ids": [],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced setup and commissioning labor. No salvage credit."
+          }
+        ],
+        "contact_components": {
+          "probe_nose": [
+            "fuselage"
+          ],
+          "probe_belly": [
+            "fuselage"
+          ],
+          "probe_fin_top": [
+            "tail"
+          ],
+          "probe_tail_end": [
+            "tail"
+          ],
+          "probe_spinner": [
+            "propeller",
+            "engine"
+          ],
+          "probe_left_wing_tip": [
+            "wing_left"
+          ],
+          "probe_left_stab_tip": [
+            "tail"
+          ],
+          "probe_right_wing_tip": [
+            "wing_right"
+          ],
+          "probe_right_stab_tip": [
+            "tail"
+          ],
+          "propeller/propulsion_main": [
+            "propeller"
+          ]
+        },
+        "propeller_component_id": "propeller",
+        "propeller_inspection_ids": [
+          "engine"
+        ]
+      }
+    },
+    {
+      "aircraft_id": "heron-110-n120",
+      "status": "independent_partial_inventory_costing",
+      "price_observations": [],
+      "replacement_total_minor": null,
+      "missing": [
+        "No matched replacement offers or complete assembly cost have been reviewed; every component remains unpriced."
+      ],
+      "notes": "Original floatplane with estimated equipment. The game profile holds its allowances.",
+      "dossier": {
+        "expected_source_sha256": "daf561e4558b4077b5ad66f7e4f58b20c43af8ef9c0ab6ef9deae06b06719201",
+        "lines": [
+          {
+            "id": "wing_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "water_rudder_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "water_rudder_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "wing_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "water_rudder_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "water_rudder_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_frame",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_frame"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "engine_and_silencer",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "engine_and_silencer"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "engine_mount",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "engine_mount"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "propeller",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "propeller"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuel_tank",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuel_tank"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuselage",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuselage"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "radio",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "radio"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuel_flight",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuel_flight"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "final_assembly_and_commissioning",
+            "quantity": 1,
+            "physical_inventory_ids": [],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced setup and commissioning labor. No salvage credit."
+          }
+        ],
+        "contact_components": {
+          "probe_nose": [
+            "fuselage"
+          ],
+          "probe_belly": [
+            "fuselage"
+          ],
+          "probe_fin_top": [
+            "tail"
+          ],
+          "probe_tail_end": [
+            "tail"
+          ],
+          "probe_spinner": [
+            "propeller",
+            "engine_and_silencer"
+          ],
+          "probe_left_wing_tip": [
+            "wing_left"
+          ],
+          "probe_left_stab_tip": [
+            "tail"
+          ],
+          "probe_right_wing_tip": [
+            "wing_right"
+          ],
+          "probe_right_stab_tip": [
+            "tail"
+          ],
+          "propeller/propulsion_main": [
+            "propeller"
+          ]
+        },
+        "propeller_component_id": "propeller",
+        "propeller_inspection_ids": [
+          "engine_and_silencer",
+          "engine_mount"
+        ]
+      }
+    },
+    {
+      "aircraft_id": "heron-110-e6s",
+      "status": "independent_partial_inventory_costing",
+      "price_observations": [],
+      "replacement_total_minor": null,
+      "missing": [
+        "No matched replacement offers or complete assembly cost have been reviewed; every component remains unpriced."
+      ],
+      "notes": "Original floatplane with estimated equipment. The game profile holds its allowances.",
+      "dossier": {
+        "expected_source_sha256": "f217540c4224fffa32f1da34a1f9d74784ffbfe4fbdf73cb602d29fe2e3d7ede",
+        "lines": [
+          {
+            "id": "wing_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "water_rudder_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "water_rudder_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "wing_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "water_rudder_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "water_rudder_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_frame",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_frame"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "motor",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "motor"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "standoffs_and_hardware",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "standoffs_and_hardware"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "esc",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "esc"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "propeller",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "propeller"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "battery_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "battery_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuselage",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuselage"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "radio",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "radio"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "final_assembly_and_commissioning",
+            "quantity": 1,
+            "physical_inventory_ids": [],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced setup and commissioning labor. No salvage credit."
+          }
+        ],
+        "contact_components": {
+          "probe_nose": [
+            "fuselage"
+          ],
+          "probe_belly": [
+            "fuselage"
+          ],
+          "probe_fin_top": [
+            "tail"
+          ],
+          "probe_tail_end": [
+            "tail"
+          ],
+          "probe_spinner": [
+            "propeller",
+            "motor"
+          ],
+          "probe_left_wing_tip": [
+            "wing_left"
+          ],
+          "probe_left_stab_tip": [
+            "tail"
+          ],
+          "probe_right_wing_tip": [
+            "wing_right"
+          ],
+          "probe_right_stab_tip": [
+            "tail"
+          ],
+          "propeller/propulsion_main": [
+            "propeller"
+          ]
+        },
+        "propeller_component_id": "propeller",
+        "propeller_inspection_ids": [
+          "motor",
+          "standoffs_and_hardware"
+        ]
+      }
     }
   ],
   "research_only_specimens": {

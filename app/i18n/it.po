@@ -16333,3 +16333,45 @@ msgstr "L’acqua all’interno del veicolo e i danni nascosti non sono valutati
 
 msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
 msgstr "I limiti di profondità di contatto dipendono dall’aereo: i limiti definiti per l’Ugly Stik 60 da 2,88 kg sono scalati con la radice cubica della sua massa, tra 0,75 e 1,5, e con la profondità di rottura della sua struttura."
+
+msgid "Left float"
+msgstr "Galleggiante sinistro"
+
+msgid "Right float"
+msgstr "Galleggiante destro"
+
+msgid "Left water rudder"
+msgstr "Timone d’acqua sinistro"
+
+msgid "Right water rudder"
+msgstr "Timone d’acqua destro"
+
+msgid "Float struts"
+msgstr "Montanti dei galleggianti"
+
+msgid "Engine and silencer"
+msgstr "Motore e silenziatore"
+
+msgid "Engine mount"
+msgstr "Castello motore"
+
+msgid "Ignition battery"
+msgstr "Batteria di accensione"
+
+msgid "Motor mount"
+msgstr "Supporto motore"
+
+msgid "Speed controller"
+msgstr "Regolatore di velocità"
+
+msgid "Flight battery"
+msgstr "Batteria di volo"
+
+msgid "Estimated USD game allowances for the built-up Heron 110. Only the float set and the 30 cc engine compare with a dated shop price."
+msgstr "Prezzi di gioco stimati in USD per l’Heron 110 costruito in legno. Solo il set di galleggianti e il motore da 30 cc sono confrontati con un prezzo di negozio datato."
+
+msgid "Every keel point bills the float on its side, with the limits of the belly. A hard float landing counts as a structural hit; water entry of any other part needs an inspection."
+msgstr "Ogni punto della chiglia addebita il galleggiante del proprio lato, con i limiti del ventre. Un ammaraggio duro sui galleggianti conta come urto strutturale; l’ingresso in acqua di qualsiasi altra parte richiede un’ispezione."
+
+msgid "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
+msgstr "Un urto dell’elica richiede il controllo del motore e del suo supporto. I prezzi di servizio non includono la manodopera e non provano l’idoneità al volo."

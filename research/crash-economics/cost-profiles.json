@@ -23897,6 +23897,1432 @@
         "basis": "authored_game_policy",
         "evidence": "Estimated active shop time per affected row at the shared $45/hour game rate, plus one setup. DIY labor is unbilled. No commissioning charge or measured repair durations."
       }
+    },
+    "heron-110-g30": {
+      "components": [
+        {
+          "id": "wing_left",
+          "quantity": 1,
+          "unit_minor": 15000,
+          "low_unit_minor": 10500,
+          "high_unit_minor": 21000,
+          "physical_inventory_ids": [
+            "wing_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for one built and covered 1.4 m wing panel with flap, aileron and servos."
+        },
+        {
+          "id": "float_left",
+          "quantity": 1,
+          "unit_minor": 10000,
+          "low_unit_minor": 10000,
+          "high_unit_minor": 10000,
+          "physical_inventory_ids": [
+            "float_left"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Share of a 1/5 scale float set: Hangar 9 HAN6030, $269.99 for two floats, struts and water rudders at https://amainhobbies.com/hangar-9-carbon-cub-15cc-1-5scale-float-set-han6030/p482161 on 2026-12-30, on backorder. Fit is not claimed."
+        },
+        {
+          "id": "water_rudder_left",
+          "quantity": 1,
+          "unit_minor": 1500,
+          "low_unit_minor": 1500,
+          "high_unit_minor": 1500,
+          "physical_inventory_ids": [
+            "water_rudder_left"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Share of the same 1/5 scale float set, HAN6030, seen on 2026-12-30."
+        },
+        {
+          "id": "wing_right",
+          "quantity": 1,
+          "unit_minor": 15000,
+          "low_unit_minor": 10500,
+          "high_unit_minor": 21000,
+          "physical_inventory_ids": [
+            "wing_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for one built and covered 1.4 m wing panel with flap, aileron and servos."
+        },
+        {
+          "id": "float_right",
+          "quantity": 1,
+          "unit_minor": 10000,
+          "low_unit_minor": 10000,
+          "high_unit_minor": 10000,
+          "physical_inventory_ids": [
+            "float_right"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Share of a 1/5 scale float set: Hangar 9 HAN6030, $269.99 for two floats, struts and water rudders at https://amainhobbies.com/hangar-9-carbon-cub-15cc-1-5scale-float-set-han6030/p482161 on 2026-12-30, on backorder. Fit is not claimed."
+        },
+        {
+          "id": "water_rudder_right",
+          "quantity": 1,
+          "unit_minor": 1500,
+          "low_unit_minor": 1500,
+          "high_unit_minor": 1500,
+          "physical_inventory_ids": [
+            "water_rudder_right"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Share of the same 1/5 scale float set, HAN6030, seen on 2026-12-30."
+        },
+        {
+          "id": "float_frame",
+          "quantity": 1,
+          "unit_minor": 3999,
+          "low_unit_minor": 3999,
+          "high_unit_minor": 3999,
+          "physical_inventory_ids": [
+            "float_frame"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Struts and spreader bars, share of the same 1/5 scale float set, HAN6030, seen on 2026-12-30."
+        },
+        {
+          "id": "engine",
+          "quantity": 1,
+          "unit_minor": 32999,
+          "low_unit_minor": 32999,
+          "high_unit_minor": 32999,
+          "physical_inventory_ids": [
+            "engine"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "30 cc gasoline single: DLE-30, last list price $329.99 at amainhobbies.com on 2026-12-30, discontinued. Fit is not claimed."
+        },
+        {
+          "id": "propeller",
+          "quantity": 1,
+          "unit_minor": 2500,
+          "low_unit_minor": 1750,
+          "high_unit_minor": 3500,
+          "physical_inventory_ids": [
+            "propeller"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for one propeller of the installed size."
+        },
+        {
+          "id": "ignition_pack",
+          "quantity": 1,
+          "unit_minor": 2000,
+          "low_unit_minor": 1400,
+          "high_unit_minor": 2800,
+          "physical_inventory_ids": [
+            "ignition_pack"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the ignition battery and switch."
+        },
+        {
+          "id": "fuel_tank",
+          "quantity": 1,
+          "unit_minor": 1500,
+          "low_unit_minor": 1050,
+          "high_unit_minor": 2100,
+          "physical_inventory_ids": [
+            "fuel_tank"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the tank, clunk and lines."
+        },
+        {
+          "id": "tail",
+          "quantity": 1,
+          "unit_minor": 9000,
+          "low_unit_minor": 6300,
+          "high_unit_minor": 12600,
+          "physical_inventory_ids": [
+            "tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the covered stabilizer, elevator, fin and rudder with servos."
+        },
+        {
+          "id": "fuselage",
+          "quantity": 1,
+          "unit_minor": 25000,
+          "low_unit_minor": 17500,
+          "high_unit_minor": 35000,
+          "physical_inventory_ids": [
+            "fuselage"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the built and covered fuselage with cowl and windows."
+        },
+        {
+          "id": "radio",
+          "quantity": 1,
+          "unit_minor": 9000,
+          "low_unit_minor": 6300,
+          "high_unit_minor": 12600,
+          "physical_inventory_ids": [
+            "radio"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for receiver, wiring and receiver battery."
+        },
+        {
+          "id": "fuel_flight",
+          "quantity": 1,
+          "unit_minor": 300,
+          "low_unit_minor": 210,
+          "high_unit_minor": 420,
+          "physical_inventory_ids": [
+            "fuel_flight"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for one tank of fuel."
+        }
+      ],
+      "zones": [
+        {
+          "source": "hull",
+          "probe_id": "probe_nose",
+          "component_ids": [
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "fuselage": 2000
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_belly",
+          "component_ids": [
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "fuselage": 2000
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_fin_top",
+          "component_ids": [
+            "tail"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tail": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_tail_end",
+          "component_ids": [
+            "tail"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tail": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_spinner",
+          "component_ids": [
+            "propeller",
+            "engine"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "propeller": 500,
+              "engine": 2500
+            }
+          },
+          "component_responses": {
+            "propeller": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "propeller": 500
+              }
+            },
+            "engine": {
+              "kind": "channel_bands",
+              "channel": "contact_normal_proxy_mps",
+              "clear_below": 2.0,
+              "replace_at": 22.0,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "engine": 2500
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_left_wing_tip",
+          "component_ids": [
+            "wing_left"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "wing_left": 1500
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_left_stab_tip",
+          "component_ids": [
+            "tail"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tail": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_right_wing_tip",
+          "component_ids": [
+            "wing_right"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "wing_right": 1500
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_right_stab_tip",
+          "component_ids": [
+            "tail"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tail": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "propeller",
+          "probe_id": "propeller/propulsion_main",
+          "component_ids": [
+            "propeller"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "propeller": 500
+            }
+          },
+          "component_responses": {}
+        }
+      ],
+      "propeller_component_id": "propeller",
+      "propeller_inspection_ids": [
+        "engine"
+      ],
+      "assumptions": [
+        "Estimated USD game allowances for the built-up Heron 110. Only the float set and the 30 cc engine compare with a dated shop price.",
+        "Every keel point bills the float on its side, with the limits of the belly. A hard float landing counts as a structural hit; water entry of any other part needs an inspection.",
+        "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
+      ],
+      "shared_parent_children": {},
+      "source_hashes": [
+        "cb4c3c2c29595fe6c1e4908dd444c56b67af6d3060622f073e8c79625a7c6e61"
+      ],
+      "construction_class": "wood",
+      "propeller_followups": [
+        {
+          "component_id": "engine",
+          "kind": "powered_envelope_bands",
+          "clear_speed_mps": 12.0,
+          "clear_rpm": 6000.0,
+          "replace_speed_mps": 45.0,
+          "replace_rpm": 10000.0,
+          "middle_action": "repair",
+          "service_minor": 2500
+        }
+      ],
+      "packages": [],
+      "labor_policy": {
+        "format": "openrc-game-labor-policy v1",
+        "currency": "USD",
+        "paid_rate_minor_per_hour": 4500,
+        "minutes_by_component": {
+          "wing_left": 20,
+          "float_left": 20,
+          "water_rudder_left": 10,
+          "wing_right": 20,
+          "float_right": 20,
+          "water_rudder_right": 10,
+          "float_frame": 20,
+          "engine": 30,
+          "propeller": 10,
+          "ignition_pack": 10,
+          "fuel_tank": 10,
+          "tail": 20,
+          "fuselage": 30,
+          "radio": 10,
+          "fuel_flight": 5
+        },
+        "shared_setup_minutes": 5,
+        "basis": "authored_game_policy",
+        "evidence": "Estimated game labor at the fleet rate. One shared setup, with longer allowances for structural work. Owner time excluded for DIY."
+      }
+    },
+    "heron-110-n120": {
+      "components": [
+        {
+          "id": "wing_left",
+          "quantity": 1,
+          "unit_minor": 15000,
+          "low_unit_minor": 10500,
+          "high_unit_minor": 21000,
+          "physical_inventory_ids": [
+            "wing_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for one built and covered 1.4 m wing panel with flap, aileron and servos."
+        },
+        {
+          "id": "float_left",
+          "quantity": 1,
+          "unit_minor": 10000,
+          "low_unit_minor": 10000,
+          "high_unit_minor": 10000,
+          "physical_inventory_ids": [
+            "float_left"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Share of a 1/5 scale float set: Hangar 9 HAN6030, $269.99 for two floats, struts and water rudders at https://amainhobbies.com/hangar-9-carbon-cub-15cc-1-5scale-float-set-han6030/p482161 on 2026-12-30, on backorder. Fit is not claimed."
+        },
+        {
+          "id": "water_rudder_left",
+          "quantity": 1,
+          "unit_minor": 1500,
+          "low_unit_minor": 1500,
+          "high_unit_minor": 1500,
+          "physical_inventory_ids": [
+            "water_rudder_left"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Share of the same 1/5 scale float set, HAN6030, seen on 2026-12-30."
+        },
+        {
+          "id": "wing_right",
+          "quantity": 1,
+          "unit_minor": 15000,
+          "low_unit_minor": 10500,
+          "high_unit_minor": 21000,
+          "physical_inventory_ids": [
+            "wing_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for one built and covered 1.4 m wing panel with flap, aileron and servos."
+        },
+        {
+          "id": "float_right",
+          "quantity": 1,
+          "unit_minor": 10000,
+          "low_unit_minor": 10000,
+          "high_unit_minor": 10000,
+          "physical_inventory_ids": [
+            "float_right"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Share of a 1/5 scale float set: Hangar 9 HAN6030, $269.99 for two floats, struts and water rudders at https://amainhobbies.com/hangar-9-carbon-cub-15cc-1-5scale-float-set-han6030/p482161 on 2026-12-30, on backorder. Fit is not claimed."
+        },
+        {
+          "id": "water_rudder_right",
+          "quantity": 1,
+          "unit_minor": 1500,
+          "low_unit_minor": 1500,
+          "high_unit_minor": 1500,
+          "physical_inventory_ids": [
+            "water_rudder_right"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Share of the same 1/5 scale float set, HAN6030, seen on 2026-12-30."
+        },
+        {
+          "id": "float_frame",
+          "quantity": 1,
+          "unit_minor": 3999,
+          "low_unit_minor": 3999,
+          "high_unit_minor": 3999,
+          "physical_inventory_ids": [
+            "float_frame"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Struts and spreader bars, share of the same 1/5 scale float set, HAN6030, seen on 2026-12-30."
+        },
+        {
+          "id": "engine_and_silencer",
+          "quantity": 1,
+          "unit_minor": 28000,
+          "low_unit_minor": 19600,
+          "high_unit_minor": 39200,
+          "physical_inventory_ids": [
+            "engine_and_silencer"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for a 20 cc class two-stroke glow engine with silencer."
+        },
+        {
+          "id": "engine_mount",
+          "quantity": 1,
+          "unit_minor": 1500,
+          "low_unit_minor": 1050,
+          "high_unit_minor": 2100,
+          "physical_inventory_ids": [
+            "engine_mount"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the engine mount and bolts."
+        },
+        {
+          "id": "propeller",
+          "quantity": 1,
+          "unit_minor": 2500,
+          "low_unit_minor": 1750,
+          "high_unit_minor": 3500,
+          "physical_inventory_ids": [
+            "propeller"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for one propeller of the installed size."
+        },
+        {
+          "id": "fuel_tank",
+          "quantity": 1,
+          "unit_minor": 1500,
+          "low_unit_minor": 1050,
+          "high_unit_minor": 2100,
+          "physical_inventory_ids": [
+            "fuel_tank"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the tank, clunk and lines."
+        },
+        {
+          "id": "tail",
+          "quantity": 1,
+          "unit_minor": 9000,
+          "low_unit_minor": 6300,
+          "high_unit_minor": 12600,
+          "physical_inventory_ids": [
+            "tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the covered stabilizer, elevator, fin and rudder with servos."
+        },
+        {
+          "id": "fuselage",
+          "quantity": 1,
+          "unit_minor": 25000,
+          "low_unit_minor": 17500,
+          "high_unit_minor": 35000,
+          "physical_inventory_ids": [
+            "fuselage"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the built and covered fuselage with cowl and windows."
+        },
+        {
+          "id": "radio",
+          "quantity": 1,
+          "unit_minor": 9000,
+          "low_unit_minor": 6300,
+          "high_unit_minor": 12600,
+          "physical_inventory_ids": [
+            "radio"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for receiver, wiring and receiver battery."
+        },
+        {
+          "id": "fuel_flight",
+          "quantity": 1,
+          "unit_minor": 300,
+          "low_unit_minor": 210,
+          "high_unit_minor": 420,
+          "physical_inventory_ids": [
+            "fuel_flight"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for one tank of fuel."
+        }
+      ],
+      "zones": [
+        {
+          "source": "hull",
+          "probe_id": "probe_nose",
+          "component_ids": [
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "fuselage": 2000
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_belly",
+          "component_ids": [
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "fuselage": 2000
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_fin_top",
+          "component_ids": [
+            "tail"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tail": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_tail_end",
+          "component_ids": [
+            "tail"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tail": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_spinner",
+          "component_ids": [
+            "propeller",
+            "engine_and_silencer"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "propeller": 500,
+              "engine_and_silencer": 2500
+            }
+          },
+          "component_responses": {
+            "propeller": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "propeller": 500
+              }
+            },
+            "engine_and_silencer": {
+              "kind": "channel_bands",
+              "channel": "contact_normal_proxy_mps",
+              "clear_below": 2.0,
+              "replace_at": 22.0,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "engine_and_silencer": 2500
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_left_wing_tip",
+          "component_ids": [
+            "wing_left"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "wing_left": 1500
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_left_stab_tip",
+          "component_ids": [
+            "tail"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tail": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_right_wing_tip",
+          "component_ids": [
+            "wing_right"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "wing_right": 1500
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_right_stab_tip",
+          "component_ids": [
+            "tail"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tail": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "propeller",
+          "probe_id": "propeller/propulsion_main",
+          "component_ids": [
+            "propeller"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "propeller": 500
+            }
+          },
+          "component_responses": {}
+        }
+      ],
+      "propeller_component_id": "propeller",
+      "propeller_inspection_ids": [
+        "engine_and_silencer",
+        "engine_mount"
+      ],
+      "assumptions": [
+        "Estimated USD game allowances for the built-up Heron 110. Only the float set and the 30 cc engine compare with a dated shop price.",
+        "Every keel point bills the float on its side, with the limits of the belly. A hard float landing counts as a structural hit; water entry of any other part needs an inspection.",
+        "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
+      ],
+      "shared_parent_children": {},
+      "source_hashes": [
+        "daf561e4558b4077b5ad66f7e4f58b20c43af8ef9c0ab6ef9deae06b06719201"
+      ],
+      "construction_class": "wood",
+      "propeller_followups": [
+        {
+          "component_id": "engine_and_silencer",
+          "kind": "powered_envelope_bands",
+          "clear_speed_mps": 12.0,
+          "clear_rpm": 6000.0,
+          "replace_speed_mps": 45.0,
+          "replace_rpm": 10000.0,
+          "middle_action": "repair",
+          "service_minor": 2500
+        },
+        {
+          "component_id": "engine_mount",
+          "kind": "powered_envelope_bands",
+          "clear_speed_mps": 12.0,
+          "clear_rpm": 6000.0,
+          "replace_speed_mps": 45.0,
+          "replace_rpm": 10000.0,
+          "middle_action": "repair",
+          "service_minor": 600
+        }
+      ],
+      "packages": [],
+      "labor_policy": {
+        "format": "openrc-game-labor-policy v1",
+        "currency": "USD",
+        "paid_rate_minor_per_hour": 4500,
+        "minutes_by_component": {
+          "wing_left": 20,
+          "float_left": 20,
+          "water_rudder_left": 10,
+          "wing_right": 20,
+          "float_right": 20,
+          "water_rudder_right": 10,
+          "float_frame": 20,
+          "engine_and_silencer": 30,
+          "engine_mount": 20,
+          "propeller": 10,
+          "fuel_tank": 10,
+          "tail": 20,
+          "fuselage": 30,
+          "radio": 10,
+          "fuel_flight": 5
+        },
+        "shared_setup_minutes": 5,
+        "basis": "authored_game_policy",
+        "evidence": "Estimated game labor at the fleet rate. One shared setup, with longer allowances for structural work. Owner time excluded for DIY."
+      }
+    },
+    "heron-110-e6s": {
+      "components": [
+        {
+          "id": "wing_left",
+          "quantity": 1,
+          "unit_minor": 15000,
+          "low_unit_minor": 10500,
+          "high_unit_minor": 21000,
+          "physical_inventory_ids": [
+            "wing_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for one built and covered 1.4 m wing panel with flap, aileron and servos."
+        },
+        {
+          "id": "float_left",
+          "quantity": 1,
+          "unit_minor": 10000,
+          "low_unit_minor": 10000,
+          "high_unit_minor": 10000,
+          "physical_inventory_ids": [
+            "float_left"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Share of a 1/5 scale float set: Hangar 9 HAN6030, $269.99 for two floats, struts and water rudders at https://amainhobbies.com/hangar-9-carbon-cub-15cc-1-5scale-float-set-han6030/p482161 on 2026-12-30, on backorder. Fit is not claimed."
+        },
+        {
+          "id": "water_rudder_left",
+          "quantity": 1,
+          "unit_minor": 1500,
+          "low_unit_minor": 1500,
+          "high_unit_minor": 1500,
+          "physical_inventory_ids": [
+            "water_rudder_left"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Share of the same 1/5 scale float set, HAN6030, seen on 2026-12-30."
+        },
+        {
+          "id": "wing_right",
+          "quantity": 1,
+          "unit_minor": 15000,
+          "low_unit_minor": 10500,
+          "high_unit_minor": 21000,
+          "physical_inventory_ids": [
+            "wing_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for one built and covered 1.4 m wing panel with flap, aileron and servos."
+        },
+        {
+          "id": "float_right",
+          "quantity": 1,
+          "unit_minor": 10000,
+          "low_unit_minor": 10000,
+          "high_unit_minor": 10000,
+          "physical_inventory_ids": [
+            "float_right"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Share of a 1/5 scale float set: Hangar 9 HAN6030, $269.99 for two floats, struts and water rudders at https://amainhobbies.com/hangar-9-carbon-cub-15cc-1-5scale-float-set-han6030/p482161 on 2026-12-30, on backorder. Fit is not claimed."
+        },
+        {
+          "id": "water_rudder_right",
+          "quantity": 1,
+          "unit_minor": 1500,
+          "low_unit_minor": 1500,
+          "high_unit_minor": 1500,
+          "physical_inventory_ids": [
+            "water_rudder_right"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Share of the same 1/5 scale float set, HAN6030, seen on 2026-12-30."
+        },
+        {
+          "id": "float_frame",
+          "quantity": 1,
+          "unit_minor": 3999,
+          "low_unit_minor": 3999,
+          "high_unit_minor": 3999,
+          "physical_inventory_ids": [
+            "float_frame"
+          ],
+          "price_basis": "price_proxy",
+          "offer_id": null,
+          "notes": "Struts and spreader bars, share of the same 1/5 scale float set, HAN6030, seen on 2026-12-30."
+        },
+        {
+          "id": "motor",
+          "quantity": 1,
+          "unit_minor": 13000,
+          "low_unit_minor": 9100,
+          "high_unit_minor": 18200,
+          "physical_inventory_ids": [
+            "motor"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for a 6S outrunner of the installed size."
+        },
+        {
+          "id": "standoffs_and_hardware",
+          "quantity": 1,
+          "unit_minor": 1500,
+          "low_unit_minor": 1050,
+          "high_unit_minor": 2100,
+          "physical_inventory_ids": [
+            "standoffs_and_hardware"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the motor standoffs and bolts."
+        },
+        {
+          "id": "esc",
+          "quantity": 1,
+          "unit_minor": 9000,
+          "low_unit_minor": 6300,
+          "high_unit_minor": 12600,
+          "physical_inventory_ids": [
+            "esc"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the 6S speed controller."
+        },
+        {
+          "id": "propeller",
+          "quantity": 1,
+          "unit_minor": 2500,
+          "low_unit_minor": 1750,
+          "high_unit_minor": 3500,
+          "physical_inventory_ids": [
+            "propeller"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for one propeller of the installed size."
+        },
+        {
+          "id": "battery_main",
+          "quantity": 1,
+          "unit_minor": 9000,
+          "low_unit_minor": 6300,
+          "high_unit_minor": 12600,
+          "physical_inventory_ids": [
+            "battery_main"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the 6S flight pack."
+        },
+        {
+          "id": "tail",
+          "quantity": 1,
+          "unit_minor": 9000,
+          "low_unit_minor": 6300,
+          "high_unit_minor": 12600,
+          "physical_inventory_ids": [
+            "tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the covered stabilizer, elevator, fin and rudder with servos."
+        },
+        {
+          "id": "fuselage",
+          "quantity": 1,
+          "unit_minor": 25000,
+          "low_unit_minor": 17500,
+          "high_unit_minor": 35000,
+          "physical_inventory_ids": [
+            "fuselage"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for the built and covered fuselage with cowl and windows."
+        },
+        {
+          "id": "radio",
+          "quantity": 1,
+          "unit_minor": 9000,
+          "low_unit_minor": 6300,
+          "high_unit_minor": 12600,
+          "physical_inventory_ids": [
+            "radio"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Game allowance for receiver, wiring and receiver battery."
+        }
+      ],
+      "zones": [
+        {
+          "source": "hull",
+          "probe_id": "probe_nose",
+          "component_ids": [
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "fuselage": 2000
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_belly",
+          "component_ids": [
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "fuselage": 2000
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_fin_top",
+          "component_ids": [
+            "tail"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tail": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_tail_end",
+          "component_ids": [
+            "tail"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tail": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_spinner",
+          "component_ids": [
+            "propeller",
+            "motor"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "propeller": 500,
+              "motor": 2500
+            }
+          },
+          "component_responses": {
+            "propeller": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "propeller": 500
+              }
+            },
+            "motor": {
+              "kind": "channel_bands",
+              "channel": "contact_normal_proxy_mps",
+              "clear_below": 2.0,
+              "replace_at": 22.0,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "motor": 2500
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_left_wing_tip",
+          "component_ids": [
+            "wing_left"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "wing_left": 1500
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_left_stab_tip",
+          "component_ids": [
+            "tail"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tail": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_right_wing_tip",
+          "component_ids": [
+            "wing_right"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "wing_right": 1500
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_right_stab_tip",
+          "component_ids": [
+            "tail"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tail": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "propeller",
+          "probe_id": "propeller/propulsion_main",
+          "component_ids": [
+            "propeller"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "propeller": 500
+            }
+          },
+          "component_responses": {}
+        }
+      ],
+      "propeller_component_id": "propeller",
+      "propeller_inspection_ids": [
+        "motor",
+        "standoffs_and_hardware"
+      ],
+      "assumptions": [
+        "Estimated USD game allowances for the built-up Heron 110. Only the float set and the 30 cc engine compare with a dated shop price.",
+        "Every keel point bills the float on its side, with the limits of the belly. A hard float landing counts as a structural hit; water entry of any other part needs an inspection.",
+        "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
+      ],
+      "shared_parent_children": {},
+      "source_hashes": [
+        "f217540c4224fffa32f1da34a1f9d74784ffbfe4fbdf73cb602d29fe2e3d7ede"
+      ],
+      "construction_class": "wood",
+      "propeller_followups": [
+        {
+          "component_id": "motor",
+          "kind": "powered_envelope_bands",
+          "clear_speed_mps": 12.0,
+          "clear_rpm": 6000.0,
+          "replace_speed_mps": 45.0,
+          "replace_rpm": 10000.0,
+          "middle_action": "repair",
+          "service_minor": 1500
+        },
+        {
+          "component_id": "standoffs_and_hardware",
+          "kind": "powered_envelope_bands",
+          "clear_speed_mps": 12.0,
+          "clear_rpm": 6000.0,
+          "replace_speed_mps": 45.0,
+          "replace_rpm": 10000.0,
+          "middle_action": "repair",
+          "service_minor": 600
+        }
+      ],
+      "packages": [],
+      "labor_policy": {
+        "format": "openrc-game-labor-policy v1",
+        "currency": "USD",
+        "paid_rate_minor_per_hour": 4500,
+        "minutes_by_component": {
+          "wing_left": 20,
+          "float_left": 20,
+          "water_rudder_left": 10,
+          "wing_right": 20,
+          "float_right": 20,
+          "water_rudder_right": 10,
+          "float_frame": 20,
+          "motor": 20,
+          "standoffs_and_hardware": 20,
+          "esc": 10,
+          "propeller": 10,
+          "battery_main": 10,
+          "tail": 20,
+          "fuselage": 30,
+          "radio": 10
+        },
+        "shared_setup_minutes": 5,
+        "basis": "authored_game_policy",
+        "evidence": "Estimated game labor at the fleet rate. One shared setup, with longer allowances for structural work. Owner time excluded for DIY."
+      }
     }
   }
 }

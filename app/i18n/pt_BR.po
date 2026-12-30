@@ -16345,3 +16345,45 @@ msgstr "A água dentro do veículo e os danos ocultos não são avaliados."
 
 msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
 msgstr "Os limites de profundidade de contato dependem do avião: os limites definidos para o Ugly Stik 60 de 2,88 kg são ajustados pela raiz cúbica da massa, entre 0,75 e 1,5, e pela profundidade de ruptura da própria estrutura."
+
+msgid "Left float"
+msgstr "Flutuador esquerdo"
+
+msgid "Right float"
+msgstr "Flutuador direito"
+
+msgid "Left water rudder"
+msgstr "Leme d’água esquerdo"
+
+msgid "Right water rudder"
+msgstr "Leme d’água direito"
+
+msgid "Float struts"
+msgstr "Montantes dos flutuadores"
+
+msgid "Engine and silencer"
+msgstr "Motor e silenciador"
+
+msgid "Engine mount"
+msgstr "Berço do motor"
+
+msgid "Ignition battery"
+msgstr "Bateria de ignição"
+
+msgid "Motor mount"
+msgstr "Suporte do motor"
+
+msgid "Speed controller"
+msgstr "Controlador de velocidade"
+
+msgid "Flight battery"
+msgstr "Bateria de voo"
+
+msgid "Estimated USD game allowances for the built-up Heron 110. Only the float set and the 30 cc engine compare with a dated shop price."
+msgstr "Preços de jogo estimados em USD para o Heron 110 construído em madeira. Apenas o conjunto de flutuadores e o motor de 30 cc são comparados com um preço de loja datado."
+
+msgid "Every keel point bills the float on its side, with the limits of the belly. A hard float landing counts as a structural hit; water entry of any other part needs an inspection."
+msgstr "Cada ponto da quilha cobra o flutuador do seu lado, com os limites da barriga. Um pouso forte sobre os flutuadores conta como impacto estrutural; a entrada de qualquer outra parte na água exige uma inspeção."
+
+msgid "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
+msgstr "Um toque da hélice exige verificar o motor e o suporte. Os preços de serviço não incluem mão de obra e não comprovam condição de voo."

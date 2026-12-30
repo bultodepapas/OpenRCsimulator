@@ -173,6 +173,13 @@ static func _resolve_zone(profile: Dictionary, event: Dictionary, zone: Dictiona
 	return out
 
 
+## Water entry is exposure evidence, not proof of fracture. A hard landing on the floats is a structural hit that
+## happens to be on water, so it bills the float instead.
+static func is_water_exposure(event: Dictionary) -> bool:
+	return event.get("source") == "lake" and event.get("material") == "water" \
+		and event.get("obstacle_kind") != "hard_float_landing"
+
+
 static func _resolve_response(profile: Dictionary, event: Dictionary, response: Dictionary, id: String) -> Dictionary:
 		var recommendation := "inspect"
 		var reason := "accepted contact; local condition is unknown"
@@ -180,8 +187,7 @@ static func _resolve_response(profile: Dictionary, event: Dictionary, response: 
 		var value: Variant = null
 		if event.get("lifecycle") == "ended":
 			return {matched = true, recommendation = "clear", reason = "contact ended", channel = "", value = null, service_minor = null}
-		# Water entry is exposure evidence, not proof of fracture or a blade strike.
-		var water: bool = event.get("source") == "lake" and event.get("material") == "water"
+		var water := is_water_exposure(event)
 		if response.kind == "replace_on_impact" and event.get("event_type") == "impact" and not water:
 			recommendation = "replace"
 			reason = "accepted local impact under the authored game policy"

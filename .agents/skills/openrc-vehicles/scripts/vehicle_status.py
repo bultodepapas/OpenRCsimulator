@@ -204,7 +204,7 @@ def activity(row: dict) -> dict:
     elif family == "floatplane":
         out["aircraft data"] = have((APP / f"data/floatplanes/{vid.replace('-', '_')}.json").is_file(), "app/data/floatplanes/")
     out["stock paints"] = paints(row)
-    costed = any(quoted(f"app/data/economy/{f}.json", vid) for f in ("specialty-aircraft", "cost-profiles", "catalog"))
+    costed = any(quoted(f"app/data/economy/{f}.json", vid) for f in ("specialty-aircraft", "vehicle-costs", "cost-profiles", "catalog"))
     out["repair costs"] = have(costed, "no accident report or price for this vehicle", OPTIONAL)
     return out | common(row)
 

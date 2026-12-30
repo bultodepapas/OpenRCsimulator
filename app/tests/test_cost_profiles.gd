@@ -4,7 +4,7 @@ const Catalog := preload("res://economy/catalog.gd")
 const Profiles := preload("res://economy/cost_profile.gd")
 const Damage := preload("res://economy/damage_assessment.gd")
 const Calculator := preload("res://economy/calculator.gd")
-const AircraftCatalog := preload("res://app_state/aircraft_catalog.gd")
+const Routes := preload("res://economy/routes.gd")
 var checks := 0
 var failures := 0
 
@@ -23,7 +23,7 @@ func _initialize() -> void:
 	var stale_loaded := Catalog.load_legacy_for("turbo-lumber-evolution")
 	stale_loaded.catalog_hash = "0".repeat(64)
 	_check("same-id stale catalog provenance refused", not Profiles.apply(stale_loaded, "turbo-lumber-evolution").ok)
-	for id: String in AircraftCatalog.ids():
+	for id: String in Routes.ids():
 		var loaded := Catalog.load_for(id)
 		_check(id + " loads", loaded.get("ok", false))
 		if not loaded.get("ok", false):
@@ -39,7 +39,7 @@ func _initialize() -> void:
 		decisions[part.id] = {disposition = "replace", quantity = 1, evidence = "independent local quote fixture"}
 		var result := Calculator.calculate(loaded.dossier, {components = decisions, terminal = false, total_loss = false, unresolved = []})
 		_check(id + " priced local scope", result.get("ok", false) and result.get("complete", false) and result.total_minor == part.unit_minor)
-		var entry := AircraftCatalog.entry(id)
+		var entry := Routes.entry(id)
 		if entry.has("battery_data"):
 			var hash_value := _hash(FileAccess.get_file_as_bytes(entry.battery_data))
 			var pack := Catalog.load_for(id, hash_value)
@@ -68,7 +68,7 @@ func _initialize() -> void:
 	malformed = profile.duplicate(true)
 	malformed.components[0].unit_minor = true
 	_check("boolean money rejected", not Profiles.validate(malformed, legacy).is_empty())
-	var physical: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(AircraftCatalog.entry("turbo-lumber-evolution").data))
+	var physical: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Routes.entry("turbo-lumber-evolution").data))
 	malformed = profile.duplicate(true)
 	malformed.zones[0].source = "gear"
 	_check("wrong qualified namespace rejected", not Profiles.validate(malformed, legacy, physical).is_empty())

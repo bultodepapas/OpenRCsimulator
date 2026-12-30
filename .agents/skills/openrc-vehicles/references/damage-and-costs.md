@@ -70,7 +70,7 @@ A folding propeller may add a follow-up row for itself. Below its two free limit
 | Quad | Rotor health scales thrust | Blades and chips | Small preview |
 | Blimp, gliders | Contact ends the flight | Skin deforms, gliders break | Inspection note without a price |
 | Helicopter | Contact ends the flight | Own wreck | Own card with a blade allowance |
-| Heron | Contact ends the flight | None | None |
+| Heron | Contact ends the flight | None | Same report as the airplanes, [below](#floatplanes) |
 
 Quad, blimp, glider and helicopter bills pin the hash of the vehicle file in `app/data/economy/specialty-aircraft.json` or `xcell-research.json`. `flight_incident.gd` and `rotor_incident.gd` pin the hash of those two files. Renew the first, then the second. **If either is stale the bill disappears and the game says nothing.** Run `test_flight_incident` for the quad and blimp and `test_rotor_incident` for the helicopter. The gliders have no such test.
 
@@ -82,6 +82,16 @@ These keep a damage value from 0 to 1 for each area. Their bill is a function of
 - **Bill:** `app/economy/health_incident.gd` makes the same report an airplane gets. `app/ui/vehicle_bill.gd` shows it on the same card: a notice while moving, the full card after two seconds at rest or when a boat run ends, and the previous bill behind a button after a repair. It ignores replays and scripted runs, and `--accident-report=off` removes it.
 - **New part name:** add it to `COMPONENT_LABELS` in `app/ui/accident_report.gd` and to all eight `.po` files.
 - **Check:** `python3 research/crash-economics/test_vehicle_costs.py`, `test_vehicle_bill`, `test_ui_language`. A new vehicle without prices fails the first.
+
+### Floatplanes
+
+A floatplane uses the airplane dossier, profile and report. Follow [the airplane steps](#repair-costs-for-an-airplane) with these differences:
+
+- `build_runtime.py` finds every file in `app/data/floatplanes/`. Add the same id and path to `FLOATPLANES` in `app/economy/routes.gd`, because these airplanes are outside the aircraft catalog.
+- The profile needs `float_left`, `float_right` and a zone for `probe_belly`. The float keel points exist only in the running session, so `routes.gd` makes their zones: each bills the float on its side, with the belly limits.
+- A landing that is too hard for the floats is a structural hit and bills one float. Any other part in the water asks for an inspection and shows no price for it.
+- `heron_bill.gd` connects the report to the activity. It has no Pause menu, so "More options" becomes "Return to Home".
+- **Check:** `test_heron_bill`.
 
 ## When you test
 

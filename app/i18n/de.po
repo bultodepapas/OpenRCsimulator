@@ -16451,3 +16451,45 @@ msgstr "Wasser im Fahrzeug und verdeckte Schäden werden nicht bewertet."
 
 msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
 msgstr "Die Grenzen der Kontakttiefe richten sich nach dem Flugzeug: Die für den 2,88 kg schweren Ugly Stik 60 festgelegten Grenzen werden mit der Kubikwurzel seiner Masse zwischen 0,75 und 1,5 und mit der Bruchtiefe der eigenen Struktur skaliert."
+
+msgid "Left float"
+msgstr "Linker Schwimmer"
+
+msgid "Right float"
+msgstr "Rechter Schwimmer"
+
+msgid "Left water rudder"
+msgstr "Linkes Wasserruder"
+
+msgid "Right water rudder"
+msgstr "Rechtes Wasserruder"
+
+msgid "Float struts"
+msgstr "Schwimmerstreben"
+
+msgid "Engine and silencer"
+msgstr "Motor und Schalldämpfer"
+
+msgid "Engine mount"
+msgstr "Motorträger"
+
+msgid "Ignition battery"
+msgstr "Zündakku"
+
+msgid "Motor mount"
+msgstr "Motorhalterung"
+
+msgid "Speed controller"
+msgstr "Drehzahlregler"
+
+msgid "Flight battery"
+msgstr "Flugakku"
+
+msgid "Estimated USD game allowances for the built-up Heron 110. Only the float set and the 30 cc engine compare with a dated shop price."
+msgstr "Geschätzte Spielpreise in USD für die in Holz gebaute Heron 110. Nur der Schwimmersatz und der 30-cm³-Motor werden mit einem datierten Ladenpreis verglichen."
+
+msgid "Every keel point bills the float on its side, with the limits of the belly. A hard float landing counts as a structural hit; water entry of any other part needs an inspection."
+msgstr "Jeder Kielpunkt berechnet den Schwimmer seiner Seite, mit den Grenzen des Rumpfbodens. Eine harte Wasserung auf den Schwimmern zählt als Strukturtreffer; gerät ein anderes Teil ins Wasser, ist eine Prüfung nötig."
+
+msgid "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
+msgstr "Nach einer Propellerberührung werden Motor und Träger geprüft. Servicepreise enthalten keine Arbeitszeit und belegen keine Flugtauglichkeit."

@@ -16307,3 +16307,45 @@ msgstr "Вода внутри модели и скрытые поврежден�
 
 msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
 msgstr "Пределы глубины контакта зависят от самолёта: пределы, заданные для Ugly Stik 60 массой 2,88 кг, масштабируются по кубическому корню его массы, от 0,75 до 1,5, и по глубине разрушения его собственной конструкции."
+
+msgid "Left float"
+msgstr "Левый поплавок"
+
+msgid "Right float"
+msgstr "Правый поплавок"
+
+msgid "Left water rudder"
+msgstr "Левый водяной руль"
+
+msgid "Right water rudder"
+msgstr "Правый водяной руль"
+
+msgid "Float struts"
+msgstr "Стойки поплавков"
+
+msgid "Engine and silencer"
+msgstr "Двигатель и глушитель"
+
+msgid "Engine mount"
+msgstr "Моторама"
+
+msgid "Ignition battery"
+msgstr "Батарея зажигания"
+
+msgid "Motor mount"
+msgstr "Крепление мотора"
+
+msgid "Speed controller"
+msgstr "Регулятор оборотов"
+
+msgid "Flight battery"
+msgstr "Ходовой аккумулятор"
+
+msgid "Estimated USD game allowances for the built-up Heron 110. Only the float set and the 30 cc engine compare with a dated shop price."
+msgstr "Оценочные игровые цены в долларах США для деревянного Heron 110. Только комплект поплавков и двигатель 30 см³ сравниваются с датированной магазинной ценой."
+
+msgid "Every keel point bills the float on its side, with the limits of the belly. A hard float landing counts as a structural hit; water entry of any other part needs an inspection."
+msgstr "Каждая точка киля относится к поплавку своей стороны, с пределами для низа фюзеляжа. Жёсткая посадка на поплавки считается ударом по конструкции; попадание в воду любой другой части требует осмотра."
+
+msgid "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
+msgstr "После удара винтом нужно проверить двигатель и его крепление. Цены обслуживания не включают работу и не подтверждают пригодность к полёту."

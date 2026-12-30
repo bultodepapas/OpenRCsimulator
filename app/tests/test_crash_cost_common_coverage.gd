@@ -3,7 +3,7 @@ extends SceneTree
 const Catalog = preload("res://economy/catalog.gd")
 const Incident = preload("res://economy/incident.gd")
 const Aircraft = preload("res://physics/aircraft_data.gd")
-const Routes = preload("res://app_state/aircraft_catalog.gd")
+const Routes = preload("res://economy/routes.gd")
 const Contract = preload("res://physics/aircraft_contact_contract.gd")
 const Events = preload("res://sim/aircraft_contact_events.gd")
 const Hull = preload("res://physics/hull_contact.gd")
@@ -72,6 +72,12 @@ const ESSENTIAL = {
 		"propulsion": ["engine_main", "turbine_accessories", "thrust_tube"]},
 	"turbo-lumber-evolution": {"wing": ["wing_main", "wing_servos"], "body": ["fuselage_main"], "tail": ["tail_surfaces"],
 		"gear": ["gear_main", "gear_tail"], "propulsion": ["motor_main", "propeller_main"]},
+	"heron-110-g30": {"wing": ["wing_left", "wing_right"], "body": ["fuselage"], "tail": ["tail"],
+		"gear": ["float_left", "float_right", "float_frame"], "propulsion": ["engine", "propeller"], "electrical": ["ignition_pack", "radio"]},
+	"heron-110-n120": {"wing": ["wing_left", "wing_right"], "body": ["fuselage"], "tail": ["tail"],
+		"gear": ["float_left", "float_right", "float_frame"], "propulsion": ["engine_and_silencer", "engine_mount", "propeller"], "electrical": ["radio"]},
+	"heron-110-e6s": {"wing": ["wing_left", "wing_right"], "body": ["fuselage"], "tail": ["tail"],
+		"gear": ["float_left", "float_right", "float_frame"], "propulsion": ["motor", "standoffs_and_hardware", "propeller"], "electrical": ["esc", "battery_main", "radio"]},
 	"moonrunner-x99": {"wing": ["wing_left", "wing_right", "spars_main"], "body": ["body_main"],
 		"propulsion": ["motor_main", "motor_mount", "propeller_main"]},
 }

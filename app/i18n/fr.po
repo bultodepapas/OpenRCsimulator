@@ -16478,3 +16478,45 @@ msgstr "L’eau à l’intérieur du véhicule et les dégâts cachés ne sont p
 
 msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
 msgstr "Les limites de profondeur de contact dépendent de l’avion : les limites définies pour l’Ugly Stik 60 de 2,88 kg sont ajustées selon la racine cubique de sa masse, entre 0,75 et 1,5, et selon la profondeur de rupture de sa propre structure."
+
+msgid "Left float"
+msgstr "Flotteur gauche"
+
+msgid "Right float"
+msgstr "Flotteur droit"
+
+msgid "Left water rudder"
+msgstr "Safran gauche"
+
+msgid "Right water rudder"
+msgstr "Safran droit"
+
+msgid "Float struts"
+msgstr "Mâts des flotteurs"
+
+msgid "Engine and silencer"
+msgstr "Moteur et silencieux"
+
+msgid "Engine mount"
+msgstr "Bâti moteur"
+
+msgid "Ignition battery"
+msgstr "Batterie d’allumage"
+
+msgid "Motor mount"
+msgstr "Support moteur"
+
+msgid "Speed controller"
+msgstr "Contrôleur de vitesse"
+
+msgid "Flight battery"
+msgstr "Batterie de vol"
+
+msgid "Estimated USD game allowances for the built-up Heron 110. Only the float set and the 30 cc engine compare with a dated shop price."
+msgstr "Prix de jeu estimés en USD pour le Heron 110 construit en bois. Seuls le jeu de flotteurs et le moteur de 30 cm³ sont comparés à un prix de magasin daté."
+
+msgid "Every keel point bills the float on its side, with the limits of the belly. A hard float landing counts as a structural hit; water entry of any other part needs an inspection."
+msgstr "Chaque point de quille facture le flotteur de son côté, avec les limites du ventre. Un amerrissage brutal sur les flotteurs compte comme un choc structurel ; l’entrée dans l’eau de toute autre partie demande une inspection."
+
+msgid "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
+msgstr "Un choc d’hélice impose de vérifier le moteur et son support. Les prix d’entretien n’incluent pas la main-d’œuvre et ne prouvent pas l’aptitude au vol."

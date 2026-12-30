@@ -59,6 +59,18 @@ const COMPONENT_LABELS := {
 	"hull": "Hull",
 	"propeller_shaft": "Propeller shaft",
 	"rudder": "Rudder",
+	"float_left": "Left float",
+	"float_right": "Right float",
+	"water_rudder_left": "Left water rudder",
+	"water_rudder_right": "Right water rudder",
+	"float_frame": "Float struts",
+	"engine_and_silencer": "Engine and silencer",
+	"engine_mount": "Engine mount",
+	"ignition_pack": "Ignition battery",
+	"standoffs_and_hardware": "Motor mount",
+	"esc": "Speed controller",
+	"battery_main": "Flight battery",
+	"fuel_flight": "Fuel",
 }
 const TIMBER_COMPONENT_LABELS := {
 	"wing_main": "Wing, flaps, ailerons and servos",
@@ -81,6 +93,8 @@ const TIMBER_COMPONENT_LABELS := {
 var vehicle_wording := false
 ## Space at the bottom of the screen that belongs to the vehicle's own panel, in pixels.
 var bottom_inset := 0.0
+## Activities without a Pause menu leave with Escape. Their name for that replaces "More options".
+var exit_text := ""
 var _surface: Control
 var _report_panel: PanelContainer
 var _toast_panel: PanelContainer
@@ -542,6 +556,9 @@ func _build_ui() -> void:
 	_options_button = _button("More options")
 	_options_button.name = "MoreOptions"
 	_options_button.tooltip_text = tr("Pause: change aircraft, return to Home or adjust this flight.")
+	if not exit_text.is_empty():
+		_options_button.text = exit_text
+		_options_button.tooltip_text = ""
 	_options_button.pressed.connect(_on_options_pressed)
 	actions.add_child(_with_key_hint(_options_button, KEY_ESCAPE))
 	_hide_archived_button = _button("Hide accident report")
