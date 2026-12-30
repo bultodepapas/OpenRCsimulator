@@ -85,7 +85,7 @@ def build():
     x, z = le + chord/4, (root + tip)/2
     fin = surfaces["vertical"]
     fin.update(area=q(fin_area, "m2", True), position=q([x, 0, z], "m", True))
-    configure(data, large=False)
+    configure(data, large=False, aileron=(w["aileron_start"], w["aileron_end"]))
     supports = list(geometry["supports"])
     # The authored rest pose is level. Require the skid references to be
     # coplanar, below the incidental probes and bracketing the estimated CG.

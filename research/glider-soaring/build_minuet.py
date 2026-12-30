@@ -202,7 +202,8 @@ def build():
             position=q([(aft - 529) * 0.001, 0, z * 0.001], "m", GEO, True),
             incidence=q(0.0, "rad"),
         )
-    configure(data, large=True)
+    aileron = (g["aileron_start"] * 0.001, g["aileron_end"] * 0.001)
+    configure(data, large=True, aileron=aileron)
     hull = [
         ("nose", [-0.530, 0, 0]),
         ("canopy", [-0.059, 0, 0.143]),

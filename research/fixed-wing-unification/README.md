@@ -283,3 +283,7 @@ sha256sum "$out/sample/derivatives.csv" "$out/sample/strips.bin"
 ```
 
 [The sampler](fwu40/sample.gd) writes four rows per airplane and sideslip step in `derivatives.csv`. Its binary starts with two little-endian 32-bit words (magic `0x46575540`, strip count), then 37 binary64 values per strip. [The checker](fwu40/check.cpp) reconstructs the loads using [the C++ law](fwu40/strip.hpp) and rejects missing or extra bytes. Keep both outputs together in scratch.
+
+## Wing yaw in body axes (FWU-48)
+
+[`laws.gd`](fwu48/laws.gd) prints the roll and yaw derivatives of both flight laws in body and stability axes. [`roll_entry.gd`](fwu48/roll_entry.gd) flies an aileron step to both sides and prints yaw, sideslip and peak roll. Each file starts with its command. See the [rule and results](../../docs/research/fixed-wing-unification/FWU-48-wing-body-axes.md).

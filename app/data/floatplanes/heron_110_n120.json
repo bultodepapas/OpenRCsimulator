@@ -882,25 +882,25 @@
         "source": "FLP-03c, research/heron-110/build_aircraft.py from assets/aircraft/heron-110/generate.py"
       },
       "Clp": {
-        "value": -0.536316993489,
+        "value": -0.538463653987,
         "unit": "1/rad",
         "kind": "derived",
         "source": "FLP-03c, research/heron-110/build_aircraft.py from assets/aircraft/heron-110/generate.py"
       },
       "Clr": {
-        "value": 0.109965009456,
+        "value": 0.09106234114,
         "unit": "1/rad",
         "kind": "derived",
         "source": "FLP-03c, research/heron-110/build_aircraft.py from assets/aircraft/heron-110/generate.py"
       },
       "Clda_right": {
-        "value": -0.115744484374,
+        "value": -0.115920440473,
         "unit": "1/rad",
         "kind": "derived",
         "source": "FLP-03c, research/heron-110/build_aircraft.py from assets/aircraft/heron-110/generate.py"
       },
       "Clda_left": {
-        "value": 0.115744484374,
+        "value": 0.115920440473,
         "unit": "1/rad",
         "kind": "derived",
         "source": "FLP-03c, research/heron-110/build_aircraft.py from assets/aircraft/heron-110/generate.py"
@@ -948,25 +948,25 @@
         "source": "FLP-03c, research/heron-110/build_aircraft.py from assets/aircraft/heron-110/generate.py"
       },
       "Cnp": {
-        "value": -0.061180366524,
+        "value": -0.037786375969,
         "unit": "1/rad",
         "kind": "derived",
         "source": "FLP-03c, research/heron-110/build_aircraft.py from assets/aircraft/heron-110/generate.py"
       },
       "Cnr": {
-        "value": -0.083615587173,
+        "value": -0.081468926675,
         "unit": "1/rad",
         "kind": "derived",
         "source": "FLP-03c, research/heron-110/build_aircraft.py from assets/aircraft/heron-110/generate.py"
       },
       "Cnda_right": {
-        "value": 0.015033526444,
+        "value": 0.002786676834,
         "unit": "1/rad",
         "kind": "derived",
         "source": "FLP-03c, research/heron-110/build_aircraft.py from assets/aircraft/heron-110/generate.py"
       },
       "Cnda_left": {
-        "value": -0.015033526444,
+        "value": -0.002786676834,
         "unit": "1/rad",
         "kind": "derived",
         "source": "FLP-03c, research/heron-110/build_aircraft.py from assets/aircraft/heron-110/generate.py"

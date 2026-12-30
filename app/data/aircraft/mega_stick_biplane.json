@@ -1406,28 +1406,28 @@
         "source": "MGS-16 variant estimate (research/mega-stick/build_aircraft.py), body term plus this airframe's fin term (loader consistency law); Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family"
       },
       "Clp": {
-        "value": -0.33769,
+        "value": -0.3390384499389223,
         "unit": "1/rad",
         "kind": "estimated",
-        "source": "MGS-16 variant estimate (research/mega-stick/build_aircraft.py), biplane equivalent monoplane: G/b 0.198 (410 mm gap), sigma 0.487 (Prandtl, Induced drag of multiplanes, NACA TN 182 (1924), eq. (5) and Table I), reference span 2.3987 m on both wings' area; Stik Clp scaled; aspect ratio 3.26 against the high wing's 4.83; kappa-Weissinger lattice ratio (research/aero/roll_damping.py, kappa 0.9)"
+        "source": "MGS-16 variant estimate (research/mega-stick/build_aircraft.py), biplane equivalent monoplane: G/b 0.198 (410 mm gap), sigma 0.487 (Prandtl, Induced drag of multiplanes, NACA TN 182 (1924), eq. (5) and Table I), reference span 2.3987 m on both wings' area; Stik Clp scaled; aspect ratio 3.26 against the high wing's 4.83; kappa-Weissinger lattice ratio (research/aero/roll_damping.py, kappa 0.9); FWU-48: wing share in body axes (research/aero/wing_axes.py)"
       },
       "Clr": {
-        "value": 0.05910672799812938,
+        "value": 0.04744741053895644,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.2432 at 20 m/s and fin, about the CG, transferred to the ARP (MGS-16 variant estimate (research/mega-stick/build_aircraft.py)); derived, not measured"
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.2432 at 20 m/s and fin, about the CG, transferred to the ARP (MGS-16 variant estimate (research/mega-stick/build_aircraft.py)); derived, not measured; FWU-48: wing share in body axes (research/aero/wing_axes.py)"
       },
       "Clda_right": {
-        "value": -0.07038,
+        "value": -0.07051778579458846,
         "unit": "1/rad",
         "kind": "estimated",
-        "source": "MGS-16 variant estimate (research/mega-stick/build_aircraft.py), biplane equivalent monoplane: G/b 0.198 (410 mm gap), sigma 0.487 (Prandtl, Induced drag of multiplanes, NACA TN 182 (1924), eq. (5) and Table I), reference span 2.3987 m on both wings' area; Stik aileron derivative times the strip-theory moment ratio 0.855: aileron stations 0.511-0.926 m against the high wing's 0.511-0.926 m on both wings, referred to this wing's S b (measured on the runtime GLB)"
+        "source": "MGS-16 variant estimate (research/mega-stick/build_aircraft.py), biplane equivalent monoplane: G/b 0.198 (410 mm gap), sigma 0.487 (Prandtl, Induced drag of multiplanes, NACA TN 182 (1924), eq. (5) and Table I), reference span 2.3987 m on both wings' area; Stik aileron derivative times the strip-theory moment ratio 0.855: aileron stations 0.511-0.926 m against the high wing's 0.511-0.926 m on both wings, referred to this wing's S b (measured on the runtime GLB); FWU-48: wing share in body axes (research/aero/wing_axes.py)"
       },
       "Clda_left": {
-        "value": 0.07038,
+        "value": 0.07051778579458846,
         "unit": "1/rad",
         "kind": "estimated",
-        "source": "MGS-16 variant estimate (research/mega-stick/build_aircraft.py), biplane equivalent monoplane: G/b 0.198 (410 mm gap), sigma 0.487 (Prandtl, Induced drag of multiplanes, NACA TN 182 (1924), eq. (5) and Table I), reference span 2.3987 m on both wings' area; Stik aileron derivative times the strip-theory moment ratio 0.855: aileron stations 0.511-0.926 m against the high wing's 0.511-0.926 m on both wings, referred to this wing's S b (measured on the runtime GLB)"
+        "source": "MGS-16 variant estimate (research/mega-stick/build_aircraft.py), biplane equivalent monoplane: G/b 0.198 (410 mm gap), sigma 0.487 (Prandtl, Induced drag of multiplanes, NACA TN 182 (1924), eq. (5) and Table I), reference span 2.3987 m on both wings' area; Stik aileron derivative times the strip-theory moment ratio 0.855: aileron stations 0.511-0.926 m against the high wing's 0.511-0.926 m on both wings, referred to this wing's S b (measured on the runtime GLB); FWU-48: wing share in body axes (research/aero/wing_axes.py)"
       },
       "Cldr": {
         "value": -0.00121031913461277,
@@ -1472,28 +1472,28 @@
         "source": "MGS-16 variant estimate (research/mega-stick/build_aircraft.py), body term plus this airframe's fin term (loader consistency law); Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family"
       },
       "Cnp": {
-        "value": -0.028255587681520093,
+        "value": -0.020240852506925363,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.2432 at 20 m/s and fin, about the CG, transferred to the ARP (MGS-16 variant estimate (research/mega-stick/build_aircraft.py)); derived, not measured"
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.2432 at 20 m/s and fin, about the CG, transferred to the ARP (MGS-16 variant estimate (research/mega-stick/build_aircraft.py)); derived, not measured; FWU-48: wing share in body axes (research/aero/wing_axes.py)"
       },
       "Cnr": {
-        "value": -0.0397147938794614,
+        "value": -0.0383663439405391,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.2432 at 20 m/s and fin, about the CG, transferred to the ARP (MGS-16 variant estimate (research/mega-stick/build_aircraft.py)); derived, not measured"
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.2432 at 20 m/s and fin, about the CG, transferred to the ARP (MGS-16 variant estimate (research/mega-stick/build_aircraft.py)); derived, not measured; FWU-48: wing share in body axes (research/aero/wing_axes.py)"
       },
       "Cnda_right": {
-        "value": 0.006003816863297281,
+        "value": 0.0026898396212870195,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference"
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale; FWU-48: wing share in body axes (research/aero/wing_axes.py), induced drag K CL Clda with K from the lattice"
       },
       "Cnda_left": {
-        "value": -0.006003816863297281,
+        "value": -0.0026898396212870195,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference"
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale; FWU-48: wing share in body axes (research/aero/wing_axes.py), induced drag K CL Clda with K from the lattice"
       },
       "Cndr": {
         "value": -0.01979645377904786,

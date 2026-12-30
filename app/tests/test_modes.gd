@@ -59,10 +59,12 @@ const RB := preload("res://physics/rigid_body.gd")
 ## camber 0.5 (candidate GD). As the study predicted, the spiral becomes stable at 15 m/s (-0.0031 -> -0.0330 1/s) and
 ## more stable at 25 m/s, and the 25 m/s dutch roll ζ rises 4 %; other centers move below 3 %. D10-R2 still holds.
 ## Old -> new per value: docs/research/fixed-wing-unification/FWU-stik-round2-landing.md.
+## 2026-12-30: the reference Stik got the corrected propeller blade, with less side force at the nose. Only the spiral left
+## its band: -0.0330 -> -0.0285 1/s at 15 m/s and -0.0494 -> -0.0463 at 25 m/s. It stays stable.
 const BANDS := {
 	10.0: [0.97545319, 0.78506936, 0.16825316, 0.06876633, 0.08311647, 0.67047979, 0.31901031, 0.25387418, -10.96238399],
-	15.0: [1.42053787, 0.93447148, 0.11103637, 0.21316569, 0.05209733, 0.63407076, 0.32550531, -0.03303952, -14.85523438],
-	25.0: [2.30897449, 0.97630046, 0.07086776, 0.62421594, 0.03097625, 0.96133707, 0.32685296, -0.04941640, -24.14897072],
+	15.0: [1.42053787, 0.93447148, 0.11103637, 0.21316569, 0.05209733, 0.63407076, 0.32550531, -0.02852728, -14.85523438],
+	25.0: [2.30897449, 0.97630046, 0.07086776, 0.62421594, 0.03097625, 0.96133707, 0.32685296, -0.04631503, -24.14897072],
 }
 const TOL := 0.03
 ## Short-period damping floor per speed (default 0.5). D11d had to pin 10 m/s at 0.45 (ζ 0.47 with the tail's Cmq at

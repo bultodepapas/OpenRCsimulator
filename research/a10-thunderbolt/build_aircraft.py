@@ -22,6 +22,7 @@ from modules import classify
 from physical_identity import validate_physical_identity
 from rate_moments import rate_moments_at_arp
 from roll_damping import refer_to_wing, surface_roll_damping
+from wing_axes import aileron_moments, induced_yaw, level_angle, wing_rates
 from runtime_gear import DIMENSIONS, DRAWING, EXHAUST_UP_DEG, UNIT, hot_outlet, model, wheel_paths
 
 OUTPUT = ROOT / "app/data/aircraft/a10_thunderbolt.json"
@@ -277,7 +278,6 @@ def aerodynamics(donor, ref, mass, cg):
     clp = surface_roll_damping(aw, b, area, ct/cr, dihedral_deg=3.9, kappa=.9)
     clp += refer_to_wing(surface_roll_damping(ah, TAIL_SPAN, sh, 1., kappa=.9),
         surface_area=sh, surface_span=TAIL_SPAN, wing_area=area, wing_span=b, dynamic_pressure_ratio=.9)
-    clp += cyp * (zv + dz) / b
     cross_rate = -2 * cy_v * lv * zv / b**2
     body_cy = -2 * math.pi * .11 * .125 / area
     wing_clb = wing_dihedral_roll(aw, area, ar, cr, ct, cl_ref)
@@ -290,14 +290,21 @@ def aerodynamics(donor, ref, mass, cg):
     cd0 = .045
     k = 1 / (math.pi * .78 * ar)
     clp -= (cd0 + k * (cl_ref - .15)**2) * (1 + 3 * ct/cr) / (12 * (1 + ct/cr))
+    # FWU-48: wing theory works in stability axes, the coefficient table in body axes. The fins already do.
+    angle = level_angle(cl_ref, cl0, cla)
+    factors = induced_yaw(b, [(0., cr), (HALF, ct)], lambda y: float(y1 <= y <= y2), kappa=.9)
+    wing_clp, wing_clr, wing_cnp, wing_cnr = wing_rates(angle, cl_ref, factors, clp=clp, cnr=-cd0 / 4)
+    roll_body, yaw_body = aileron_moments(angle, cl_ref, factors, clda=roll)
+    clp = wing_clp + cyp * (zv + dz) / b
+    cnr += wing_cnr + cd0 / 4  # the lumped -0.02 above holds the wing's share in stability axes
     coeff = dict(CL0=cl0, CLa=cla, CLq=clq, CLde=clde, CLda_each=lift,
         CD0=cd0, CL_minD=.15, k_induced=k,
         CYb=cy_v + body_cy, CYp=cyp, CYr=cyr, CYdr=cy_dr,
-        Clb=cy_v*v_z/b + wing_clb, Clp=clp, Clr=cl_ref/4 + cross_rate + dz*cyr/b,
-        Clda_right=roll, Clda_left=-roll, Cldr=cy_dr*v_z/b,
+        Clb=cy_v*v_z/b + wing_clb, Clp=clp, Clr=wing_clr + cross_rate + dz*cyr/b,
+        Clda_right=roll_body, Clda_left=-roll_body, Cldr=cy_dr*v_z/b,
         Cm0=cm0, Cma=-h_share*h_arm/c, Cmq=cmq, Cmde=-clde*h_arm/c, Cmda_each=-.12*lift,
-        Cnb=-cy_v*v_arm/b, Cnp=-cl_ref/8 + cross_rate - dx*cyp/b, Cnr=cnr,
-        Cnda_right=-.30*cl_ref*roll, Cnda_left=.30*cl_ref*roll, Cndr=-cy_dr*v_arm/b)
+        Cnb=-cy_v*v_arm/b, Cnp=wing_cnp + cross_rate - dx*cyp/b, Cnr=cnr,
+        Cnda_right=yaw_body, Cnda_left=-yaw_body, Cndr=-cy_dr*v_arm/b)
     values = {key: q(value, donor["aero"]["coefficients"][key]["unit"], "estimated", src) for key, value in coeff.items()}
     for key in ("CDde", "CDdr", "CDda_each"):
         values[key] = q(donor["aero"]["coefficients"][key]["value"], "1/rad", "borrowed", DONOR + ", generic control drag")

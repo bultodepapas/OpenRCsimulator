@@ -25,6 +25,7 @@ from aileron_effectiveness import derive_effectiveness
 from rate_moments import rate_moments_at_arp
 from roll_damping import refer_to_wing, surface_roll_damping
 from antisymmetric_loading import antisymmetric_factor
+from wing_axes import aileron_moments, induced_yaw, level_angle, wing_rates
 from physical_identity import validate_physical_identity
 import stopped_propeller
 from modules import classify
@@ -75,9 +76,11 @@ GE_FIT = Path(__file__).with_name("vlm_ground_effect.json")
 # FWU-38 step 3 lowered both airplanes' aileron power; the roll helix now asks for 1.006 of the full travel, capped at 1.
 LUMBER_NORMAL = (0.1810695069097413, 0.2566797855566427, 0.14847229125607728)
 ROLL_NOTE = {
-    "Clp": "; FWU-38: kappa-Weissinger wing and stabiliser roll damping (research/aero/roll_damping.py, stabiliser taper 0.6 assumed), wing strip drag and fin at the inventory CG, transferred to ARP",
-    "Clr": "; FWU-39: CL_ref/4 and fin at the inventory CG, transferred to ARP",
-    "Cnp": "; FWU-39: -CL_ref/8 and fin at the inventory CG, transferred to ARP",
+    "Clp": "; FWU-38: kappa-Weissinger wing and stabiliser roll damping (research/aero/roll_damping.py, stabiliser taper 0.6 assumed), wing strip drag and fin at the inventory CG, transferred to ARP; FWU-48: body axes, research/aero/wing_axes.py",
+    "Clr": "; FWU-39: CL_ref/4 and fin at the inventory CG, transferred to ARP; FWU-48: body axes, research/aero/wing_axes.py",
+    "Cnp": "; FWU-48: tilted lift and induced drag of the wing in body axes (research/aero/wing_axes.py) and fin at the inventory CG, transferred to ARP",
+    "Cnda_right": "; FWU-48: induced drag K CL_ref Clda, K from the lattice, in body axes (research/aero/wing_axes.py)",
+    "Cnda_left": "; FWU-48: induced drag K CL_ref Clda, K from the lattice, in body axes (research/aero/wing_axes.py)",
     "Clda_right": "; FWU-38 step 3: strip integral x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)",
     "Clda_left": "; FWU-38 step 3: strip integral x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"}
 
@@ -305,19 +308,25 @@ def build(mechanisms=MECHANISMS, camber=CAMBER_FRACTION):
     lv, zv = vpos[0]-cg[0], vpos[2]-cg[2]
     cyp = 2*cy_v*zv/b
     dx, dz_cg = cg_aft_of_arp, cg[2]-arp[2]  # body FRD vector from the CG to the ARP
+    # FWU-48: wing theory works in stability axes, the coefficient table in body axes. The fin already does.
+    angle = level_angle(clref, CL0, CLa)
+    factors = induced_yaw(b, [(0.0, cr), (b/2, ct)], lambda y: float(y1 <= y <= y2), kappa=.9*.975)
+    wing_clp, wing_clr, wing_cnp, wing_cnr = wing_rates(angle, clref, factors, clp=clp_wing+clp_tail+clp_drag, cnr=-.05/4)
+    clda_body, cnda_body = aileron_moments(angle, clref, factors, clda=Clda)
+    cnr_arp += wing_cnr+.05/4  # the lumped -0.03 above holds the wing's share in stability axes
     fin_pr = -2*cy_v*lv*zv/b**2  # fin roll moment per yaw rate, and yaw moment per roll rate, about the CG
-    clp = clp_wing+clp_tail+clp_drag+2*cy_v*(zv/b)**2+dz_cg*cyp/b
-    clr = clref/4+fin_pr+dz_cg*cyr/b
-    cnp = -clref/8+fin_pr-dx*cyp/b
+    clp = wing_clp+2*cy_v*(zv/b)**2+dz_cg*cyp/b
+    clr = wing_clr+fin_pr+dz_cg*cyr/b
+    cnp = wing_cnp+fin_pr-dx*cyp/b
     coeff = {"CL0":CL0,"CLa":CLa,"CLq":clq,"CLde":CLde,"CLda_each":CLda,
         "CD0":.05,"CL_minD":.2,"k_induced":1/(math.pi*.75*ar),
         "CYb":cy_v+body_cy,"CYp":2*cy_v*(vpos[2]-cg[2])/b,"CYr":cyr,"CYdr":cy_dr,
         "Clb":cy_v*dz/b+wing_clb,"Clp":clp,"Clr":clr,
-        "Clda_right":Clda,"Clda_left":-Clda,"Cldr":cy_dr*dz/b,
+        "Clda_right":clda_body,"Clda_left":-clda_body,"Cldr":cy_dr*dz/b,
         "Cm0":-.035*mac/c,"Cma":-h_share*h_arm/c,"Cmq":cmq_arp,
         "Cmde":-CLde*h_arm/c,"Cmda_each":-CLda*.12,
         "Cnb":-cy_v*v_arm/b,"Cnp":cnp,"Cnr":cnr_arp,
-        "Cnda_right":-2*.15*clref*Clda,"Cnda_left":2*.15*clref*Clda,"Cndr":-cy_dr*v_arm/b}
+        "Cnda_right":cnda_body,"Cnda_left":-cnda_body,"Cndr":-cy_dr*v_arm/b}
     old_coeff = a["coefficients"]
     a["coefficients"] = {k:q(v,old_coeff[k]["unit"],"estimated" if k in ("CD0","CL_minD") else "derived",
         aero_src + ("; e=.75 and k=1/(pi e AR): https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/" if k=="k_induced"

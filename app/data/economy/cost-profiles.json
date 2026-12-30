@@ -13,8 +13,8 @@
     "Contact depth limits are the same for airplanes of every size, because depth follows vertical speed and not weight. An airplane with its own structural crash depth gets limits in proportion."
   ],
   "generated_from": {
-    "source_sha256": "7a84046de15d7f359ca76b319b12627f8087e371f6c7099193b971389e1f2de0",
-    "legacy_catalog_sha256": "adc487d17446455a45a41944ab695af8e44e5c02c1fed6abf7116d54f5b2a0af",
+    "source_sha256": "762b4ea5e81460287c0eb19cd5acd7785e59ca4a2d7cd1d583aec9ccd2a96fd6",
+    "legacy_catalog_sha256": "05adaf5f06b0104ada85d204f4fcf10c86f9459cd20634f813b153f244c541c2",
     "generator_sha256": "d393cdebe1fbac8a8bf43acd8205ad857e2a14b9719a871f57ddc8f1c61503cf"
   },
   "aircraft": {
@@ -4989,7 +4989,7 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "8aa2973d08e9e42bb8a1227225802cb4c3fbaddb76ab0467e618b9edad4dfba0"
+        "9252b32313339f24d1fd8f3a3321c46a7644e15be24a2a4163248179b7d05711"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -5776,7 +5776,7 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "039b62f2f9f0c0089bfc6fe00c925df3bf7d321b407211a639418c09782ec00c"
+        "8674c7a7d0eeb372f221045061c2734d5d0d79cf7e477be5eef092705aec9ffd"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -6831,7 +6831,7 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "b127ebac4381299268e22f21a1b632aafd429d76f1033f9359e1b4bf17dd7e1d"
+        "61d68b58e9408468b0f480c3a35a3b767451811767b863795ce43b8659b251d6"
       ],
       "construction_class": "composite",
       "propeller_followups": [
@@ -7593,7 +7593,7 @@
         ]
       },
       "source_hashes": [
-        "d565ef5968bbfc554dce5286c8963254bcea53d3cc1aed9b4d8f1085c424e189"
+        "826eac6c2889a577fd3b5489d64d1a531f41df5148059484d4ed540e5c2bffba"
       ],
       "construction_class": "composite",
       "propeller_followups": [],
@@ -8251,8 +8251,8 @@
         ]
       },
       "source_hashes": [
-        "faf2e2ea59df0f85b290ddc42ddfdefdf96361c5629ea690846320aabe61df7f",
-        "ff187a53d119b773c9e2019012321d5688ca549308d8262acd55cf5040f54116"
+        "7f7a807b0ef63db9013bfd29271477041cbad4e89f9fa5da3d0e3a2da1355cde",
+        "c538aa86bd69368884aeff29d3020beb9cf58080ae10f1b866b1a101d844078b"
       ],
       "construction_class": "foam",
       "propeller_followups": [
@@ -9928,8 +9928,8 @@
         ]
       },
       "source_hashes": [
-        "85d2e6a926f057f8a3703845afc9d7e7baea0ce486409a9719d8478eb648a423",
-        "dfaeb58a28f8cbda29741c9f9dcdd859d73a107dca1c671409b9d6ed1c330c56"
+        "1356347c55462787ea97b3be3661e6ffaf7c7d88c6266c2dce7ad9de17ad2ad7",
+        "66946511f3e6c1ee834db2b18c9dcb772654dc1a08c3679a08c5b054e04b7ccb"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -11061,8 +11061,8 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "8802f0af68add0f8c93a3a6e697fe911f451f02c0a1c89ddddcc763c37f73ac0",
-        "fb4b768bc937e172c15c2fe861898fae42e21a77a4d95d65878007cbeeadbae1"
+        "6c5e5cfe5cff0d02fc530f3381b5ae751673f917fe0e05b9f9e009b3d4d3337b",
+        "fd11a5ef7ccd60b68f9c9482dfa21c4e8fbd7438a589a0c8628c460e4b46b939"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -12359,7 +12359,7 @@
         ]
       },
       "source_hashes": [
-        "310866a335b474ba6711371b4fa69b5ee20121dc228862de6231bad7302bde86"
+        "a37c68e98dbed96f07f00d7630f3ae592bfdbf2c2aaf4ef2bb291f3680981388"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -13937,7 +13937,7 @@
         ]
       },
       "source_hashes": [
-        "7d0c27d7ae56d1402acb4c2f1eb287629811042f4ae5192cebb66c8a8cad416c"
+        "1afbaec4ec849d31875056ad14796411d431edf512e747ae86be63fe45037595"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -15509,7 +15509,7 @@
         ]
       },
       "source_hashes": [
-        "355dcb8b5eaac5752c78cac62edb7f4e5575f7a8686a811d3b319bf304efb03f"
+        "7d4e04ea1e2d09cb84b4ca81001c2b583f19a00c4546225ae595e53cf587ea4a"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -17081,7 +17081,7 @@
         ]
       },
       "source_hashes": [
-        "da47f5c65abfeafc4213f4203baba89d01b3c3fce85fb30a12199cd9875cab9d"
+        "d714124969993247c425f00cf532de4859dd2c0b063deaa2e2a3902a903f5a96"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -18653,7 +18653,7 @@
         ]
       },
       "source_hashes": [
-        "72f4c5769def34fe8335db08d509fedceeb6c1d24b8366e70f114534fa6ce9bc"
+        "3f5fde288f12bf906a0274481e4f5f7160d6b2d02257afcfbb93a7e108f5a109"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -20225,7 +20225,7 @@
         ]
       },
       "source_hashes": [
-        "8dc4a5b335bcde549a635d8793727380d8fef9faab287066bce0b62e1a05cba1"
+        "7e8454928aebf4d72867b716c5d5ca3db0d123e22bcbeceaab7a24b8ad1b503c"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -22064,7 +22064,7 @@
         ]
       },
       "source_hashes": [
-        "3021976953a6d50a3e75efe6e077a770eef0f9e0a4d5d4ead1dc0bb4c6879d52"
+        "98e7d7b02d3e0446ef698adb90d4f8c670ab8817d4e2627c1a6c23fc6ccbf7cf"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -22956,8 +22956,8 @@
         ]
       },
       "source_hashes": [
-        "6cd9461bb3fe78f55252b284b0df470f4a5502443477f126d8a5d7d93dfe5a98",
-        "e687159a841cf9067a073e7433a4de4025fd20ab6a5839d654e694036f30452c"
+        "1a7bed4dc4fc9ac2a88cc7e61887f23c17dd1afef0161dfaca4e72d1662fbb96",
+        "6a50fc1e197b709a94ff18b4e96de781cb5361a29d662b9c21c234bb5e31791a"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -23898,7 +23898,7 @@
         ]
       },
       "source_hashes": [
-        "192a04b754dda00cfa9adb2623d7bc1729d4c54b02ada5831f1dba208a2aeda5"
+        "c44efa5078a6d6ad50bc0cbd4d8bfcc6af5a0d143417a883b4c654267e2a8830"
       ],
       "construction_class": "composite",
       "propeller_followups": [],
@@ -24367,7 +24367,7 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "b8dc8954736ff4de20c034b78160567f2deff6d94d7b9ef57be29670dd1d47be"
+        "ff815b3f9fa5527cb4ac970ced0cc35c02cf3726191b475e9fefe54ffe1d1ce8"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -24836,7 +24836,7 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "3661f31b28d9666f47ed955d953f5251cbb1c912bfe0e12095fb7dd65b77c339"
+        "9b717dffa9e2f50a42545ac9dec7d15bc888af33a539bc07f9b07c8ff8fa376e"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -25315,7 +25315,7 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "db6b04b0aa6c081fe581864649b08ab33afac566302a4f4a529f3d5d4ff76a29"
+        "bc93f3ed44742db24c20bd553b438b2931c6290a1dcca3581009d56858a8480b"
       ],
       "construction_class": "wood",
       "propeller_followups": [

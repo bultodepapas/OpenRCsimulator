@@ -1666,28 +1666,28 @@
         "source": "research/avanti-s/av06/derive_physics.py: wing sweep at CL_ref + dihedral + wing-body + fin, the fin arm from the ARP (FWU-39)"
       },
       "Clp": {
-        "value": -0.444057,
+        "value": -0.446026,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/avanti-s/av06/derive_physics.py: FWU-38: kappa-Weissinger wing and stabiliser roll damping on the generator's own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin about CG, minus CYp*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"
       },
       "Clr": {
-        "value": 0.124915,
+        "value": 0.096613,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: CL_ref/4 + fin about CG, minus CYr*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"
+        "source": "research/avanti-s/av06/derive_physics.py: wing CL_ref/4 in body axes (FWU-48) + fin about CG, minus CYr*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"
       },
       "Clda_right": {
-        "value": -0.108994,
+        "value": -0.10911,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3)"
+        "source": "research/avanti-s/av06/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3), body axes (FWU-48)"
       },
       "Clda_left": {
-        "value": 0.108994,
+        "value": 0.10911,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3)"
+        "source": "research/avanti-s/av06/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3), body axes (FWU-48)"
       },
       "Cldr": {
         "value": 0.03903953344564963,
@@ -1732,25 +1732,25 @@
         "source": "research/avanti-s/av06/derive_physics.py: fin only (v1 contract: equals the vertical surface)"
       },
       "Cnp": {
-        "value": 0.009509,
+        "value": 0.000104,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: -CL_ref/8 + fin about CG, minus CYp*(x_CG-x_ARP)/b for the ARP moment contract; AV-17-R3"
+        "source": "research/avanti-s/av06/derive_physics.py: wing tilted lift and induced drag in body axes (FWU-48) + fin about CG, minus CYp*(x_CG-x_ARP)/b for the ARP moment contract; AV-17-R3"
       },
       "Cnr": {
-        "value": -0.144102,
+        "value": -0.142132,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/avanti-s/av06/derive_physics.py: fin + wing profile drag + fuselage (-0.02 estimated) about CG, minus CYr*(x_CG-x_ARP)/b for the ARP moment contract; AV-17-R3"
       },
       "Cnda_right": {
-        "value": 0.010139,
+        "value": -0.001921,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15 (Nelson)"
+        "source": "research/avanti-s/av06/derive_physics.py: wing induced drag K CL_ref Clda, K from the lattice, in body axes (FWU-48)"
       },
       "Cnda_left": {
-        "value": -0.010139,
+        "value": 0.001921,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/avanti-s/av06/derive_physics.py: adverse yaw"

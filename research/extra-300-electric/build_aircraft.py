@@ -25,6 +25,7 @@ from aileron_effectiveness import derive_effectiveness
 from rate_moments import rate_moments_at_arp
 from roll_damping import refer_to_wing, surface_roll_damping
 from antisymmetric_loading import antisymmetric_factor
+from wing_axes import aileron_moments, induced_yaw, level_angle, wing_rates
 from physical_identity import validate_physical_identity
 import stopped_propeller
 
@@ -61,9 +62,11 @@ PROP_SRC = ("UIUC Propeller Database Volume 1 APC 9x6 Thin Electric: "
     "unmeasured interpolation to static and between runs; outside this J range saturated; "
     "RPM/Reynolds scaling to this installation not measured.")
 ROLL_NOTE = {
-    "Clp": "; FWU-38: kappa-Weissinger wing and stabiliser roll damping (research/aero/roll_damping.py), wing strip drag and fin at the CG, transferred to ARP",
-    "Clr": "; FWU-39: CL_ref/4 and fin at the CG, transferred to ARP",
-    "Cnp": "; FWU-39: -CL_ref/8 and fin at the CG, transferred to ARP",
+    "Clp": "; FWU-38: kappa-Weissinger wing and stabiliser roll damping (research/aero/roll_damping.py), wing strip drag and fin at the CG, transferred to ARP; FWU-48: body axes, research/aero/wing_axes.py",
+    "Clr": "; FWU-39: CL_ref/4 and fin at the CG, transferred to ARP; FWU-48: body axes, research/aero/wing_axes.py",
+    "Cnp": "; FWU-48: tilted lift and induced drag of the wing in body axes (research/aero/wing_axes.py) and fin at the CG, transferred to ARP",
+    "Cnda_right": "; FWU-48: induced drag K CL_ref Clda, K from the lattice, in body axes (research/aero/wing_axes.py)",
+    "Cnda_left": "; FWU-48: induced drag K CL_ref Clda, K from the lattice, in body axes (research/aero/wing_axes.py)",
     "Clda_right": "; FWU-38 step 3: strip integral x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)",
     "Clda_left": "; FWU-38 step 3: strip integral x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"}
 # FWU-31/32/33/34 (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md): ground effect, Normal rates,
@@ -401,10 +404,16 @@ def build(mechanisms=MECHANISMS, swirl=SWIRL):
     lv, zv = vpos[0]-cg[0], vpos[2]-cg[2]
     cyp = 2*cy_v*zv/b
     dx, dz = cg[0]-arp[0], cg[2]-arp[2]  # body FRD vector from the CG to the ARP
+    # FWU-48: wing theory works in stability axes, the coefficient table in body axes. The fin already does.
+    angle = level_angle(clref, 0.0, CL_a)
+    factors = induced_yaw(b, [(0.0, cr), (b/2, ct)], lambda y: float(y1 <= y <= y2), kappa=.9)
+    wing_clp, wing_clr, wing_cnp, wing_cnr = wing_rates(angle, clref, factors, clp=clp_wing+clp_tail+clp_drag, cnr=-.045/4)
+    clda_body, cnda_body = aileron_moments(angle, clref, factors, clda=Clda)
+    cnr += wing_cnr+.045/4  # the lumped -0.03 above holds the wing's share in stability axes
     fin_pr = -2*cy_v*lv*zv/b**2  # fin roll moment per yaw rate, and yaw moment per roll rate, about the CG
-    clp = clp_wing+clp_tail+clp_drag+2*cy_v*(zv/b)**2+dz*cyp/b
-    clr = clref/4+fin_pr+dz*cyr/b
-    cnp = -clref/8+fin_pr-dx*cyp/b
+    clp = wing_clp+2*cy_v*(zv/b)**2+dz*cyp/b
+    clr = wing_clr+fin_pr+dz*cyr/b
+    cnp = wing_cnp+fin_pr-dx*cyp/b
     coeff = {
         "CL0":0.0, "CLa":CL_a, "CLq":clq,
         "CLde":CLde,"CLda_each":CLda,"CD0":.045,"CL_minD":0.0,
@@ -412,12 +421,12 @@ def build(mechanisms=MECHANISMS, swirl=SWIRL):
         "CYp":2*cy_v*(vpos[2]-cg[2])/b,"CYr":cyr,
         "CYdr":cy_dr,"Clb":cy_v*delta_z/b+surf["wing_body_cl_beta"]["value"],
         "Clp":clp,"Clr":clr,
-        "Clda_right":Clda,"Clda_left":-Clda,"Cldr":cy_dr*delta_z/b,
+        "Clda_right":clda_body,"Clda_left":-clda_body,"Cldr":cy_dr*delta_z/b,
         "Cm0":0.0,"Cma":-slope_h*Sh/S*arm_h/c,
         "Cmq":cmq,
         "Cmde":-CLde*arm_h/c,"Cmda_each":-CLda*.12,
         "Cnb":-cy_v*arm_v/b,"Cnp":cnp,"Cnr":cnr,
-        "Cnda_right":-2*.15*clref*Clda,"Cnda_left":2*.15*clref*Clda,
+        "Cnda_right":cnda_body,"Cnda_left":-cnda_body,
         "Cndr":-cy_dr*arm_v/b}
     for key,value in coeff.items():
         a["coefficients"][key] = q(value, a["coefficients"][key]["unit"], "derived" if key not in ("CD0","CL_minD") else "estimated", EST + "; simple wing/tail estimate")

@@ -206,16 +206,6 @@
       "unit": "1",
       "kind": "estimated"
     },
-    "adverse_yaw_factor": {
-      "value": 0.3,
-      "range": [
-        0.15,
-        0.45
-      ],
-      "source": "TT-07 inputs.json: Differential profile/induced aileron adverse-yaw estimate",
-      "unit": "1",
-      "kind": "estimated"
-    },
     "CL_max": {
       "value": 1.6,
       "range": [
