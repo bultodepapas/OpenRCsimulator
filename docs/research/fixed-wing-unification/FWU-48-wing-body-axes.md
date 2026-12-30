@@ -1,8 +1,8 @@
 # FWU-48: roll and yaw of the wing in body axes
 
-2026-12-30. On nine airplanes the ailerons pulled the nose out of the turn too hard. Their generators now put the wing's roll and yaw terms in the axes the simulator uses, and count the ailerons' drag once. The flight laws did not change.
+2026-12-30. On fifteen airplanes the ailerons pulled the nose out of the turn too hard. Their generators now put the wing's roll and yaw terms in the axes the simulator uses, and count the ailerons' drag once. The flight laws did not change.
 
-No pilot has reviewed the result. Two warbirds have full-size flight data to compare with; the other seven have none.
+No pilot has reviewed the result. Two warbirds have full-size flight data to compare with; the others have none.
 
 ## Cause
 
@@ -90,23 +90,29 @@ Roll rate over the real one was 0.96, 0.91 and 1.00 at 145, 197 and 253 mph. It 
 - **MoonRunner X99.** Its terms were identified from flights in body axes: −0.034 against −0.045.
 - **Gliders.** The Minuet's hand-typed constants already agree: −0.068 in both laws. The trainer glider was not measured, because the probe cannot trim it.
 
-## Second round: A-10, Mega Sticks and Heron
+## Second round: Mega Sticks done, A-10 and Heron waiting
 
-Their generators already call the tool; **their data is not regenerated**, because other work was open on those files. A trial with generated data flew the same half-aileron roll:
+The six Mega Sticks fly the new terms. Same half-aileron roll and start speed as above:
 
-| Airplane | `Cnda` in the file | Yaw in a steady roll (strips) | Peak sideslip, ° | Peak roll, °/s | Dutch roll damping | Spiral, s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| A-10 | 0.0103 → 0.0015 | −0.069 → −0.029 (−0.032) | 2.8 → 1.9 | 70 → 72 | 0.152 → 0.150 | −49 → −88 |
-| Mega Stick | 0.0104 → 0.0019 | −0.101 → −0.055 (−0.049) | 17.9 → 14.8 | 141 → 142 | 0.213 → 0.202 | −31 → −83 |
+| Mega Stick | Yaw at 0.25 s, °/s | Peak sideslip, ° | Peak roll, °/s | Dutch roll damping | Spiral, s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| High wing | −12.0 → −3.3 | 17.9 → 14.8 | 141 → 142 | 0.213 → 0.202 | −31 → −83 |
+| Low wing | −11.5 → −3.0 | 16.7 → 14.0 | 146 → 147 | 0.261 → 0.246 | −7.7 → −9.9 |
+| Forward sweep | −12.3 → −3.3 | 15.6 → 13.2 | 149 → 150 | 0.272 → 0.258 | −6.6 → −8.2 |
+| Aft sweep | −10.5 → −2.7 | 18.3 → 15.2 | 142 → 143 | 0.243 → 0.228 | −11 → −15 |
+| Extended wing | −17.5 → −6.1 | 20.6 → 16.4 | 53 → 54 | 0.240 → 0.229 | −59 → −194 |
+| Biplane | −19.7 → −9.6 | 20.0 → 16.8 | 131 → 133 | 0.214 → 0.207 | −310 → 134 |
 
-The other five Mega Sticks also end within 0.007 of the strips, with less sideslip and a gentler or stable spiral. The Heron copies the Mega Stick's table; its data was generated but not flown.
+The yaw of a steady roll is −0.055 on the high wing, against −0.101 before and −0.049 from the strips. All six end within 0.007 of the strips.
 
-To finish it:
+**The A-10 generator already calls the tool; its data is not regenerated**, because other work was open on that file. **The Heron copies the Mega Stick's table**, so its three files are also behind. A trial of the A-10 data gave a steady-roll yaw of −0.069 → −0.029 (strips −0.032), peak sideslip 2.8 → 1.9°, roll 70 → 72 °/s, Dutch roll damping 0.152 → 0.150 and spiral −49 → −88 s. The Heron was generated but not flown.
 
-1. Run the [A-10 generator](../../../research/a10-thunderbolt/build_aircraft.py), the [Mega Stick generator](../../../research/mega-stick/build_aircraft.py) and then the [Heron generator](../../../research/heron-110/build_aircraft.py), which reads the Mega Stick's file.
+To finish them:
+
+1. Run the [A-10 generator](../../../research/a10-thunderbolt/build_aircraft.py) and the [Heron generator](../../../research/heron-110/build_aircraft.py).
 2. Renew the Workshop descriptors, cost hashes and fleet ledger.
-3. In [test_rate_regime_consistency.gd](../../../app/tests/test_rate_regime_consistency.gd), delete the A-10 row and every `CnRoll` of the Mega Sticks. Their `Cnda` limits drop to 0.007, and the extended wing needs none. The biplane needs a `Cnp` limit of 0.027. What remains is the strips' error [below](#still-open). The test fails while an unneeded exception remains.
-4. Compare the [laws](../../../research/fixed-wing-unification/fwu48/laws.gd), the roll entry and the [flight modes](../../../research/flight-dynamics/stik-lateral-directional/modes_fleet.gd) before and after, including the Heron.
+3. Delete the A-10 row in [test_rate_regime_consistency.gd](../../../app/tests/test_rate_regime_consistency.gd). The test fails while it remains.
+4. Compare the [laws](../../../research/fixed-wing-unification/fwu48/laws.gd), the roll entry and the [flight modes](../../../research/flight-dynamics/stik-lateral-directional/modes_fleet.gd) before and after. The last two do not cover the Heron.
 
 ## Still open
 
