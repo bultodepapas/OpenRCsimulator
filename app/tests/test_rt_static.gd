@@ -717,6 +717,7 @@ func _harness(built: Dictionary) -> Dictionary:
 	controller.world_casters = true
 	controller.world_root = field
 	controller.set("_model", aircraft)
+	controller._remember_source(fuselage) # as bind does: only a mesh in the bound scene leaves the shadow maps
 	controller.set("_camera", camera)
 	controller.set("_sun", sun)
 	controller.integrated = true
