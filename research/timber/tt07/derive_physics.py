@@ -13,6 +13,7 @@ from aileron_effectiveness import derive_effectiveness  # noqa: E402
 from rate_moments import rate_moments_at_arp  # noqa: E402
 from antisymmetric_loading import antisymmetric_factor  # noqa: E402
 from roll_damping import refer_to_wing, strip_roll_damping_ratio, surface_roll_damping  # noqa: E402
+from wing_axes import aileron_moments, induced_yaw, level_angle, wing_rates  # noqa: E402
 IDENTITY_DIR = ROOT / "research/aircraft-standardization"
 if str(IDENTITY_DIR) not in sys.path:
     sys.path.insert(0, str(IDENTITY_DIR))
@@ -263,10 +264,15 @@ def derive(inputs=None, terms=None, swirl=None, camber=None):
     clp_stab = refer_to_wing(surface_roll_damping(slope(bh*bh/sh), bh, sh, gv("tail","tip_chord")/gv("tail","root_chord"), kappa=0.9),
                              surface_area=sh, surface_span=bh, wing_area=s, wing_span=b, dynamic_pressure_ratio=v("tail_pressure_ratio"))
     clp_drag = cd_ref*strip_roll_damping_ratio(1.0)
-    clp_cg = clp_wing+clp_stab+clp_drag+2*cyb_v*(zv_cg/b)**2
-    clr_cg = clref/4-2*lv_cg*zv_cg/b**2*cyb_v
-    cnp_cg = -clref/8-2*lv_cg*zv_cg/b**2*cyb_v
-    cnr_cg = 2*(lv_cg/b)**2*cyb_v-cd0/3
+    # FWU-48: wing theory works in stability axes, the coefficient table in body axes. The fin already does.
+    alpha_ref = level_angle(clref, cl0, cla)
+    factors = induced_yaw(b, rectangle, lambda y: float(ain <= y <= aout), kappa=v("section_slope_factor"))
+    wing_clp, wing_clr, wing_cnp, wing_cnr = wing_rates(alpha_ref, clref, factors, clp=clp_wing+clp_stab+clp_drag, cnr=-cd0/3)
+    clda_body, cnda_body = aileron_moments(alpha_ref, clref, factors, clda=clda)
+    clp_cg = wing_clp+2*cyb_v*(zv_cg/b)**2
+    clr_cg = wing_clr-2*lv_cg*zv_cg/b**2*cyb_v
+    cnp_cg = wing_cnp-2*lv_cg*zv_cg/b**2*cyb_v
+    cnr_cg = 2*(lv_cg/b)**2*cyb_v+wing_cnr
     cmq_cg = -2*ah_free*sh/s*((xh-cg_x)/c)**2
     cmq_arp, cnr_arp = rate_moments_at_arp(cmq_cg=cmq_cg, cnr_cg=cnr_cg, clq=2*ah_free*sh/s*(xh-cg_x)/c, cyr=cyr_fin,
                                            cg_aft_of_arp=dx_cg_arp, chord=c, span=b)
@@ -276,11 +282,11 @@ def derive(inputs=None, terms=None, swirl=None, camber=None):
         CYb=cyb_v-v("body_side_slope"),CYp=2*cyb_v*(zv-cg[2])/b,CYr=-2*cyb_v*(xv-cg_x)/b,CYdr=cydr,
         Clb=clb_cg+cyb_v*dz_cg_arp/b,
         Clp=clp_cg+cyp_fin*dz_cg_arp/b,Clr=clr_cg+cyr_fin*dz_cg_arp/b,
-        Clda_right=clda,Clda_left=-clda,Cldr=cydr*(zv-arp_up)/b,
+        Clda_right=clda_body,Clda_left=-clda_body,Cldr=cydr*(zv-arp_up)/b,
         Cm0=cm0,Cma=-ah*sh/s*lh/c,Cmq=cmq_arp,
         Cmde=-clde*lh/c,Cmda_each=-clda_each*(gv("wing","le_z")+0.4*c-xarp)/c,
         Cnb=av*sv/s*lv/b,Cnp=cnp_cg-cyp_fin*dx_cg_arp/b,Cnr=cnr_arp,
-        Cnda_right=-v("adverse_yaw_factor")*clref*clda,Cnda_left=v("adverse_yaw_factor")*clref*clda,Cndr=-cydr*lv/b)
+        Cnda_right=cnda_body,Cnda_left=-cnda_body,Cndr=-cydr*lv/b)
     coefficients={name:q(val,"1" if name in ["CL0","CD0","CL_minD","k_induced","Cm0"] else "1/rad",source=SOURCE+": Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md") for name,val in values.items()}
     for name in ("Clda_right","Clda_left","Clb"):
         coefficients[name]["source"]+="; FWU-38 step 3: aileron and dihedral strip terms x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"
