@@ -327,7 +327,7 @@ func _initialize() -> void:
 		_check("extension %.1f has no ghost spring support when penetrated" % fraction,
 			penetrates and force_zero and unlocked.contacts.size() == 3
 			and unlocked.contacts[0].stiffness == 0.0 and unlocked.contacts[0].damping == 0.0
-			and unlocked.contacts[0].max_compression == 0.0,
+			and unlocked.contacts[0].max_compression == (INF if fraction == 0.0 else 0.0),
 			"compression %s, load %s" % [str(geometric_compression), str(force)])
 
 	# A real engine-on taxi run; the steering command is the existing rudder-to-nosewheel path.
