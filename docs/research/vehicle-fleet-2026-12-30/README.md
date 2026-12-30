@@ -58,7 +58,7 @@ Most new prices are estimates, and each one says so in its source file.
 
 | # | What was wrong | What was done |
 | ---: | --- | --- |
-| 19 | Three airplanes drew the propeller turning backwards | The direction comes from the model and the physics together, checked on 20 airplanes. The Twin Porter's right propeller and the Heron's flat blades were wrong too, and are repaired |
+| 19 | Three airplanes drew the propeller turning backwards | The direction comes from the model and the physics together, checked on 20 airplanes. The Twin Porter's right propeller and the Heron's flat blades were wrong too, and are repaired. The P-51 and Twin Porter parked in the Club were baked again with the new blades |
 | 20 | The tail-wheel wire spun with the wheel on six Mega Sticks | Only the wheel turns |
 | 21 | The blimp's side propellers looked same-handed and the physics treated them as opposite | One direction in both |
 | 22 | The blimp could say "+12 g light" | Fixed |
@@ -87,9 +87,9 @@ Four wrong comments were corrected with this change: two about the quad's rotor 
 
 - **Licence terms.** The owner must confirm those of the A-10, Impulso XL, Extra 300 EP and Big Gasser models.
 - **People.** Nobody has flown, driven or listened to the repaired vehicles, and no native speaker has read the translations.
-- **Picture.** The new propellers, tail wheels, bow-up boats and bill cards were not seen on a real display. The P-51 and Twin Porter parked in the Club still show the old blades until their baked images are made again.
+- **Picture.** The P-51 and Twin Porter propellers and the bill cards in English, Spanish and Japanese were checked in pictures drawn with software OpenGL. The other propellers, the tail wheels and the bow-up boats were only checked by tests. Nobody has seen any of it on a real display.
 - **Clearance.** Nobody checked whether the ailerons of the swept Mega Sticks touch the wing at 38°.
-- **Platforms.** Tests ran on Linux without a display. Windows and macOS did not run. The macOS list of accepted aircraft files was renewed by hash only.
+- **Platforms.** The checks ran on Linux without a display. On Windows, only the [P-51 and Ugly Stik flight records](../release-readiness/PT1-CI-00/publication-fwu-2026-12-30-vehicle-audit.md) were compared. Nothing ran on macOS, and its list of accepted aircraft files was renewed by hash only.
 - **Estimates.** Drag areas, impact energies and most new prices have no measurement behind them. The planing law has none either.
 - **Uneven lift.** The wing strips take induced drag from the whole airplane instead of from each strip. Two errors cancel in a steady roll. The repair changes the flight law of the whole fleet, so it is [its own step](../fixed-wing-unification/FWU-48-wing-body-axes.md#still-open).
 - **Minuet.** At 10 m/s its bank used to level out slowly and now doubles in 8.7 s. The new values follow from its wing, and the soaring checks pass. A pilot should judge it.
