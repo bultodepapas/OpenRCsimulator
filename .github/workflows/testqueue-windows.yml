@@ -27,6 +27,7 @@ jobs:
             tools/shadows
             app/render
             app/app_state
+            app/data
             tools/graphics
             tools/grass
             tools/ci

@@ -42,7 +42,7 @@ SPECIALISTS = {
     ),
     "testqueue-windows": (
         "tools/testqueue/*", "tools/debug/*", "tools/godot/*", "tools/godtest/*", "tools/graphics/*",
-        "tools/shadows/*", "app/render/*", "app/app_state/*",
+        "tools/shadows/*", "app/render/*", "app/app_state/*", "app/data/vehicle_paints.json",
         "tools/ci/capture_groups.py", "tools/grass/quality_compare.py",
         "research/native-kernel/macos_engine_identity.py", "research/native-kernel/run.py",
         "research/performance/session_baseline.py", "research/performance/session_probe.gd",
