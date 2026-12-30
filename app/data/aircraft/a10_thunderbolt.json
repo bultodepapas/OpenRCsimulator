@@ -990,25 +990,25 @@
         "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
       },
       "Clp": {
-        "value": -0.465451608996,
+        "value": -0.466882497709,
         "unit": "1/rad",
         "kind": "estimated",
         "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
       },
       "Clr": {
-        "value": 0.099045387131,
+        "value": 0.083640393359,
         "unit": "1/rad",
         "kind": "estimated",
         "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
       },
       "Clda_right": {
-        "value": -0.110155746049,
+        "value": -0.110269151024,
         "unit": "1/rad",
         "kind": "estimated",
         "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
       },
       "Clda_left": {
-        "value": 0.110155746049,
+        "value": 0.110269151024,
         "unit": "1/rad",
         "kind": "estimated",
         "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
@@ -1056,25 +1056,25 @@
         "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
       },
       "Cnp": {
-        "value": -0.025977403144,
+        "value": -0.022644652014,
         "unit": "1/rad",
         "kind": "estimated",
         "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
       },
       "Cnr": {
-        "value": -0.170464608389,
+        "value": -0.169033719676,
         "unit": "1/rad",
         "kind": "estimated",
         "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
       },
       "Cnda_right": {
-        "value": 0.0102626856,
+        "value": 0.001471572654,
         "unit": "1/rad",
         "kind": "estimated",
         "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
       },
       "Cnda_left": {
-        "value": -0.0102626856,
+        "value": -0.001471572654,
         "unit": "1/rad",
         "kind": "estimated",
         "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"

@@ -696,31 +696,31 @@
         "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
       },
       "CYb": {
-        "value": -0.25495768091409227,
+        "value": -0.254957680914,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CYp": {
-        "value": -0.0375,
+        "value": -0.005603300887,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CYr": {
-        "value": 0.07997472107020266,
+        "value": 0.07997472107,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CYdr": {
-        "value": 0.08317799407532799,
+        "value": 0.083177994075,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Clb": {
-        "value": -0.08404077210287611,
+        "value": -0.084040772103,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
@@ -732,9 +732,9 @@
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Clr": {
-        "value": 0.14,
+        "value": 0.101595461791,
         "unit": "1/rad",
-        "kind": "estimated",
+        "kind": "derived",
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Clda_right": {
@@ -750,7 +750,7 @@
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cldr": {
-        "value": -0.0004987985065044232,
+        "value": -0.000498798507,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
@@ -786,37 +786,37 @@
         "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
       },
       "Cnb": {
-        "value": 0.02798736053510133,
+        "value": 0.027987360535,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cnp": {
-        "value": -0.025,
+        "value": -0.084489552172,
         "unit": "1/rad",
-        "kind": "estimated",
+        "kind": "derived",
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cnr": {
-        "value": -0.06999265047388305,
+        "value": -0.022478586483,
         "unit": "1/rad",
-        "kind": "estimated",
+        "kind": "derived",
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cnda_right": {
-        "value": 0.008,
+        "value": -0.002926061683,
         "unit": "1/rad",
-        "kind": "estimated",
+        "kind": "derived",
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cnda_left": {
-        "value": -0.008,
+        "value": 0.002926061683,
         "unit": "1/rad",
-        "kind": "estimated",
+        "kind": "derived",
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cndr": {
-        "value": -0.020793427478252694,
+        "value": -0.020793427478,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"

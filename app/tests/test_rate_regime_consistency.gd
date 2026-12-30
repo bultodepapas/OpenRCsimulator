@@ -67,7 +67,7 @@ const FLOORS := { Clp = 0.01, Cnr = 0.01, Cnp = 0.02, Clr = 0.015, CYp = 0.01, C
 ## D10-R2 Dutch-roll criterion. With its large Cnda the yaw of a steady roll still agrees with the strips (CnRoll in band).
 ## Glow Stiks, Clr (oracle 0.122 by the rule's CL_ref/4 + fin at 15 m/s, local 0.063–0.070): the oracle's Clr is one constant; the
 ## strips follow CL, which is 0.22–0.26 at the 20 m/s start. At 15 m/s (CL 0.39–0.44) the Stik and the electric Stik agree within 0.77–0.85.
-## Mega Sticks, Twin Porter and Turbo Lumber (untapered wings), Cnp, Cnda and Clr: the strips are the ones off. They
+## Mega Sticks, Heron, Twin Porter and Turbo Lumber (untapered wings), Cnp, Cnda and Clr: the strips are the ones off. They
 ## charge every strip the airplane's polar about CL_minD, so uneven lift costs too little induced drag: Cnp and Cnda are both too
 ## negative by amounts that cancel in a steady roll (CnRoll in band). They also give a yawing wing its two-dimensional
 ## CL/3 instead of the measured CL/4. The gap grows with CL and camber. Correcting it is a law change in both backends (FWU-48).
@@ -93,9 +93,6 @@ const EXCEPTIONS := {
 	"mega-stick-aft-sweep": { Cnp = 0.029, Cnda = 0.007 },
 	"mega-stick-glider": { Cnp = 0.024 },
 	"mega-stick-biplane": { Cnp = 0.027, Cnda = 0.007 },
-	# A-10: old wing rule (stability axes, induced drag of the ailerons counted twice). FWU-48 deletes this row when its data is
-	# regenerated. Cnda 0.0103/−0.0021, CnRoll −0.0694/−0.0323.
-	"a10-thunderbolt": { Cnda = 0.015, CnRoll = 0.043 },
 	"gp-extra-300s-60": { CLq = 2.79 },
 	# Cnp −0.0634/−0.1081, Cnda −0.0003/−0.0092, Clr 0.1040/0.1449; Turbo Lumber Cnp −0.0708/−0.1092, Cnda 0.0024/−0.0044.
 	"guaro3d-twin-porter": { Cnp = 0.052, Cnda = 0.011, Clr = 0.047, CLq = 1.72 },
@@ -103,11 +100,11 @@ const EXCEPTIONS := {
 	"f4u-corsair-250": { CLq = 3.22 },
 	"sebart-avanti-s-a200-p100rx": { CLq = 3.69 },
 	"turbo-lumber-evolution": { Cnp = 0.044, Cnda = 0.008 },
-	# Gliders (2026-12-30), oracle/local: trainer Cnr −0.0856/−0.0559, Cnp −0.0250/−0.0595; Minuet Cnr −0.0700/−0.0237,
-	# Cnp −0.0250/−0.0869, CYp −0.0375/−0.0056. research/glider-soaring/soaring_aero.py types these yaw and side-force
-	# terms by hand.
-	"glider-trainer": { Cnr = 0.035, Cnp = 0.040 },
-	"minuet-e": { Cnr = 0.054, Cnp = 0.072, CYp = 0.037 },
+	# Heron, oracle/local: G30 Cnp −0.0403/−0.0659, Cnda 0.0027/−0.0019; N120 −0.0379/−0.0633, 0.0028/−0.0018;
+	# E6S −0.0425/−0.0682, 0.0026/−0.0021.
+	"heron-110-g30": { Cnp = 0.030, Cnda = 0.006 },
+	"heron-110-n120": { Cnp = 0.030, Cnda = 0.006 },
+	"heron-110-e6s": { Cnp = 0.030, Cnda = 0.006 },
 	"moonrunner-x99": { Cnr = 0.105, Cnp = 0.032, Clr = 0.046, CYp = 0.209, CYr = 0.08 },
 }
 
