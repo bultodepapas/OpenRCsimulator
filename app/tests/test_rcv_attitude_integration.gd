@@ -269,7 +269,10 @@ func _initialize() -> void:
 	model["gravity_m_per_s2"] = 0.0
 	var road := Callable(self, "_flat_road")
 	_test_spatial_mappings(model, road)
-	_test_unit_input_spin_refinement(model, road)
+	# The exact path is a straight line, so this fixture has no air.
+	var in_vacuum: Dictionary = model.duplicate(true)
+	in_vacuum.erase("drag_area_m2")
+	_test_unit_input_spin_refinement(in_vacuum, road)
 	_test_exact_evaluation_road_cache(model, road)
 	print("RCV attitude integration: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)
