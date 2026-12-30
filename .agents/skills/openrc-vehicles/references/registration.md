@@ -56,6 +56,12 @@ Work from data outwards, and run each once its inputs are final. Every command a
 
 Later changes restart the chain: new aircraft bytes mean steps 4 to 8, and a new model means 5 and 8. Only an intended change to the reference airplane renews golden flights.
 
+Three late traps:
+
+- **P-51 or Ugly Stik data** also changes the recorded flights in `publication_fwu.json`. They need [captures on Linux and Windows](../../../../docs/research/release-readiness/PT1-CI-00/publication-fwu-2026-12-30-vehicle-audit.md) from the hosted workflow, so plan about an hour.
+- **Ugly Stik data** also needs the [full companion qualification](../../../../docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-30/README.md), not only the rebind.
+- **Rebuild the native kernel** in your test copy after the last change. With an old one the native tests run on GDScript and still pass. `test_native_tick_driver.gd` then reports 0 checks.
+
 ## Activities
 
 Cars, boats, floatplanes, gliders, quads and blimps:
