@@ -302,8 +302,7 @@ inline bool stage_ground(const R *s, const StageModel &m, const TickContext &ctx
 
 // FlightSession._wheel_evaluate, into `out` (NK-13: the caller's result is reused, never returned by value).
 inline void stage_evaluate(const R *s, const R *values, int value_count, R stage_time, const StageModel &m,
-		const TickContext &ctx, StageResult &out, StageScratch &scratch, GlowStageRejection *rejection = nullptr) {
-	if (rejection != nullptr) rejection->code = GlowRejectionCode::None;
+		const TickContext &ctx, StageResult &out, StageScratch &scratch) {
 	stage_result_clear(out);
 	const StageLayout &L = m.layout;
 	const int expected = L.rotor_index;
@@ -425,7 +424,7 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 	if (m.glow.ready) {
 		GlowStageResult &result = scratch.glow;
 		glow_stage_finish(m.glow, glow_trial, m.prop, s, values, total.data(), rates.data(),
-			static_cast<int>(rates.size()), ctx.throttle, m.gravity, result, rejection);
+			static_cast<int>(rates.size()), ctx.throttle, m.gravity, result);
 		if (!result.ok) return;
 		out.shaped = true;
 		out.loads = result.loads;

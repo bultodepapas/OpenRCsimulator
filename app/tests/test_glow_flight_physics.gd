@@ -433,7 +433,8 @@ func _test_one_way_rotor_stop(family: String, model: Dictionary) -> void:
 
 	var reverse_body: PackedFloat64Array = _body(PackedFloat64Array([-30.0, 0.0, 0.0]), PackedFloat64Array([0.0, 0.0, 0.0]))
 	var reverse: Dictionary = Flight.evaluate(reverse_body, values, 0.0, owner)
-	_check(family + " reverse airflow is refused at the one-way stop", reverse.is_empty(),
+	_check(family + " reverse airflow holds the rotor at the one-way stop", not reverse.is_empty()
+		and float(reverse.derivative[0]) == 0.0,
 		str(reverse.get("derivative", PackedFloat64Array())))
 	owner.free()
 

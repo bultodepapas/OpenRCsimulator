@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_internal_crossing_precedes_endpoint()
 	_test_near_tie_order_is_discovery_independent()
 	_test_unsampled_crossing_before_anchor()
+	_test_floor_catches_a_dip_from_rest()
 	print("resource event step: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -162,7 +163,8 @@ func _test_invalid_definitions() -> void:
 		transition=func(state: PackedFloat64Array, _at: float) -> Dictionary: return {ok=true, state=state}}
 	var derivative: Callable = func(_state: PackedFloat64Array, _at: float) -> PackedFloat64Array: return _padded([-1.0])
 	var invalid: Array[Dictionary] = [{surface=Callable()}, {transition=Callable()}, {enabled=Callable()},
-		{priority="first"}, {priority=true}, {surface_tolerance=NAN}, {surface_tolerance=-1.0}, {type=" "}]
+		{priority="first"}, {priority=true}, {surface_tolerance=NAN}, {surface_tolerance=-1.0}, {type=" "},
+		{floor="yes"}, {floor=1}, {floor=true, sense="rising"}, {floor=true, sense="either"}]
 	for fields: Dictionary in invalid:
 		var candidate: Dictionary = event.duplicate()
 		candidate.merge(fields, true)
@@ -275,6 +277,32 @@ func _test_unsampled_crossing_before_anchor() -> void:
 		bool(ResourceStep._crossed_before(anchor, 0.5, [below], {"below": 1.0}, {"below": true}, 100).crossed))
 	_check("a surface enabled only inside the segment is not",
 		not bool(ResourceStep._crossed_before(anchor, 0.5, [below], {"below": 1.0}, {"below": false}, 100).crossed))
+
+
+# A shaft at rest starts to turn, slows down again and would end the step turning backwards. Speed is t - t^2/0.6:
+# above zero until 0.6 s, below it at the end of the step. Only a floor may not be crossed from rest.
+func _test_floor_catches_a_dip_from_rest() -> void:
+	var derivative: Callable = func(state: PackedFloat64Array, at: float) -> PackedFloat64Array:
+		var rate := _zero_state()
+		rate[6] = 0.0
+		rate[0] = 1.0 - at / 0.3
+		if state[0] == 0.0 and rate[0] < 0.0:
+			rate[0] = 0.0
+		return rate
+	var stop := {id = "stop", type = "stop", sense = "falling", surface_unit = "rpm",
+		surface = func(state: PackedFloat64Array, _at: float) -> float: return state[0],
+		transition = func(state: PackedFloat64Array, _at: float) -> Dictionary:
+			state[0] = 0.0
+			return {ok = true, state = state}}
+	var free: Dictionary = ResourceStep.advance(_zero_state(), 0.0, 1.0, derivative, PackedFloat64Array(), [stop])
+	_check("a plain surface that starts on zero is left alone", free.get("ok", false)
+		and free.events.is_empty() and free.state[0] < 0.0, str(free.get("message", "")))
+	stop["floor"] = true
+	var held: Dictionary = ResourceStep.advance(_zero_state(), 0.0, 1.0, derivative, PackedFloat64Array(), [stop])
+	_check("a floor stops the dip at zero", held.get("ok", false) and held.events.size() == 1
+		and held.state[0] == 0.0, str(held.get("message", held.get("state"))))
+	if held.get("ok", false) and held.events.size() == 1:
+		_near("the floor is reached at its own time", float(held.events[0].time_s), 0.6)
 
 
 func _time_event(index: int, target: float, priority: int) -> Dictionary:
