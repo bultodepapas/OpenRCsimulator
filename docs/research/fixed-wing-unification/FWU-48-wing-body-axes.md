@@ -92,21 +92,21 @@ Roll rate over the real one was 0.96, 0.91 and 1.00 at 145, 197 and 253 mph. It 
 
 ## Second round: A-10, Mega Sticks and Heron
 
-Their generators already call the tool; **their data is not regenerated**, because other work was open on those files. A trial generation gave:
+Their generators already call the tool; **their data is not regenerated**, because other work was open on those files. A trial with generated data flew the same half-aileron roll:
 
-| Airplane | `Clr` | `Cnda` | `Cnp` | Yaw in a steady roll | Strips |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| A-10 | 0.0990 → 0.0836 | 0.0103 → 0.0015 | −0.0260 → −0.0226 | −0.069 → −0.029 | −0.032 |
-| Mega Stick | 0.1080 → 0.0779 | 0.0104 → 0.0019 | −0.0446 → −0.0445 | −0.101 → −0.055 | −0.049 |
+| Airplane | `Cnda` in the file | Yaw in a steady roll (strips) | Peak sideslip, ° | Peak roll, °/s | Dutch roll damping | Spiral, s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A-10 | 0.0103 → 0.0015 | −0.069 → −0.029 (−0.032) | 2.8 → 1.9 | 70 → 72 | 0.152 → 0.150 | −49 → −88 |
+| Mega Stick | 0.0104 → 0.0019 | −0.101 → −0.055 (−0.049) | 17.9 → 14.8 | 141 → 142 | 0.213 → 0.202 | −31 → −83 |
 
-The first three columns are the numbers in the file, about the reference point; the last two are about the CG. The other five Mega Sticks also end within 0.007 of the strips. None of these has flown yet.
+The other five Mega Sticks also end within 0.007 of the strips, with less sideslip and a gentler or stable spiral. The Heron copies the Mega Stick's table; its data was generated but not flown.
 
 To finish it:
 
 1. Run the [A-10 generator](../../../research/a10-thunderbolt/build_aircraft.py), the [Mega Stick generator](../../../research/mega-stick/build_aircraft.py) and then the [Heron generator](../../../research/heron-110/build_aircraft.py), which reads the Mega Stick's file.
 2. Renew the Workshop descriptors, cost hashes and fleet ledger.
-3. In [test_rate_regime_consistency.gd](../../../app/tests/test_rate_regime_consistency.gd), delete the A-10 and Mega Stick exceptions that wait for this round. The test fails while an unneeded exception remains.
-4. Compare the [laws](../../../research/fixed-wing-unification/fwu48/laws.gd), the roll entry and `test_modes` before and after.
+3. In [test_rate_regime_consistency.gd](../../../app/tests/test_rate_regime_consistency.gd), delete the A-10 row and every `CnRoll` of the Mega Sticks. Their `Cnda` limits drop to 0.007, and the extended wing needs none. The biplane needs a `Cnp` limit of 0.027. What remains is the strips' error [below](#still-open). The test fails while an unneeded exception remains.
+4. Compare the [laws](../../../research/fixed-wing-unification/fwu48/laws.gd), the roll entry and the [flight modes](../../../research/flight-dynamics/stik-lateral-directional/modes_fleet.gd) before and after, including the Heron.
 
 ## Still open
 
