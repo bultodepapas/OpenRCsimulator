@@ -100,6 +100,66 @@ class ClubComparison(unittest.TestCase):
             trials.append(r)
         return trials
 
+    def test_held_pilot_bank_is_separate_from_motion(self):
+        reports = self.lighting_trials()[:2]
+        for report in reports:
+            report["arguments"].append("--physics-backend=gdscript_reference")
+            report["backend"]["identity"]["backend"] = "gdscript_reference"
+            report["pilot_bank"] = {}
+            held = 0
+            for draw in report["draws"]:
+                if draw["tick"] in club.PILOT_BANK_TICKS:
+                    held += 3
+                if report["full"]:
+                    draw["count"] += held
+            report["samples"] = [dict(d, flags=0, transform=d["camera"]) for d in report["draws"]
+                                 if d["tick"] in club.PILOT_ANCHORS]
+        with self.assertRaisesRegex(ValueError, "engine shadows"):
+            club.validate(reports, pilot_bank=True)
+        for report in reports:
+            report["arguments"].append("--engine_shadows")
+        club.validate(reports, pilot_bank=True)
+        with self.assertRaises(ValueError):
+            club.validate(reports, timing=True, pilot_bank=True)
+        reports[1]["draws"][1920 // 4]["count"] -= 1
+        with self.assertRaisesRegex(ValueError, "unexpected draw count"):
+            club.validate(reports, pilot_bank=True)
+
+    def test_eight_ambient_changes_only_the_runtime_count(self):
+        for bank in (True, False):
+            reports = self.lighting_trials(bank)[:3]
+            trial = reports[2]
+            trial["light_trial"] = "flat_ambient8"
+            for draw in trial["draws"]:
+                draw["terms"].update(ambient_strength=1, ambient_samples=8)
+                draw["rays"] = [16, 8, 1]
+            for sample in trial["samples"]:
+                sample["rays"] = [16, 8, 1]
+            club.validate(reports, ambient8=True)
+            for obj, change in [(trial["draws"][1]["terms"], dict(ambient_strength=0.5)),
+                                (trial["draws"][1]["terms"], dict(ambient_samples=4)),
+                                (trial["samples"][0], dict(rays=[16, 4, 1])),
+                                (trial["admission"], dict(profile=dict(club.PROFILE, ambient_samples=8)))]:
+                with patch.dict(obj, change), self.assertRaises(ValueError):
+                    club.validate(reports, ambient8=True)
+
+    def test_native_motion_checks_independent_recordings_and_every_image(self):
+        build = dict(exe=dict(sha256="1"), dll=dict(sha256="kernel"), build=dict(dirty=False), omitted=[])
+        for bank in (True, False):
+            reports = self.lighting_trials(bank)[:2]
+            for r in reports:
+                r.update(accepted_sha256="a" * 64, matched=0, source_sha256="")
+                r["backend"]["identity"]["binary_sha256"] = "kernel"
+                r["arguments"].append("--physics-backend=native")
+                r["samples"] = [dict(d, flags=0, transform=d["camera"]) for d in r["draws"]
+                                if bank or d["tick"] in club.LIGHT_TICKS or 1800 <= d["tick"] < 2040
+                                or 2628 <= d["tick"] < 2868]
+            club.validate(reports, native_motion=build)
+            for change in [dict(accepted_sha256="b" * 64), dict(samples=reports[1]["samples"][1:]),
+                           dict(matched=1), dict(engine_sha256="another")]:
+                with patch.dict(reports[1], change), self.assertRaises(ValueError):
+                    club.validate(reports, native_motion=build)
+
     def test_green_requires_low_sun_and_airborne_bank(self):
         trials = self.lighting_trials(bank=True)
         club.validate(trials, light=True)

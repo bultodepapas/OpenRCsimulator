@@ -301,7 +301,13 @@ class WindowsSimulatorTests(unittest.TestCase):
         with patch.object(vr, "require_attempt"), patch.dict(os.environ, OPENRC_GODOT="godot.exe"):
             vr._check_child(self.attempt, ["godot.exe", "--xr-mode", "on"])
             vr._check_child(self.attempt, [str(folder / EXE), *vr.COLD_ARGS])
-            for command in ([str(folder / "OpenRC Simulator.exe"), *vr.COLD_ARGS],
+            recording = folder.parent / "profile/flight.orfl"
+            recording.parent.mkdir(parents=True)
+            recording.touch()
+            replay = [str(folder / EXE), *vr.replay_args(recording, folder.parent / "export-replay")]
+            vr._check_child(self.attempt, replay)
+            for command in ([*replay, "--script", "unexpected.gd"], replay[:-1],
+                            [str(folder / "OpenRC Simulator.exe"), *vr.COLD_ARGS],
                             [str(folder / EXE), *vr.COLD_ARGS, "--", "--vr-pilot"]):
                 with self.assertRaisesRegex(ValueError, "Windows VR debug export"):
                     vr._check_child(self.attempt, command)
@@ -330,7 +336,7 @@ class WindowsSimulatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             windows_export.validate(exe)
         dll.write_bytes(b"fixture")
-        for unexpected in (b"telemetry_release.json", b"tests/probe_vr_runtime.gd.remap"):
+        for unexpected in (b"telemetry_release.json", b"tests/probe_vr_runtime.gd", b"tests/probe_vr_runtime.gd.remap"):
             exe.write_bytes(embedded(entries + [(unexpected, b"fixture")]))
             with self.assertRaises(ValueError):
                 windows_export.validate(exe)
@@ -381,6 +387,7 @@ class WindowsSimulatorTests(unittest.TestCase):
         self.assertEqual(command.read_text(), "pending")
 
     shutdown_error = "XR_ERROR_SESSION_NOT_STOPPING"
+    csv_differs = False
 
     def fake_check(self, command, out, *, timeout, label, required):
         self.assertEqual(os.environ["OPENRC_TELEMETRY_DISABLE"], "1")
@@ -395,8 +402,14 @@ class WindowsSimulatorTests(unittest.TestCase):
                 self.assertTrue((self.root / "app/override.cfg").is_file())
                 (self.root / "app/scenes/start.gd.uid").write_text("uid://ab17\n")
             log.write_text(PAIRED if label == "paired" else "")
-            if label == "replay":
-                self.assertIn("res://tools/flight_log_cli.gd", command)
+            if label in ("replay", "export-replay"):
+                if label == "replay":
+                    self.assertIn("res://tools/flight_log_cli.gd", command)
+                else:
+                    self.assertIn(str(self.attempt / vr.PART / "windows" / EXE), command)
+                    self.assertNotIn("--script", command)
+                    self.assertIn("--flight-log-cli", command)
+                    self.assertIn(vr.REPLAY_MARKER, required)
                 self.assertIn("--replay", command)
                 self.assertIn(f"--log={recording}", command)
                 report = dict(format="openrc-flight-log-report v1", status="ok", error="", mode="exact",
@@ -407,6 +420,8 @@ class WindowsSimulatorTests(unittest.TestCase):
                               first_tick=0, final_tick=1200, rows=1201, dt_s=1/240, metadata={}, events=[], events_omitted=0)
                 path, = (Path(arg.split("=", 1)[1]) for arg in command if arg.startswith("--report="))
                 path.write_text(json.dumps(report))
+                path.with_name("flight.csv").write_bytes(b"different" if label == "export-replay" and
+                                                          self.csv_differs else b"identical")
         else:
             self.assertEqual(os.environ["SIMXR_AUTOMATION_ONLY"], "1")
             self.assertEqual(os.environ["OPENRC_VR_MOTION"], "1")
@@ -518,6 +533,14 @@ class WindowsSimulatorTests(unittest.TestCase):
         export.assert_not_called()
         self.assertEqual(override.read_bytes(), b"changed")
 
+    def test_failed_executable_comparison_blocks_cold_launch(self):
+        self.shutdown_error = ""
+        self.csv_differs = True
+        with patch.object(windows_export, "export", return_value=self.attempt / vr.PART / "windows" / EXE), \
+                patch.object(windows_cold, "drive") as drive, self.assertRaisesRegex(ValueError, "source CSV"):
+            self.run_fixture()
+        drive.assert_not_called()
+
     def test_exact_replay_before_interactive_cold_launch(self):
         self.shutdown_error = ""
 
@@ -531,6 +554,8 @@ class WindowsSimulatorTests(unittest.TestCase):
             evidence = self.run_fixture()
         self.assertEqual(evidence["failed"], [])
         self.assertEqual(evidence["replay"]["rows"], 1201)
+        self.assertEqual(evidence["export_replay"]["rows"], 1201)
+        self.assertNotEqual(evidence["replay"]["report"], evidence["export_replay"]["report"])
         self.assertNotIn("OPENRC_VR_MOTION", drive.call_args.args[2])
         self.assertEqual(Path(drive.call_args.args[2]["SIMXR_DATA_DIR"]),
                          self.attempt / vr.PART / "cold/OpenRC Simulator VR/simulator")

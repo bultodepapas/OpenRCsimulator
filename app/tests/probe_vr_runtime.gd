@@ -2,9 +2,11 @@
 ## Run with a timeout and require "VR_PROBE completed" (see tools/vr).
 extends SceneTree
 
-const FlightCard := preload("res://tests/test_vr_flight.gd")
+## Keep test dependencies beside the probe when it runs outside an exported pack.
+const FlightCard := preload("test_vr_flight.gd")
 const RB := preload("res://physics/rigid_body.gd")
-const Observations := preload("res://tests/vr_flight_observations.gd")
+const Observations := preload("vr_flight_observations.gd")
+const EyeCapture := preload("vr_eye_capture.gd")
 var _app: Node
 var _session: Node
 var _samples := 0
@@ -206,8 +208,7 @@ func _exercise_motion(camera: Camera3D) -> bool:
 			# Read the settled pose before recenter moves the panel. The driver
 			# holds its command until the next cue.
 			await process_frame
-			var capture: GDScript = load("res://tests/vr_eye_capture.gd")
-			if not await capture.capture(camera, true) or not _app._vr_pilot.menu_focused() \
+			if not await EyeCapture.capture(camera, "lean") or not _app._vr_pilot.menu_focused() \
 					or _session.sim.tick != 0 or not _session.sim.paused or _app.pause_menu == null \
 					or _app.pause_menu._panel.global_transform != panel \
 					or not Observations.pose_matches("lean", start.affine_inverse() * camera.transform):
@@ -261,8 +262,7 @@ func _run() -> void:
 		_fail("Start panel was not centered after the first tracked pose")
 		return
 	if OS.get_environment("OPENRC_VR_CAPTURE_EYES") == "1":
-		var capture: GDScript = load("res://tests/vr_eye_capture.gd")
-		if not await capture.capture(camera):
+		if not await EyeCapture.capture(camera):
 			_fail("Eye readback failed")
 			return
 	var motion := OS.get_environment("OPENRC_VR_MOTION") == "1"

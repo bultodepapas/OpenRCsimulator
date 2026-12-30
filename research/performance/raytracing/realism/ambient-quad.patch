@@ -1,0 +1,23 @@
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1466,8 +1466,8 @@
+ 	float occlusion = 0.0;
+ 	if (reachable) {
+ 		uvec2 pixel = uvec2(gl_FragCoord.xy);
+-		// Alone: one spiral of sample_count directions rotated per pixel. Sharing (0018): one spiral of
+-		// 4 x sample_count rotated per quad, of which this fragment traces every fourth point from its quad position.
++		// At four ambient rays, rotate one spiral per sharing lane by a quarter turn.
++		// Keep the same stratified radii, quad rotation and total ray count.
+ 		uint lane = 0u;
+ 		uint stride = 1u;
+ 		uint seed = 0u;
+@@ -1491,6 +1491,9 @@
+ 			float i = float(k * stride + lane);
+ 			float disc_radius = sqrt((i + 0.5) / total);
+ 			float disc_angle = i * 2.3999632 + rotation;
++			if (sample_count == 4u && stride == 4u) {
++				disc_angle = float(k) * 2.3999632 + float(lane) * (0.25 * M_TAU) + rotation;
++			}
+ 			vec3 ray_dir = normalize((axis_x * cos(disc_angle) + axis_y * sin(disc_angle)) * disc_radius + axis_z * sqrt(max(1.0 - disc_radius * disc_radius, 0.0)));
+ 
+ 			// Closest hit, not the first one: the occlusion weight needs the hit distance.

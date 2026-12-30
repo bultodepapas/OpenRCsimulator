@@ -18,8 +18,9 @@ ROOT = Path(__file__).resolve().parents[2]
 MOTION = ROOT / "tools/vr/monado_motion.py"
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
+from tools.testqueue import snapshots
 from tools.vr import windows_edition
-from tools.vr.flight_match import verify_replay
+from tools.vr.flight_match import REPLAY_MARKER, baseline, replay_args, verify_replay
 
 
 @contextmanager
@@ -75,10 +76,10 @@ def private_keyboard(display, server, env):
     return xdotool
 
 
-def switch_windows(display, server, engine, log, env):
+def switch_windows(display, server, engine, log, env, timeout=300):
     xdotool = private_keyboard(display, server, env)
     # Only change focus on the Xvfb instance started for this probe.
-    deadline = time.monotonic() + 300
+    deadline = time.monotonic() + timeout
     for focused in ("false", "true"):
         while not log.is_file() or f"VR_PROBE request_window_focus={focused}" not in log.read_text(errors="replace"):
             if engine.poll() is not None or time.monotonic() > deadline:
@@ -164,17 +165,67 @@ def with_position_layer(env, runtime, log, library):
                 OPENRC_VR_POSITION_TEST=str(log.parent.parent / "vr-position-test"))
 
 
+PACK_HELPERS = (
+    "tools/vr/check_edition_pack.gd", "tools/vr/probe_edition_pack.gd", "tools/vr/check_monado.py",
+    "tools/vr/monado_motion.py", "tools/vr/flight_match.py", "app/tests/test_vr_flight.gd",
+    "app/tests/probe_vr_runtime.gd", "app/tests/vr_flight_observations.gd", "app/tests/vr_eye_capture.gd",
+    "app/native/vr_exit/vr_exit.gdextension", "app/native/vr_exit/libopenrc_vr_exit.so",
+)
+
+
+@contextmanager
+def pack_inputs(pack, out):
+    """Pin both the game and the external tests, including the Linux bridge."""
+    files = {name: ROOT / name for name in PACK_HELPERS}
+    files["pack"] = pack
+    before = {key: snapshots._file_stat(path) for key, path in files.items()}
+    pins = {key: snapshots._read_hash(path, before[key]) for key, path in files.items()}
+    print(f"VR pack SHA-256 {pins['pack']}", flush=True)
+    yield
+    # Each process reopens the pack. Reject replacements, even with identical bytes.
+    for key, path in files.items():
+        if snapshots._read_hash(path, before[key]) != pins[key]:
+            raise ValueError(f"VR test input changed during the flight: {path}")
+    (out / "inputs.json").write_text(json.dumps(pins, indent=2) + "\n")
+
+
+def pack_baseline(args, out, env):
+    """Check the embedded edition and derive the reference on this editor and OS."""
+    checked = out / "paired"
+    # The pose driver refuses a pre-existing game log. Keep the reference
+    # flight's profile separate so the rendered launch is genuinely fresh.
+    profile = checked / "profile"
+    profile.mkdir(parents=True, mode=0o700, exist_ok=True)
+    subprocess.run([sys.executable, "tools/godot/run_checked.py", "--out-dir", checked, "--timeout", "180",
+                    "--require-text", "VR_EDITION verified", "--require-text", "VR flight:",
+                    "--require-text", ", 0 failed", "--", args.godot, "--headless", "--audio-driver", "Dummy",
+                    "--xr-mode", "off", "--main-pack", args.pack, "--script", ROOT / "tools/vr/check_edition_pack.gd"],
+                   env=dict(env, XDG_DATA_HOME=str(profile)), check=True)
+    log, = checked.glob("*/engine.log")
+    backend, numeric = baseline(log.read_text(errors="replace"))
+    if backend != args.backend or (args.digest and numeric != args.digest):
+        raise RuntimeError("Packed flight differs from the requested backend or digest")
+    if any(profile.rglob("*.orfl")):
+        raise RuntimeError("Unexpected recording before the rendered flight")
+    return numeric
+
+
 def flight_command(args, out):
-    command = [args.package] if args.package else [args.godot, "--path", "app"]
+    probe = "res://tests/probe_vr_runtime.gd"
+    if args.pack:
+        command = [args.godot, "--main-pack", args.pack]
+        probe = str(ROOT / "tools/vr/probe_edition_pack.gd")
+    else:
+        command = [args.package] if args.package else [args.godot, "--path", "app"]
     command += ["--audio-driver", "Dummy", "--display-driver", "x11", "--resolution", "1920x1080"]
-    if args.edition:
+    if args.edition or args.pack:
         # Overriding XR mode here would hide missing multiview shaders in the preset.
         log = out / "profile" / windows_edition.PRODUCT / "logs/godot.log"
     else:
         command += ["--xr-mode", "on", "--rendering-method", "mobile", "--rendering-driver", "vulkan"]
         log = out / "profile/godot/app_userdata/OpenRC Simulator/logs/godot.log"
     command += (["--", "--vr-pilot"] if args.package else
-                ["--script", "res://tests/probe_vr_runtime.gd", "--", "--vr-pilot", "--quick-flight", "--start=runway"])
+                ["--script", probe, "--", "--vr-pilot", "--quick-flight", "--start=runway"])
     return command, log
 
 
@@ -207,11 +258,21 @@ def run_flight(args, out, runtime, env):
         markers.extend(["VR_PROBE eye=0 size=", "VR_PROBE eye=1 size=",
                         "VR_PROBE lean_eye=0 size=", "VR_PROBE lean_eye=1 size=",
                         "VR_PROBE focus_resumed tick=", "VR_PROBE completed 1200 ticks"])
+    env.pop("OPENRC_VR_VISIBILITY", None)
+    timeout = 900 if args.moving else 300
+    if args.moving:
+        env["OPENRC_VR_VISIBILITY"] = "honeybee" if args.compare_honeybee else "moving"
+        if args.compare_honeybee:
+            markers.append("VR_PROBE paint pair=factory,honeybee")
+        markers.append("VR_PROBE moving complete tick=0 frames=60")
+    if args.visibility:
+        env["OPENRC_VR_VISIBILITY"] = "1"
+        markers.append("VR_PROBE visibility complete tick=0")
     if args.position_layer:
         markers.extend(["VR_LAYER position test active",
                         "VR_PROBE position=I flags=7", "VR_PROBE position=L flags=5",
                         "VR_PROBE position_resumed=I", "VR_PROBE position_resumed=L"])
-    runner = [sys.executable, "tools/godot/run_checked.py", "--timeout", "300", "--out-dir", out / "check"]
+    runner = [sys.executable, "tools/godot/run_checked.py", "--timeout", str(timeout), "--out-dir", out / "check"]
     for marker in markers:
         runner.extend(["--require-text", marker])
     runner.append("--")
@@ -234,11 +295,11 @@ def run_flight(args, out, runtime, env):
                     if engine.wait(timeout=45):
                         raise RuntimeError(f"Package failed. See {out}")
                 return
-            with child([sys.executable, MOTION, "--log", log], out / "motion.log", env) as driver:
+            with child([sys.executable, MOTION, "--log", log, "--timeout", str(timeout)], out / "motion.log", env) as driver:
                 # run_checked handles SIGINT and reaps its Godot process group.
                 probe_env = with_position_layer(env, runtime, log, args.position_layer) if args.position_layer else env
                 with child(runner, out / "checked.log", probe_env, signal.SIGINT) as engine:
-                    switch_windows(display, server, engine, log, env)
+                    switch_windows(display, server, engine, log, env, timeout)
                     if engine.wait(timeout=90) or driver.wait(timeout=5):
                         raise RuntimeError(f"Flight failed. See {out}")
 
@@ -294,12 +355,19 @@ def verify(args, out, env):
             or flight["aircraft_reacquired"] is not True):
         raise RuntimeError("Unexpected solver, flight or head movement")
     recording, = (out / "profile").rglob("*.orfl")
-    if args.edition and (out / "profile" / windows_edition.PRODUCT) not in recording.parents:
+    if (args.edition or args.pack) and (out / "profile" / windows_edition.PRODUCT) not in recording.parents:
         raise RuntimeError("Recording escaped the VR edition profile")
-    subprocess.run([sys.executable, "tools/flight_log/flight_log.py", "replay", recording, "--out", out / "replay"],
-                   env=dict(env, GODOT=str(args.godot)), check=True)
+    if args.pack:
+        # Exercise the embedded reader without the probe or any source project.
+        dest = out / "replay"
+        dest.mkdir()
+        subprocess.run([sys.executable, "tools/godot/run_checked.py", "--out-dir", dest / "checks",
+                        "--timeout", "180", "--require-text", REPLAY_MARKER, "--", args.godot,
+                        "--main-pack", args.pack, *replay_args(recording, dest)], env=env, check=True)
+    else:
+        subprocess.run([sys.executable, "tools/flight_log/flight_log.py", "replay", recording, "--out", out / "replay"],
+                       env=dict(env, GODOT=str(args.godot)), check=True)
     verify_replay(out / "replay/replay.json", recording, args.backend)
-    print(f"Matched {args.backend} and 1200 ticks. Focus, shutdown and exact replay passed. Inspect eyes in {out}.")
 
 
 def main():
@@ -307,27 +375,44 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--godot", type=Path)
     mode.add_argument("--package", type=Path, help="Cold Linux debug executable with the exit helper")
-    parser.add_argument("--edition", action="store_true",
-                        help="Run the source flight under the separate VR preset in a private copy")
+    project = parser.add_mutually_exclusive_group()
+    project.add_argument("--pack", type=Path, help="Render and replay a trusted VR debug pack in the Linux editor")
+    project.add_argument("--edition", action="store_true",
+                         help="Run the source flight under the separate VR preset in a private copy")
+    capture = parser.add_mutually_exclusive_group()
+    capture.add_argument("--moving", action="store_true",
+                         help="Capture a 100 m roll in the desktop camera and both eyes before the packed flight")
+    parser.add_argument("--compare-honeybee", action="store_true",
+                        help="With --moving, also capture Honeybee at every factory pose")
+    capture.add_argument("--visibility", action="store_true",
+                        help="Capture the stock Ugly Stik at 50, 100 and 200 m before the packed flight")
     parser.add_argument("--wrapper", type=Path, default=Path("/usr/lib/x86_64-linux-gnu/libsocket_wrapper.so"))
     parser.add_argument("--digest")
     parser.add_argument("--expect-space", choices=("stage", "local"), help="Reject a silent reference space fallback")
     parser.add_argument("--position-layer", type=Path, help="Explicit Linux test layer for inferred and lost position")
     parser.add_argument("--backend", choices=("gdscript_reference", "native"), required=True)
     args = parser.parse_args()
+    if args.compare_honeybee and not args.moving:
+        parser.error("--compare-honeybee requires --moving")
+    if (args.visibility or args.moving) and not args.pack:
+        parser.error("--visibility or --moving requires --godot and --pack")
     if args.package:
-        if args.edition:
-            parser.error("--edition requires --godot and a private source copy")
+        if args.edition or args.pack:
+            parser.error("--edition and --pack require --godot")
         args.package = args.package.resolve(strict=True)
         if args.digest or args.position_layer or not args.package.with_name("libopenrc_vr_exit.so").is_file():
             parser.error("--package needs its exit library and takes no flight digest or test layer")
     else:
         args.godot = args.godot.resolve(strict=True)
+        if args.pack:
+            args.pack = args.pack.resolve(strict=True)
+            if not args.pack.is_file():
+                parser.error("Supply an embedded VR debug executable for --pack")
         if args.position_layer:
             args.position_layer = args.position_layer.resolve(strict=True)
             if not args.position_layer.is_file():
                 parser.error("Supply a compiled test_position_layer.cpp library")
-        if not re.fullmatch("[0-9a-f]{64}", args.digest or ""):
+        if (not args.pack or args.digest is not None) and not re.fullmatch("[0-9a-f]{64}", args.digest or ""):
             parser.error("Supply the paired flight digest for --godot")
     os.chdir(ROOT)
     if not Path(os.getenv("XR_RUNTIME_JSON", "")).is_file():
@@ -347,10 +432,16 @@ def main():
                       ("XDG_CONFIG_HOME", "config")):
         (out / name).mkdir(mode=0o700)
         env[key] = str(out / name)
-    preset = windows_edition.staged(ROOT / "app") if args.edition else nullcontext()
-    with preset, tempfile.TemporaryDirectory(prefix="vr-xr-") as folder:
-        run_flight(args, out, Path(folder), env.copy())
-    verify(args, out, env)
+    inputs = pack_inputs(args.pack, out) if args.pack else nullcontext()
+    with inputs:
+        if args.pack:
+            args.digest = pack_baseline(args, out, env)
+        preset = windows_edition.staged(ROOT / "app") if args.edition else nullcontext()
+        with preset, tempfile.TemporaryDirectory(prefix="vr-xr-") as folder:
+            run_flight(args, out, Path(folder), env.copy())
+        verify(args, out, env)
+    if not args.package:
+        print(f"Matched {args.backend} and 1200 ticks. Focus, shutdown and exact replay passed. Inspect eyes in {out}.")
 
 
 if __name__ == "__main__":

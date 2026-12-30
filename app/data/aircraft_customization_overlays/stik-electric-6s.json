@@ -7,7 +7,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "stik-electric-6s",
-      "model_manifest_sha256": "35592d3ab692c0c7ea12012e8b37c37466ae01c224254dcfa39353f553d90005",
+      "model_manifest_sha256": "0e6cfa83cfae0f490a85af367d2d98e72280ae8ad7abac9e31c4ffeac64a6a2a",
       "paint_slots": [
         {
           "id": "body",
@@ -491,7 +491,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "e6f776bed5a186033cbe6fb78f1fcd768cbf8c403ab069acf7e8e4f2e0c741d8"
+      "slots_sha256": "bd5a905bc5f0b14344dc3f0706d964125f7ecd2cce81aaf88043f6089d6a26b3"
     }
   ]
 }

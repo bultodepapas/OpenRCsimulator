@@ -158,6 +158,8 @@ func prime_surfaces() -> void:
 	if _nitro != null:
 		_nitro.reset()
 	present(0.0, 0.0, 0.0, 12000.0, 12000.0)
+	if _blur != null:
+		_blur.prime_draw()
 	if _hull != null and _damage.x == 0.0:
 		_show_scuff(Vector3(0, 0.033, -0.3), 1.0)
 	if effects_enabled:

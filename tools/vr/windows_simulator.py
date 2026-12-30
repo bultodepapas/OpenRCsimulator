@@ -21,7 +21,7 @@ from tools.flight_log import flight_log
 from tools.godot.run_checked import run_checked
 from tools.testqueue import common
 from tools.vr import check_stereo
-from tools.vr.flight_match import baseline, verify_replay
+from tools.vr.flight_match import REPLAY_MARKER, baseline, replay_args, verify_export_replay, verify_replay
 from tools.vr.monado_motion import MOVES
 from tools.vr.windows_edition import EXE, PRODUCT
 
@@ -318,6 +318,12 @@ def run_partition(directory: Path, *, part=PART) -> dict:
             raise ValueError("The simulator override changed during the source flight")
         override.unlink()
         exe = export(ROOT, templates, out, env, pilot, missing_uids)
+        dest = out / "export-replay"
+        dest.mkdir()
+        check("export-replay", replay_args(recording, dest), [REPLAY_MARKER], executable=standard_command(exe))
+        if evidence["failed"]:
+            return evidence
+        evidence["export_replay"] = verify_export_replay(dest, recording, evidence["replay"])
         evidence["export"] = _cold(exe, out, xr_env)
         _check_eyes(out, evidence)
         if not evidence["export"]["arrival"]["aligned"]:
@@ -338,7 +344,13 @@ def _check_child(attempt: Path, command: list[str]) -> None:
         if command != [str(exe), *COLD_ARGS]:
             raise ValueError("Expected this attempt's pinned VR candidate and fixed launch options")
     elif Path(command[0]) != Path(os.environ["OPENRC_GODOT"]):
-        if command != [str(attempt / PART / "windows" / EXE), *COLD_ARGS]:
+        out = attempt / PART
+        exe = str(out / "windows" / EXE)
+        if command == [exe, *COLD_ARGS]:
+            return
+        recordings = list((out / "profile").rglob("*.orfl"))
+        if (request["preset"] != "suite" or request["environment"] != {"OPENRC_TEST_PART": PART}
+                or len(recordings) != 1 or command != [exe, *replay_args(recordings[0], out / "export-replay")]):
             raise ValueError("Expected the registered editor or this attempt's Windows VR debug export")
 
 

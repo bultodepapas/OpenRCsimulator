@@ -2,6 +2,7 @@
 # Run: godot --headless --path app --script res://aircraft/verify_controls.gd
 extends SceneTree
 
+const VisualChecks := preload("res://aircraft/visual_checks.gd")
 const AirplaneAdapter := preload("res://render/airplane.gd")
 const ControlsBuilder := preload("res://aircraft/ugly_stik_controls.gd")
 const Installation := preload("res://aircraft/ugly_stik_installation.gd")
@@ -52,6 +53,27 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
+# Closing a linkage does not prove that the foot lands on the moving sheet.
+# Probe the actual brass batch against the sheet in hinge-local millimetres.
+func _check_tail_foot(hinge: Node3D, surface: String, outward: Vector3) -> void:
+	var sheet := hinge.get_node(surface) as MeshInstance3D
+	var horn := hinge.get_node(surface + "_control_horn") as Node3D
+	var faces := VisualChecks.render_faces_mm(sheet.mesh, sheet.transform)
+	var skin := TriangleMesh.new()
+	skin.create_from_faces(faces)
+	var first := INF
+	var last := -INF
+	for child in horn.get_children():
+		if not child is MeshInstance3D: continue
+		var part := child as MeshInstance3D
+		var transform := horn.transform * part.transform
+		for p in VisualChecks.render_faces_mm(part.mesh, transform):
+			if not skin.intersect_segment(p + outward * 0.05, p - outward * 0.05).is_empty():
+				first = minf(first, p.z)
+				last = maxf(last, p.z)
+	_check(surface + " horn seats on the moving sheet over its 20 mm base", first > 0.0 and last - first >= 19.9)
+
+
 func _run() -> void:
 	var airplane: Dictionary = AirplaneAdapter.build()
 	var root: Node3D = airplane.root
@@ -69,6 +91,8 @@ func _run() -> void:
 		quit(1)
 	_check("two Jensen aileron servos", controls.servos.has_all(["aileron_left", "aileron_right"]))
 	_check("two tail servos", controls.servos.has_all(["elevator", "rudder"]))
+	_check_tail_foot(airplane.hinges.elevator, "elevator", Vector3.DOWN)
+	_check_tail_foot(airplane.hinges.rudder, "rudder", Vector3.RIGHT)
 	_check("throttle servo is animated by the throttle linkage", controls.servos.has("throttle") and controls.servos.throttle.animated and controls.mechanisms.throttle.kind == "cable")
 	# US-V18b: the throttle cable tube stays inside the fuselage (sides, floor, under the top sheeting) behind F1.
 	var tube_outside := _tube_outside(controls.mechanisms.throttle)

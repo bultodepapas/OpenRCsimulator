@@ -5,7 +5,7 @@
 	"size": [
 		1.522,
 		0.442,
-		1.327
+		1.328
 	],
 	"collision_parts": [
 		{
@@ -76,7 +76,7 @@
 		{
 			"part": "propeller",
 			"center": [
-				-0.000148467719554901,
+				-0.0001484677195549,
 				0.248495817184448,
 				-0.57662034034729
 			],
@@ -87,11 +87,11 @@
 			]
 		}
 	],
-	"source_triangles": 176364,
-	"triangles": 21178,
+	"source_triangles": 179954,
+	"triangles": 21088,
 	"lod_triangles": [
-		19362,
-		19228
+		19738,
+		19490
 	],
 	"surfaces": 39,
 	"ground_pitch_deg": -0.52,
@@ -101,61 +101,61 @@
 		[
 			-0.183000013232231,
 			0.0,
-			-0.0894670188426971
+			-0.132929980754852
 		],
 		[
 			0.177000001072884,
 			0.0,
-			-0.0894670188426971
+			-0.132929980754852
 		],
 		[
 			-0.00274999998509884,
 			0.0,
-			-0.440757393836975
+			-0.484220325946808
 		]
 	],
 	"source_builder": "res://render/airplane.gd::build(jensen-das-ugly-stik-60)",
 	"source_identity": {
 		"manifest": {
 			"path": "res://data/aircraft_models/jensen-das-ugly-stik-60.json",
-			"sha256": "912bee8177251ecf7ed58cb50ee05439d2806ca181c41f86b397b40555b40e55",
-			"pinned_sha256": "912bee8177251ecf7ed58cb50ee05439d2806ca181c41f86b397b40555b40e55",
+			"sha256": "ce632064820a6418ee69cd1f8c1e8f1b40a575f5602ce7d3f36a0cc641f96267",
+			"pinned_sha256": "ce632064820a6418ee69cd1f8c1e8f1b40a575f5602ce7d3f36a0cc641f96267",
 			"matches_pin": true
 		},
 		"builder": {
 			"path": "res://aircraft/ugly_stik_model.gd",
-			"sha256": "bccbe905a3d72a6ba75bad0f2cc1f733b4f2d17959257345f95a5a0770dca759",
-			"pinned_sha256": "bccbe905a3d72a6ba75bad0f2cc1f733b4f2d17959257345f95a5a0770dca759",
+			"sha256": "e80e02e85f7cedea74da30272e6458599e40ffdb482a0bc41fab9b998144410a",
+			"pinned_sha256": "e80e02e85f7cedea74da30272e6458599e40ffdb482a0bc41fab9b998144410a",
 			"matches_pin": true
 		},
 		"geometry_script": {
 			"path": "res://aircraft/ugly_stik_geometry.gd",
-			"sha256": "9d3d4fc3ed499e4658f41d17b0003cb99fbb832bcde41272ab3a3e54ea0c51ed",
-			"pinned_sha256": "9d3d4fc3ed499e4658f41d17b0003cb99fbb832bcde41272ab3a3e54ea0c51ed",
+			"sha256": "1891fac0c61aefbc409e8eb55aa0c4b1b9e9a8cb1855ff3e9832b981626d805b",
+			"pinned_sha256": "1891fac0c61aefbc409e8eb55aa0c4b1b9e9a8cb1855ff3e9832b981626d805b",
 			"matches_pin": true
 		},
 		"fleet_collector": {
 			"path": "res://scenery/fleet.gd",
-			"sha256": "690c97188371aa41e17a2a3834f9456e59fc38d270749f970afbef02573e6bd7",
-			"pinned_sha256": "690c97188371aa41e17a2a3834f9456e59fc38d270749f970afbef02573e6bd7",
+			"sha256": "2b1aef21da11fa4d6c09265cd767b3a1e204cb6a44af59933399a8048dfad267",
+			"pinned_sha256": "2b1aef21da11fa4d6c09265cd767b3a1e204cb6a44af59933399a8048dfad267",
 			"matches_pin": true
 		},
 		"airplane_snapshot_builder": {
 			"path": "res://render/airplane.gd",
-			"sha256": "b395edee0199f290accef2a1da93a4364ce418e8ff8ae90e1be43b89a68ae04d",
-			"pinned_sha256": "b395edee0199f290accef2a1da93a4364ce418e8ff8ae90e1be43b89a68ae04d",
+			"sha256": "951790b0376aa91f50fd3006d9ce9c5538148f08e90814176aa81b536275c1bc",
+			"pinned_sha256": "951790b0376aa91f50fd3006d9ce9c5538148f08e90814176aa81b536275c1bc",
 			"matches_pin": true
 		},
 		"baker": {
 			"path": "res://../tools/scenery/bake_parked_aircraft.gd",
-			"sha256": "b22021d353a86cc7e6b3371ccd3ae155f7e2dd48aabf06579f9ffafbf6790821",
-			"pinned_sha256": "b22021d353a86cc7e6b3371ccd3ae155f7e2dd48aabf06579f9ffafbf6790821",
+			"sha256": "d7b130618e2f26b644f6a3dca481f77f0ae2b28a0e91dc308f9b0c1caa6aa9ff",
+			"pinned_sha256": "d7b130618e2f26b644f6a3dca481f77f0ae2b28a0e91dc308f9b0c1caa6aa9ff",
 			"matches_pin": true
 		},
 		"geometry_source": {
 			"path": "assets/aircraft/ugly-stik-60/geometry.json",
-			"sha256": "800d58b7e94ff3a4c29a008316dda3bd062f1a79d4ea06bfd529463407552631",
-			"pinned_sha256": "800d58b7e94ff3a4c29a008316dda3bd062f1a79d4ea06bfd529463407552631",
+			"sha256": "797b56332eb3808af113aa5759567cb9e9f31204d8834954473dac602fdf18c9",
+			"pinned_sha256": "797b56332eb3808af113aa5759567cb9e9f31204d8834954473dac602fdf18c9",
 			"matches_pin": true
 		},
 		"asset": {

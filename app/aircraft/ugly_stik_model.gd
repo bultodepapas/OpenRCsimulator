@@ -156,11 +156,13 @@ static func _prism(label: String, outline: Array, thickness: float, color: Color
 		has_gap = has_gap or on_hinge
 		var region := "white" if textured else "red" if on_hinge or stab else ""
 		if flat[i]:
-			var a := to_3d.call(polygon[i], -half) as Vector3
-			var b := to_3d.call(polygon[i], half) as Vector3
-			var c := to_3d.call(polygon[j], half) as Vector3
-			var d := to_3d.call(polygon[j], -half) as Vector3
-			_quad(gap if on_hinge else st, a, b, c, d, n, region)
+			# Share the round band's height samples at both ends. One tall
+			# quad would leave T-junctions at every intermediate ring.
+			for k in EDGE_ROUND_STEPS:
+				var h0 := half * cos(PI * k / EDGE_ROUND_STEPS)
+				var h1 := half * cos(PI * (k + 1) / EDGE_ROUND_STEPS)
+				_quad(gap if on_hinge else st, to_3d.call(polygon[i], h0), to_3d.call(polygon[i], h1),
+					to_3d.call(polygon[j], h1), to_3d.call(polygon[j], h0), n, region)
 			continue
 		var rings: Array = [] # per end vertex: [points over the half round, normals]
 		for v in [i, j]:
@@ -307,6 +309,15 @@ static func _fuselage(root: Node3D) -> void:
 
 
 # A traced tip tapers spanwise toward the leading edge, preserving nominal maximum span.
+# Jensen's cut-outs are shallow arcs with a point between them. Include
+# each valley and cusp explicitly, independent of the panel tessellation.
+const ARC_STEPS := 8
+
+
+static func _scallop(t: float, depth: float) -> float:
+	return 4.0 * depth * t * (1.0 - t)
+
+
 # span_offset maps a moving panel's local coordinates back to its fixed wing frame.
 static func _wing_vertex(x: float, point: Array, z_offset: float, span_offset: float, chord_origin: float) -> Vector3:
 	var w: Dictionary = D.wing
@@ -316,7 +327,12 @@ static func _wing_vertex(x: float, point: Array, z_offset: float, span_offset: f
 		var t: float = (absf(span_x) - w.tip_start) / (w.span / 2.0 - w.tip_start)
 		var edge_x: float = lerpf(w.tip_le_span, w.span / 2.0, clampf(u, 0.0, 1.0))
 		span_x = signf(span_x) * lerpf(w.tip_start, edge_x, t)
-	var scallop := float(Finish.Appearance.DATA.scallops.depth_m) * pow(sin(PI * absf(x + span_offset) / float(Finish.Appearance.DATA.scallops.pitch_m)), 2.0) if u > 0.999 else 0.0
+	var scallop := 0.0
+	if u > 0.999 and not is_zero_approx(span_offset):
+		var arcs: Dictionary = Finish.Appearance.DATA.scallops
+		var phase: float = (absf(x + span_offset) - w.aileron_inner - w.inboard_gap) / arcs.pitch_m
+		if phase > 0.0 and phase < arcs.count:
+			scallop = _scallop(fposmod(phase, 1.0), arcs.depth_m)
 	return Vector3(span_x - span_offset, point[1] * w.chord, point[0] * w.chord + z_offset - scallop)
 
 
@@ -399,16 +415,28 @@ static func _wing_panel(label: String, x0: float, x1: float, section: Array, col
 	var gap := SurfaceTool.new()
 	gap.begin(Mesh.PRIMITIVE_TRIANGLES)
 	gap.set_material(Finish.hinge_gap())
-	var count := maxi(1, int(ceil((x1 - x0) / 0.01016))) if chord_origin > 0 else 1
+	var stations: Array[float] = [x0, x1]
+	if not is_zero_approx(span_offset):
+		var arcs: Dictionary = Finish.Appearance.DATA.scallops
+		var inner := x0 if span_offset > 0 else x1
+		for step in range(1, int(arcs.count) * ARC_STEPS + 1):
+			stations.append(inner + signf(span_offset) * step * float(arcs.pitch_m) / ARC_STEPS)
+		stations.append(signf(span_offset) * float(D.wing.tip_start) - span_offset)
+		stations.sort()
 	var uv_offset := Vector3(span_offset, 0, chord_origin * float(D.wing.chord) - z_offset)
 	var half_span: float = float(D.wing.span) / 2.0
 	var tip_x := x1 if is_equal_approx(absf(x1 + span_offset), half_span) else (x0 if is_equal_approx(absf(x0 + span_offset), half_span) else NAN)
 	var ring := func(x: float, point: Array) -> Vector3:
-		return _tip_vertex(tip_x, point, TIP_ROUND_M, 1.0, z_offset, span_offset, chord_origin) if is_finite(tip_x) and is_equal_approx(x, tip_x) \
-			else _wing_vertex(x, point, z_offset, span_offset, chord_origin)
-	for span_i in count:
-		var lo := lerpf(x0, x1, float(span_i) / count)
-		var hi := lerpf(x0, x1, float(span_i + 1) / count)
+		if is_finite(tip_x) and is_equal_approx(x, tip_x):
+			return _tip_vertex(tip_x, point, TIP_ROUND_M, 1.0, z_offset, span_offset, chord_origin)
+		var v := _wing_vertex(x, point, z_offset, span_offset, chord_origin)
+		# Mitre both W1 faces to the centre plane after the dihedral rotation.
+		if is_zero_approx(x + span_offset):
+			v.x = v.y * tan(parent.rotation.z)
+		return v
+	for span_i in stations.size() - 1:
+		var lo := stations[span_i]
+		var hi := stations[span_i + 1]
 		for i in section.size():
 			var j := (i + 1) % section.size()
 			var p := Vector3(0, section[i][1] * D.wing.chord, section[i][0] * D.wing.chord + z_offset)
@@ -479,11 +507,12 @@ static func _wing_panel(label: String, x0: float, x1: float, section: Array, col
 		var tip_cap := is_finite(tip_x) and is_equal_approx(x, tip_x)
 		for i in range(0, triangles.size(), 3):
 			# Closed caps use the same planar atlas and winding as the adjacent skin.
-			var vertices := [_wing_vertex(x, section[triangles[i]], z_offset, span_offset, chord_origin), _wing_vertex(x, section[triangles[i + 1]], z_offset, span_offset, chord_origin), _wing_vertex(x, section[triangles[i + 2]], z_offset, span_offset, chord_origin)]
-			if tip_cap:
-				vertices = []
-				for k in 3: vertices.append(_tip_vertex(tip_x, section[triangles[i + k]], 0.0, TIP_CAP_SCALE, z_offset, span_offset, chord_origin))
+			var vertices: Array[Vector3] = []
+			for k in 3:
+				var sample: Array = section[triangles[i + k]]
+				vertices.append(_tip_vertex(tip_x, sample, 0.0, TIP_CAP_SCALE, z_offset, span_offset, chord_origin) if tip_cap else ring.call(x, sample))
 			var n := cap_normal if tip_cap else Vector3(-1 if x == x0 else 1, 0, 0)
+			if root_rib: n = n.rotated(Vector3.BACK, -parent.rotation.z)
 			if (vertices[2] - vertices[0]).cross(vertices[1] - vertices[0]).dot(n) < 0: vertices.reverse()
 			for point in vertices:
 				target.set_normal(n)
@@ -597,7 +626,20 @@ static func _curved_outline(outline: Array) -> Array:
 # Keep one named mesh/hinge interface while relieving the elevator around the rudder sweep.
 static func _elevator_mesh(outline: Array, t: Dictionary, parent: Node3D) -> void:
 	var polygon := PackedVector2Array()
-	for p in outline: polygon.append(Vector2(p[0], p[1]))
+	for i in outline.size():
+		var p := Vector2(outline[i][0], outline[i][1])
+		polygon.append(p)
+		var q: Array = outline[(i + 1) % outline.size()]
+		if p.x >= 0 or q[0] <= 0: continue
+		# Sheet 1. Mirror four arcs about the centre relief, leaving the
+		# flared corners and the bridge ahead of the rudder notch intact.
+		var arcs: Dictionary = t.elevator_scallops
+		var steps := int(arcs.count_per_side) * ARC_STEPS
+		for step in range(1, steps * 2 + 1):
+			var sample := mini(step, steps * 2 + 1 - step)
+			var x := p.x + sample * float(arcs.pitch_m) / ARC_STEPS
+			var depth := _scallop(float(sample % ARC_STEPS) / ARC_STEPS, arcs.depth_m)
+			polygon.append(Vector2(x if step <= steps else -x, p.y - depth))
 	var combined := _surface(RED, true)
 	var combined_gap := SurfaceTool.new()
 	combined_gap.begin(Mesh.PRIMITIVE_TRIANGLES)

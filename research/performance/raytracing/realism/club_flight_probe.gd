@@ -188,6 +188,13 @@ class Flight extends "v1_flight_probe.gd".Flight:
 				or not _select_capture_view(_user_args().view) or not _visual_pose.is_empty():
 			_fail_probe("Expected the selected editor, Vulkan Forward+, native scale, calm natural light and requested camera")
 			return
+		if light_trial == "flat_ambient8":
+			# Compare only the ambient count. Preserve the saved High profile.
+			if not is_instance_valid(_ray_tracing):
+				_fail_probe("Missing Full controller for the ambient comparison")
+				return
+			_expected_full_rays = [16, 8, 1]
+			_ray_tracing.ambient_samples = 8
 		if not landing_direction.is_empty():
 			_ticks = Approach.TICKS
 		await super(time, commands, out)
@@ -335,13 +342,16 @@ func _initialize() -> void:
 			valid = false
 	if approach and (args.has("alt") or args.get("start", "airborne") != "airborne" or args.get("landscape", "club_field") != "club_field"):
 		valid = false
+	var timed := OS.get_environment("OPENRC_RT_TIMING") == "1"
 	if not flight.light_trial.is_empty():
 		var prefix := "directional_" if OS.get_environment("OPENRC_RT_DIRECTIONAL_FILL") == "1" else "flat_"
+		var trials := [prefix + "high", prefix + "half"]
+		if prefix == "flat_" and not timed:
+			trials.append("flat_ambient8")
 		flight.green_bank = not approach and args.get("landscape") == "green_paradise"
 		valid = valid and not flight.review and args.get("view") == ("closeup" if flight.green_bank else "pilot") and ( \
 			(flight.arm == "patched_off" and flight.light_trial == prefix + "off") or \
-			(flight.arm == "full" and flight.light_trial in [prefix + "high", prefix + "half"]))
-	var timed := OS.get_environment("OPENRC_RT_TIMING") == "1"
+			(flight.arm == "full" and flight.light_trial in trials))
 	if OS.get_environment("OPENRC_RT_BANK_TERMS") == "1":
 		# Keep the held draws in a separate replay so the moving comparison has no pauses.
 		valid = valid and flight.green_bank and flight.light_trial == "flat_high"

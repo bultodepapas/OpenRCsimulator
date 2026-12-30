@@ -294,6 +294,16 @@ class Circuit extends "club_flight_probe.gd".Flight:
 class Pictures extends "club_flight_probe.gd".Flight:
 	var tape := HashingContext.new()
 
+	# The optional pilot review keeps the usual comparison frames and fills in
+	# motion at the probe's 60 Hz draw rate. Never read back a timed circuit.
+	var motion_review := false
+
+	func _sample_tick(tick: int) -> bool:
+		if motion_review:
+			if green_bank or (tick >= 1800 and tick < 2040) or (tick >= 2628 and tick < 2868):
+				return true
+		return super(tick)
+
 	func _record_source() -> bool:
 		return true
 
@@ -328,6 +338,8 @@ func _preset(scene) -> bool:
 func _pictures(view: String) -> void:
 	var scene := Pictures.new()
 	var args := scene._user_args()
+	scene.motion_review = view.ends_with("_motion")
+	view = view.trim_suffix("_motion")
 	var bank := view == "bank"
 	scene.arm = OS.get_environment("OPENRC_RT_ARM")
 	# V1 checks the installed backend against this argument before recording.

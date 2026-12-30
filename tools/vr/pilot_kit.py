@@ -3,6 +3,7 @@
 import argparse
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -52,6 +53,13 @@ def approved_files(job, pilot):
             or checks["replay"]["rows"] != 1201 or checks["export"]["backend"] != checks["backend"]
             or not 0 < checks["export"]["xr_focus_hold_tick"] < checks["export"]["paused_tick"]):
         raise ValueError("Expected the matching pilot export, replay and focus exercise")
+    replay = checks["replay"]
+    exported = checks.get("export_replay")
+    hashes = (replay.get("source_sha256"), replay.get("solver_sha256"))
+    if (not isinstance(exported, dict) or replay.get("backend") != checks["backend"]
+            or not all(isinstance(h, str) and re.fullmatch(r"[0-9a-f]{64}", h) for h in hashes)
+            or any(exported.get(k) != replay[k] for k in ("backend", "rows", "source_sha256", "solver_sha256"))):
+        raise ValueError("Missing or inconsistent executable replay")
     source = checks.get("stereo", {})
     cold = checks["export"].get("stereo", {})
     if (not source.get("vr") or not cold.get("arrival") or not cold.get("pilot")

@@ -11,6 +11,7 @@ try:
 except ImportError:
     Image = None
 else:
+    from tools.vr import check_moving, check_stereo, check_visibility
     from tools.vr.check_stereo import verify, verify_cold
 
 
@@ -53,6 +54,167 @@ class StereoTests(unittest.TestCase):
             (self.profile / f"lean-123-{eye}.png").write_bytes((self.profile / f"vr-123-{eye}.png").read_bytes())
         with self.assertRaises(ValueError):
             verify(self.folder, lean=True)
+
+    def visibility(self):
+        log = self.capture()
+        # Known optical centres from the off-axis stereo fixture. Each
+        # aircraft is deliberately smaller at greater range.
+        poses = [dict(azimuth=az, elevation=el, heading=heading, bank=bank)
+                 for el in (10, 1)
+                 for az, heading, bank in ((-15, -90, 0), (-5, 180, -30), (5, 180, 30), (15, 90, 0))]
+        with log.open("a") as output:
+            print("VR_PROBE visibility complete tick=0 poses=" + json.dumps(poses), file=output)
+            for eye, center in enumerate((176, 144)):
+                for tag, width in (("before", 0), ("after", 0), ("range-50", 6),
+                                   ("range-100", 3), ("range-200", 1)):
+                    image = Image.new("RGB", (320, 352), (200, 200, 200))
+                    image.putpixel((center, 40), (20, 20, 20))
+                    if width:
+                        for x in (-44, -14, 14, 44):
+                            for y in (144, 173):
+                                start = center + x - width // 2
+                                image.paste((16, 29, 41), (start, y, start + width, y + 1))
+                    path = self.profile / f"{tag}-123-{eye}.png"
+                    image.save(path)
+                    print(f"VR_PROBE {tag}_eye={eye} size=(320, 352) file={path}", file=output)
+
+    def test_visibility_measures_all_paired_projections(self):
+        self.visibility()
+        samples = check_visibility.verify(self.folder)["samples"]
+        self.assertEqual(len(samples), 48)
+        self.assertEqual([row["width_px"] for row in samples], [6] * 16 + [3] * 16 + [1] * 16)
+        self.assertEqual([samples[i]["center_px"] for i in (0, 8)], [(132, 144), (100, 144)])
+
+    def test_visibility_rejects_stray_pixels_and_clipped_targets(self):
+        empty = Image.new("RGB", (32, 32))
+        for x, error in ((20, "misses projected aircraft"), (23, "Clipped mask")):
+            target = empty.copy()
+            target.putpixel((x, 16), (8, 0, 0))
+            with self.subTest(x=x), self.assertRaisesRegex(ValueError, error):
+                check_visibility.footprint(empty, empty, target, (16, 16), 8)
+
+    def test_visibility_rejects_bad_controls_and_mixed_ranges(self):
+        self.visibility()
+        for replacement, original, error in (("range-100-123-0", "after-123-0", "Background changed"),
+                                             ("before-123-0", "range-50-123-0", "No aircraft"),
+                                             ("range-50-123-0", "range-50-123-1", "Duplicate eyes"),
+                                             ("range-50-123-0", "range-200-123-0", "Repeated")):
+            path = self.profile / (original + ".png")
+            saved = path.read_bytes()
+            path.write_bytes((self.profile / (replacement + ".png")).read_bytes())
+            with self.subTest(original=original), self.assertRaisesRegex(ValueError, error):
+                check_visibility.verify(self.folder)
+            path.write_bytes(saved)
+
+    def moving(self, paired=False):
+        log = self.capture()
+        xr, _ = check_stereo.diagnostics(log)
+        with log.open("a") as output:
+            if paired:
+                print("VR_PROBE paint pair=factory,honeybee tier=low manifest=" + "c" * 64, file=output)
+            print("VR_PROBE roll origin=(0, 80) desktop=(1920, 1080) span=1.5", file=output)
+
+            def crop(tag, eye, center=None, index=0):
+                desktop = tag.removeprefix("honeybee-").startswith(("empty-", "pilot-"))
+                size = (1920, 1080) if desktop else (320, 352)
+                image = Image.new("RGB", (320, 192), (180, 190, 210 - eye))
+                if center:
+                    x, y = center
+                    color = (120 + index, 170, 210) if tag.startswith("honeybee-") else (index, 20, 40)
+                    image.paste(color, (x - 2, y - 1, x + 3, y + 1))
+                path = self.profile / f"{tag}-123-{eye}.png"
+                image.save(path)
+                print(f"VR_PROBE {tag}_eye={eye} size={size} file={path}", file=output)
+
+            for eye in range(2):
+                crop("arc-before", eye)
+                crop("arc-after", eye)
+            for i in range(60):
+                crop(f"empty-{i:02}", 0)
+                crop(f"pilot-{i:02}", 0, (160, 96), i)
+                if paired:
+                    crop(f"honeybee-pilot-{i:02}", 0, (160, 96), i)
+                for eye in range(2):
+                    pose = dict(azimuth=3 + 12 * i / 59, elevation=2.3)
+                    x, y = check_visibility.project(xr, eye, pose, 100)
+                    crop(f"arc-{i:02}", eye, (x, y - 80), i)
+                    if paired:
+                        crop(f"honeybee-arc-{i:02}", eye, (x, y - 80), i)
+                print(f"VR_PROBE roll frame={i} range=100 fov=30.21915", file=output)
+            print("VR_PROBE moving complete tick=0 frames=60", file=output)
+        return log
+
+    def test_factory_and_honeybee_share_controls_and_preserve_paint_identity(self):
+        log = self.moving(paired=True)
+        data = check_moving.verify(self.folder)
+        self.assertEqual(data["tier"], "low")
+        self.assertEqual(len(data["sources"]), 424)
+        self.assertEqual(len(data["samples"]), 360)
+        self.assertEqual(data["strong_delta"], 64)
+        self.assertEqual(len(data["paired_counts"]), 6)
+        for row in data["paired_counts"]:
+            expected = (0, 60, 0) if row["metric"] == "changed_px" else (0, 0, 60)
+            self.assertEqual((row["more"], row["same"], row["fewer"]), expected)
+        for first, second in zip(data["samples"][::2], data["samples"][1::2]):
+            self.assertEqual((first["paint"], second["paint"]), ("factory", "honeybee"))
+            self.assertEqual((first["strong_px"], second["strong_px"]), (10, 0))
+            for field in ("frame", "view", "bank_deg", "center_px", "changed_px"):
+                self.assertEqual(first[field], second[field])
+        out = self.folder / "viewer"
+        check_moving.write_report(self.folder, out, data)
+        self.assertEqual(len(list(out.glob("*.png"))), 424)
+        self.assertNotIn("PAIRED_COUNTS", (out / "index.html").read_text(encoding="utf-8"))
+        text = log.read_text()
+        log.write_text(text.replace("factory,honeybee", "factory,unknown"))
+        with self.assertRaisesRegex(ValueError, "comparison identity"):
+            check_moving.verify(self.folder)
+        log.write_text(text.replace("VR_PROBE honeybee-arc-00_eye=1", "discarded"))
+        with self.assertRaisesRegex(ValueError, "Missing or duplicated"):
+            check_moving.verify(self.folder)
+        log.write_text(text)
+        target = self.profile / "honeybee-arc-00-123-1.png"
+        with Image.open(target) as img:
+            img.putpixel((1, 1), (100, 0, 0))
+            img.save(target)
+        with self.assertRaisesRegex(ValueError, "outside the aircraft window"):
+            check_moving.verify(self.folder)
+        target.write_bytes((self.profile / "arc-00-123-1.png").read_bytes())
+        with self.assertRaisesRegex(ValueError, "Repeated frame"):
+            check_moving.verify(self.folder)
+
+    def test_moving_matches_all_three_views_and_writes_verified_crops(self):
+        self.moving()
+        data = check_moving.verify(self.folder)
+        self.assertEqual(len(data["samples"]), 180)
+        self.assertEqual({s["changed_px"] for s in data["samples"]}, {10})
+        self.assertEqual([s["view"] for s in data["samples"][:3]], ["desktop", "left", "right"])
+        out = self.folder / "viewer"
+        check_moving.write_report(self.folder, out, data)
+        self.assertEqual(len(list(out.glob("*.png"))), 244)
+        self.assertNotIn("SAMPLE_DATA", (out / "index.html").read_text(encoding="utf-8"))
+        (self.profile / "arc-59-123-0.png").write_bytes(b"stale")
+        with self.assertRaisesRegex(ValueError, "Changed after"):
+            check_moving.write_report(self.folder, self.folder / "changed", data)
+
+    def test_moving_rejects_drift_stale_frame_wrong_zoom_and_missing_sample(self):
+        log = self.moving()
+        text = log.read_text()
+        for old, new, error in (("frame=25 ", "frame=24 ", "ordered"),
+                                ("range=100", "range=101", "range"),
+                                ("fov=30.21915", "fov=45", "zoom")):
+            log.write_text(text.replace(old, new, 1))
+            with self.assertRaisesRegex(ValueError, error):
+                check_moving.verify(self.folder)
+        log.write_text(text)
+        for dest, source, error in (("arc-after", "arc-00", "Background changed"),
+                                    ("arc-01", "arc-00", "Repeated frame"),
+                                    ("pilot-00", "empty-00", "No aircraft")):
+            path = self.profile / f"{dest}-123-0.png"
+            saved = path.read_bytes()
+            path.write_bytes((self.profile / f"{source}-123-0.png").read_bytes())
+            with self.assertRaisesRegex(ValueError, error):
+                check_moving.verify(self.folder)
+            path.write_bytes(saved)
 
     def cold_capture(self):
         log = self.capture(windows=True)

@@ -43,8 +43,9 @@ class PilotKitTests(unittest.TestCase):
         edges = [[281, 523], [115, 357]]
         export = dict(backend="gdscript_reference", xr_focus_hold_tick=24, paused_tick=60,
                       stereo=dict(arrival=edges, pilot=edges, both_eyes_changed=True))
+        replay = dict(rows=1201, backend=export["backend"], source_sha256="1" * 64, solver_sha256="2" * 64)
         evidence = dict(partition="vr-simulator", failed=[], pilot=self.pilot, backend=export["backend"],
-                        export=export, replay=dict(rows=1201), stereo=dict(vr=edges))
+                        export=export, replay=replay, export_replay=replay, stereo=dict(vr=edges))
         verdict = self.root / "verdict.json"
         verdict.write_text(json.dumps(dict(ok=True, complete=True, evidence=evidence)))
         artifacts = {p.relative_to(self.root).as_posix(): sha256(p.read_bytes()).hexdigest()
@@ -91,6 +92,27 @@ class PilotKitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "matching pilot export"):
             self.package()
         self.assertFalse(self.target.exists())
+
+    def test_no_kit_with_missing_or_mismatched_executable_replay(self):
+        verdict = self.root / "verdict.json"
+        saved = verdict.read_bytes()
+        for key in ("missing", "null", "malformed", "source_sha256", "solver_sha256", "rows", "backend"):
+            result = json.loads(saved)
+            evidence = result["evidence"]
+            if key == "missing":
+                del evidence["export_replay"]
+            elif key == "null":
+                evidence["export_replay"] = None
+            elif key == "malformed":
+                for section in ("replay", "export_replay"):
+                    evidence[section]["solver_sha256"] = "invalid"
+            else:
+                evidence["export_replay"][key] = "changed"
+            verdict.write_text(json.dumps(result))
+            self.data["artifacts"]["verdict.json"] = sha256(verdict.read_bytes()).hexdigest()
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "executable replay"):
+                self.package()
+            self.assertFalse(self.target.exists())
 
     def test_no_kit_without_the_initial_and_recentered_stereo_checks(self):
         verdict = self.root / "verdict.json"

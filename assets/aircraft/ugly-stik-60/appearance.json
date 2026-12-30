@@ -34,10 +34,11 @@
     "description": "Same composition as upper wing; not documented in the owner's photographs"
   },
   "scallops": {
-    "kind": "artistic_estimate",
-    "source": "Jensen plan trailing-edge silhouette; depth and regular spacing simplified",
-    "pitch_m": 0.0508,
-    "depth_m": 0.0028
+    "kind": "plan_trace",
+    "source": "Jensen oz1253 sheet 2, left wing at 100 dpi. Ten arcs from x3900 to 2100, 17-19 px deep. Scale along the span by 762/3070 and across the chord by 304.8/1330. Smooth outboard extension held at the nominal chord.",
+    "count": 10,
+    "pitch_m": 0.04468,
+    "depth_m": 0.0041
   },
   "materials": {
     "kind": "artistic_estimate",

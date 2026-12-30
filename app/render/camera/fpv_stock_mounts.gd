@@ -2,7 +2,7 @@
 extends RefCounted
 
 const BASIC_STIK := "jensen-das-ugly-stik-60"
-const BASIC_STIK_MANIFEST := "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420"
+const BASIC_STIK_MANIFEST := "ce632064820a6418ee69cd1f8c1e8f1b40a575f5602ce7d3f36a0cc641f96267"
 const STIK_HUB := Vector3(0.0, -0.005, -0.408276)
 const X99_NOSE := Vector3(0.005990, 0.008751, -0.300727)
 const LENS_AHEAD_M := 0.040
@@ -17,7 +17,7 @@ const NOSES := {
 	# Both builders place the shaft at equipment.prop_z/shaft_y. The glow drive nut
 	# projects 22 mm beyond the hub. The electric uses its own adapter and blade geometry.
 	BASIC_STIK: {sha = BASIC_STIK_MANIFEST, station = STIK_HUB},
-	"stik-electric-6s": {sha = "35592d3ab692c0c7ea12012e8b37c37466ae01c224254dcfa39353f553d90005", station = STIK_HUB},
+	"stik-electric-6s": {sha = "0e6cfa83cfae0f490a85af367d2d98e72280ae8ad7abac9e31c4ffeac64a6a2a", station = STIK_HUB},
 	# The Impulso XL origin is the spinner tip on the thrust axis.
 	"impulso-xl": {sha = "760c73b431cad50bbad36600ab1b5d12bae579f65aaccb25df947d33f4037199", station = Vector3.ZERO},
 	# Measured foremost spinner vertex of the owner's Extra 300 EP visual, in model coordinates.

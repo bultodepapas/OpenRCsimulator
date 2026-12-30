@@ -24,6 +24,25 @@ def verify_replay(path: Path, recording: Path, backend: str) -> dict:
             "solver_sha256": report["current_solver_sha256"], "backend": backend}
 
 
+REPLAY_MARKER = "FLIGHT_LOG_CLI_HOST verdict=pass"
+
+
+def replay_args(recording: Path, dest: Path) -> list[str]:
+    return ["--headless", "--audio-driver", "Dummy", "--xr-mode", "off", "--",
+            "--quick-flight", "--flight-log-cli", f"--log={recording}", f"--csv={dest / 'flight.csv'}",
+            f"--report={dest / 'replay.json'}", "--replay"]
+
+
+def verify_export_replay(dest: Path, recording: Path, source: dict) -> dict:
+    result = verify_replay(dest / "replay.json", recording, source["backend"])
+    if any(result[key] != source[key] for key in ("solver_sha256", "source_sha256")):
+        raise ValueError("VR export replay used a different solver or recording")
+    csv = Path(source["report"]).with_name("flight.csv")
+    if (dest / "flight.csv").read_bytes() != csv.read_bytes():
+        raise ValueError("VR export replay differs from the source CSV")
+    return result
+
+
 def baseline(text: str) -> tuple[str, str]:
     flights = re.findall(r"^VR=(true|false) backend=(native|gdscript_reference) ticks=1200 ", text, re.M)
     digests = re.findall(r"^VR_FLIGHT numeric_sha256=([0-9a-f]{64})$", text, re.M)
@@ -38,6 +57,8 @@ def main():
     parser.add_argument("--godot", required=True, type=Path)
     parser.add_argument("--pack", required=True, type=Path, help="Trusted VR executable with embedded game data")
     parser.add_argument("--source", required=True, type=Path, help="Private imported source root for that build")
+    parser.add_argument("--replay-pack", action="store_true",
+                        help="Also run the embedded flight-log reader in newer VR debug packs")
     args = parser.parse_args()
     if sys.platform != "linux":
         parser.error("Use Linux for the isolated XDG profiles")
@@ -86,6 +107,16 @@ def main():
         check("replay", source, flight_log.GODOT_SCRIPT,
               ["--", f"--log={recording}", f"--csv={out / 'flight.csv'}", f"--report={report}", "--replay"])
         replay = verify_replay(report, recording, backend)
+        if args.replay_pack:
+            dest = out / "pack-replay"
+            dest.mkdir()
+            # Run the pack's real startup route. No external script or XR runtime.
+            cmd = [engine, "--main-pack", str(pack), *replay_args(recording, dest)]
+            checked = run_checked(cmd, out / "checks", timeout=180, label="pack-replay", required=[REPLAY_MARKER])
+            if not checked["complete"] or not checked["ok"]:
+                raise RuntimeError(f"Failed embedded replay. See {checked['log']}")
+            verify_export_replay(dest, recording, replay)
+            print("Embedded VR reader matched the source replay CSV.")
         print(f"Matched {backend} digest {digest} and {replay['rows']} exact source replay rows.")
 
 

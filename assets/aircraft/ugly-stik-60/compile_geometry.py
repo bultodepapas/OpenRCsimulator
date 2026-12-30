@@ -12,6 +12,20 @@ ROOT = HERE.parents[2]
 TARGET = ROOT / 'app/aircraft/ugly_stik_geometry.gd'
 
 
+def round_nose(section):
+    """Keep the measured rib stations. Join each first sample to a vertical
+    nose tangent with a quadratic matching the following segment's slope."""
+    def arc(first, second):
+        x, y = first
+        control = y - x * (second[1] - y) / (second[0] - x)
+        return [[round(x*t*t, 9), round(2*t*(1-t)*control + y*t*t, 9)]
+                for t in (0.25, 0.5, 0.75)]
+
+    assert section[0] == [0, 0]
+    return [section[0], *arc(section[1], section[2]), *section[1:],
+            *reversed(arc(section[-1], section[-2]))]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')
@@ -30,6 +44,7 @@ def main():
     assert sum(abs(p[0] - w['hinge_fraction']) < 1e-8 for p in w['section']) == 2
     assert all(len(p) == 2 and all(math.isfinite(v) for v in p) for p in w['section'])
     assert all(0 <= p[0] <= 1 for p in w['section'])
+    w['section'] = round_nose(w['section'])
     tail = data['tail']
     assert 0 < tail['hinge_gap'] < 0.01
     assert 0 < tail['elevator_cutout_half_width'] < tail['span'] / 2

@@ -12,7 +12,7 @@ const SURFACE_NAMES := ["aileron_left", "aileron_right", "elevator", "rudder"]
 const EXPECTED_SPAN_M := 1.524 # Jensen oz1253 drawing: 60 in, converted to metres.
 const SPAN_TOLERANCE_M := 0.006 # allows scan/edge tessellation and the 1.5 in tip rise.
 const NUMERIC_EPSILON := 0.00001
-const WING_ROOT_SAMPLE_X_M := 0.003 # avoids the centerline seam after each half-wing's dihedral rotation.
+const WING_ROOT_SAMPLE_X_M := 0.003 # Sample the underside just outside the centre rib.
 
 var _checks := 0
 var _failures := 0
@@ -273,6 +273,18 @@ func _check_wing_fuselage_seat() -> void:
 	for side in [-1.0, 1.0]:
 		var sample_x: float = side * WING_ROOT_SAMPLE_X_M
 		var wing_node: MeshInstance3D = right_root_nodes[0] if side > 0.0 else left_root_nodes[0]
+		# A square-cut root on a tilted frame overlaps above and opens below.
+		# Check both skins as well as the end cap in assembled coordinates.
+		var root_error := 0.0
+		var root_vertices := 0
+		var to_root := _root.global_transform.affine_inverse() * wing_node.global_transform
+		for vertex in VisualChecks.render_faces_mm(wing_node.mesh, to_root):
+			var x := vertex.x * 0.001
+			if x * side < WING_ROOT_SAMPLE_X_M:
+				root_vertices += 1
+				root_error = maxf(root_error, absf(x))
+		_check("%s meets the centre plane" % wing_node.name,
+			root_vertices > 0 and root_error <= NUMERIC_EPSILON, "error=%.7f m" % root_error)
 		var wing_samples := _mesh_y_samples_at_xz(wing_node, sample_x, contact_z)
 		var fuselage_samples := _mesh_y_samples_at_xz(fuselage_nodes[0], sample_x, contact_z)
 		_check(

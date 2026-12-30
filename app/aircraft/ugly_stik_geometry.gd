@@ -32,6 +32,18 @@ const DATA := {
 				0.0
 			],
 			[
+				0.000782401,
+				0.004173432
+			],
+			[
+				0.003129603,
+				0.008534666
+			],
+			[
+				0.007041606,
+				0.013083702
+			],
+			[
 				0.01251841,
 				0.01782054
 			],
@@ -142,6 +154,18 @@ const DATA := {
 			[
 				0.01251841,
 				-0.01678918
+			],
+			[
+				0.007041606,
+				-0.012978526
+			],
+			[
+				0.003129603,
+				-0.008910111
+			],
+			[
+				0.000782401,
+				-0.004583936
 			]
 		],
 		"tip_le_span": 0.699948,
@@ -264,12 +288,28 @@ const DATA := {
 				0.03048
 			],
 			[
+				-0.2775,
+				0.035
+			],
+			[
 				-0.27305,
 				0.03683
 			],
 			[
+				-0.19939,
+				0.03556
+			],
+			[
+				0.19939,
+				0.03556
+			],
+			[
 				0.27305,
 				0.03683
+			],
+			[
+				0.2775,
+				0.035
 			],
 			[
 				0.2794,
@@ -284,6 +324,11 @@ const DATA := {
 				0
 			]
 		],
+		"elevator_scallops": {
+			"count_per_side": 4,
+			"pitch_m": 0.04572,
+			"depth_m": 0.0045
+		},
 		"fin_outline": [
 			[
 				0.028956,
@@ -545,7 +590,7 @@ const DATA := {
 		"wing.other": {
 			"kind": "estimated",
 			"source": "research/ugly-stik/model-v3/wing-trace.json",
-			"method": "Hinge fraction from section trace; aileron inner and swept tip span fractions from plan-view pixels normalized to 60 in. Tip scallops/rounded corners simplified, incidence remains visual default."
+			"method": "Hinge fraction from section trace; aileron inner and swept tip span fractions from plan-view pixels normalized to 60 in. Scallops separately traced in appearance.json. Leading edge rounded through the first samples. Incidence remains a visual estimate."
 		},
 		"fuselage_stations": {
 			"kind": "estimated",
@@ -555,7 +600,7 @@ const DATA := {
 		"tail": {
 			"kind": "estimated",
 			"source": "research/ugly-stik/model-v3/tail-adoption.json; US02 report",
-			"method": "Separate assembled-side elevator/rudder hinge stations. Horizontal planform uses current US02 LE3838/TE4560/span1100px per side with swept outer-edge picks and simplified corner/scallop detail. Fin/rudder parent trace from continuous assembled side view, not upper decorative detail. Page scale locally supported; vertical registration uses estimated F1 center. 7mm horizontal thickness is an estimated side-envelope. No aerodynamic area/inertia changed."
+			"method": "Separate assembled-side elevator/rudder hinge stations. Horizontal planform uses current US02 LE3838/TE4560/span1100px per side with swept outer-edge picks and sanded corners. US-V20 sheet 1 (100 dpi): four arcs per side at y765..1485 every 180 px, trailing x4560..4578, flaring to x4609 near y455. Keep tip flare inside the adopted 36.83 mm contact envelope, with approximate relief around the centre notch. Fin/rudder parent trace from continuous assembled side view, not upper decorative detail. Page scale locally supported; vertical registration uses estimated F1 center. 7mm horizontal thickness is an estimated side-envelope. No aerodynamic area/inertia changed."
 		},
 		"equipment.wheels": {
 			"kind": "manual",
@@ -578,11 +623,11 @@ const DATA := {
 		},
 		"equipment.engine": {
 			"kind": "estimated",
-			"source": "visual .61 single cylinder, provisional envelope informed by O.S. MAX-61FX manual p40; accessories simplified; brand not selected"
+			"source": "Owner O.S. MAX 61 SF Special Edition and O.S. 905 mount. See engine/source-manifest.json. The 14.25 mm propeller seat comes from engine/engine-build.json."
 		},
 		"equipment.other": {
 			"kind": "estimated",
-			"source": "12in prop and gear placement remain estimated. V2 moves prop and nose axle with F1 by +0.148724m, preserving installation offsets; shaft height and main gear unchanged."
+			"source": "12in prop visual fit from APC 12x6 Sport PE0 with estimated wooden root and section (engine/build_propeller.py). Gear placement remains estimated. V2 moves prop and nose axle with F1 by +0.148724m, preserving installation offsets; shaft height and main gear unchanged."
 		},
 		"decoration": {
 			"kind": "estimated",

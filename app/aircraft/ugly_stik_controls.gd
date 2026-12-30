@@ -337,10 +337,12 @@ static func _build_tail_mechanism(root: Node3D, assembly: Node3D, service: Node3
 	var u := Vector3.RIGHT if is_elevator else Vector3.LEFT
 	var v := Vector3.BACK
 	var normal := u.cross(v)
-	# The tail control surfaces extend aft (negative local z) from the hinge.
-	var horn_local := Vector3(-0.046, -0.024, -0.030) if is_elevator else Vector3(0.027, 0.006, -0.018)
-	# Brass horns after the owner's photo C: the elevator horn hangs below its surface, the rudder horn stands off its side.
-	var horn_base := Vector3(horn_local.x, -0.001, horn_local.z - 0.003) if is_elevator else Vector3(0.003, horn_local.y, horn_local.z - 0.004)
+	# The moving sheet is aft (+Z) of the hinge. Centre each 20 mm foot
+	# on that sheet with the clevis over the pivot, as on the ailerons.
+	var horn_local := Vector3(-0.046, -0.024, 0) if is_elevator else Vector3(0.027, 0.014, 0)
+	var tail: Dictionary = D.tail
+	# Clear the half-round at the elevator's leading edge and the rudder's lower corner.
+	var horn_base := Vector3(horn_local.x, -tail.thickness / 2.0, 0.017) if is_elevator else Vector3(tail.fin_thickness / 2.0, horn_local.y, 0.015)
 	_add_control_horn(hinge, surface_name + "_control_horn", horn_local, horn_base, Vector3.BACK, BRASS, "aluminum")
 	var horn_root := _point_in_root(root, hinge, horn_local)
 	var horn_pin := Vector3.RIGHT if is_elevator else Vector3.UP

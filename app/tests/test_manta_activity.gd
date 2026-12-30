@@ -57,16 +57,18 @@ func _ride(id: String) -> void:
 	var props := Manta.properties(s.spec, start)
 	_check(start[2] == (0.5 if nitro else 1.0) and s.spec.capacity == (300.0 if nitro else 3.5), "pit configuration")
 	_check(ride.visual._prop.get_parent() == ride.visual._rudder and (ride.visual._nitro != null) == nitro, "outboard rig")
-	if nitro:
-		ride.visual.prime_surfaces()
-		var exhaust := ride.visual._nitro._exhaust
-		if ride.visual.effects_enabled and ride.visual.spray_enabled:
-			_check(exhaust != null and exhaust.multimesh.visible_instance_count > 0, "covered exhaust draw")
-		else:
-			_check(exhaust == null, "disabled exhaust has no draw or buffer")
-		ride.visual.reset_effects()
-		_check((exhaust == null or exhaust.multimesh.visible_instance_count == 0) and s.sim.continuous == start,
-				"covered draw leaves no smoke or fuel consumption")
+	ride.visual.prime_surfaces()
+	var blur := ride.visual._blur
+	_check(blur != null and blur.blur > 0.0 and blur.blur < 1.0, "covered draw includes blades and disc")
+	var exhaust := ride.visual._nitro._exhaust if nitro else null
+	if nitro and ride.visual.effects_enabled and ride.visual.spray_enabled:
+		_check(exhaust != null and exhaust.multimesh.visible_instance_count > 0, "covered exhaust draw")
+	else:
+		_check(exhaust == null, "disabled exhaust has no draw or buffer")
+	ride.visual.reset_effects()
+	_check(blur != null and blur.rpm == 0.0 and blur.blur == 0.0, "covered draw restores the stopped propeller")
+	_check((exhaust == null or exhaust.multimesh.visible_instance_count == 0) and s.sim.continuous == start,
+			"covered draw leaves no smoke or fuel consumption")
 	_check(not s.arm(1.0,0.0) and s.arm(0.0,0.0), "neutral arm")
 	for i in 240:
 		ride._advance(0.0, 0.0)

@@ -25,7 +25,9 @@ def _preset(text: str) -> str:
             or options["binary_format/architecture"] != '"x86_64"'
             or options["binary_format/embed_pck"] != "true"):
         raise ValueError("Expected the standard embedded x86_64 Windows preset")
-    base.update(name=f'"{PRESET}"', custom_features=f'"{FEATURE}"', export_path='""')
+    # Godot MODE_SCRIPT_TEXT keeps the exact bytes hashed by FlightLog.
+    # The private debug export can then verify a matching source recording.
+    base.update(script_export_mode="0", name=f'"{PRESET}"', custom_features=f'"{FEATURE}"', export_path='""')
     options.update({"application/product_name": f'"{PRODUCT}"',
                     "application/file_description": f'"{PRODUCT} Experimental"',
                     "debug/export_console_wrapper": "0"})

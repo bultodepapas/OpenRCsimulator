@@ -5,21 +5,35 @@ extends CompositorEffect
 const SOURCE := """
 #version 450
 layout(local_size_x=8, local_size_y=8) in;
+#ifdef MONO
+layout(set=0,binding=0) uniform sampler2D eyes;
+#else
 layout(set=0,binding=0) uniform sampler2DArray eyes;
+#endif
 layout(set=0,binding=1,std430) writeonly buffer OutputPixels { uint pixels[]; };
 void main() {
 	ivec3 p = ivec3(gl_GlobalInvocationID);
+	#ifdef MONO
+	ivec3 size = ivec3(textureSize(eyes, 0), 1);
+#else
 	ivec3 size = textureSize(eyes, 0);
+#endif
 	if (any(greaterThanEqual(p, size))) return;
+#ifdef MONO
+	vec3 c = max(texelFetch(eyes, p.xy, 0).rgb, vec3(0.0));
+#else
 	vec3 c = max(texelFetch(eyes, p, 0).rgb, vec3(0.0));
+#endif
 	// Bounded preview of scene-linear values, independent of display tone mapping.
 	c = sqrt(c / (c + vec3(1.0)));
 	pixels[(p.z * size.y + p.y) * size.x + p.x] = packUnorm4x8(vec4(c, 1.0));
 }
 """
 
+var _views := 2
+var _crop := Rect2i()
 var _sent := false
-var _lean := false
+var _tag := "vr"
 var _done := false
 var _ok := false
 var _resources: Array[RID] = []
@@ -30,11 +44,13 @@ func _init() -> void:
 	access_resolved_color = true
 
 
-static func capture(camera: Camera3D, lean := false) -> bool:
-	if camera.compositor != null:
+static func capture(camera: Camera3D, tag := "vr", crop := Rect2i(), mono := false) -> bool:
+	if camera.compositor != null or not tag.is_valid_filename():
 		return false
-	var probe := preload("res://tests/vr_eye_capture.gd").new()
-	probe._lean = lean
+	var probe := preload("vr_eye_capture.gd").new()
+	probe._tag = tag
+	probe._views = 1 if mono else 2
+	probe._crop = crop
 	var compositor := Compositor.new()
 	compositor.compositor_effects = [probe]
 	camera.compositor = compositor
@@ -52,16 +68,16 @@ func _render_callback(_type: int, data: RenderData) -> void:
 		return
 	_sent = true
 	var buffers := data.get_render_scene_buffers() as RenderSceneBuffersRD
-	if buffers == null or buffers.get_view_count() != 2:
+	if buffers == null or buffers.get_view_count() != _views:
 		return
 	var rd := RenderingServer.get_rendering_device()
-	var color := buffers.get_color_texture()
+	var color := buffers.get_color_layer(0) if _views == 1 else buffers.get_color_texture()
 	var format := rd.texture_get_format(color)
 	var size := Vector2i(format.width, format.height)
-	if format.array_layers != 2 or size.x * size.y > 4096 * 4096:
+	if format.array_layers != _views or size.x * size.y > 4096 * 4096:
 		return
 	var source := RDShaderSource.new()
-	source.source_compute = SOURCE
+	source.source_compute = SOURCE.replace("#version 450", "#version 450\n#define MONO") if _views == 1 else SOURCE
 	var code := rd.shader_compile_spirv_from_source(source)
 	if not code.compile_error_compute.is_empty():
 		push_error(code.compile_error_compute)
@@ -69,7 +85,7 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	var shader := rd.shader_create_from_spirv(code, "OpenRC stereo probe")
 	var pipeline := rd.compute_pipeline_create(shader)
 	var sampler := rd.sampler_create(RDSamplerState.new())
-	var output := rd.storage_buffer_create(size.x * size.y * 8)
+	var output := rd.storage_buffer_create(size.x * size.y * 4 * _views)
 	var eyes := RDUniform.new()
 	eyes.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
 	eyes.binding = 0
@@ -86,7 +102,7 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	var list := rd.compute_list_begin()
 	rd.compute_list_bind_compute_pipeline(list, pipeline)
 	rd.compute_list_bind_uniform_set(list, bindings, 0)
-	rd.compute_list_dispatch(list, ceili(size.x / 8.0), ceili(size.y / 8.0), 2)
+	rd.compute_list_dispatch(list, ceili(size.x / 8.0), ceili(size.y / 8.0), _views)
 	rd.compute_list_end()
 	if rd.buffer_get_data_async(output, _receive.bind(size)) != OK:
 		push_error("Could not request stereo readback")
@@ -99,12 +115,14 @@ func _receive(bytes: PackedByteArray, size: Vector2i) -> void:
 func _save(bytes: PackedByteArray, size: Vector2i) -> void:
 	_done = true
 	var stride := size.x * size.y * 4
-	if bytes.size() != stride * 2 or bytes.slice(0, stride) == bytes.slice(stride):
+	if bytes.size() != stride * _views or (_views == 2 and bytes.slice(0, stride) == bytes.slice(stride)):
 		return
-	for view in 2:
+	if _crop.has_area() and not Rect2i(Vector2i.ZERO, size).encloses(_crop):
+		return
+	for view in _views:
 		var image := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8,
 			bytes.slice(view * stride, (view + 1) * stride))
-		var path := "user://%s-%d-%d.png" % ["lean" if _lean else "vr", OS.get_process_id(), view]
+		var path := "user://%s-%d-%d.png" % [_tag, OS.get_process_id(), view]
 		var low := 1.0
 		var high := 0.0
 		for y in range(0, size.y, 16):
@@ -112,9 +130,11 @@ func _save(bytes: PackedByteArray, size: Vector2i) -> void:
 				var value := image.get_pixel(x, y).get_luminance()
 				low = minf(low, value)
 				high = maxf(high, value)
+		if _crop.has_area():
+			image = image.get_region(_crop)
 		if high - low < 0.02 or image.save_png(path) != OK:
 			return
-		print("VR_PROBE ", "lean_" if _lean else "", "eye=", view, " size=", size,
+		print("VR_PROBE ", "" if _tag == "vr" else _tag + "_", "eye=", view, " size=", size,
 			" file=", ProjectSettings.globalize_path(path))
 	_ok = true
 

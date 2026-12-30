@@ -1,6 +1,6 @@
 # Jensen Ugly Stik 60: source and model guide
 
-Checked 2026-10-19. `60` is the nominal Jensen wingspan in inches. This page owns visual authoring and commands; the [model guide/plan](../../../docs/UGLY-STIK-PLAN.md) owns delivered US work and remaining acceptance.
+`60` is the nominal Jensen wingspan in inches. This page owns visual authoring and commands; the [model guide/plan](../../../docs/UGLY-STIK-PLAN.md) owns delivered US work and remaining acceptance.
 
 ## Sources and pipeline
 
@@ -13,6 +13,7 @@ Edit [geometry.json](geometry.json) for measured/estimated geometry and [appeara
 | Film structure and geometry → `app/aircraft/ugly_stik_film_normals.res` | [bake_film_normals.gd](bake_film_normals.gd) |
 | Procedural grain recipe → `app/aircraft/ugly_stik_grain.res` | [bake_grain.gd](bake_grain.gd); see DT-11a below |
 | Owner's Blender O.S. 61 delivery → `app/assets/aircraft/ugly-stik-60/os61_engine.glb`, [engine-build.json](engine/engine-build.json) | [engine/build_engine.py](engine/build_engine.py); see US-V13 below |
+| Station fit and drive spacing → `app/assets/aircraft/ugly-stik-60/propeller.glb` | [engine/build_propeller.py](engine/build_propeller.py) and [US-V20 evidence](../../../docs/research/ugly-stik-form-v20.md) |
 | Changed sources/dependencies → model / Workshop identities | [Model pipeline](../../../docs/AIRCRAFT_CONTRACT.md#model-and-package-contract), [Workshop standard](../../../docs/AIRCRAFT_CONTRACT.md#workshop-authoring-standard) |
 
 Appearance controls exhaust residue, tail spray and belly wear; disable the corresponding fields and regenerate for a clean finish. Hatch seams remain geometry. The atlas is rasterized once from embedded SVG with mipmaps, without an editor-import dependency. Grain is a separate pinned baked resource. These visual sources do not generate flight coefficients.
@@ -84,7 +85,18 @@ The engine is the owner's Blender model of an O.S. MAX 61 SF Special Edition on 
   --python assets/aircraft/ugly-stik-60/engine/build_engine.py -- --check # byte-identical rebuild
 ```
 
-After a rebuild, import resources and regenerate the model, customization and Workshop pins. The builder seats the mount's flange on F1. The physics-bound `prop_z` stays, so the drive hub sits 6.0 mm inside the wooden propeller hub, and the drive turns with `propeller`. Moving the hub forward the remaining 6.4 mm would be a physics change. Smoke uses the silencer-outlet anchor (4.2 mm bore), and the appearance's oil residue starts at that outlet. The throttle cable tube crosses F1 at `equipment.servo_tray.throttle_f1` (28.5, 26) mm; `verify_controls.gd` probes the exposed cable over the full throttle range, and the tube where it passes F1, against the engine. The asset costs about 150k of the model's 179k visible triangles (the native engine was 27k of 51k). Godot generates its LODs on import.
+The mount's flange seats on F1. Both drive halves turn with `propeller`. US-V20 fits the wooden hub to the drive and washer while preserving the shaft datum. Smoke uses the silencer-outlet anchor (4.2 mm bore), and the appearance's oil residue starts at that outlet. The throttle cable tube crosses F1 at `equipment.servo_tray.throttle_f1` (28.5, 26) mm; `verify_controls.gd` probes the exposed cable over the full throttle range, and the tube where it passes F1, against the engine. The asset costs about 150k of the model's 179k visible triangles (the native engine was 27k of 51k). Godot generates its LODs on import.
+
+## Wooden-finish propeller (US-V20)
+
+The [Blender generator](engine/build_propeller.py) reads the installed drive spacing from [engine-build.json](engine/engine-build.json) and diameter from [geometry.json](geometry.json). The glow model loads the intact blades, hub and broken ends together. The electric overlay keeps its own propeller. See the [fit, sources and limitations](../../../docs/research/ugly-stik-form-v20.md).
+
+```bash
+.tools/blender-5.2.2-linux-x64/blender --background --factory-startup --python-exit-code 1 \
+  --python assets/aircraft/ugly-stik-60/engine/build_propeller.py -- --check
+```
+
+Omit `-- --check` to rebuild. Import with the pinned Godot, keeping mesh compression disabled for the mating faces. After either engine or propeller changes, refresh the model, customization, Workshop, paint and camera identities above. Rebuild the [shadow caster](../../../tools/shadows/) and the [parked exteriors](../../../tools/scenery/parked/README.md), including the service configuration.
 
 ## Native builder and model interfaces
 

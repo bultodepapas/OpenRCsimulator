@@ -27,7 +27,7 @@
     "script": "res://aircraft/ugly_stik_geometry.gd",
     "source": {
       "path": "assets/aircraft/ugly-stik-60/geometry.json",
-      "sha256": "800d58b7e94ff3a4c29a008316dda3bd062f1a79d4ea06bfd529463407552631",
+      "sha256": "797b56332eb3808af113aa5759567cb9e9f31204d8834954473dac602fdf18c9",
       "hash_mode": "lf_text"
     },
     "revision": "jensen-60-nitro-61-v3",
@@ -117,7 +117,7 @@
   "authoring_sources": [
     {
       "path": "assets/aircraft/ugly-stik-60/geometry.json",
-      "sha256": "800d58b7e94ff3a4c29a008316dda3bd062f1a79d4ea06bfd529463407552631",
+      "sha256": "797b56332eb3808af113aa5759567cb9e9f31204d8834954473dac602fdf18c9",
       "hash_mode": "lf_text",
       "role": "geometry"
     },
@@ -143,19 +143,19 @@
     },
     {
       "path": "res://aircraft/ugly_stik_appearance.gd",
-      "sha256": "f3b88a0a6824215ea491051e41afdbfa19d77e2ed3d1bb4ecc38cd027ec9f04f",
+      "sha256": "12362a8a12cc3fef4ad90b306eecf9270b58c5a12a57d3e93f3cb512889ef104",
       "hash_mode": "lf_text",
       "role": "script_dependency"
     },
     {
       "path": "res://aircraft/ugly_stik_controls.gd",
-      "sha256": "3c1c834058230a23869cc5bce883021e61cce81fd53c547a1ca8ec6da60ce318",
+      "sha256": "c122160e94a4dfa68f6b6904b1e3d5afe7aa627832490af0132b413a7efda012",
       "hash_mode": "lf_text",
       "role": "script_dependency"
     },
     {
       "path": "res://aircraft/ugly_stik_equipment.gd",
-      "sha256": "4eb8cc0ca9f9938ceea75715b1e45556d1dd653e402d344efe8f0d31676358de",
+      "sha256": "31021ae3492ffb6673730d069148668c8a1d9cb3e2887200874124db3e4c1c7d",
       "hash_mode": "lf_text",
       "role": "script_dependency"
     },
@@ -185,7 +185,7 @@
     },
     {
       "path": "res://aircraft/ugly_stik_geometry.gd",
-      "sha256": "9d3d4fc3ed499e4658f41d17b0003cb99fbb832bcde41272ab3a3e54ea0c51ed",
+      "sha256": "1891fac0c61aefbc409e8eb55aa0c4b1b9e9a8cb1855ff3e9832b981626d805b",
       "hash_mode": "lf_text",
       "role": "generated_geometry"
     },
@@ -203,13 +203,19 @@
     },
     {
       "path": "res://aircraft/ugly_stik_model.gd",
-      "sha256": "bccbe905a3d72a6ba75bad0f2cc1f733b4f2d17959257345f95a5a0770dca759",
+      "sha256": "e80e02e85f7cedea74da30272e6458599e40ffdb482a0bc41fab9b998144410a",
       "hash_mode": "lf_text",
       "role": "script_dependency"
     },
     {
       "path": "res://assets/aircraft/ugly-stik-60/os61_engine.glb",
       "sha256": "e679b303d3e59f1dc82cb0ac390ddc1742a701cb2a97bfb84efd0f30eb7b9a43",
+      "hash_mode": "raw",
+      "role": "resource_dependency"
+    },
+    {
+      "path": "res://assets/aircraft/ugly-stik-60/propeller.glb",
+      "sha256": "336bb50414417594ad409322ad656366d5da66a4ec330140744d2679b0baac6e",
       "hash_mode": "raw",
       "role": "resource_dependency"
     }

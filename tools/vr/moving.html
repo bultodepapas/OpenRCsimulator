@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenRC Simulator VR · 100 m roll</title>
+<style>
+* {box-sizing:border-box}
+body {background:#0c1921;color:#f5f7f8;font:16px/1.5 system-ui;margin:4vh auto;max-width:1150px;padding:0 22px 36px}
+header, a {color:#83e5cf}
+h1 {font-size:clamp(2rem,5vw,3.4rem);line-height:1.1;letter-spacing:-.04em;margin:12px 0}
+p {max-width:82ch;color:#c9d6de}
+main, nav {display:flex;flex-wrap:wrap;gap:14px}
+main {margin:24px 0}
+article {background:#172b38;flex:1 1 338px;border-radius:10px;padding:12px;min-width:0}
+figure {margin:0;background:#081319;display:grid;place-items:center;min-height:192px;overflow:hidden}
+img {width:320px;max-width:100%;image-rendering:pixelated}
+h2 {font-size:1.1rem;margin:0 0 10px}
+article div {margin:6px 0 10px;font-size:.92rem;color:#c1d4dc;font-variant-numeric:tabular-nums}
+nav {align-items:center;margin:8px 0}
+button,select {background:#192e39;color:inherit;font:inherit;padding:6px 12px;border:1px solid #587184;border-radius:6px;cursor:pointer}
+#play, button[aria-pressed=true] {color:#0c1921;background:#83e5cf}
+input {width:100%;accent-color:#83e5cf;cursor:pointer}
+output {color:#ffe098;font-variant-numeric:tabular-nums}
+table {border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td {padding:6px 14px;text-align:right;border-bottom:1px solid #344855;white-space:nowrap}
+th {color:#83e5cf}
+th:first-child,td:first-child {text-align:left}
+#summary {overflow:auto}
+footer {margin-top:24px;border-top:1px solid #344855;padding-top:12px}
+</style>
+<header>OPENRC SIMULATOR VR &nbsp; / &nbsp; PILOT STATION</header>
+<h1>One roll at 100 metres</h1>
+<p>The desktop camera tracks the Ugly Stik with auto-zoom. The simulated head stays still.
+Follow the aircraft above the trees from left to right. The other plane stays parked on the runway. Pause and drag the slider to compare the same pose.</p>
+<nav>
+<button id="play" disabled>Play</button>
+<button id="prev">Previous</button><button id="next">Next</button>
+<select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select>
+<button id="detail" aria-pressed="false">4× centred detail</button>
+<button id="hide" aria-pressed="false">Hide moving aircraft</button>
+<output id="status">Loading images…</output>
+</nav>
+<input id="frame" disabled type="range" min="0" max="59" value="0" aria-label="Frame">
+<main>
+<article><h2>Desktop · 1080p</h2><figure><img alt="Desktop crop"></figure><div></div></article>
+<article><h2>VR · left eye</h2><figure><img alt="Left eye crop"></figure><div></div></article>
+<article><h2>VR · right eye</h2><figure><img alt="Right eye crop"></figure><div></div></article>
+</main>
+<p>Each crop shows 320 × 192 source pixels. The counts describe the aircraft even when hidden. The 4× view follows the centre for inspection only.
+Compare the level wings at frame 1 with the vertical wings at frame 16.</p>
+<section id="summary" hidden>
+<h2>All 60 poses</h2>
+<p>Changed pixels differ from the background by at least 8 levels in one colour channel.
+Strong differences reach 64 levels. The last three columns count poses where Honeybee had more, the same or fewer pixels than factory paint.</p>
+<table>
+<thead><tr><th>Camera</th><th>Pixels</th><th>Factory median</th><th>Honeybee median</th><th>More</th><th>Same</th><th>Fewer</th></tr></thead>
+<tbody></tbody>
+</table>
+</section>
+<details><summary>How to read this comparison</summary>
+<p>The model follows a prescribed arc through 60 poses while the simulation is paused.
+The two-second loop plays at 30 samples per second at normal speed. The jump back to the start is intentional.</p>
+<p>Both camera types use the same colour conversion before lens distortion. The figures give the bounding box and
+number of pixels differing from the background by at least 8 levels in any 8-bit RGB channel.
+The desktop has a separate background at every angle. These images cannot measure headset performance or a pilot’s ability to recognise the bank.</p></details>
+<footer><a href="measurements.csv">Download measurements</a> · <a href="measurements.json">View data and image hashes</a></footer>
+<script>
+const samples = SAMPLE_DATA;
+const paints = [samples.filter(r => r.paint === "factory")];
+const alternate = samples.filter(r => r.paint === "honeybee");
+if (alternate.length) paints.push(alternate);
+const get = id => document.getElementById(id);
+const cards = Array.from(document.querySelectorAll("article"));
+if (alternate.length) {
+    document.querySelector("h1").textContent = "Factory vs Honeybee at 100 metres";
+    get("summary").hidden = false;
+    for (const row of PAIRED_COUNTS) {
+        const tr = document.querySelector("tbody").insertRow();
+        const camera = {desktop: "Desktop", left: "Left eye", right: "Right eye"}[row.view];
+        const metric = row.metric === "strong_px" ? "Strong" : "Changed";
+        for (const value of [camera, metric, row.factory_median, row.honeybee_median, row.more, row.same, row.fewer]) {
+            tr.insertCell().textContent = value;
+        }
+    }
+    for (const card of cards) {
+        card.insertAdjacentHTML("beforeend", '<figure><img alt="Honeybee crop"></figure><div></div>');
+    }
+}
+const images = new Map();
+let index = 0, playing = false, hidden = false, detail = false, last = 0, animation;
+
+function path(i, view, empty, paint) {
+    const n = String(i).padStart(2, "0");
+    const tag = view === 0 ? (empty ? "empty-" : "pilot-") + n : (empty ? "arc-before" : "arc-" + n);
+    return (paint && !empty ? "honeybee-" : "") + tag + "-CAPTURE_PID-" + (view === 2 ? 1 : 0) + ".png";
+}
+
+function show(i) {
+    index = (i + 60) % 60;
+    get("frame").value = index;
+    cards.forEach((card, v) => {
+        paints.forEach((rows, p) => {
+            const row = rows[3 * index + v];
+            const element = card.querySelectorAll("img")[p];
+            element.src = path(index, v, hidden, p);
+            const [x, y] = row.center_px;
+            element.style.transform = detail ? "scale(4) translate(" + (50 - 100*x/320) + "%," + (50 - 100*y/192) + "%)" : "";
+            const label = alternate.length ? (p ? "Honeybee" : "Factory") : "";
+            const count = alternate.length ? " · " + row.strong_px + " strong" : "";
+            const dimensions = alternate.length ? label : row.width_px + " × " + row.height_px + " px";
+            card.querySelectorAll("div")[p].textContent = dimensions + " · " + row.changed_px + " changed" + count;
+        });
+    });
+    get("status").textContent = "Frame " + (index + 1) + " / 60 · Roll " + paints[0][3 * index].bank_deg + "°";
+}
+
+function pause() {
+    playing = false;
+    cancelAnimationFrame(animation);
+    get("play").textContent = "Play";
+}
+
+function tick(now) {
+    if (!playing) return;
+    const interval = 1000 / (30 * Number(get("speed").value));
+    const step = Math.floor((now - last) / interval);
+    if (step > 0) {
+        show(index + step);
+        last += step * interval;
+    }
+    animation = requestAnimationFrame(tick);
+}
+
+get("play").onclick = () => {
+    if (playing) return pause();
+    playing = true;
+    get("play").textContent = "Pause";
+    last = performance.now();
+    animation = requestAnimationFrame(tick);
+};
+get("frame").oninput = e => {pause(); show(Number(e.target.value))};
+get("prev").onclick = () => {pause(); show(index - 1)};
+get("next").onclick = () => {pause(); show(index + 1)};
+get("detail").onclick = () => {
+    detail = !detail;
+    get("detail").setAttribute("aria-pressed", detail);
+    show(index);
+};
+get("hide").onclick = () => {
+    hidden = !hidden;
+    get("hide").setAttribute("aria-pressed", hidden);
+    show(index);
+};
+document.addEventListener("visibilitychange", pause);
+for (let i = 0; i < 60; i++) {
+    for (let v = 0; v < 3; v++) {
+        const files = [path(i, v, true, 0), ...paints.map((_, p) => path(i, v, false, p))];
+        for (const file of files) {
+            if (images.has(file)) continue;
+            const img = new Image();
+            img.src = file;
+            images.set(file, img);
+        }
+    }
+}
+Promise.all(Array.from(images.values(), img => img.decode())).then(() => {
+    show(index);
+    get("play").disabled = false;
+    get("frame").disabled = false;
+}).catch(() => {get("status").textContent = "Missing image. Keep the report directory together."});
+</script>
+</html>

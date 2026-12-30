@@ -464,6 +464,9 @@ class SustainedCost(unittest.TestCase):
             for index in (5, 6):
                 with self.assertRaises(ValueError):
                     read(events[:index] + events[index + 1:])
+            events[6] = "output,22,1,2,3,1,10000000,1"
+            with self.assertRaisesRegex(ValueError, "1 repeated first-pixel output timestamp"):
+                read(events)
             events[6] = "output,22,1,2,3,1,0,1"
             self.assertIsNone(read(events)["dropped"])
 

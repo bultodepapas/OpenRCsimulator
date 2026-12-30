@@ -39,6 +39,7 @@ class WindowsEditionTests(unittest.TestCase):
             self.assertEqual(base["name"], '"Windows VR Experimental"')
             self.assertEqual(base["custom_features"], '"openrc_vr_experimental"')
             self.assertEqual(base["export_path"], '""')
+            self.assertEqual(base["script_export_mode"], "0")
             self.assertIn("tests/*", base["exclude_filter"])
             for key in ("export_filter", "include_filter", "exclude_filter"):
                 self.assertEqual(base[key], desktop[key])

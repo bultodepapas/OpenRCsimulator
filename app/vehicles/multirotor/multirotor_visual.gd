@@ -354,8 +354,10 @@ func prepare_rotor_draw(preparing: bool) -> void:
 		var observer := rotor.blur as PropellerBlur
 		if not is_instance_valid(observer):
 			continue
-		var passing_hz := (PropellerBlur.BLUR_START_HZ + PropellerBlur.BLUR_FULL_HZ) * 0.5
-		observer.update(passing_hz * 60.0 / maxi(1, observer.measured.blades) if preparing else float(rotor.speed) * 60.0 / TAU)
+		if preparing:
+			observer.prime_draw()
+		else:
+			observer.update(float(rotor.speed) * 60.0 / TAU)
 
 
 ## pose: the activity's 13-value interpolated body; rotor_speed: achieved shaft speeds (rad/s, telemetry);

@@ -156,6 +156,8 @@ func _flight() -> void:
 		flight._process(1.0 / 60.0)
 	var inset: Magnifier = flight._magnifier
 	_check("Home flight with the magnifier on: shown in the pilot view", inset != null and inset.shown and flight._rig.view == "pilot")
+	_check("the flight sun reaches the aircraft-only inset and keeps its main layer",
+		(flight._sun.layers & inset.camera.cull_mask) != 0 and (flight._sun.layers & 1) != 0)
 	var tagged := true
 	for node: Node in flight._airplane.root.find_children("*", "VisualInstance3D", true, false):
 		tagged = tagged and ((node as VisualInstance3D).layers & Magnifier.LAYER) != 0

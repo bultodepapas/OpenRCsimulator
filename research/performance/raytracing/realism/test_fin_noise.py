@@ -6,31 +6,81 @@ import unittest
 
 from PIL import Image
 
-from fin_noise import COUNTS, PATTERNS, compare, metrics
+from fin_noise import COUNTS, PATTERNS, compare, compare_four_ray, metrics
 
 
 class FinNoise(unittest.TestCase):
+    @staticmethod
+    def _capture(root, engine):
+        folder = root / "fin"
+        folder.mkdir(parents=True)
+        (root / "engine.json").write_text(json.dumps(dict(sha256=engine)))
+        Image.new("RGB", (1920, 1080), "white").save(folder / "baseline_0.png")
+        png = (folder / "baseline_0.png").read_bytes()
+        report = dict(step="F.1", stable=True, field="club_field", engine=engine, device="GPU",
+                      lighting=dict(mode="astronomical", local_seconds=43200), frames={},
+                      admission=dict(route="settings", effective_mode="full", effective_quality="high",
+                                     self_test=dict(passed=True)))
+        for arm, (ambient, specular) in COUNTS.items():
+            for pattern in PATTERNS:
+                name = f"{arm}_{pattern}"
+                (folder / (name + ".png")).write_bytes(png)
+                report["frames"][name] = dict(samples=16, ambient_samples=ambient, specular_samples=specular,
+                                              frame_index=pattern, debug_flags=0, tlas_instances=10,
+                                              traced_instances=8, pose="fixed", sha256=hashlib.sha256(png).hexdigest())
+        checked = folder / "launch"
+        checked.mkdir()
+        (checked / "engine.log").write_bytes(b"F.1 fin noise 21 frames")
+        (checked / "report.json").write_text(json.dumps(dict(
+            format="openrc-godot-check v1", ok=True, complete=True, process_exit=0, exit_code=0,
+            required_text=["F.1 fin noise 21 frames"], log_sha256=hashlib.sha256(b"F.1 fin noise 21 frames").hexdigest())))
+        path = folder / "result.json"
+        path.write_text(json.dumps(report))
+        return folder, report
+
+    def test_four_ray_trial_requires_identical_controls(self):
+        with tempfile.TemporaryDirectory() as temp:
+            control, _ = self._capture(Path(temp) / "a", "editor")
+            trial, report = self._capture(Path(temp) / "b", "other")
+            receipt = trial / "receipt.json"
+            run = dict(engine_exit=0, stop_reason="completed", engine_sha256="wrong")
+            receipt.write_text(json.dumps(run))
+            with self.assertRaisesRegex(ValueError, "runner mismatch"):
+                compare_four_ray(control, trial)
+            run["engine_sha256"] = "other"
+            receipt.write_text(json.dumps(run))
+            self.assertEqual(compare_four_ray(control, trial)["luma_shift"], 0)
+            with self.assertRaisesRegex(ValueError, "separate"):
+                compare_four_ray(control, control)
+            for row in report["frames"].values():
+                row["pose"] = "moved"
+            (trial / "result.json").write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError, "Changed pose"):
+                compare_four_ray(control, trial)
+            for row in report["frames"].values():
+                row["pose"] = "fixed"
+            path = trial / "ambient8_7.png"
+            Image.new("RGB", (1920, 1080), "gray").save(path)
+            report["frames"]["ambient8_7"]["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+            (trial / "result.json").write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError, "ambient8_7"):
+                compare_four_ray(control, trial)
+
+    def test_four_ray_requires_checked_windows_launch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            a, _ = self._capture(Path(temp) / "control", "editor")
+            b, _ = self._capture(Path(temp) / "trial", "trial")
+            (a / "launch/engine.log").write_bytes(b"truncated")
+            with self.assertRaisesRegex(ValueError, "checked run mismatch"):
+                compare_four_ray(a, b)
+            (a / "launch/report.json").unlink()
+            with self.assertRaisesRegex(ValueError, "expected one checked launch"):
+                compare_four_ray(a, b)
+
     def test_capture_must_match_the_recorded_setup_and_files(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            folder = root / "fin"
-            folder.mkdir()
-            (root / "engine.json").write_text(json.dumps(dict(sha256="editor")))
-            Image.new("RGB", (1920, 1080), "white").save(folder / "baseline_0.png")
-            png = (folder / "baseline_0.png").read_bytes()
-            report = dict(step="F.1", stable=True, field="club_field", engine="editor",
-                          lighting=dict(mode="astronomical", local_seconds=43200), frames={},
-                          admission=dict(route="settings", effective_mode="full", effective_quality="high",
-                                         self_test=dict(passed=True)))
-            for arm, (ambient, specular) in COUNTS.items():
-                for pattern in PATTERNS:
-                    name = f"{arm}_{pattern}"
-                    (folder / (name + ".png")).write_bytes(png)
-                    report["frames"][name] = dict(samples=16, ambient_samples=ambient, specular_samples=specular,
-                                                  frame_index=pattern, debug_flags=0, tlas_instances=10,
-                                                  traced_instances=8, pose="fixed", sha256=hashlib.sha256(png).hexdigest())
+            folder, report = self._capture(Path(temp), "editor")
             path = folder / "result.json"
-            path.write_text(json.dumps(report))
             self.assertEqual(compare(folder)["baseline"]["mean_range"], 0)
             for target, key, wrong in [(report, "engine", "other"), (report["admission"], "route", "explicit"),
                                        (report["frames"]["baseline_7"], "pose", "moved"),

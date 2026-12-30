@@ -33,21 +33,28 @@ func _check_paint_slot_coverage(airplane: Dictionary) -> void:
 			if not targets.has(key): missing.append(key)
 	check("paint slots cover all %d film surfaces (missing %s)" % [film, missing], film > 0 and missing.is_empty())
 
-# US-V13: the engine is the bundled O.S. 61 GLB (~140k indexed triangles); probes use one BVH in model millimetres.
-func _engine_bvh(engine: MeshInstance3D, root_node: Node3D, material := "") -> TriangleMesh:
-	var root_from_mesh: Transform3D = root_node.global_transform.affine_inverse() * engine.global_transform
+# Mesh.get_faces() snaps collision vertices. Probe the emitted render
+# triangles in millimetres for sub-millimetre seams and hardware fits.
+static func render_faces_mm(mesh: Mesh, to_frame: Transform3D, material := "") -> PackedVector3Array:
 	var faces := PackedVector3Array()
-	for surface in range(engine.mesh.get_surface_count()):
-		var surface_material := engine.mesh.surface_get_material(surface)
+	for surface in range(mesh.get_surface_count()):
+		var surface_material := mesh.surface_get_material(surface)
 		if not material.is_empty() and (surface_material == null or surface_material.resource_name != material):
 			continue
-		var arrays := engine.mesh.surface_get_arrays(surface)
+		var arrays := mesh.surface_get_arrays(surface)
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var indices: Variant = arrays[Mesh.ARRAY_INDEX]
 		if indices == null:
-			for vertex in vertices: faces.append(root_from_mesh * vertex * 1000.0)
+			for vertex in vertices: faces.append(to_frame * vertex * 1000.0)
 		else:
-			for index: int in indices: faces.append(root_from_mesh * vertices[index] * 1000.0)
+			for index: int in indices: faces.append(to_frame * vertices[index] * 1000.0)
+	return faces
+
+
+# US-V13: the engine is the bundled O.S. 61 GLB (~140k indexed triangles); probes use one BVH in model millimetres.
+func _engine_bvh(engine: MeshInstance3D, root_node: Node3D, material := "") -> TriangleMesh:
+	var root_from_mesh: Transform3D = root_node.global_transform.affine_inverse() * engine.global_transform
+	var faces := render_faces_mm(engine.mesh, root_from_mesh, material)
 	var bvh := TriangleMesh.new()
 	bvh.create_from_faces(faces)
 	return bvh
@@ -78,18 +85,21 @@ func _check_engine_mesh(airplane: Dictionary) -> Dictionary:
 	check("engine is the bundled O.S. 61 SF model", root_node.get_meta("engine_revision", "") == Equipment.ENGINE_REVISION
 		and engine.mesh.get_surface_count() >= 5 and engine.mesh.surface_get_material(0).resource_name == "M_RT_Body")
 	var equipment: Dictionary = Geometry.DATA.equipment
-	var hub_rear: float = float(equipment.prop_z) + Equipment.PROP_HUB_HALF_THICKNESS
-	check("engine stays behind the propeller hub", engine.position.z + engine.get_aabb().position.z >= hub_rear - 0.0001)
+	var hub := root_node.find_child("propeller_hub", true, false) as MeshInstance3D
+	check("wooden hub present", hub != null)
+	if hub == null: return {}
+	var hub_rear := hub.position.z + hub.get_aabb().end.z
+	var hub_front := hub.position.z + hub.get_aabb().position.z
+	check("engine stays behind the propeller hub", engine.position.z + engine.get_aabb().position.z >= float(equipment.prop_z) + hub_rear - 0.0001)
 	check("radial mount flange seats on F1", is_equal_approx(engine.position.z + Equipment.engine_anchor("engine_firewall_face").z, float(equipment.firewall_z)))
 	var propeller := root_node.find_child("propeller", false, false) as Node3D
 	var drive_rear := propeller.find_child("engine_drive_rear", false, false) as Node3D if propeller != null else null
 	var drive_front := propeller.find_child("engine_drive_front", false, false) as Node3D if propeller != null else null
 	var washer_face: float = Equipment.engine_anchor("engine_washer_face").z
-	# The drive hub may sit inside the wooden hub (its 12 mm radius stays hidden), never ahead of the hub's rear face.
-	check("propeller drive turns with the propeller, behind the wooden hub and its washer on the hub's front face", drive_rear != null and drive_front != null
+	check("both wooden hub faces mate to the drive and washer within 0.02 mm", drive_rear != null and drive_front != null
 		and is_equal_approx(propeller.position.z + drive_rear.position.z, engine.position.z)
-		and drive_rear.position.z > -Equipment.PROP_HUB_HALF_THICKNESS and drive_rear.position.z <= Equipment.PROP_HUB_HALF_THICKNESS
-		and is_equal_approx(drive_front.position.z + washer_face, -Equipment.PROP_HUB_HALF_THICKNESS))
+		and absf(drive_rear.position.z - hub_rear) < 0.00002
+		and absf(drive_front.position.z + washer_face - hub_front) < 0.00002)
 	var bvh := _engine_bvh(engine, root_node)
 
 	# Intake: an open 12 mm bore whose rays first meet the barrel and spray bar well below the mouth.

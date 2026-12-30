@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from tools.vr import check_monado
+from tools.vr import check_monado, monado_motion
 
 
 TRIAL = """VR_PROBE position=I flags=7 tick=72 engine_tracking=true
@@ -18,9 +18,23 @@ VR_PROBE position_resumed=L held=84 tick=85
 
 
 class EditionTests(unittest.TestCase):
+    def test_honeybee_requires_moving_capture(self):
+        args = ["check_monado", "--godot", "godot", "--pack", "private.exe",
+                "--compare-honeybee", "--backend", "gdscript_reference"]
+        with patch("sys.argv", args), patch("sys.stderr"), self.assertRaises(SystemExit) as error:
+            check_monado.main()
+        self.assertEqual(error.exception.code, 2)
+
+    def test_moving_needs_the_pack_and_a_separate_run(self):
+        for extra in ([], ["--visibility", "--pack", "private.exe"]):
+            args = ["check_monado", "--godot", "godot", "--moving", "--backend", "gdscript_reference", *extra]
+            with patch("sys.argv", args), patch("sys.stderr"), self.assertRaises(SystemExit) as error:
+                check_monado.main()
+            self.assertEqual(error.exception.code, 2)
+
     def test_edition_uses_project_defaults_and_private_log(self):
         out = Path("scratch")
-        args = SimpleNamespace(godot="godot", package=None, edition=True)
+        args = SimpleNamespace(godot="godot", pack=None, package=None, edition=True)
         command, log = check_monado.flight_command(args, out)
         self.assertEqual(log, out / "profile/OpenRC Simulator VR/logs/godot.log")
         self.assertIn("res://tests/probe_vr_runtime.gd", command)
@@ -35,12 +49,70 @@ class EditionTests(unittest.TestCase):
         self.assertEqual(command[0], args.package)
         self.assertNotIn("--script", command)
 
+    def test_packed_flight_uses_default_graphics_and_an_external_probe(self):
+        args = SimpleNamespace(pack=Path("Windows VR.exe"), edition=False, godot="editor", package=None)
+        command, log = check_monado.flight_command(args, Path("trial"))
+        self.assertEqual(command[:3], [args.godot, "--main-pack", args.pack])
+        self.assertEqual(Path(command[command.index("--script") + 1]), check_monado.ROOT / "tools/vr/probe_edition_pack.gd")
+        self.assertEqual(log, Path("trial/profile/OpenRC Simulator VR/logs/godot.log"))
+        for option in ("--path", "--xr-mode", "--rendering-method", "--rendering-driver"):
+            self.assertNotIn(option, command)
+
+    def test_pack_inputs_reject_replacement_and_helper_edits(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(check_monado, "ROOT", Path(tmp).resolve()):
+            out = check_monado.ROOT
+            pack = out / "VR.exe"
+            pack.write_bytes(b"game")
+            for name in check_monado.PACK_HELPERS:
+                path = out / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"fixture")
+            receipt = out / "inputs.json"
+            with self.assertRaisesRegex(ValueError, "changed"):
+                with check_monado.pack_inputs(pack, out):
+                    copy = out / "replacement"
+                    copy.write_bytes(pack.read_bytes())
+                    copy.replace(pack)
+            with self.assertRaisesRegex(ValueError, "changed"):
+                with check_monado.pack_inputs(pack, out):
+                    (out / "app/native/vr_exit/libopenrc_vr_exit.so").write_bytes(b"changed")
+            self.assertFalse(receipt.exists())
+            with check_monado.pack_inputs(pack, out):
+                pass
+            self.assertEqual(set(json.loads(receipt.read_text())), {"pack", *check_monado.PACK_HELPERS})
+
+    def test_pack_baseline_requires_a_clean_pair_from_the_selected_backend(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            args = SimpleNamespace(pack=out / "VR.exe", godot="editor", backend="gdscript_reference", digest=None)
+            args.pack.write_bytes(b"")
+            log = out / "paired/flight/engine.log"
+            log.parent.mkdir(parents=True)
+            log.write_text("".join(f"VR={v} backend=gdscript_reference ticks=1200 final NED=[]\n"
+                                   f"VR_FLIGHT numeric_sha256={'a' * 64}\n" for v in ("false", "true")))
+            with patch.object(check_monado.subprocess, "run") as check:
+                self.assertEqual(check_monado.pack_baseline(args, out, {}), "a" * 64)
+                cmd = check.call_args.args[0]
+                self.assertEqual(cmd[cmd.index("--main-pack") + 1], args.pack)
+                self.assertIn("VR_EDITION verified", cmd)
+                self.assertTrue(check.call_args.kwargs["check"])
+                for args.backend, args.digest in (("native", None), ("gdscript_reference", "b" * 64)):
+                    with self.assertRaisesRegex(RuntimeError, "backend or digest"):
+                        check_monado.pack_baseline(args, out, {})
+                args.digest = None
+                profile = Path(check.call_args.kwargs["env"]["XDG_DATA_HOME"])
+                self.assertEqual(profile, out / "paired/profile")
+                self.assertFalse((out / "profile").exists())
+                (profile / "other.orfl").touch()
+                with self.assertRaisesRegex(RuntimeError, "Unexpected recording"):
+                    check_monado.pack_baseline(args, out, {})
+
     def test_recording_must_come_from_the_edition_profile(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             log = out / "check/flight/engine.log"
             log.parent.mkdir(parents=True)
-            args = SimpleNamespace(edition=True, package=None, position_layer=None, expect_space="stage",
+            args = SimpleNamespace(edition=True, pack=None, package=None, position_layer=None, expect_space="stage",
                                    backend="gdscript_reference", digest="a" * 64, godot="godot")
             flight = dict(backend=args.backend, backend_ok=True, accepted_ticks=1200, native_ticks=0,
                           numeric_sha256=args.digest, aircraft_out_of_view=True, aircraft_reacquired=True)
@@ -62,6 +134,31 @@ class EditionTests(unittest.TestCase):
                                                    out / "profile/OpenRC Simulator VR/flight.orfl", args.backend)
                 replay.assert_called_once()
                 self.assertIn(out / "profile/OpenRC Simulator VR/flight.orfl", replay.call_args.args[0])
+                args.edition, args.pack = False, out / "VR.exe"
+                with patch.object(check_monado, "verify_replay"):
+                    check_monado.verify(args, out, {})
+                cmd = replay.call_args.args[0]
+                self.assertEqual(cmd[cmd.index("--main-pack") + 1], args.pack)
+                self.assertIn(check_monado.REPLAY_MARKER, cmd)
+                self.assertIn("--flight-log-cli", cmd)
+                self.assertNotIn("--script", cmd)
+                self.assertNotIn("--path", cmd)
+
+
+class PoseStreamTests(unittest.TestCase):
+    def test_initial_pose_accepts_short_reads_and_preserves_other_bytes(self):
+        pose = bytearray(b"x" * monado_motion.PACKET)
+        start = monado_motion.CENTER
+        pose[start:start + len(monado_motion.HOME)] = monado_motion.HOME
+        pair = pose * 2
+        chunks = iter([pair[:17], pair[17:400], pair[400:]])
+        stream = SimpleNamespace(recv=lambda count: next(chunks))
+        self.assertEqual(monado_motion.initial_frame(stream), pose)
+        for first, second, message in ((pose, b"", "closed"), (pose, bytes(len(pose)), "differ"),
+                                       (bytes(len(pose)), bytes(len(pose)), "default pose")):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                chunks = iter([first, second])
+                monado_motion.initial_frame(stream)
 
 
 class PositionLossTests(unittest.TestCase):

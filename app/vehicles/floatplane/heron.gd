@@ -161,8 +161,7 @@ func prepare_drive_view(ready: Callable) -> Dictionary:
 		return {}
 	var rpm := float(session.sim.aux[0])
 	if _blur != null:
-		var passing_hz := (PropBlur.BLUR_START_HZ + PropBlur.BLUR_FULL_HZ) * 0.5
-		_blur.update(60.0 * passing_hz / maxi(1, int(_blur.measured.blades)))
+		_blur.prime_draw()
 	_update_wakes(0.0, Vector3.RIGHT * 2.0)
 	var result := await Warmup.settle_flight(self, ready)
 	if is_instance_valid(_blur):

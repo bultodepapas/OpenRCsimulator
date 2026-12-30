@@ -549,8 +549,14 @@ def vulkan_summary(path, pid, hz, first, last, draw_span):
         # A zero stage timestamp means unavailable. It cannot establish a drop.
         times = [row[-1] for row in reports if row[-1]]
         intervals = [(b - a) / 1e6 for a, b in zip(times, times[1:])]
-        if not intervals or min(intervals) <= 0 or sum(intervals) < 13900:
+        if not intervals or min(intervals) < 0 or sum(intervals) < 13900:
             raise ValueError("Invalid first-pixel output intervals")
+        # Two complete, nonzero reports can still carry the same timestamp.
+        # Keep this inconclusive even when every desktop marker was observed.
+        repeated = intervals.count(0)
+        if repeated:
+            raise ValueError(f"{repeated} repeated first-pixel output timestamps in present IDs "
+                             f"{first_id}–{last_id}. Drop count unresolved")
         missing = len(reports) - len(times)
         summary["first_pixel_out"] = dict(first_id=first_id, last_id=last_id, reported=len(times),
                 unavailable=missing, dropped=None if missing else 0, intervals_ms=distribution(intervals),

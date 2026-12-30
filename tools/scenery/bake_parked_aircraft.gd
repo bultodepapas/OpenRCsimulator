@@ -12,6 +12,7 @@ const FieldLoader = preload("res://data/field_loader.gd")
 const SceneryLoader = preload("res://scenery/scenery_loader.gd")
 
 const TARGET_NEAR_TRIS := 22000
+const CONTACT_RADIUS_M := 0.010
 const GENERATE_LOD_NEAR_DISTANCE := 25.0
 const GENERATE_LOD_FAR_DISTANCE := 60.0
 ## The detailed P-51 source is reduced by shape error. One triangle ratio for every surface would empty its few large
@@ -118,7 +119,8 @@ func _bake_one(aircraft: String, basename: String, configuration: String) -> voi
 		_failures += 1
 		return
 	var baked := _bake_mesh(snapshot.mesh as ArrayMesh, int(snapshot.source_triangles),
-		Array(snapshot.get("surface_roles", [])), aircraft == "p51d-mustang-120")
+		Array(snapshot.get("surface_roles", [])), aircraft == "p51d-mustang-120",
+		snapshot.get("ground_wheel_contacts", []))
 	if baked.is_empty():
 		printerr("FAIL %s %s: mesh reduction returned no surfaces" % [aircraft, configuration])
 		_failures += 1
@@ -176,7 +178,7 @@ func _bake_one(aircraft: String, basename: String, configuration: String) -> voi
 
 
 func _bake_mesh(source: ArrayMesh, source_triangles: int, surface_roles: Array,
-		by_error: bool) -> Dictionary:
+		by_error: bool, contacts: Array) -> Dictionary:
 	if source == null or source.get_surface_count() == 0:
 		return {}
 	var raw_box := source.get_aabb()
@@ -206,6 +208,15 @@ func _bake_mesh(source: ArrayMesh, source_triangles: int, surface_roles: Array,
 		var full_indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(positions.size()))
 		var near_indices := full_indices
 		var near_lod := -1
+		# A change elsewhere in the airframe changes the triangle ratio.
+		# Retain the support points carried by this tread even when the
+		# closest LOD by count would remove them. Contacts are normalized.
+		var supports: Array[Vector3] = []
+		if surface < surface_roles.size() and surface_roles[surface] == "gear":
+			for contact: Array in contacts:
+				var point := Vector3(contact[0], contact[1], contact[2]) - shift
+				if _has_vertex(positions, full_indices, point, 0.0001):
+					supports.append(point)
 		if by_error:
 			var skin := source.surface_get_material(surface) is ShaderMaterial and str(surface_roles[surface]) != "gear"
 			var limit := SKIN_MAX_ERROR_M if skin else FITTING_MAX_ERROR_M
@@ -219,6 +230,8 @@ func _bake_mesh(source: ArrayMesh, source_triangles: int, surface_roles: Array,
 			for lod_index in imported.get_surface_lod_count(surface):
 				var candidate := imported.get_surface_lod_indices(surface, lod_index)
 				if candidate.size() >= 12 and absi(candidate.size() - near_want) < near_error:
+					if not supports.all(func(p: Vector3) -> bool: return _has_vertex(positions, candidate, p, CONTACT_RADIUS_M)):
+						continue
 					near_error = absi(candidate.size() - near_want)
 					near_indices = candidate
 					near_lod = lod_index
@@ -332,6 +345,13 @@ func _validate_mesh_textures(mesh: ArrayMesh, label: String) -> bool:
 	return valid
 
 
+func _has_vertex(vertices: PackedVector3Array, indices: PackedInt32Array, point: Vector3, radius: float) -> bool:
+	for index: int in indices:
+		if vertices[index].distance_squared_to(point) <= radius * radius:
+			return true
+	return false
+
+
 func _ground_contacts_present(mesh: ArrayMesh, contacts: Array) -> bool:
 	for contact: Array in contacts:
 		if contact.size() != 3:
@@ -342,10 +362,7 @@ func _ground_contacts_present(mesh: ArrayMesh, contacts: Array) -> bool:
 			var arrays := mesh.surface_get_arrays(surface)
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vertices.size()))
-			for index: int in indices:
-				if vertices[index].distance_squared_to(point) <= 0.0001:
-					found = true
-					break
+			found = _has_vertex(vertices, indices, point, CONTACT_RADIUS_M)
 			if found:
 				break
 		if not found:

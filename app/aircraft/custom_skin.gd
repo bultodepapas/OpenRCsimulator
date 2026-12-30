@@ -19,12 +19,13 @@ const TIMBER_SAMPLING_PAINT_IDENTITY := "1a04e53e9008d342725786220669196714a0e22
 # The Blender fittings retain the positions, normals, indices and UVs
 # of all 34 paint surfaces in the distributed six-view projection.
 const TIMBER_CURRENT_PAINT_IDENTITY := "9a41173a7ab486c071d025ea28e5f7a3e9fbf1a7169fbe0a468cbbfe045a48e4"
-# Reviewed old-template/current-model pairs retain identical paint surfaces and UVs.
+# US-V20 keeps the same paint slots and atlas projection. The new scallops trim
+# the wing and elevator edges within the existing atlas rows.
 const STIK_LEGACY_PAINT_IDENTITY := "2ef3a67e9501f9f85c80f795303ac8cd49f3449563dfbc83e351e7e2dfc0d94b"
-const STIK_CURRENT_PAINT_IDENTITY := "7a266dac7cf607e9211fd86215c714902288f48f405e8552e0622556f447a6e7"
-# The film bake preserves the distributed electric kit UVs and all covering pixels.
+const STIK_CURRENT_PAINT_IDENTITY := "4ae49ebe087a331daa03f2ecd0e0fe9717dc5a5c15342de9a98bc39423a8d3b6"
+# The electric kit shares those airframe UVs.
 const ELECTRIC_STIK_TEMPLATE_IDENTITY := "1bbbc6972fb9c65b9308f04bdb57926fccd74403c002284584133c424fd0c30a"
-const ELECTRIC_STIK_CURRENT_PAINT_IDENTITY := "bc326c48ac0d427bef4f6fc632c86e24e341ecdf6ccb5cf9ebdf0f1d92f22ba7"
+const ELECTRIC_STIK_CURRENT_PAINT_IDENTITY := "646359ab5e371071ca01d7fce040be2bc1aa1ee2157ed67718a92dbc23ba2d36"
 const EXTRA_LEGACY_PAINT_IDENTITY := "7140c5cd31758a880f955bb13016a300847aee448e24692d2dd1b0cea00478d6"
 # 2026-11-18: the e300-07..13 cowl, gear and fitting details (from 273a7e4c0) add paint surfaces (canopy frame,
 # cowl face and lips, which now carry the (y, z) UVs the adapter keeps) and refine others, 14 -> 17. The Extra's

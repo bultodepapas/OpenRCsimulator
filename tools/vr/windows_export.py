@@ -29,7 +29,7 @@ def validate(exe: Path, pilot=None) -> None:
     with exe.open("rb") as stream:
         offset, entries = pack_entries(stream, exe.stat().st_size, {
             descriptor: 4096, pin: 64, build: 4096, b"telemetry_release.json": 4096,
-            b"tests/probe_vr_runtime.gd.remap": 4096, notice: 65536,
+            b"tests/probe_vr_runtime.gd": 0, b"tests/probe_vr_runtime.gd.remap": 4096, notice: 65536,
         })
     license_text = entries.pop(notice, None)
     if not license_text or license_text != exe.with_name("LICENSE.godot-cpp.md").read_bytes():

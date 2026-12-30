@@ -31,8 +31,7 @@ def metrics(images, mask):
                                                           for im in images) / len(images), 3)}
 
 
-def compare(folder: Path):
-    report = json.loads((folder / "result.json").read_text(encoding="utf-8"))
+def _measure(folder: Path, report):
     rows = report["frames"]
     admission = report["admission"]
     if (report["step"] != "F.1" or report["stable"] is not True or len(rows) != len(COUNTS) * len(PATTERNS)
@@ -71,7 +70,57 @@ def compare(folder: Path):
     return result
 
 
+def compare(folder: Path):
+    return _measure(folder, json.loads((folder / "result.json").read_text(encoding="utf-8")))
+
+
+def compare_four_ray(control: Path, trial: Path):
+    """Compare two editors that differ only in their four-ray ambient sampler."""
+    reports = [json.loads((p / "result.json").read_text(encoding="utf-8")) for p in (control, trial)]
+    a, b = reports
+    for folder, report in zip((control, trial), reports):
+        # Accept the guarded receipt or the Windows editor hash plus checked run.
+        receipt = folder / "receipt.json"
+        if receipt.is_file():
+            run = json.loads(receipt.read_bytes())
+            if (run["engine_exit"] != 0 or run["stop_reason"] != "completed"
+                    or run["engine_sha256"] != report["engine"]):
+                raise ValueError(f"{folder}: runner mismatch")
+        else:
+            if not (folder.parent / "engine.json").is_file():
+                raise ValueError(f"{folder}: missing editor identity")
+            checks = list(folder.glob("*/report.json"))
+            if len(checks) != 1:
+                raise ValueError(f"{folder}: expected one checked launch")
+            run = json.loads(checks[0].read_bytes())
+            if (run["format"] != "openrc-godot-check v1" or run["ok"] is not True or run["complete"] is not True
+                    or run["process_exit"] != 0 or run["exit_code"] != 0
+                    or "F.1 fin noise 21 frames" not in run["required_text"]
+                    or hashlib.sha256(checks[0].with_name("engine.log").read_bytes()).hexdigest() != run["log_sha256"]):
+                raise ValueError(f"{folder}: checked run mismatch")
+    if not a.get("engine") or not b.get("engine") or a["engine"] == b["engine"]:
+        raise ValueError("Expected separate control and trial editors")
+    if not a.get("device") or a["device"] != b.get("device") or a["lighting"] != b["lighting"]:
+        raise ValueError("Device or lighting changed between editors")
+    before, after = (_measure(p, r)["baseline"] for p, r in zip((control, trial), reports))
+    for key in ("pose", "tlas_instances", "traced_instances"):
+        if a["frames"]["baseline_0"][key] != b["frames"]["baseline_0"][key]:
+            raise ValueError(f"Changed {key} between editors")
+    for arm, (ambient, _) in COUNTS.items():
+        if ambient != 4:
+            for pattern in PATTERNS:
+                label = f"{arm}_{pattern}"
+                if a["frames"][label]["sha256"] != b["frames"][label]["sha256"]:
+                    raise ValueError(f"Changed control image at {label}")
+    return {"control": before, "trial": after, "device": a["device"],
+            "control_engine": a["engine"], "trial_engine": b["engine"],
+            "luma_shift": round(after["mean_luma"] - before["mean_luma"], 3)}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    print(json.dumps(compare(parser.parse_args().folder), indent=2))
+    parser.add_argument("--four-ray-trial", type=Path, help="second F.1 folder with only four-ray sampling changed")
+    args = parser.parse_args()
+    print(json.dumps(compare_four_ray(args.folder, args.four_ray_trial) if args.four_ray_trial else compare(args.folder),
+                     indent=2))

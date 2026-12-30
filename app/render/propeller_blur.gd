@@ -594,6 +594,17 @@ func _process(_dt: float) -> void:
 	update(float(_session.sim.aux[0]))
 
 
+## Draw the hub, translucent blades and disc together under the loading cover.
+## The caller restores the actual shaft speed before revealing the vehicle.
+func prime_draw() -> void:
+	if not _rotor_observers.is_empty():
+		for observer in _rotor_observers:
+			observer.prime_draw()
+		return
+	var passing_hz := (BLUR_START_HZ + BLUR_FULL_HZ) * 0.5
+	update(60.0 * passing_hz / maxi(1, int(measured.blades)))
+
+
 ## Applies the blur for a rotor speed (rev/min) and follows the propeller. Idempotent; cheap when nothing changed.
 func update(rotor_rpm: float) -> void:
 	rpm = rotor_rpm

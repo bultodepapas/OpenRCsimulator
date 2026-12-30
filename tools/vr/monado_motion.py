@@ -38,11 +38,22 @@ def check_transport(client):
     raise ValueError("Missing socket_wrapper Unix transport. Do not start Monado Remote.")
 
 
-def drive(client, log, deadline):
-    packets = client.recv(2 * PACKET, socket.MSG_WAITALL)
-    if len(packets) != 2 * PACKET or packets[:PACKET] != packets[PACKET:] or packets[CENTER:CENTER + POSE.size] != HOME:
+def initial_frame(client):
+    packets = bytearray()
+    while len(packets) < 2 * PACKET:
+        chunk = client.recv(2 * PACKET - len(packets))
+        if not chunk:
+            raise ValueError(f"Monado closed during the initial pose after {len(packets)} bytes")
+        packets.extend(chunk)
+    if packets[:PACKET] != packets[PACKET:]:
+        raise ValueError("Monado reset and current HMD packets differ")
+    if packets[CENTER:CENTER + POSE.size] != HOME:
         raise ValueError("Expected a fresh Monado 25.0.0 Remote HMD at its default pose")
-    frame = bytearray(packets[PACKET:])
+    return packets[PACKET:]
+
+
+def drive(client, log, deadline):
+    frame = initial_frame(client)
     while not log.is_file():
         if time.monotonic() > deadline:
             raise TimeoutError("No Godot log")
@@ -70,6 +81,7 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--check", action="store_true", help="verify the Unix transport only")
     group.add_argument("--log", type=Path, help="new godot.log path, before launching the probe")
+    parser.add_argument("--timeout", type=int, default=300)
     args = parser.parse_args()
     with socket.socket() as client:
         check_transport(client)
@@ -80,7 +92,7 @@ def main():
             parser.error("Use a new profile without a stale log")
         client.settimeout(5)
         client.connect(("127.0.0.1", 43971))
-        drive(client, args.log, time.monotonic() + 300)
+        drive(client, args.log, time.monotonic() + args.timeout)
 
 
 if __name__ == "__main__":

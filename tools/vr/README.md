@@ -80,14 +80,72 @@ python3 -m tools.vr.flight_match --godot "$(app/get-godot.sh)" \
 
 The [checker](flight_match.py) uses the pinned Linux editor's [`--main-pack` and `--script` options](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html) to read the embedded game data. The [external test](check_edition_pack.gd) checks the VR settings, launch modes and profile before flying the paired takeoff. The checker repeats the pair with the [VR preset](windows_edition.py) in the private copy, [records the VR leg](record_edition.gd), restores the desktop files and verifies exact source replay. Keep the printed backend, digest and evidence directory. Check the build inventory separately. Equal flight data alone cannot identify a build.
 
-To add stereo rendering, run the following in the private copy after the [Monado setup](#automate-the-poses-on-linux). Use the backend and digest printed above.
+For a VR debug build that retains the solver scripts, append `--replay-pack`. This starts the packed game through its own headless reader and compares all 1,201 rows with the source replay. The older `21e06d534f60` build supports the default check only.
+
+To repeat the executable step on a Windows test host, record on Windows with the same solver and backend. Use fresh output paths. A [Linux recording diverged at tick 2](../../docs/research/virtual-reality/2026-12-29-interactive.md#executable-replay) even though the solver hashes agreed. From the folder containing the trusted executable, run
+
+```powershell
+$env:OPENRC_TELEMETRY_DISABLE = '1'
+& '.\OpenRC Simulator VR.exe' --headless --audio-driver Dummy --xr-mode off -- `
+  --quick-flight --flight-log-cli --log=F:\trial\flight.orfl `
+  --csv=F:\trial\flight.csv --report=F:\trial\replay.json --replay
+```
+
+Require `FLIGHT_LOG_CLI_HOST verdict=pass`, exact mode, unchanged solver and backend, and a matching recording digest. The [managed Windows job](#managed-windows-simulator) also compares the CSV bytes. This step runs the recorded inputs through the packaged solver without starting OpenXR. Use a separate cold launch to check the headset path.
+
+### Render the Windows game data on Linux
+
+Use a trusted VR debug executable with the embedded replay reader. Set up [Monado and the Linux exit helper](#automate-the-poses-on-linux) on a private graphics host. The [external probe](probe_edition_pack.gd) uses the tests and Linux helper from this checkout. The game loads its own field, shaders, scripts and project settings from the pack. This check needs no project import, source overlay or Windows runtime.
 
 ```sh
-python3 tools/vr/check_monado.py --edition --godot "${godot:?}" \
+python3 tools/vr/check_monado.py --godot "$(app/get-godot.sh)" \
+  --pack "/path/to/OpenRC Simulator VR.exe" --expect-space stage --backend gdscript_reference
+```
+
+Match the `pack` entry in `inputs.json` with the trusted executable hash. The checker also records the external probe and Linux helper hashes. The checker first runs desktop and simulated VR takeoffs in the Linux editor. Supply `--digest` to require an existing Linux baseline too. It compares the rendered flight with the paired result, then calls the embedded reader with XR off to replay the new recording. [Measure both saved pairs](#measure-a-saved-stereo-pair) with `--lean` in the printed evidence folder. Use the [Windows cold check](#check-an-existing-windows-pilot-build) for direct launch on Windows.
+
+To check the source independently or test an older edition without the embedded reader, use the private imported copy and the Linux backend and digest from [the source comparison](#match-a-separate-vr-edition).
+
+```sh
+python3 tools/vr/check_monado.py --edition --godot "$(app/get-godot.sh)" \
   --expect-space stage --backend "${backend:?}" --digest "${digest:?}"
 ```
 
-Set `godot` to the pinned Linux editor's absolute path. This source run takes XR and renderer defaults from the VR project settings, uses the separate profile and checks the rendered flight against the same digest. [Measure both saved pairs](#measure-a-saved-stereo-pair) with `--lean`. Neither Linux check starts the Windows process. Use the [Windows cold check](#check-an-existing-windows-pilot-build) for direct launch.
+### Measure the aircraft at 50, 100 and 200 m
+
+Append `--visibility` to the [Linux pack command](#render-the-windows-game-data-on-linux). Use the stock Ugly Stik and the default pilot station. The [probe](probe_edition_pack.gd) hides the menu at paused tick zero and places eight additional stock visuals relative to the initial head pose. It uses the [synthetic visibility method](../../research/performance/visibility_capture.gd) and the production render transforms. Two rows at 10° and 1° elevation show level crossings to the left and right and approaches banked 30° each way. Each distance is the straight line from head centre to the model's centre of gravity. The probe removes the visuals and restores the menu before the normal motion, flight and replay checks.
+
+Run the [offline checker](check_visibility.py) with Pillow from the repository root. Keep the session log and profile together.
+
+```sh
+python3 -m tools.vr.check_visibility /path/to/vr-check-XXXXXXXX
+```
+
+The checker verifies the menu and lean captures, then projects the eight centres into both eyes at each distance. Each of the 48 measurements gives a bounding box width and height and a count of pixels that differ from the empty field by at least 8 levels in any 8-bit RGB channel. The threshold applies to the [pre-distortion preview](../../app/tests/vr_eye_capture.gd). The second empty view must agree with the first below that threshold in every measurement window. The box must contain the projected centre within two pixels. Inspect any missing, displaced or clipped mask, repeated image or changing background before comparing results.
+
+Use this check to compare rendered size under identical conditions. A visible pixel difference cannot establish that a pilot can recognise direction or bank. Keep the [moving and physical pilot tests](../../docs/plans/virtual-reality.md#93--first-real-pilot-trial) separate.
+
+### Compare a moving aircraft with desktop auto-zoom
+
+Append `--moving` to the [Linux pack command](#render-the-windows-game-data-on-linux) in a fresh run. Choose either this option or `--visibility`. Keep the checked flight, replay and profile together. From the repository root, use Python with Pillow to [verify the captures](check_moving.py) and write a new local report directory.
+
+```sh
+python3 -m tools.vr.check_moving /path/to/vr-check-XXXXXXXX --report /path/to/new-comparison
+```
+
+Open `index.html` in that directory. Play, pause, step or scrub through a two-second loop. **Hide moving aircraft** shows the field with just the parked aircraft. Keep all PNG files with the page. The CSV contains the per-frame measurements and the JSON includes the crop hashes. Omit `--report` to print a summary only.
+
+The [probe](probe_edition_pack.gd) samples the [CAM-22 roll](../../app/tests/capture_stik_visibility.gd) at 30 Hz for 60 poses. One stock Ugly Stik crosses a 100 m arc from 3° to 15° right of the head at 2.3° elevation. The desktop [pilot rig](../../app/render/camera/camera_rig.gd) tracks its centre with constant auto-zoom in a 1920 × 1080 viewport. Both headset views stay fixed. The cameras share one paused field and colour conversion. The probe takes each reading at the same model transform, checks the flight checkpoint, then runs the normal takeoff and replay. Allow extra time for readback.
+
+Each crop preserves 320 × 192 source pixels. The checker measures the [same difference threshold](#measure-the-aircraft-at-50-100-and-200-m) in a 64 × 64 window around each projected centre. Desktop gets a fresh background at every angle. The fixed stereo views get controls before and after the roll. A missing or displaced target, unstable stereo background or repeated target frame stops the comparison. The reported pixel counts describe a synthetic inspection sequence. Human recognition and headset timing need independent trials.
+
+### Compare factory paint with Honeybee
+
+Use `--moving --compare-honeybee` with the [Linux pack command](#render-the-windows-game-data-on-linux). Run the [same offline checker](#compare-a-moving-aircraft-with-desktop-auto-zoom) with `--report` after the flight. Open `index.html` to compare the two finishes at each pose. **4× centred detail** follows the projected centre in the report only. Turn it off to inspect the actual motion in each crop.
+
+The [probe](probe_edition_pack.gd) builds two inspection models through the normal aircraft builder. It checks their paint IDs and shared manifest, records the skin quality tier and alternates them at each transform. Both use the same desktop and stereo controls. The [Honeybee finish](../skins/recipes.md#ugly-stik-honeybee-us-v22) changes the covering and material properties. The comparison tests that entire finish. It leaves the parked aircraft, player settings and normal VR launch alone.
+
+The JSON and CSV give 360 measurements across both paints, three views and 60 poses. The checker rejects missing or repeated images and changes outside the measurement window. The report counts pixels with an absolute difference of at least 8 levels in any RGB channel and repeats the count at the [stricter 64-level threshold](../../research/performance/README.md#1080p-stik-roll). Read the paired totals per view. A change in pixel counts alone cannot justify a new default paint.
 
 ### Measure a saved stereo pair
 
@@ -176,7 +234,7 @@ $env:OPENRC_TEST_PART = 'vr-simulator'
 python tools/testqueue/entry.py suite
 ```
 
-The queue owns the rendered session. An elevated worker launches OpenXR children with the [standard user helper](../graphics/raytracing/standard_editor.py). Look under the attempt's `vr-simulator` directory for the checked logs, eye PNGs, recording, replay and cold launch report. The source check requires matching 1,200-tick desktop, simulated and rendered flights, a turn away and reacquisition, both eyes, restart, 1,201 exact replay rows on the same backend and clean shutdown.
+The queue owns the rendered session. An elevated worker launches OpenXR children with the [standard user helper](../graphics/raytracing/standard_editor.py). Look under the attempt's `vr-simulator` directory for the checked logs, eye PNGs, recording, replay and cold launch report. The source check requires matching 1,200-tick desktop, simulated and rendered flights, a turn away and reacquisition, both eyes, restart, 1,201 exact replay rows on the same backend and clean shutdown. The full job then runs the same recording through the Windows executable. Check `export-replay/` alongside `replay/`. A different recording hash, solver, backend or CSV blocks the cold launch and the pilot ZIP.
 
 For a source change on a machine with limited space, set `OPENRC_TEST_PART` to `vr-source` instead. This uses the same flight and exact replay, writes to `vr-source/` and stops before export. It needs no export templates. Retain the source manifest and both eye PNGs. Run [the stereo check](check_stereo.py) on that directory.
 
@@ -248,6 +306,8 @@ Use a new output filename for the cold repeat. The writer refuses to overwrite a
 ### Build the Windows pilot ZIP
 
 The [VR preset](windows_edition.py) exists only while exporting a private project copy. The tool requires a scratch directory without Git metadata, `override.cfg` or `project.binary`. It preserves the desktop asset filters and restores both original configuration files even if Godot fails. The VR executable uses [OpenXR by default](https://github.com/godotengine/godot/blob/cafc17a19/modules/openxr/openxr_api.cpp#L305-L317), Stage space and Mobile Vulkan. Its [custom user directory](https://github.com/godotengine/godot/blob/cafc17a19/core/os/os.cpp#L336-L352) keeps calibration separate. It ignores desktop renderer overrides and the normal update feed. The VR ZIP needs no desktop installation.
+
+The private debug preset uses Godot's [text script export mode](https://github.com/godotengine/godot/blob/cafc17a19/editor/export/editor_export_preset.h) so the [flight logger](../../app/sim/flight_log.gd) can hash the original solver files. This includes readable game scripts in the embedded pack. The test scripts stay outside it. Exact replay checks the solver and recording. The build receipt and executable hash identify the tested artifact separately.
 
 Keep both `xr/openxr/enabled` and [`xr/shaders/enabled`](https://docs.godotengine.org/en/stable/tutorials/xr/setting_up_xr.html) on in the staged project. A source run with `--xr-mode on` can hide a missing shader setting. A direct launch can then report tracking and correct panel coordinates while both eyes are blank. Test the executable without XR flags and check the submitted pixels.
 

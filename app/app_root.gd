@@ -407,6 +407,14 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	# The VR edition adds --vr-pilot on launch. A headless replay must use
+	# only the original, strictly checked CLI options and never attach XR.
+	if OS.has_feature(BuildInfo.VR_VARIANT) and DisplayServer.get_name() == "headless" \
+			and OS.get_cmdline_user_args().has("--flight-log-cli"):
+		var log_host := preload("res://tools/flight_log_cli_host.gd").new()
+		add_child(log_host)
+		log_host.start(OS.get_cmdline_user_args())
+		return
 	for argument in user_args:
 		if argument.begins_with("--vr-pilot"):
 			if OS.has_feature("template") and OS.has_feature("windows") and not OS.has_feature(BuildInfo.VR_VARIANT):

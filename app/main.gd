@@ -4267,6 +4267,8 @@ func _build_world() -> bool:
 	_rig = CameraRig.new(_camera, _extent.x)
 	_rig.flyby.repeatable_obstacles = _camera_clearance # CAM-09 T11: read-only, stable per placement
 	_rig.fixed_pilot_eye = not _phoenix_calibration.is_empty()
+	# CAM-18: the aircraft-only camera also culls lights. Share the flight sun.
+	_sun.layers |= Magnifier.LAYER
 	_magnifier = Magnifier.new()
 	_magnifier.name = "MagnifierLayer"
 	add_child(_magnifier)

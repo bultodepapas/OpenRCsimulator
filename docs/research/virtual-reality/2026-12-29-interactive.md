@@ -145,3 +145,121 @@ The camera reset at tick zero. After Start, XR focus loss held the flight at tic
 | `OpenRC-Simulator-VR-win64-simulator-addon-21e06d534f60.zip` | `ede7d77071c1143a252ccea629b20f435dd2c348b93e823cc4d7be84b9308e97` |
 
 The ZIP metadata records the state at packaging, before the Windows trial. The short run did not exercise a takeoff, the matched 1,200-tick flight or exact replay. Run the [full Windows simulator check](../../../tools/vr/README.md#managed-windows-simulator) on a frozen pilot candidate before qualification. Physical headset, transmitter, audio and performance checks remain open.
+
+### Matched VR edition takeoff
+
+**30 December 2026 UTC · X-PERC-9.3a · snapshot `21e06d534f60`.** The [edition check](../../../tools/vr/README.md#match-a-separate-vr-edition) matched the Windows game data, a private source copy and a rendered Linux flight. All 8,967 application files in the source copy matched the build inventory. The stock Ugly Stik started on the Club Field runway in calm air. All runs used the pinned Godot 4.8 beta 2 editor, keyboard input, reduced scenery, Dummy audio and the GDScript reference backend. The native physics library was absent.
+
+| Run | Evidence |
+| --- | --- |
+| Windows game data on Linux | The editor read the embedded pack, checked the edition settings, profile and launch modes, then ran the desktop and simulated VR takeoffs with different draw intervals. All 16 checks passed. |
+| VR source on Linux, headless | Both takeoffs matched the pack. All 18 checks passed, including recording the VR leg in the separate profile. Exact replay verified ticks 0 through 1,200. |
+| VR source on Uranio, rendered | Monado 25.0.0 Remote HMD in Stage space, Mobile Vulkan on the RTX 3060 Ti, 1,344 × 1,512 per eye and 63 mm spacing. The VR project supplied the XR and renderer defaults. The six poses, both recenters, turn away, reacquisition and clean shutdown passed. After restart, window focus loss held tick 60. Focus recovery left the pause in place until deliberate resume advanced to tick 61. |
+
+The rendered flight matched the same 1,200 ticks at 240 Hz. The aircraft passed the pilot station at tick 1,075, 2.18 m above the field datum, and ended at 4.23 m. Both source replays produced byte-identical CSV files with 1,201 rows. The numeric flight SHA-256 was `fe02b6ab0b07bac244e2d043e6d5c3372061f3033fca93d868bc3dbe08daeeca`. The source solver SHA-256 was `025742eed7073dd65f648bff21b2017eb5103b51095404068157cbc53c9f777f`.
+
+The [stereo measurement](../../../tools/vr/README.md#measure-a-saved-stereo-pair) found the panel edges at 379 and 992 px in the left eye and 350 and 964 px in the right. A 20 cm right lean moved them left by 88–89 px, within two pixels of the projections. Monado logged late frames on the shared machine. These are functional checks only.
+
+The standalone Windows executable for `21e06d534f60` has only the short DEVIL trial above. Its pack omits raw solver scripts, so the [flight logger](../../../app/sim/flight_log.gd) reports `unavailable-export` for the source solver identity. Exact replay here applies to the source recordings. Keep the Windows process trial and the physical pilot card open. For the next Windows candidate, use the [managed simulator](../../../tools/vr/README.md#managed-windows-simulator) and require a verifiable solver identity for any claim about replay inside the executable.
+
+### Executable replay
+
+**30 December 2026 UTC · X-PERC-9.3a · snapshot `03f8cf75ff3d`.** A private Windows x64 debug build from `485e5504d` with the [startup change](../../../app/app_root.gd) passed [headless replay](../../../tools/vr/README.md#match-a-separate-vr-edition) on Uranio. The inventory covers 9,029 application inputs and records the export tools separately. The [VR preset](../../../tools/vr/windows_edition.py) embeds readable scripts so the logger can hash the solver. The VR executable accepts the flight log reader in headless mode without injecting the interactive pilot flag. The desktop preset is unchanged.
+
+The test used Godot 4.8 beta 2, Dummy audio, the GDScript reference backend and the same stock Ugly Stik takeoff as above. Each platform recorded its own simulated VR flight. All successful replays covered ticks 0 through 1,200 with a fixed 240 Hz step.
+
+| Test on Uranio | Result |
+| --- | --- |
+| Linux editor, private source and embedded Windows game data | The desktop and simulated VR flights matched. The embedded reader produced the same 1,201 CSV rows as the source reader. |
+| Windows executable under Wine 10, Linux recording | Exact replay rejected a state difference at tick 2 despite an identical solver hash. Keep the platform and recording together. The cause of the numeric difference is unresolved. |
+| Windows editor under Wine 10, embedded game data | An external flight script ran the desktop and simulated VR legs. All 18 checks passed. The reader in the pack replayed the Windows recording exactly. |
+| Windows executable under Wine 10, Windows recording | The executable started its own reader with XR disabled. Its CSV matched the Windows editor replay byte for byte. |
+
+The Windows takeoff crossed the pilot station at tick 1,075 and ended at 4.23 m above the field datum. Both platforms agreed at this precision. The Linux flight digest was the same as the earlier matched takeoff. The Windows flight digest differed.
+
+The [flight comparison](../../FLIGHT-LOGGING.md#export-inspect-and-replay) also refused to compare the two independently recorded CSVs. The roll command at tick 0 was `0.019402113302601897` on Linux and `0.0194021133026019` under Wine. These are adjacent float64 values. This input difference prevents a matched comparison. It does not explain the tick 2 result above, which used a single recording.
+
+| Private test material | SHA-256 |
+| --- | --- |
+| Application and tool inventory | `03f8cf75ff3d4ad13a5b0c6ff96ae9066ad76ed3a68bed664c477578d23154f2` |
+| Windows executable | `7ac3fa0151c9bf572a3b6d1ee0249dd89274c9124bf8cf95c97936c13322f83c` |
+| Solver | `c737637e530c3d3260f0e016b70d25249961fb4292486dedac950703bcb3b9a2` |
+| Windows flight data | `fd0538d50d99f55d11e70f37947af19c5b7757461e1c111e76673a0f6fcc8447` |
+| Windows recording | `e83d72cd826c3beca7c18c7a86c9414d5e4a56330bdd30572bb5997fbd8076fc` |
+| Windows replay CSV | `4099783f25c3f581b513034443d1c956e49a4fd9ca1b26138b34f16125a2efff` |
+
+Both Windows processes used the embedded data under Wine. The [managed test](../../../tools/vr/README.md#managed-windows-simulator) still needs to compare an independent source recording with the executable on Windows and exercise the cold OpenXR launch. These headless tests did not exercise display output or physical controls.
+
+### Stereo flight from the embedded pack
+
+**30 December 2026 UTC · X-PERC-9.3a · snapshot `03f8cf75ff3d`.** The [Linux stereo check](../../../tools/vr/README.md#render-the-windows-game-data-on-linux) loaded the exact Windows game data identified above with the pinned Linux editor. The test directory contained the external flight probe, its dependencies and the Linux exit helper. It had no source project. The checker verified the game and helper hashes again after replay.
+
+Monado 25.0.0 Remote used Stage space with a simulated 63 mm eye separation. Mobile Vulkan on the RTX 3060 Ti rendered 1,344 × 1,512 pixels per eye. The [stereo measurement](../../../tools/vr/README.md#measure-a-saved-stereo-pair) located both edges of the 1.38 m wide start panel, 1.65 m ahead of the pilot. Each edge fell within two pixels of the projection.
+
+| Eye | Centered edges (px) | After leaning 20 cm right (px) | Leftward shift (px) |
+| --- | --- | --- | --- |
+| Left | 379, 992 | 290, 903 | 89, 89 |
+| Right | 350, 964 | 262, 875 | 88, 89 |
+
+The six poses, two recenters, turn away and aircraft reacquisition passed. The rendered Ugly Stik crossed the station at tick 1,075. All 1,200 ticks matched the desktop and simulated VR flights on the GDScript reference backend. After restart, window focus loss held tick 60. Restoring focus kept the flight paused until a deliberate resume advanced it to tick 61. The runtime reported STOPPING and ended the session. The embedded reader verified 1,201 samples. Its CSV matched the Linux source replay byte for byte, SHA-256 `baa467d3b8b2bf2bd62b1c5bfad1883f637b9f03b44f8de909955279a26e5b88`.
+
+The first attempt left a baseline log where the pose driver expected a fresh profile. Two subsequent attempts failed during Monado startup. The passing run isolated the baseline profile and read the two initial pose packets to completion before checking their contents. The earlier failures did not record the byte count, so their precise cause remains unresolved.
+
+Monado logged late frames on the shared machine. The eye images precede lens distortion. This test used the Linux helper for tracking and shutdown. It cannot establish Windows DLL behavior, physical radio input, headset comfort or frame pacing.
+
+### Windows staging for the replay candidate
+
+**30 December 2026 UTC · snapshot `03f8cf75ff3d`.** The [cold Windows test](../../../tools/vr/README.md#check-an-existing-windows-pilot-build) could not start on DEVIL. The last transfer began with 3.21 GB free on the bulk volume and stopped with about 824 MB free after writing 1.23 GB of the 2.60 GB executable. The transfer preserved the queue's storage margin. Each partial copy was checked against the original archive and removed. No Windows launch or new headset result was recorded. Retry with more free space on the bulk volume.
+
+### Aircraft visibility at three distances
+
+**30 December 2026 UTC · X-PERC-9.3c preparation · snapshot `03f8cf75ff3d`.** The [measurement procedure](../../../tools/vr/README.md#measure-the-aircraft-at-50-100-and-200-m) used the same Windows game data in the Linux Godot 4.8 beta 2 editor. Monado 25 simulated a stationary head in Stage space at 1× world scale and 63 mm eye separation. Mobile Vulkan rendered 1,344 × 1,512 pixels per eye on an RTX 3060 Ti at Club Field with Low detail and fallback daylight.
+
+The probe placed eight stock Ugly Stik visuals at each distance while the flight stayed paused at tick zero. It captured left and right crossings and approaches banked 30° each way, at 1° and 10° above the horizontal. The table gives the minimum and maximum across 16 observations per distance. Width and height enclose pixels that changed by at least 8 of 255 levels in any RGB channel in the pre-distortion preview. The two control images for each eye agreed below that threshold in all measurement windows.
+
+| Distance from head centre | Width (px) | Height (px) | Changed pixels per aircraft |
+| --- | --- | --- | --- |
+| 50 m | 19–22 | 8–13 | 40–86 |
+| 100 m | 9–11 | 3–7 | 10–29 |
+| 200 m | 1–6 | 1–4 | 2–9 |
+
+At 200 m the two low approaches changed only two pixels each in the left eye. The right eye had five changed pixels for the left bank and four for the right bank. The background varies with bearing. These measurements show how much of the model reached each image. They cannot establish whether a pilot can recognise the bank. Compare moving passes at matched distances with desktop footage, then repeat with a physical headset and radio.
+
+After the probe removed the test models, the flight matched all 1,200 ticks on the GDScript reference backend. Focus recovery and shutdown passed. Exact replay verified 1,201 rows and produced the same CSV as the [previous stereo flight](#stereo-flight-from-the-embedded-pack).
+
+### Matched desktop and stereo roll at 100 m
+
+**30 December 2026 UTC · X-PERC-9.3c preparation · snapshot `03f8cf75ff3d`.** The [moving comparison](../../../tools/vr/README.md#compare-a-moving-aircraft-with-desktop-auto-zoom) used the same pack, Linux editor, RTX 3060 Ti and simulated Stage setup as the [static test](#aircraft-visibility-at-three-distances). One stock Ugly Stik followed a prescribed 100 m arc at 2.3° elevation. The probe sampled one roll in 6° steps. Each of the 60 poses stayed fixed until all three views were captured.
+
+The desktop control used OpenRC’s 1920 × 1080 pilot camera in the same paused world. Constant auto-zoom held the model at the centre with a vertical field of view of 30.65°. The simulated head stayed fixed as the model crossed the two 1,344 × 1,512 eye images. The desktop control shares the VR edition’s Mobile Vulkan renderer and reduced field detail. It isolates camera and projection differences without launching the standard desktop executable.
+
+| View | Width range (px) | Height range (px) | Changed pixels, min / median / max |
+| --- | --- | --- | --- |
+| Desktop pilot | 25–27 | 9–30 | 101 / 227 / 276 |
+| Left eye | 9–11 | 4–13 | 21 / 43 / 60 |
+| Right eye | 9–11 | 3–13 | 18 / 43 / 61 |
+
+The moving aircraft changed more pixels in the desktop control than in either eye at every pose. At level wings, 22 pixels changed in each eye. A quarter turn later, the counts were 51 and 50. Across all 180 crops, no pixel outside the 64 × 64 measurement window crossed the difference threshold. The parked aircraft remained on the runway throughout.
+
+The comparison uses pre-distortion previews and synthetic roll poses. The two-second playback rate describes the sampling schedule. It cannot establish headset frame pacing or how well a pilot recognises bank. Keep the blinded orientation trial and physical controls open.
+
+The paused checkpoint matched after the roll. The subsequent flight passed focus recovery and shutdown. All 1,200 GDScript reference ticks matched and the 1,201-row replay CSV matched the earlier Linux flight byte for byte.
+
+### Factory and Honeybee paint at 100 m
+
+**30 December 2026 UTC · X-PERC-9.4c · snapshot `03f8cf75ff3d`.** The [paired paint test](../../../tools/vr/README.md#compare-factory-paint-with-honeybee) repeated the [100 m roll](#matched-desktop-and-stereo-roll-at-100-m) with the same pack and camera settings. The Linux Godot editor used Mobile Vulkan on Uranio’s RTX 3060 Ti. Monado supplied 1,344 × 1,512 pixels per eye. The 1920 × 1080 pilot camera used constant auto-zoom. Both Low-tier models reported the same manifest. Only one inspection model was visible at a time.
+
+Each median counts pixels that differed from the same empty background by at least the stated number of levels in any 8-bit RGB channel. The last column counts poses where Honeybee produced more, the same or fewer such pixels than factory paint. Each row covers 60 matched poses.
+
+| Camera | Threshold | Factory median | Honeybee median | Honeybee more / same / fewer |
+| --- | ---: | ---: | ---: | ---: |
+| Desktop | 8 | 227 | 233 | 52 / 4 / 4 |
+| Desktop | 64 | 89 | 106.5 | 60 / 0 / 0 |
+| Left eye | 8 | 43 | 42 | 11 / 34 / 15 |
+| Left eye | 64 | 10 | 10 | 21 / 35 / 4 |
+| Right eye | 8 | 43 | 42.5 | 10 / 37 / 13 |
+| Right eye | 64 | 10 | 10 | 23 / 32 / 5 |
+
+At the stricter threshold, Honeybee improved the desktop count at every pose. The median stayed at 10 in both simulated eyes. Honeybee helped most clearly when the factory aircraft had very little contrast. At level wings the factory count was zero in each eye. Honeybee showed three strong pixels in the left eye and two in the right. At 66° of roll the left eye dropped from 15 to 12 strong pixels and the right from 10 to 9. Compare frames 1 and 12 in the viewer. These differences cannot establish that a pilot can identify the bank. Keep the factory finish as the control for silhouette and anti-aliasing tests.
+
+All 244 factory and background PNGs matched the earlier roll byte for byte. The paired capture added 180 Honeybee crops. The checker found no changes at or above the eight-level threshold outside the measurement windows. The paused checkpoint, focus recovery, shutdown, all 1,200 reference ticks and exact 1,201-row replay passed. The replay CSV matched the previous flight. This run verified game data in the Linux editor with a simulated headset. The Windows executable and physical pilot trial remain open for this candidate.
