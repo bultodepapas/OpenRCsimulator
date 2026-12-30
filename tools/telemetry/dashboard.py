@@ -1881,6 +1881,8 @@ VEHICLE_NAMES = {
     "monster-car-2": "Monster Car 2", "sendero-318": "Sendero 318", "neve-360": "Névé 360 Trail", "glider_trainer": "Glider Trainer",
     "openrc-speedboat-460": "Sprint 460", "openrc-manta-720-electric": "Manta 720 Electric",
     "openrc-manta-720-nitro": "Manta 720 Nitro",
+    "impulso-xl": "Impulso XL", "a10-thunderbolt": "A-10 Thunderbolt II",
+    "heron-110-g30": "Heron 110 Gasoline", "heron-110-n120": "Heron 110 Nitro", "heron-110-e6s": "Heron 110 Electric",
     "custom": "Custom builds", "unknown": "Unknown vehicle",
 }
 

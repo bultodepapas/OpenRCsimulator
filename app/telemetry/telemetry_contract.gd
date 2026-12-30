@@ -38,6 +38,7 @@ const STOCK_VEHICLES: Array[String] = [
 	"f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "a10-thunderbolt", "turbo-lumber-evolution", "moonrunner-x99",
 	"xcell-60-research", "openrc-fpv5-x1", "rc-blimp-5m", "mt8-bisonte", "monster-car-2", "sendero-318", "neve-360", "glider_trainer",
 	"openrc-speedboat-460", "openrc-manta-720-electric", "openrc-manta-720-nitro",
+	"heron-110-g30", "heron-110-n120", "heron-110-e6s",
 ]
 const MODES: Array[String] = ["home", "flight", "workshop", "other"]
 const PHASES: Array[String] = ["warmup", "steady"]

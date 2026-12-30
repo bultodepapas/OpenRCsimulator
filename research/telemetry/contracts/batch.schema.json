@@ -711,7 +711,10 @@
                   "glider_trainer",
                   "openrc-speedboat-460",
                   "openrc-manta-720-electric",
-                  "openrc-manta-720-nitro"
+                  "openrc-manta-720-nitro",
+                  "heron-110-g30",
+                  "heron-110-n120",
+                  "heron-110-e6s"
                 ]
               },
               "phase": {
@@ -890,7 +893,10 @@
                   "glider_trainer",
                   "openrc-speedboat-460",
                   "openrc-manta-720-electric",
-                  "openrc-manta-720-nitro"
+                  "openrc-manta-720-nitro",
+                  "heron-110-g30",
+                  "heron-110-n120",
+                  "heron-110-e6s"
                 ]
               },
               "active_seconds": {

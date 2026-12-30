@@ -706,3 +706,19 @@ fields matched exactly. Both guards pin
 A disposable physics comment and a version change to 0.8.2 each invalidated
 the previous report. Fresh reports passed both current-law checks with
 identical results. Both checks rejected altered Cmq, CLq and Cnr source text.
+
+### 2026-12-30 release v0.9.0
+
+Linux Godot 4.8 beta2 reproduced the v0.8.1 report at `aa8d15383` byte for
+byte. The [v0.9.0 report](2026-12-30-release-v090/candidate-report.json)
+covers 162 inputs at `d141be947` plus the version. Four boat scripts and the
+twin floats are new. Six ground, lake, impact and wheel-profile scripts, the
+version and the generator guard changed. The Stik's trim, unrounded and rounded
+derivatives, sensitivity rows, aircraft identity and provenance matched exactly.
+Both guards pin
+`fbed793f508107aafec5fadbcc8ec9dba9eecc9d87aa0818cc879d07109bc3a1`.
+
+In three disposable copies, a physics comment and a version change to 0.9.1
+each invalidated the previous report and passed after recalculation with
+identical results. Both checks rejected altered Cmq, CLq and Cnr source text.
+Aircraft data and flight goldens stayed unchanged.
