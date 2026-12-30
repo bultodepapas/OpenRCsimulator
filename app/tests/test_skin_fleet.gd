@@ -7,7 +7,8 @@ const ProceduralSkin := preload("res://aircraft/procedural_skin.gd")
 const ElectricSkin := preload("res://aircraft/stik_electric_skin.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
 const TIMBER := "turbo-lumber-evolution"
-# These fly without a player paint kit so far, and Home offers them no template or import.
+# These fly without a player paint kit so far, and Home offers them no template or import. The only such list:
+# tools/skins/test_skin_kits.py and the vehicle status script read it from here, so keep it on one line.
 const NO_KIT := ["impulso-xl", "a10-thunderbolt"]
 var checks := 0
 var failures := 0

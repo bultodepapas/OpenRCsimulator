@@ -77,6 +77,8 @@ func _check_installation(scene: Activity, variant: String) -> void:
 			var rect := label.get_global_rect()
 			_check(label.get_viewport_rect().encloses(rect) and rect.size.x >= label.get_combined_minimum_size().x,
 					"%s HUD %s in %s" % [variant, rect, size])
+	if variant == "n120":
+		_check_languages(scene) # the nitro has the longest key line
 	root.size = original_size
 	var eye := scene.camera.position
 	_check(eye.x == 125.0 and eye.z == -75.0 and eye.y > 1.0, "south bank")
@@ -113,6 +115,23 @@ func _check_installation(scene: Activity, variant: String) -> void:
 	_press(scene, KEY_SPACE)
 	_press(scene, KEY_ESCAPE)
 	_check(sim.paused and _home_count == before + 1, "Escape pauses and returns to Home")
+
+
+func _check_languages(scene: Activity) -> void:
+	var languages: Dictionary = preload("res://i18n/languages.gd").NAMES
+	var english := scene._readout.text + scene._hint.text
+	root.size = Vector2i(1280, 720)
+	for code: String in languages:
+		TranslationServer.set_locale(code)
+		scene._process(0.0)
+		_check(code == "en" or not (scene._readout.text.contains("throttle") or scene._hint.text.contains("Space")
+				or scene._hint.text.contains("Camera")), code + " HUD is translated: " + scene._readout.text + scene._hint.text)
+		for label: Label in [scene._readout, scene._hint]:
+			_check(label.get_viewport_rect().encloses(Rect2(label.position, label.get_combined_minimum_size())),
+					"%s HUD %s fits 1280x720" % [code, label.get_combined_minimum_size()])
+	TranslationServer.set_locale("en")
+	scene._process(0.0)
+	_check(scene._readout.text + scene._hint.text == english, "English HUD unchanged")
 
 
 func _check_wakes(scene: Activity) -> void:

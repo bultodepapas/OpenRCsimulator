@@ -49,6 +49,10 @@ def _identity_problem(manifest: dict, identity: dict) -> str:
                 or backend.get("backend") != ("native" if hull == "native" else "gdscript_reference")
                 or (manifest.get("require_native") and hull != "native")):
             return "boat hull, lake, waves or backend differs"
+    elif vehicle in catalog.FLIGHT_ACTIVITIES:
+        if (backend.get("backend") not in ("gdscript_reference", "native") or physics.get("start") != manifest["start"]
+                or physics.get("identity") != backend):
+            return "start or physics backend of the glider or floatplane differs"
     elif vehicle == catalog.AIRSHIP:
         if (backend.get("backend") != "gdscript_reference" or physics.get("data_sha256") != digest
                 or physics.get("start") != "air" or physics.get("wind_ned") != [0, 0, 0]):
@@ -66,11 +70,14 @@ def _identity_problem(manifest: dict, identity: dict) -> str:
 def _motion_receipt_valid(phase: dict, manifest: dict) -> bool:
     car = manifest["aircraft"] in catalog.CARS
     boat = manifest["aircraft"] in catalog.BOATS
+    floatplane = manifest["aircraft"] in catalog.FLOATPLANES
+    family = ("car" if car else "boat" if boat else "floatplane" if floatplane
+              else "glider" if manifest["aircraft"] == catalog.GLIDER else "airship")
     pilot = phase.get("pilot")
     drive = car and manifest["id"] not in catalog.MANEUVERS
     profiles = ("experimental-god-activity-v1", DRIVE_PROFILE) if drive else ("experimental-god-activity-v1",)
     if (not isinstance(pilot, dict) or pilot.get("profile") not in profiles
-            or pilot.get("family") != ("car" if car else "boat" if boat else "airship") or pilot.get("phase") != phase["name"]
+            or pilot.get("family") != family or pilot.get("phase") != phase["name"]
             or pilot.get("done") is not True or pilot.get("failed") is not False):
         return False
     ticks = [phase.get("start_tick"), pilot.get("phase_start_tick"), pilot.get("phase_end_tick"), phase.get("end_tick")]
@@ -89,7 +96,7 @@ def _motion_receipt_valid(phase: dict, manifest: dict) -> bool:
         nitro = manifest["aircraft"] == catalog.MANTA_NITRO
         fields.append("fuel_ml" if nitro else "charge")
     elif not car:
-        fields.append("min_agl_m")
+        fields.append("max_rise_m" if floatplane else "min_agl_m")
     if any(type(pilot.get(key)) not in (int, float) or not math.isfinite(pilot[key]) for key in fields):
         return False
     if ((not boat and pilot["forward_displacement_m"] < 0.5) or pilot["peak_speed_mps"] < 0.35
@@ -139,6 +146,9 @@ def _motion_receipt_valid(phase: dict, manifest: dict) -> bool:
                 return False
         return (phase.get("damage_stage_end") in ("intact", "scuffed", "damaged")
                 and type(brake) is int and 1 <= brake <= duration - motion and pilot["speed_mps"] <= 0.30)
+    if floatplane:
+        # The hull may lift as it gains speed, but a taxi stays on the water.
+        return 0 <= pilot["max_rise_m"] <= 0.3 and pilot["speed_mps"] >= 0.35 and pilot.get("brake_ticks") == 0
     return pilot["min_agl_m"] >= 1.0 and pilot["speed_mps"] >= 0.35 and pilot.get("brake_ticks") == 0
 
 
@@ -287,7 +297,7 @@ def _verify_trajectory(path: Path, phases: dict, state: list) -> None:
 
 def activity_problems(directory: Path, manifest: dict, requested: dict, runtime: dict, phases: list) -> list[str]:
     vehicle = manifest["aircraft"]
-    if vehicle not in (*catalog.CARS, catalog.AIRSHIP, *catalog.BOATS) and requested["aircraft"] not in (*catalog.CARS, catalog.AIRSHIP, *catalog.BOATS):
+    if vehicle not in catalog.ACTIVITIES and requested["aircraft"] not in catalog.ACTIVITIES:
         return []
     if {k: manifest.get(k) for k in requested} != requested or manifest.get("paint") != requested.get("paint"):
         return ["requested activity and resolved workload differ"]

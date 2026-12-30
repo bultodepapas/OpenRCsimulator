@@ -49,12 +49,12 @@ class MassBalanceReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory, STIK.name)
             path.write_text(json.dumps(raw), encoding="utf-8")
-            saved = report.AIRCRAFT_DIR
-            report.AIRCRAFT_DIR = Path(directory)
+            saved = report.AIRCRAFT_DIR, report.FLOATPLANE_DIR
+            report.AIRCRAFT_DIR, report.FLOATPLANE_DIR = Path(directory), Path(directory, "none")
             try:
                 rows = report.aircraft_rows()
             finally:
-                report.AIRCRAFT_DIR = saved
+                report.AIRCRAFT_DIR, report.FLOATPLANE_DIR = saved
         self.assertEqual(len(rows), 1)
         states = rows[0]["states"]
         capacity_kg = 0.225e-3 * fuel_registry.blend_density("glow_10n_18castor")
@@ -118,6 +118,17 @@ class MassBalanceReportTests(unittest.TestCase):
             self.assertNotIn("missing_neutral_point", row["flags"])
             self.assertGreater(row["states"]["declared"]["static_margin_pct_mac"], 0)
             self.assertEqual(set(row["states"]), {"declared"})
+
+    def test_floatplanes_are_reported_and_expected_from_the_roster(self) -> None:
+        data = report.report()
+        rows = {row["file"]: row for row in data["aircraft"]}
+        for variant in ("e6s", "g30", "n120"):
+            row = rows[f"floatplanes/heron_110_{variant}.json"]
+            self.assertEqual(row["catalog_ids"], [f"heron-110-{variant}"])
+            self.assertTrue(row["plan_cg_matches_inventory"])
+        self.assertEqual(data["coverage"]["catalog_missing_files"], [])
+        kept = [row for row in data["aircraft"] if not row["file"].startswith("floatplanes/")]
+        self.assertEqual(len(report.coverage_report(kept)["errors"]), 3)
 
     def test_missing_neutral_point_is_visible_but_only_fails_qualification(self) -> None:
         data = report.report()

@@ -7,9 +7,9 @@ Usage:
   python3 -I research/fuel-systems/mass_balance_report.py --check PATH --fail-on-drift
   python3 -I research/fuel-systems/mass_balance_report.py --qualify
 
-The report walks app/data/aircraft recursively. It includes every airplane openrc-aircraft v2 data
+The report walks app/data/aircraft and app/data/floatplanes recursively. It includes every airplane openrc-aircraft v2 data
 configuration with inventory, reference and balance fields, plus verifies that each airplane data file
-referenced by the aircraft catalog is included. Catalog battery_data modes and non-catalog data variants
+referenced by the aircraft catalog, and each floatplane of the vehicle roster, is included. Catalog battery_data modes and non-catalog data variants
 are listed separately. Rotorcraft are outside this airplane report.
 
 The declared state uses inventory as authored. Empty removes liquid-fuel items. Full sets each declared
@@ -36,6 +36,8 @@ import fuel_registry  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 AIRCRAFT_DIR = ROOT / "app" / "data" / "aircraft"
+FLOATPLANE_DIR = ROOT / "app" / "data" / "floatplanes"
+ROSTER = ROOT / "app" / "app_state" / "vehicle_roster.gd"
 CATALOG = ROOT / "app" / "app_state" / "aircraft_catalog.gd"
 REGISTER = ROOT / "research" / "fuel-systems" / "neutral_points.json"
 FORMAT = "openrc-mass-balance-report v2"
@@ -47,6 +49,7 @@ CATALOG_VEHICLE = re.compile(r'(?m)^\s*vehicle\s*=\s*"([^"]+)"')
 CATALOG_DATA = re.compile(
     r'(?m)^\s*(?:data|battery_data)\s*=\s*"res://data/aircraft/([^"]+\.json)"'
 )
+ROSTER_FLOATPLANE = re.compile(r'(?m)^\s*id\s*=\s*"([^"]+)",\s*family\s*=\s*FLOATPLANE\b')
 
 
 def value(quantity: Any) -> Any:
@@ -107,10 +110,15 @@ def catalog_aircraft_files() -> dict[str, list[str]]:
         for filename in CATALOG_DATA.findall(body):
             relative = Path(filename).as_posix()
             out.setdefault(relative, []).append(aircraft_id)
+    # A floatplane names its data file after its roster id (heron.gd).
+    for aircraft_id in ROSTER_FLOATPLANE.findall(ROSTER.read_text(encoding="utf-8")):
+        out[f"floatplanes/{aircraft_id.replace('-', '_')}.json"] = [aircraft_id]
     return out
 
 
 def _relative_file(path: Path) -> str:
+    if path.is_relative_to(FLOATPLANE_DIR):
+        return "floatplanes/" + path.relative_to(FLOATPLANE_DIR).as_posix()
     return path.relative_to(AIRCRAFT_DIR).as_posix()
 
 
@@ -284,10 +292,7 @@ def aircraft_rows() -> list[dict]:
     nps = neutral_points()
     catalog_files = catalog_aircraft_files()
     rows = []
-    for path in sorted(
-        AIRCRAFT_DIR.rglob("*.json"),
-        key=lambda item: item.relative_to(AIRCRAFT_DIR).as_posix(),
-    ):
+    for path in sorted([*AIRCRAFT_DIR.rglob("*.json"), *FLOATPLANE_DIR.rglob("*.json")], key=_relative_file):
         raw = json.loads(path.read_text(encoding="utf-8-sig"))
         if (
             raw.get("format") != "openrc-aircraft v2"
