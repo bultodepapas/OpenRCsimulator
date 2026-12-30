@@ -6,6 +6,8 @@
 
 [FPV forest flight and contact](#22-fpv-forest-flight-and-contact) covers DR-24 forest contact in Club Field free flight and local racing.
 
+[AIRMODE comparison and proposal](drone-airmode.md) connects rate-profile setup, the F50 thrust check, flight analysis and sector practice to the existing DR steps.
+
 ## 1. Outcome and delivery boundaries
 
 Add one identified **5-inch-class, fixed-pitch electric quad-X racer**: select it on Home, start disarmed on a qualified pad, arm at low throttle, fly Acro through an onboard FPV camera, land/disarm and reset. Include optional Angle training, radio/gamepad input, adjustable rates/camera tilt, four visible rotors and flight logging. Add gate racing after free flight works.

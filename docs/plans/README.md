@@ -10,7 +10,7 @@ This index covers the task specifications and supporting design notes under `doc
 | Control actuators | [Servo load, power and failure](servo-dynamics.md) · [Savox hardware and installations](savox-servos.md) |
 | Ground contact and accidents | [Ground, takeoff and landing physics](advanced-ground-flight-physics.md) · [Recoverable contacts and crash presentation](crash-realism.md) · [Damage assessment and repair costs](crash-damage-economics.md) |
 | Ugly Stik handling or installations | [High-speed pull-up and aerodynamic polars](ugly-stik-pullup.md) · [Glow and electric stock variants](ugly-stik-two-variants.md) |
-| Other vehicle families | [Helicopter](helicopter.md) · [FPV racing quad](drone-racing.md) · [RC truck and courses](rc-monster-truck.md) · [RC blimp](rc-airship.md) |
+| Other vehicle families | [Helicopter](helicopter.md) · [FPV racing quad](drone-racing.md) · [AIRMODE ideas for FPV practice and physics](drone-airmode.md) · [RC truck and courses](rc-monster-truck.md) · [RC blimp](rc-airship.md) |
 
 ## Aircraft authoring and import
 
