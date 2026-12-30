@@ -32,6 +32,7 @@ Attached flight uses the coefficient table (`Cma`, `Clda`…). Past about 5–8�
    - `derive_effectiveness` for `wing_aileron_effectiveness`
    - `antisymmetric_factor` on aileron power **and** on the dihedral part of `wing_body_cl_beta`, with taper and any flat center section ([rule](../../../../docs/research/fixed-wing-unification/FWU-38-step3-aileron-dihedral.md))
    - `surface_roll_damping` with `refer_to_wing` for `Clp`, `rate_moments_at_arp` for `Cmq` and `Cnr`
+   - `induced_yaw`, `wing_rates` and `aileron_moments` from `wing_axes.py` for `Clr`, `Cnp`, `Cnda` and the wing's part of `Clp` and `Cnr`
    - a ground-effect fit for this planform, and downwash from this tail
 5. **Propulsion.** Thrust and power tables for the exact propeller, then thrust angles, normal force, P-factor, slipstream and rotating inertia. Electric adds `stopped_drag` and a finite pack. Combustion adds a tank and fuel flow. A twin jet or twin propeller is one combined installation today, so single-engine failure is not available.
 6. **Gear.** Contacts in the aircraft file. Wheel properties in `app/data/ground/<stem>/wheel_profiles.json`, registered in `app/physics/wheel_profiles.gd`. An unregistered airplane silently gets non-rotating wheels. A stowed wheel must sit above the lowest hull point, or a belly landing ends the flight.
@@ -87,7 +88,7 @@ These bands come from the fleet as of [30 December 2026](../../../../docs/resear
 - **Borrowed coefficients carry the donor's geometry.** Changing the tail and keeping `Cma` splits the two laws. Pitch stiffness then doubles in the flare.
 - **Changing a shared blade, pack or donor file** makes every generator that reads it stale. Run all their `--check` commands.
 - **`research/glow-engines/stik_witness.py` without `--check` rewrites the reference Ugly Stik** and moves its golden flights. That is an owner decision.
-- **Textbook `Cnp`, `Clr` and `Cnda` use stability axes.** The coefficient table applies them in body axes. Compare against the strips before you trust a yaw term.
+- **Textbook `Cnp`, `Clr` and `Cnda` use stability axes.** The coefficient table applies them in body axes. Let `wing_rates` and `aileron_moments` convert the wing's share and add the fin afterwards ([rule](../../../../docs/research/fixed-wing-unification/FWU-48-wing-body-axes.md)). Do not type `CL/8` or a factor of 0.30.
 - **Line endings are part of the hash.** Let the generator write, and list its outputs in `.gitattributes`.
 - **A tuning change needs the same test list before and after.** The order of tests changes the trim used later.
 - Extra gliders are not a data drop-in: the roster, Home and the scene accept one glider ID.
