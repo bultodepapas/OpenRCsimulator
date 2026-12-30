@@ -39,6 +39,21 @@ ALLOWANCES = {
 }
 # The biplane adds its upper wing panels and the cabane that carries them.
 BIPLANE_ALLOWANCES = {"upper_wing_left": 36000, "upper_wing_right": 36000, "cabane": 5000}
+WING_NOTE = "Estimate, 2026-12-30, for one {side} wing half with aileron, flap, joiner share and servos: {why}. No matched offer."
+RETRACT_NOTE = (
+    "Estimate, 2026-12-30, for a pair of electric retract units with trailing-link legs and wheels. Market check that day: "
+    "E-flite EFLG500 60-120 size 90-degree main retract $139.99 at Horizon Hobby "
+    "(https://www.horizonhobby.com/product/60---120-90-degree-strut-ready-main-electric-retract/EFLG500.html), made for "
+    "8-15 lb. This airplane weighs about 21 lb and needs legs and wheels, so the allowance is about double. Not a fit claim.")
+RETRACT_WING = "standard $420 half plus $20 for the retract mounts it carries"
+SWEPT_WING = "standard $420 half plus $20 for the retract mounts and $20 for skewed ribs and joiner"
+LONG_WING = "extended panel: 1.49 times the area of the $420 standard half, same price per area"
+# Versions whose wing or gear is not the standard one: the price of a wing half and why, and whether the gear retracts.
+VERSIONS = {
+    "mega-stick-low-wing": (44000, RETRACT_WING, True), "mega-stick-biplane": (44000, RETRACT_WING, True),
+    "mega-stick-forward-sweep": (46000, SWEPT_WING, True), "mega-stick-aft-sweep": (46000, SWEPT_WING, True),
+    "mega-stick-glider": (62500, LONG_WING, False),
+}
 PARENTS = {key: key for key in ALLOWANCES | BIPLANE_ALLOWANCES}
 PARENTS.update({"propeller_blade": "propeller", "spinner": "propeller"})
 WING = {"left": ["wing_left"], "right": ["wing_right"]}
@@ -50,13 +65,27 @@ def allowances(aircraft_id: str) -> dict:
     return ALLOWANCES | BIPLANE_ALLOWANCES if aircraft_id == "mega-stick-biplane" else dict(ALLOWANCES)
 
 
+def price(aircraft_id: str, ident: str, amount: int) -> tuple[dict, str]:
+    """Price range of one group and its note. Wing halves and gear follow the version."""
+    wing, why, retracts = VERSIONS.get(aircraft_id, (0, "", False))
+    low = high = amount
+    note = ("Authored game allowance, 2026-12-17, for " + ident +
+            "; no matched offer, installation fit or real replacement price is established.")
+    if wing and ident in ("wing_left", "wing_right"):
+        amount, low, high = wing, wing * 3 // 4, wing * 5 // 4
+        note = WING_NOTE.format(side=ident.removeprefix("wing_"), why=why)
+    elif retracts and ident == "main_gear":
+        amount, low, high, note = 29000, 20000, 42000, RETRACT_NOTE
+    return {"unit_minor": amount, "low_unit_minor": low, "high_unit_minor": high}, note
+
+
 def scope(probe: str) -> list[str]:
     """Inspection scope for a contact ID: what a hit there obliges someone to look at."""
     for side in ("left", "right"):
         if probe.startswith("probe_upper_wing_" + side):
-            return UPPER_WING[side] + ["cabane"] if probe.endswith(("_le", "_top_front")) else UPPER_WING[side]
+            return UPPER_WING[side]
         if probe.startswith("probe_wing_" + side):
-            return WING[side] + ["fuselage"] if probe.endswith(("_le", "_top_front")) else WING[side]
+            return WING[side]
         if probe == "probe_stabilizer_%s_tip" % side:
             return ["horizontal_tail", "tail_servo_" + side]
         if probe == "probe_propeller_" + side:
@@ -144,11 +173,9 @@ def response(channel: str, components: list[str], table: dict) -> dict:
 
 def profile(aircraft_id: str, raw: bytes, contacts: list[str]) -> dict:
     table = allowances(aircraft_id)
-    components = [{"id": ident, "quantity": 1, "unit_minor": amount, "low_unit_minor": amount,
-                   "high_unit_minor": amount, "physical_inventory_ids": [PARENTS[ident]], "price_basis": "estimated",
-                   "offer_id": None,
-                   "notes": "Authored game allowance, 2026-12-17, for " + ident +
-                   "; no matched offer, installation fit or real replacement price is established."}
+    components = [{"id": ident, "quantity": 1, **price(aircraft_id, ident, amount)[0],
+                   "physical_inventory_ids": [PARENTS[ident]], "price_basis": "estimated", "offer_id": None,
+                   "notes": price(aircraft_id, ident, amount)[1]}
                   for ident, amount in table.items()]
     zones = []
     for probe in contacts:
