@@ -13,6 +13,7 @@ const MINIMUM := {
 	"p51d-mustang-120": 0.9, "sebart-avanti-s-a200-p100rx": 0.8, "f4u-corsair-250": 0.6,
 	"mega-stick": 0.7, "mega-stick-glider": 0.7, "mega-stick-low-wing": 0.6, "mega-stick-forward-sweep": 0.6,
 	"mega-stick-aft-sweep": 0.6, "mega-stick-biplane": 0.6, "big-gasser-123": 0.75,
+	"impulso-xl": 0.9, "a10-thunderbolt": 0.8,
 }
 
 var _checks := 0
