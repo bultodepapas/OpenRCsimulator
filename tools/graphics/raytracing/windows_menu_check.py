@@ -59,7 +59,7 @@ def check_full(row, *, interrupted=False):
             and row["admission"]["self_test"]["passed"] is True, "missing enabled scene, shadow claim or self-test")
 
 
-def check_dusk(ready, row):
+def check_dusk(ready, row, mode):
     for event in (ready, row):
         require(event["landscape"] == "club_field" and event["home_preset"] == "blue_hour"
                 and abs(event["sun_elevation_deg"] + 4) < 0.1
@@ -67,6 +67,8 @@ def check_dusk(ready, row):
                 "expected Club Blue hour and the selected stock aircraft")
     require(row["tick"] > ready["tick"] >= 0 and row["livery"] == ready["livery"],
             "expected simulation progress and the same paint")
+    if mode == "off":
+        return  # The event reader already checked raster and idle engine state.
     # A fresh dusk start has no directional handoff. The engine API still owns the scene.
     engine, admission = row["engine"], row["admission"]
     require(admission["effective_mode"] == "full" and admission["effective_quality"] == "high"
@@ -84,7 +86,23 @@ def check_dusk(ready, row):
             "missing live scene, matches or High lamp samples")
 
 
-def check_events(rows, manifest, *, dusk=None):
+def check_events(rows, manifest, *, dusk=None, off_control=None):
+    """Keep the complete C.3 route separate from a C.4 flight and its optional raster control."""
+    require(dusk or off_control is None, "an Off control requires a Blue hour flight")
+    _check_session(rows, manifest, dusk, "full")
+    if off_control is None:
+        return
+    _check_session(off_control, manifest, dusk, "off")
+    require(rows[-1]["time"] < off_control[0]["time"] or off_control[-1]["time"] < rows[0]["time"],
+            "expected separate Full and Off sessions")
+    for full, off in zip(rows, off_control, strict=True):
+        require(all(full[key] == off[key] for key in ("build", "gpu", "graphics_mode")),
+                "different build, GPU or graphics profile in Off control")
+        if full["event"] in ("flight_ready", "flight_end"):
+            require(full["livery"] == off["livery"], "different paint in Off control")
+
+
+def _check_session(rows, manifest, dusk, initial_mode):
     index = 0
 
     def next_event():
@@ -135,11 +153,11 @@ def check_events(rows, manifest, *, dusk=None):
             row = take("home", mode, restart=True, standard=standard, latch=latch)
             require(row["graphics_mode"] == ("standard" if standard else "high"), "missing renderer selection")
 
-    take("home", "full")
+    take("home", initial_mode)
     if dusk:
-        flight("full")
+        flight(initial_mode)
         require(index == len(rows), "expected a single Blue hour flight")
-        check_dusk(rows[1], rows[2])
+        check_dusk(rows[1], rows[2], initial_mode)
         return
     take("keep", "off")
     take("keep", "full")
@@ -164,15 +182,25 @@ def check_events(rows, manifest, *, dusk=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dusk", choices=DUSK_AIRCRAFT, help="check one fresh Full High Blue hour flight")
+    parser.add_argument("--off-control", type=Path, help="separate matching RT Off log for --dusk")
     parser.add_argument("manifest", type=Path)
     parser.add_argument("logs", type=Path, nargs="+", help="rt-smoke.jsonl files in launch order")
     args = parser.parse_args()
-    rows = [json.loads(line) for path in args.logs for line in path.read_text(encoding="utf-8").splitlines()]
+    if args.dusk and len(args.logs) != 1:
+        parser.error("Supply one Full log for --dusk and use --off-control for the separate Off log")
+
+    def events(paths):
+        return [json.loads(line) for path in paths for line in path.read_text(encoding="utf-8").splitlines()]
+
     try:
-        check_events(rows, read_json(args.manifest), dusk=args.dusk)
-    except (KeyError, TypeError, ValueError) as exc:
+        rows = events(args.logs)
+        control = events([args.off_control]) if args.off_control else None
+        check_events(rows, read_json(args.manifest), dusk=args.dusk, off_control=control)
+    except (OSError, KeyError, TypeError, ValueError) as exc:
         parser.error(str(exc))
     step = f"C.4 Blue hour ({args.dusk})" if args.dusk else "C.3"
+    if control is not None:
+        step += " with matched Off control"
     print(f"{step} recorder passed on {rows[0]['gpu']} ({len(rows)} events). Check settings, images and replays separately.")
 
 

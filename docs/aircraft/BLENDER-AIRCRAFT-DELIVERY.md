@@ -49,7 +49,7 @@ The game `.blend` opens without missing libraries, CAD caches, textures or unlis
 
 Export self-contained glTF 2.0 binary GLBs with embedded runtime images, Y-up, Custom Properties enabled (`export_extras=True`), and only the export collection. Evaluate intended mesh modifiers while retaining the object hierarchy and pivots. Exclude cameras, lights, floors, helpers, reference scans, physics bodies and duplicate aircraft. Disable runtime animation tracks; demonstration actions stay in the source or a separately named demo asset. Drivers and constraints must not be required to interpret a runtime GLB. Avoid unverified compression or material extensions.
 
-Target Godot 4.7.2 with the Compatibility renderer unless the task supplies an updated project pin. Use the exact Blender/exporter build you verify. Blender renders alone do not establish importer compatibility.
+Target the Godot version pinned in [`app/get-godot.sh`](../../app/get-godot.sh), and check the import with the Compatibility renderer unless the task names another. Use the exact Blender/exporter build you verify. Blender renders alone do not establish importer compatibility.
 
 ## 3 Scale, frame and measurements
 
@@ -57,6 +57,7 @@ Target Godot 4.7.2 with the Compatibility renderer unless the task supplies an u
 - Define an explicit D0 model datum and its offset to the physical wing-leading-edge datum. D0 is not automatically the CG, floor or thrust line. Document the source-to-model transformation and scale factor; never copy another airplane's origin.
 - Root translation and rotation are zero; scale is one. Exported nodes have unit scale without reflection or shear. Preserve intentional pivot rest rotations, incidence, dihedral and thrust angles. Do not bake parked ground attitude into the root.
 - Measure transformed vertices and report endpoints: wingtips, nose/spinner, tail, wing-root leading edge, wheel centres/contacts/radii, propulsion hub and axis, hinge lines and light anchors where present. Distinguish source dimensions from independently referenced RC dimensions.
+- A wheel axle node spins as a whole. Put the tire and rim under it. Keep forks, wires, collars and brackets outside it.
 - Declare tolerances before revision. Record discrepancies and source uncertainty; do not use nonuniform scaling to hide them or reshape a model to fit an estimated CG.
 
 Supply geometric measurements with units and provenance. Mesh volume, material names and a convincing render do not establish mass, inertia, aerodynamic coefficients, strength or physical validation. The simulator integration team owns flight data and physical validation.

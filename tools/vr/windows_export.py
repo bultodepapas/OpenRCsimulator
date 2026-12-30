@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from tools.godot.run_checked import run_checked
 from tools.telemetry.release_gate import pack_entries
-from tools.vr import pilot_source
+from tools.vr import pilot_source, windows_edition
 
 
 # Extracted from the SHA-512 verified 4.8-beta2 archive in app/get-templates.sh.
@@ -32,14 +32,16 @@ def validate(exe: Path, pilot=None) -> None:
             b"tests/probe_vr_runtime.gd.remap": 4096, notice: 65536,
         })
     license_text = entries.pop(notice, None)
-    if pilot is not None:
-        if not license_text or license_text != exe.with_name("LICENSE.godot-cpp.md").read_bytes():
-            raise ValueError("Missing or different VR bridge license")
-        if json.loads(entries[build]) != pilot_source.build_info(pilot):
-            raise ValueError("Exported build does not match the frozen pilot identity")
+    if not license_text or license_text != exe.with_name("LICENSE.godot-cpp.md").read_bytes():
+        raise ValueError("Missing or different VR bridge license")
+    info = json.loads(entries.get(build, b"{}"))
+    if exe.name != windows_edition.EXE or info.get("variant") != windows_edition.FEATURE:
+        raise ValueError("Expected the separate Windows VR edition")
+    if pilot is not None and info != pilot_source.build_info(pilot):
+        raise ValueError("Exported build does not match the frozen pilot identity")
     if (not offset or set(entries) != {descriptor, pin, build} or entries[pin] != digest
             or b'res://openrc_vr_exit.dll' not in entries[descriptor]
-            or json.loads(entries[build])["dirty"] is not (pilot is None)):
+            or info.get("dirty") is not (pilot is None)):
         raise ValueError("Unexpected Windows debug package or exit helper")
 
 
@@ -51,7 +53,7 @@ def export(root: Path, templates: Path, out: Path, env: dict, pilot=None, missin
         if sha512(data).hexdigest() != expected:
             raise ValueError(f"Unexpected export template {name}")
         (target / name).write_bytes(data)
-    exe = out / "windows/OpenRC Simulator.exe"
+    exe = out / "windows" / windows_edition.EXE
     exe.parent.mkdir()
     variables = dict(env, OPENRC_VR_PACKAGE_EXIT="1", OPENRC_BUILD_DIRTY="1",
                      OPENRC_BUILD_DESCRIBE="vr-simulator-dirty", OPENRC_BUILD_COMMIT="", OPENRC_BUILD_DATE="")
@@ -60,11 +62,11 @@ def export(root: Path, templates: Path, out: Path, env: dict, pilot=None, missin
         info = pilot_source.build_info(pilot)
         variables.update(OPENRC_BUILD_DIRTY="0", OPENRC_BUILD_DESCRIBE=info["describe"],
                          OPENRC_BUILD_COMMIT=info["commit"], OPENRC_BUILD_DATE=info["commit_date"])
-        with (exe.parent / "LICENSE.godot-cpp.md").open("xb") as file:
-            file.write((root / "app/native/vr_exit/LICENSE.godot-cpp.md").read_bytes())
-    with patch.dict("os.environ", variables, clear=True):
+    with (exe.parent / "LICENSE.godot-cpp.md").open("xb") as file:
+        file.write((root / "app/native/vr_exit/LICENSE.godot-cpp.md").read_bytes())
+    with windows_edition.staged(root / "app"), patch.dict("os.environ", variables, clear=True):
         result = run_checked([env["OPENRC_GODOT"], "--headless", "--path", str(root / "app"),
-                              "--audio-driver", "Dummy", "--export-debug", "Windows", str(exe)],
+                              "--audio-driver", "Dummy", "--export-debug", windows_edition.PRESET, str(exe)],
                              out / "checks", label="export", timeout=900)
     if not result["ok"] or not result["complete"]:
         raise RuntimeError(f"Debug export failed. See {result['log']}")

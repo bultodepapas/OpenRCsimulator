@@ -114,11 +114,14 @@ func _check_storage(built: Dictionary) -> void:
 	var oversized := entry.duplicate()
 	oversized.raw_size = GeometryCache.RECORD_LIMIT + 1
 	_check("oversized decompression is refused", GeometryCache._read_record(oversized).is_empty())
+	var cfg := ConfigFile.new()
+	_check("plain-only readers reject the whole mixed index on downgrade",
+		cfg.load(DIRECTORY.path_join(GeometryCache.INDEX)) == OK
+		and cfg.get_value("cache", "identity", "") != GeometryCache.identity())
 	# Recreate the previous release's uncompressed record and four-field index.
 	var file := FileAccess.open(DIRECTORY.path_join(entry.file), FileAccess.WRITE)
 	file.store_buffer(bytes)
 	file.close()
-	var cfg := ConfigFile.new()
 	cfg.set_value("cache", "identity", GeometryCache.identity())
 	cfg.set_value("cache", "entries", [[key, entry.file, bytes.size(), GeometryCache.Descriptor._digest(bytes)]])
 	cfg.save(DIRECTORY.path_join(GeometryCache.INDEX))

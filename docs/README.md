@@ -72,6 +72,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Task | Guide |
 | --- | --- |
 | Identify an aircraft and its authoring owner | [Aircraft overview](../README.md#aircraft) · [Airframe guides and source owners](TRACKS.md#aircraft-and-other-vehicles) |
+| Build, change or finish any vehicle | [openrc-vehicles skill](../.agents/skills/openrc-vehicles/SKILL.md) · [Fleet audit and comparison tables](research/vehicle-fleet-2026-12-30/README.md) |
 | Author a physical aircraft configuration | [Aircraft contract](AIRCRAFT_CONTRACT.md#add-an-aircraft-using-supported-laws) |
 | Bind and package an aircraft model | [Model packages](aircraft/model-packages.md) · [Blender delivery](aircraft/BLENDER-AIRCRAFT-DELIVERY.md) |
 | Agree a partner model's distribution scope | [Public simplified-source and optional-pack routes](AIRCRAFT-LICENSING.md#partner-delivery-routes) · [Permission and release record](AIRCRAFT-LICENSING.md#permission-request-and-release-record) |
@@ -86,7 +87,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Configure or extend emergency practice | [Failure behavior, eligibility and remaining mechanisms](plans/failure-mode.md) · [Natural Random scenarios](plans/natural-random-flight.md) |
 | Fly companions or review statistics | [Companions](AI-FLIGHT-COMPANIONS.md) · [Flight statistics](FLIGHT-STATISTICS.md) |
 | Change aircraft or field sounds | [Flight audio](AUDIO-PLAN.md) · [Engine/mix qualification](plans/audio-realism.md) · [Field ambience](plans/field-ambience.md) · [Mechanism recording provenance](audio-asset-sources.md) |
-| Work on another vehicle family | [Helicopter guide](HELICOPTER.md) and [plan](plans/helicopter.md) · [FPV racing](plans/drone-racing.md) · [Truck integration and qualification](plans/rc-monster-truck.md) · [Truck garage and driving](../research/rc-monster-truck/README.md#drive-and-experiment) · [RC airship](plans/rc-airship.md) |
+| Work on another vehicle family | [Floatplane](plans/floatplane.md) · [Gliders](plans/glider-soaring.md) · [RC boats](plans/rc-speedboat.md) · [Tracked Névé 360](plans/rc-tracked-groomer.md) · [Helicopter guide](HELICOPTER.md) and [plan](plans/helicopter.md) · [FPV racing](plans/drone-racing.md) · [Truck integration and qualification](plans/rc-monster-truck.md) · [Truck garage and driving](../research/rc-monster-truck/README.md#drive-and-experiment) · [RC airship](plans/rc-airship.md) |
 
 ## Records and project services
 

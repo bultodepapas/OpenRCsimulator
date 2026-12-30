@@ -3,7 +3,9 @@
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from tools.vr import check_monado
 
@@ -13,6 +15,53 @@ VR_PROBE position_resumed=I held=72 tick=73
 VR_PROBE position=L flags=5 tick=84 engine_tracking=true
 VR_PROBE position_resumed=L held=84 tick=85
 """
+
+
+class EditionTests(unittest.TestCase):
+    def test_edition_uses_project_defaults_and_private_log(self):
+        out = Path("scratch")
+        args = SimpleNamespace(godot="godot", package=None, edition=True)
+        command, log = check_monado.flight_command(args, out)
+        self.assertEqual(log, out / "profile/OpenRC Simulator VR/logs/godot.log")
+        self.assertIn("res://tests/probe_vr_runtime.gd", command)
+        for option in ("--xr-mode", "--rendering-method", "--rendering-driver"):
+            self.assertNotIn(option, command)
+        args.edition = False
+        command, log = check_monado.flight_command(args, out)
+        self.assertEqual(command[command.index("--xr-mode") + 1], "on")
+        self.assertEqual(log, out / "profile/godot/app_userdata/OpenRC Simulator/logs/godot.log")
+        args.package = "Linux debug"
+        command, _ = check_monado.flight_command(args, out)
+        self.assertEqual(command[0], args.package)
+        self.assertNotIn("--script", command)
+
+    def test_recording_must_come_from_the_edition_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            log = out / "check/flight/engine.log"
+            log.parent.mkdir(parents=True)
+            args = SimpleNamespace(edition=True, package=None, position_layer=None, expect_space="stage",
+                                   backend="gdscript_reference", digest="a" * 64, godot="godot")
+            flight = dict(backend=args.backend, backend_ok=True, accepted_ticks=1200, native_ticks=0,
+                          numeric_sha256=args.digest, aircraft_out_of_view=True, aircraft_reacquired=True)
+            xr = dict(template=False, debug=True, backend=args.backend, renderer="mobile", driver="vulkan",
+                      use_xr=True, view_count=2, system={"XRRuntimeName": "Monado"})
+            log.write_text("VR_PROBE flight " + json.dumps(flight))
+            record = out / "profile/OpenRC Simulator/flight.orfl"
+            record.parent.mkdir(parents=True)
+            record.touch()
+            with patch.object(check_monado, "verify_space", return_value=xr), \
+                    patch.object(check_monado.subprocess, "run") as replay:
+                with self.assertRaisesRegex(RuntimeError, "edition profile"):
+                    check_monado.verify(args, out, {})
+                replay.assert_not_called()
+                record.parent.rename(out / "profile/OpenRC Simulator VR")
+                with patch.object(check_monado, "verify_replay") as verify:
+                    check_monado.verify(args, out, {})
+                    verify.assert_called_once_with(out / "replay/replay.json",
+                                                   out / "profile/OpenRC Simulator VR/flight.orfl", args.backend)
+                replay.assert_called_once()
+                self.assertIn(out / "profile/OpenRC Simulator VR/flight.orfl", replay.call_args.args[0])
 
 
 class PositionLossTests(unittest.TestCase):

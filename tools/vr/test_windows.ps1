@@ -34,13 +34,14 @@ $mockPath = $Manifest
 $projectPath = "$env:WINDIR\Project With Spaces"
 $sourceFiles = @("$projectPath\project.godot")
 $editor = "$env:WINDIR\Godot & Test\Godot_console.exe"
+$vrExe = "$env:WINDIR\VR & Test\OpenRC Simulator VR.exe"
 function Test-Path([string]$LiteralPath, [string]$PathType) {
     if ($LiteralPath -in $sourceFiles) { return $true }
     Microsoft.PowerShell.Management\Test-Path -LiteralPath $LiteralPath
 }
 function Get-Item([string]$LiteralPath) {
-    if ($LiteralPath -eq $editor) {
-        $file = [pscustomobject]@{FullName=$editor; Extension='.exe'}
+    if ($LiteralPath -in $editor, $vrExe) {
+        $file = [pscustomobject]@{FullName=$LiteralPath; Extension='.exe'}
         $file | Add-Member ScriptMethod OpenRead { [IO.File]::OpenRead("$env:WINDIR\System32\cmd.exe") }
         return $file
     }
@@ -52,13 +53,20 @@ function Get-Item([string]$LiteralPath) {
 }
 function Get-Content { return $mockJson }
 $mockJson = '{"runtime":{"library_path":"kernel32.dll"}}'
-$sim = New-OpenRCStartInfo
-if ($sim.EnvironmentVariables['XR_RUNTIME_JSON'] -ne $Manifest -or
-    $sim.Arguments -ne '--xr-mode on --rendering-method mobile --rendering-driver vulkan -- --vr-pilot') {
-    throw 'Unexpected simulator command'
+Assert-Rejected { New-OpenRCStartInfo } 'Use OpenRC Simulator VR.exe'
+$sim = & { $Exe = $vrExe; New-OpenRCStartInfo }
+if ($sim.EnvironmentVariables['XR_RUNTIME_JSON'] -ne $Manifest -or $sim.Arguments) {
+    throw 'The VR edition must start with its own XR settings'
+}
+$setup = & { $Exe = $vrExe; $Mode = 'Desktop'; $Manifest = ''; New-OpenRCStartInfo }
+if ($setup.EnvironmentVariables.ContainsKey('XR_RUNTIME_JSON') -or
+    $setup.Arguments -ne '--xr-mode off --rendering-method gl_compatibility --rendering-driver opengl3 -- --vr-setup') {
+    throw 'Expected the separate VR setup menu'
 }
 $source = & { $Project = $projectPath; New-OpenRCStartInfo }
-if ($source.Arguments -ne ('--path "' + $projectPath + '" ' + $sim.Arguments)) { throw 'Source path quoting' }
+if ($source.Arguments -ne ('--path "' + $projectPath + '" --xr-mode on --rendering-method mobile --rendering-driver vulkan -- --vr-pilot')) {
+    throw 'Source path quoting'
+}
 Assert-Rejected { $mockJson = '{}'; New-OpenRCStartInfo } 'runtime object'
 Assert-Rejected { $mockJson = '{"runtime":{}}'; New-OpenRCStartInfo } 'runtime.library_path'
 Assert-Rejected { $mockJson = '{"runtime":{"library_path":"missing-openrc.dll"}}'; New-OpenRCStartInfo } 'missing-openrc.dll'
@@ -146,7 +154,7 @@ Assert-Rejected { $Digest = 'a' * 64; New-OpenRCStartInfo } 'only for -Checked'
 $Mode = 'Active'
 $Manifest = ''
 function Get-OpenRCActiveRuntime { return $mockPath }
-$active = New-OpenRCStartInfo
+$active = & { $Exe = $vrExe; New-OpenRCStartInfo }
 if ($active.EnvironmentVariables.ContainsKey('XR_RUNTIME_JSON') -or $active.Arguments -ne $sim.Arguments) {
     throw 'Unexpected active runtime command'
 }

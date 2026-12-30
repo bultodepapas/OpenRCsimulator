@@ -36,6 +36,15 @@ func at(value: Dictionary, path: Array) -> Dictionary:
 	return node
 
 func _initialize() -> void:
+	var index := AD.Contract._index_rules({"quantity_paths": ["/a~1b/*/c~0d", "/a", "/b/*/d", "/"]})
+	check("rule depth counts decoded segments and preserves wildcard order",
+			index[0].quantity_paths.size() == 1 and index[1].quantity_paths.size() == 1
+			and index[3].quantity_paths.size() == 2 and index[3].quantity_paths[1].rule == "/b/*/d")
+	var wanted: PackedStringArray = index[3].quantity_paths[0].parts
+	for path in ["/a~1b/0/c~0d", "/a~1b/11/c~0d", "/a~1b/1/other", "/a/b/1/c~0d"]:
+		var parts := AD.Contract._pointer_parts(path)
+		check("indexed pointer " + path, AD.Contract._path_matches(wanted, parts)
+			== (path in ["/a~1b/0/c~0d", "/a~1b/11/c~0d"]))
 	var paths: Array[String] = []
 	for entry: Dictionary in Catalog.airplane_flyable_entries(): # TT-06: previews carry no data file
 		for mode: String in Catalog.BATTERY_MODES:

@@ -8,6 +8,7 @@ const GroundSurfaces := preload("res://physics/ground_surfaces.gd")
 const GroundTerrain := preload("res://physics/ground_terrain.gd")
 const LakeSurface := preload("res://physics/lake_surface.gd")
 const Track := preload("res://physics/ground_vehicle/airfield_track.gd")
+const VehicleDynamics := preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
 const GrassMask := preload("res://render/landscape_upgrade/scenery_grass_mask.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
 
@@ -31,26 +32,14 @@ static func build(field: Dictionary, track: Dictionary, lake: Dictionary, ground
 	if not bool(mapped.get("ok", false)):
 		return null
 	var rects: PackedFloat64Array = mapped.rects
-	# The stock bank is well clear of the circuit. Reject disjoint samples
-	# before the shared lake cache lock, retaining the full stencil at shore.
-	var bank := PackedFloat64Array()
-	if not lake.is_empty():
-		bank = LakeSurface._polygon_aabb(lake.bank_ne_m)
-		for i in [0, 2]:
-			bank[i] -= LakeSurface.SAMPLE_EPSILON_M
-			bank[i + 1] += LakeSurface.SAMPLE_EPSILON_M
-	var dry := {}
-	var road := func(north: float, east: float) -> Dictionary:
-		var near_bank := not bank.is_empty() and north >= bank[0] and north <= bank[1] \
-			and east >= bank[2] and east <= bank[3]
-		var terrain := Track.composed(GroundTerrain.sample_validated(north, east, rects, lake if near_bank else dry),
-			track, north, east)
-		return {height_m = terrain[0], normal_ned = GroundTerrain.normal_from_up_slopes(terrain[1], terrain[2]),
-			track_coverage = terrain[3]}
+	# Reuse the drive view's prepared geometry for dry points. Windows uses
+	# reference terrain in both views because the extension can differ there.
+	var geometry := VehicleDynamics.prepare_airfield_geometry(rects, track) if OS.get_name() != "Windows" else null
+	var road := _road_sampler(rects, track, lake, geometry)
 	var hashing := HashingContext.new()
 	hashing.start(HashingContext.HASH_SHA256)
 	hashing.update(var_to_bytes([Track.identity(track), rects, str(lake.get("identity", "")),
-		track_view.FLIGHT_GRID_STEP_M]))
+		track_view.FLIGHT_GRID_STEP_M, geometry != null]))
 	var view: Node3D = track_view.build({"track": track}, road, ground_material,
 		{profile = "flight", track_bands = true, cache_key = hashing.finish().hex_encode()})
 	view.name = "RcTrack"
@@ -63,6 +52,33 @@ static func build(field: Dictionary, track: Dictionary, lake: Dictionary, ground
 			Atmosphere.track_shadow_material_copy(surface.material_override as ShaderMaterial, ground_material)
 		view.set_meta("lighting_material", surface.material_override)
 	return view
+
+
+static func _road_sampler(rects: PackedFloat64Array, track: Dictionary, lake: Dictionary, geometry: Object) -> Callable:
+	# The stock bank is well clear of the circuit. Reject disjoint samples
+	# before the shared lake cache lock, retaining the full stencil at shore.
+	var bank := PackedFloat64Array()
+	if not lake.is_empty():
+		bank = LakeSurface._polygon_aabb(lake.bank_ne_m)
+		for i in [0, 2]:
+			bank[i] -= LakeSurface.SAMPLE_EPSILON_M
+			bank[i + 1] += LakeSurface.SAMPLE_EPSILON_M
+	var dry := {}
+	return func(north: float, east: float) -> Dictionary:
+		var near_bank := not bank.is_empty() and north >= bank[0] and north <= bank[1] \
+			and east >= bank[2] and east <= bank[3]
+		if geometry != null and not near_bank:
+			var sample := VehicleDynamics.sample_airfield_geometry(geometry, north, east)
+			if not sample.is_empty():
+				var base: PackedFloat64Array = sample.terrain
+				var overlay: Dictionary = sample.overlay
+				return {height_m = base[0] + float(overlay.height_m),
+					normal_ned = GroundTerrain.normal_from_up_slopes(base[1] + float(overlay.dn), base[2] + float(overlay.de)),
+					track_coverage = float(overlay.coverage)}
+		var terrain := Track.composed(GroundTerrain.sample_validated(north, east, rects, lake if near_bank else dry),
+			track, north, east)
+		return {height_m = terrain[0], normal_ned = GroundTerrain.normal_from_up_slopes(terrain[1], terrain[2]),
+			track_coverage = terrain[3]}
 
 
 ## Grass exclusion polygons (GrassMask records, north/east points) covering the circuit's dirt band.

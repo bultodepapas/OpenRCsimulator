@@ -6,9 +6,9 @@ The [RCV plan](../../docs/plans/rc-monster-truck.md) owns vehicle integration an
 
 The second selectable car, **MONSTER CAR 2**, uses the supplied nitro Blender delivery. Select it in Home's RC car selector and open the garage, or launch with `-- --vehicle=monster-car-2`. Its [integration guide](monster-car-2/README.md) owns source reproduction, nitro behavior and verification.
 
-## Wheel contact on all three trucks
+## Wheel contact on all ground vehicles
 
-Bisonte, MONSTER CAR 2 and Sendero share [the truck solver](../../app/physics/ground_vehicle/vehicle_dynamics.gd). Aircraft and truck wheels use the same [field rectangle lookup and damping ramp](../../app/physics/ground_contact.gd). Each truck retains its own suspension, tire rates and powertrain.
+Bisonte, MONSTER CAR 2, Sendero and Névé 360 share [the truck solver](../../app/physics/ground_vehicle/vehicle_dynamics.gd). Aircraft and truck wheels use the same [field rectangle lookup and damping ramp](../../app/physics/ground_contact.gd). Each truck retains its own suspension, tire rates and powertrain.
 
 Ground solver v8 brings tire damping up to full strength at half the estimated static tire compression. The reference load uses one quarter of the sprung mass plus one wheel assembly at standard gravity. The lab gravity slider leaves that reference unchanged. The damping ramp also applies to tire contact with barriers, where damping acts only during approach.
 

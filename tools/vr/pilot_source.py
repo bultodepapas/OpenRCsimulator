@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import subprocess
 
+from tools.vr.windows_edition import FEATURE
+
 
 RECEIPT = "pilot-source.json"
 BRIDGE = ("tools/vr/session_exit.cpp", "tools/vr/windows_exit.py")
@@ -60,7 +62,7 @@ def build_info(receipt):
             or not source["commit_date"] or not source["version"] or source["version"].endswith("-dirty")):
         raise ValueError("A pilot build needs a clean source receipt")
     return dict(format="openrc-build v1", describe=source["version"], commit=source["commit"],
-                commit_date=source["commit_date"], dirty=False)
+                commit_date=source["commit_date"], dirty=False, variant=FEATURE)
 
 
 def check_inputs(root: Path, receipt: dict, *, imported=False, missing_uids=()):

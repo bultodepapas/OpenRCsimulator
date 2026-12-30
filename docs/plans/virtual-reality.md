@@ -4,13 +4,16 @@
 
 **X-PERC-9.2 progress.** Windows and Linux completed a [moving simulated flight and exact replay](../research/virtual-reality/2026-12-29-tracking.md). The Windows debug export passed [interactive head movement and XR focus recovery](../research/virtual-reality/2026-12-29-interactive.md#windows-results). Linux passed [native flights in Stage and Local](../research/virtual-reality/2026-12-29-interactive.md#linux-flight-and-recovery), including position loss in Stage while rotation stayed tracked. The next pilot milestone needs a physical headset. Keep comfort, visibility and performance claims open.
 
-**X-PERC-9.3a progress.** The [private kit for `3d1453c79`](../research/virtual-reality/2026-12-29-interactive.md#windows-startup-and-focus) ran on Windows with a simulated headset. It failed the start panel check. Keyboard Recenter restored the panel and the short flight completed. The source now uses the adjusted tracking pose. Keep the old ZIP private and unverified. A new export needs the full Windows simulator and cold launch checks before a pilot trial.
+**X-PERC-9.3a · Separate Windows edition.** OpenRC Simulator VR has its own Windows x64 executable, ZIP and user folder. It shares the simulation and aircraft with OpenRC Simulator. Use build `21e06d534f60`. It passed a [simulated cold launch and short flight on DEVIL](../research/virtual-reality/2026-12-29-interactive.md#windows-direct-launch-and-stereo-rendering), including stereo menu placement, head motion, focus recovery and exit. The earlier `6bbccc0b2e07` build rendered black frames. The next software check is a full matched simulator flight and exact replay on the separate edition. Keep the physical pilot trial open.
 
 ## Try the pilot station
 
-On Windows x64, extract the [private pilot kit](../../tools/vr/README.md#prepare-a-private-headset-trial). For headset-free practice, extract the optional simulator add-on into the same folder. Open `Simulated VR.cmd` and select the OpenRC game window if startup waits for focus. Right-drag to look, scroll to lean and press Home to reset the simulated head. Use `Desktop.cmd` for normal flight and recovery. Reserve `Experimental VR.cmd` for a configured headset.
+On Windows x64, extract the [private VR edition](../../tools/vr/README.md#prepare-a-private-headset-trial) into its own folder. Keep the standard game installed separately. Open **VR Setup.cmd** for controller calibration without a headset. The VR edition keeps its own settings under `%APPDATA%\OpenRC Simulator VR`.
 
-**Older simulator ZIP only.** If the Start panel is cut off at the top after the field appears, press Down once and Enter to select Recenter. Press Up once and confirm **Start flight** is visible and selected. Leave the flight paused if you cannot see the menu.
+- **Without a headset**, extract the matching simulator add-on beside the VR executable. Open **Simulated VR.cmd**. Select the OpenRC game window if startup waits for focus. Right-drag to look, scroll to lean and press Home to reset the simulated head.
+- **With a configured headset**, use **Experimental VR.cmd** to save a numbered log. **OpenRC Simulator VR.exe** starts the same headset flight directly.
+
+**Earlier 3d1453c79 kit only.** If the Start panel is cut off, press Down once and Enter to select Recenter. Press Up once and confirm **Start flight** is visible and selected. Keep that ZIP separate. Its launchers and profile differ from the new edition.
 
 For a Linux source run, start the [desktop OpenXR runtime or simulator](../research/virtual-reality/headset-free.md#2-establish-the-rendered-path-once) first. Use a private, imported checkout and the [pinned Godot executable](../../app/get-godot.sh). From the repository root on a [graphics host](../tools/test-hosts.md), run
 
@@ -19,12 +22,12 @@ OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
   --xr-mode on --rendering-method mobile --rendering-driver vulkan -- --vr-pilot
 ```
 
-1. Use the keyboard with flight devices disconnected, or configure a transmitter in desktop Controls first. The flight reuses the desktop controller service. Check the selected device on the panel. The headset controls the view only.
+1. For keyboard flight, disconnect all flight devices. For radio flight, connect only the intended transmitter and calibrate it under Controls in the same edition. The controller service selects a connected device again at startup. Check its name on the panel before starting. The headset controls the view only.
 2. Face forward with the OpenRC window focused. Wait for tracking. **Start flight** holds the stock Ugly Stik at tick zero on the Club Field runway until you explicitly select it with controls ready. The weather is calm. Use Up and Down to move, Enter to select, or verified radio menu bindings. With a keyboard, W adds throttle, Down pulls back and Right banks right.
 3. Press Esc to pause. The panel stays where it opened. **Recenter** places the current head at the pilot eye in Stage space. In Local, use the runtime's recenter action. **Restart flight** returns to the runway and waits for Resume. A crash requires a restart.
 4. After losing focus or tracking, restore both, provide fresh control input and resume deliberately. If the radio disconnects, reconnect it, choose **Reconnect controller**, lower throttle, center the sticks and choose **Resume**. An unknown or ambiguous device requires desktop setup. Choose **Quit** to exit.
 
-If startup prints `VR_PILOT refused`, correct the reported problem or relaunch normally with no XR arguments. This route starts with Low scene detail and the fallback daylight model. It leaves the system runtime and saved desktop settings alone. For the lighter simulator configuration, see the [rendered checks](../research/virtual-reality/2026-12-29-pilot.md#rendered-checks), [flight probe](../../tools/vr/README.md) and [headless tests](../research/virtual-reality/2026-12-29-pilot.md#repeat-the-headless-checks).
+If startup prints `VR_PILOT refused`, check the reported problem. For recovery, open **VR Setup.cmd** on Windows or relaunch the source project without XR options. The pilot route uses Low scene detail and fallback daylight. It leaves the system runtime and saved desktop settings alone. See the [rendered checks](../research/virtual-reality/2026-12-29-pilot.md#rendered-checks), [flight probe](../../tools/vr/README.md) and [headless tests](../research/virtual-reality/2026-12-29-pilot.md#repeat-the-headless-checks).
 
 ## Goal and platform order
 
@@ -53,9 +56,9 @@ If startup prints `VR_PILOT refused`, correct the reported problem or relaunch n
 
 **0b · Prove the tools.** Reserve a [Windows GPU host](../tools/test-hosts.md) and follow the [runtime preflight](../research/virtual-reality/headset-free.md#2-establish-the-rendered-path-once). Start with Meta XR Simulator's Quest 3 profile and a process-local runtime selection. Run Khronos `hello_xr`, then a minimal Godot scene. If one fails, isolate loader, Vulkan and session issues there. Linux Monado can unblock development while Windows remains unverified. Use the shared queue, isolated scratch and disabled telemetry.
 
-**0c · Define the launch.** One project supports desktop and [opt-in VR](#try-the-pilot-station). Engine options precede the separator. The [flight coordinator](../../app/app_state/vr_pilot.gd) supplies the Quick Flight preset and rejects conflicting or repeated options.
+**0c · Keep the editions independent.** The [Windows VR export](../../tools/vr/windows_edition.py) derives a temporary preset from the desktop preset in a private project copy. Only the VR edition enables OpenXR at startup. Its [build identity](../../app/app_state/build_info.gd) carries `openrc_vr_experimental` alongside the shared source version. The setup menu uses OpenGL with XR off. It skips desktop updates and renderer restarts. The standard Windows export keeps its usual startup and rejects the pilot route.
 
-Use the [pinned startup behavior](../research/virtual-reality/README.md#what-the-engine-actually-does). Keep XR off by default. Parse and validate the route before loading Home or a flight in [app_root.gd](../../app/app_root.gd). Resolve the fixed fixture explicitly and reject conflicting aircraft, camera, activity or capture options. Require initialized OpenXR and the intended renderer. If startup fails, report the failed check on desktop and exit the experimental route without starting a flight. Offer a normal relaunch. Never change the user's [renderer preference](../../app/app_state/renderer_preference.gd) or system runtime. No live renderer switch.
+Follow the [pinned startup behavior](../research/virtual-reality/README.md#what-the-engine-actually-does). Keep XR off by default in the source project. The [flight coordinator](../../app/app_state/vr_pilot.gd) checks the fixed Quick Flight options, OpenXR and renderer before loading the aircraft. On failure, log the reason and exit. Leave the system runtime and [desktop renderer preference](../../app/app_state/renderer_preference.gd) alone.
 
 ## 9.1 — Show one real field
 
@@ -105,7 +108,7 @@ Inspect [OpenXR session state](https://docs.godotengine.org/en/4.8/classes/class
 
 Use the [private Windows build procedure](../../tools/vr/README.md#build-the-windows-pilot-zip) for 9.3a. A tester can fill out the [pilot card](../../tools/vr/README.md#prepare-a-private-headset-trial) by hand or start with the observations from one numbered log. Keep simulator rehearsals separate from physical runs.
 
-**3a · Distribute a test build.** Label it **Highly experimental · headset behavior unverified**. Include a normal launcher, an opt-in launcher and a short recovery note. Record a clean build identity. Use Windows 11 x64, Quest 3 over wired Meta Horizon Link, Meta PC as the active OpenXR runtime and a calibrated PC transmitter first. If another device is available sooner, record that exact combination and leave the intended target open. No headset purchase is needed for 9.0–9.2.
+**3a · Distribute a test build.** Label it **Highly experimental · headset behavior unverified**. Include the VR executable, setup and logging shortcuts, and recovery instructions. Offer the simulator as a separate add-on. Record a clean build identity. Use Windows 11 x64, Quest 3 over wired Meta Horizon Link, Meta PC as the active OpenXR runtime and a calibrated PC transmitter first. If another device is available sooner, record that exact combination and leave the intended target open. No headset purchase is needed for 9.0–9.2.
 
 **3b · Fly a short card with a pilot.** Start stationary. Check scale against measured station and runway references, audio direction, both eyes, near geometry and transmitter reach. Pause and recenter without removing the headset. Stop if the pilot reports discomfort. Then take off, fly a crossing in each direction, bank against sky and ground, pass overhead if comfortable, look away and reacquire, approach, land, restart and quit. Try headset removal, runtime overlay, radio disconnect and deliberate recovery while safely paused. Record each failure and whether the pilot would fly again.
 

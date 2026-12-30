@@ -98,3 +98,50 @@ DEVIL ran the unchanged executable above twice with the simulated Quest 3 profil
 The [camera node](https://github.com/godotengine/godot/blob/cafc17a19/scene/3d/xr/xr_nodes.cpp#L178-L186) can still carry the raw Stage eye height while [the adjusted pose](https://github.com/godotengine/godot/blob/cafc17a19/servers/xr/xr_pose.cpp#L90-L103) already uses the new reference frame. The [pilot view](../../../app/render/camera/vr_pilot_view.gd) now supplies that pose in world coordinates. The [pause panel](../../../app/ui/vr_pause.gd) takes one placement on opening, recovery or recentering and stays fixed while the pilot looks around. The [rendered probe](../../../app/tests/probe_vr_runtime.gd) checks the center before movement and after recentering. The [offline checker](../../../tools/vr/check_stereo.py) measures the actual panel edges separately in both eyes.
 
 Repeat the [full Windows source test](../../../tools/vr/README.md#managed-windows-simulator) on a desktop with room for the private source, imports and export. For the first physical trial, use a [separate pilot card](../../../tools/vr/README.md#prepare-a-private-headset-trial) for each launch. Start with a wired Quest 3, Meta PC runtime and calibrated transmitter if available. Measure attitude recognition, pacing and comfort there. No headset or platform has passed that trial.
+
+### Isolated Windows panel check
+
+On 30 December 2026, managed run `T-03df0e019bdd44ada82b92a267cf9708` passed on DEVIL with the same Windows simulator. A small scene compared the previous and corrected menu placement using the game's XR camera, pause menu and exit helper. At the instant of Stage centering, the camera still reported 1.70 m of eye height. The adjusted pose already read zero. The previous panel settled 1.70 m too high. The corrected panel opened at eye level, 1.65 m forward.
+
+| Pose | Left eye panel edges (px) | Right eye panel edges (px) |
+| --- | --- | --- |
+| After centering | 281–523 | 115–357 |
+| After leaning right 20 cm | 246–488 | 80–322 |
+
+All four edges moved left by 35 px in the 640 × 704 views. They matched the calculated projections within two pixels. Recenter restored the initial relative position and OpenXR reported STOPPING on exit. The check used no aircraft. The [separate VR edition](../../plans/virtual-reality.md#try-the-pilot-station) needed its own Windows flight and cold launch.
+
+### Separate Windows VR export
+
+On 30 December 2026, Uranio cross-exported a private Windows x64 debug build using Godot 4.8-beta2. Snapshot `6bbccc0b2e07` combines baseline `3d1453c79` with ten VR changes under `app/`. The archive contains the source inventory and identifies itself as a development build. It has no clean pilot receipt.
+
+The first export failed because the staging copy lacked aircraft authoring data outside `app/`. After restoring 140 authoring files from the same revision, the checked export passed with zero errors and warnings. The pinned Linux editor loaded the Windows game data and confirmed the VR edition tag, product name, separate user directory, Mobile Vulkan, OpenXR enabled, Stage preference and startup arguments. On Windows, the command file checks and PowerShell preflight passed without starting the executable.
+
+| Private artifact | SHA-256 |
+| --- | --- |
+| `OpenRC Simulator VR.exe` | `21f760a0c02ae3bd2e90e2a01ff43a834cefa6c758b80628fee57917af98823b` |
+| `OpenRC-Simulator-VR-win64-experimental-6bbccc0b2e07.zip` | `eddb8c20bd2478e9a99da051607351690bd67f3e82f8dbc71fd705b31af7ae3d` |
+| `OpenRC-Simulator-VR-win64-simulator-addon-6bbccc0b2e07.zip` | `5d9940f14330ff33c7d0d29b068a668309aa77b5a8c47756637730472640296a` |
+
+### Windows direct launch and stereo rendering
+
+**Discard the 6bbccc0b2e07 build.** On DEVIL, [the cold check](../../../tools/vr/README.md#check-an-existing-windows-pilot-build) measured zero start panel error. Simulated tracking responded to a turn and a 20 cm lean, yet frames 22, 67 and 133 were entirely black in both eyes. Godot reported missing shader variants and failed to create rendering pipelines. The check stopped before flight. The queue recorded `INFRA_FAILED` for `T-0e034650b991432eab0deed5249d138d`. The [offline checker](../../../tools/vr/README.md#measure-a-saved-stereo-pair) independently rejected the first eye.
+
+The staged project enabled OpenXR alone. [Godot also requires XR shaders](https://docs.godotengine.org/en/stable/tutorials/xr/setting_up_xr.html). The earlier source launch supplied `--xr-mode on`, which masked the missing project setting. The corrected private preset adds `xr/shaders/enabled=true`. The pinned Godot editor read both settings back from the Windows pack. Snapshot `21e06d534f60` keeps the same 8,967 application files and adds the export tool hashes to the inventory.
+
+**Corrected Windows build · 30 December 2026 UTC.** On DEVIL, `T-8fa515a9712747d8adc06e4057db751b` passed with complete evidence and confirmed cleanup. The Windows x64 debug executable launched directly with a fresh VR profile, no XR or renderer flags, a 1920 × 1080 window, Mobile Vulkan on the RTX 3090, reduced scenery and Dummy audio. OpenXR Simulator 1.7.1 supplied two 640 × 704 views in Stage space. The loader [retried with OpenXR 1.0](https://github.com/godotengine/godot/blob/cafc17a19/modules/openxr/openxr_api.cpp#L677-L694) and created a 1.0.63 instance. Tracking flags were 15 at tick zero. The checked log recorded zero engine errors and one warning about the missing native physics library. This build used the GDScript reference backend.
+
+| Submitted frame | Observation |
+| --- | --- |
+| 11 · First menu | Zero measured panel position error. Left eye edges at 281 and 523 px, right at 115 and 357 px. |
+| 49 · After Recenter | Same four edge positions. All within two pixels of the respective projections. |
+| 98 · Turn, tilt and lean | Both eyes changed. The menu moved out of view and the field remained visible. |
+
+The camera reset at tick zero. After Start, XR focus loss held the flight at tick 52 while the desktop window kept focus. An early Enter and focus recovery left the flight paused. Fresh Enter resumed it. The check paused at tick 91 and quit. OpenXR reported STOPPING and the session ended. A second offline measurement of the saved frames matched the worker. The panel fits both views, though the small text is difficult to read in the reduced captures.
+
+| Corrected private artifact | SHA-256 |
+| --- | --- |
+| `OpenRC Simulator VR.exe` | `8a530d1f952301303ab36b216896a5a24ffafaaec5b9153fbea46b9ce0cff0b9` |
+| `OpenRC-Simulator-VR-win64-experimental-21e06d534f60.zip` | `a26bf7c503adc6620c890df96b584df47a42fc342375dbc22c6991ff5f9309f2` |
+| `OpenRC-Simulator-VR-win64-simulator-addon-21e06d534f60.zip` | `ede7d77071c1143a252ccea629b20f435dd2c348b93e823cc4d7be84b9308e97` |
+
+The ZIP metadata records the state at packaging, before the Windows trial. The short run did not exercise a takeoff, the matched 1,200-tick flight or exact replay. Run the [full Windows simulator check](../../../tools/vr/README.md#managed-windows-simulator) on a frozen pilot candidate before qualification. Physical headset, transmitter, audio and performance checks remain open.

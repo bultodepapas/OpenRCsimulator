@@ -69,7 +69,7 @@ The default visual is the owner-supplied [ION R5](../../research/drone-racing/DR
 | Level | Model | Limits |
 | --- | --- | --- |
 | Laboratory law | Quadratic thrust/torque, linear rotor drag, quadratic body drag, first-order motors | Known-answer reference |
-| Experimental product law (current) | Sourced configuration, four motors on one pack, sampled controller, transparent load baseline | Estimated; no descent, propwash or racing-envelope claim |
+| Experimental product law (current) | Sourced configuration, four motors on one pack, sampled controller, thrust and torque that change with air speed | Estimated; small descent loss, and no propwash, ground effect or racing-envelope claim |
 | Advanced law (DR-04) | Prop-specific blade loads, in-plane force, hub moment and qualified HELI inflow/ground effect | Needs its own law identity, refinement and held-out benefit before activation |
 | Selected-build validation (DR-40) | Bench characterization and independent flight data | Accepts only the supported hardware, environment and maneuvers |
 

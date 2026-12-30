@@ -4,6 +4,8 @@
 
 **Status 2026-10-24:** revision 4 is delivered. A arrived as g1.24 and is accepted. B arrived as g2.0 and is accepted in substance ([review](../research/f4u-corsair/F4U-19/README.md)). g2.1 was [accepted](../research/f4u-corsair/F4U-19/README.md#g21-review-2026-10-24); g2.2 delivered [all thirteen liveries](../research/f4u-corsair/F4U-20/README.md). The remaining author work is in the [g2.3 request](F4U-G2-3-REQUEST.md). Revision 3 (g1.3) was delivered and accepted on 2026-10-22 ([review](../research/f4u-corsair/F4U-04/README.md#g13-accepted-2026-10-22)). Sections 0–13 below remain the base specification; revision 4 states what changes.
 
+**Historical request.** The current engine pin is in [`app/get-godot.sh`](../../app/get-godot.sh).
+
 ## Revision 4: fuselage fix and a g2 detail tier
 
 Thank you for the twelve liveries through g1.21. The owner finds the Corsair too coarse at close range. We tested your R59 master, your game model and your derivation in Godot 4.7.2 ([F4U-18 evidence](../research/f4u-corsair/F4U-18/README.md)). Most of the problem is one defect, described in A. The rest calls for a richer tier, g2, described in B. B also explains which parts of the aircraft players actually see, measured on R59, so that triangles go where they show.

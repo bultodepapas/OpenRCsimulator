@@ -36,12 +36,41 @@ func _run() -> void:
 		root.add_child(scene)
 		_check(scene.startup_error.is_empty() and scene.camera != null, variant + " " + scene.startup_error)
 		if scene.camera != null:
+			if variant == "e6s":
+				await _check_covered_start(scene)
 			_check_installation(scene, variant)
 			if variant == "e6s":
 				_check_controls(scene)
 		scene.free()
 	print("Heron scene failures: ", _failures)
 	quit(int(_failures > 0))
+
+
+func _check_covered_start(scene: Activity) -> void:
+	var sim := scene.session.sim
+	var spawn: PackedFloat64Array = sim.state.duplicate()
+	scene.camera.make_current()
+	scene.process_mode = Node.PROCESS_MODE_DISABLED
+	scene.visual.propeller = Activity.PropBlur.shaft_pivot(scene.visual.propeller)
+	scene._blur = Activity.PropBlur.attach(scene.visual, null, scene)
+	for side in 2:
+		var trail := Activity.Wake.new()
+		scene.add_child(trail)
+		trail.configure_lake(scene.session.lake_context())
+		scene._wakes.append(trail)
+	var seen := {moving = false}
+	var cancel_after_prime := func() -> bool:
+		if scene._last_wet_time == -INF:
+			return true
+		seen.moving = scene._blur != null and scene._blur.blur > 0.0 and scene._blur.blur < 1.0
+		return false
+	await scene.prepare_drive_view(cancel_after_prime)
+	_check(seen.moving and scene._blur.rpm == sim.aux[0], "cancelled covered draw restores the stopped rotor")
+	_check(sim.paused and sim.tick == 0 and sim.state == spawn and scene._last_wet_time == -INF,
+			"covered draw preserves the launch state")
+	for trail in scene._wakes:
+		_check(trail._next == 0 and trail._trail != null and not trail._trail.visible, "no preview wake survives")
+	scene.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _check_installation(scene: Activity, variant: String) -> void:

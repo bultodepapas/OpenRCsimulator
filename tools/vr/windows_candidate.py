@@ -10,6 +10,8 @@ from tools.vr import pilot_kit, pilot_source, windows_export
 
 
 PINS = "pilot-binaries.json"
+DEVELOPMENT = "vr-development.json"
+DEVELOPMENT_FORMAT = "openrc-vr-development-v1"
 
 
 def _sha256(value):
@@ -35,14 +37,28 @@ def _check_pe(path: Path, *, dll: bool) -> None:
 def verify(root: Path, kits: Path) -> tuple[Path, dict, dict]:
     """Return the exact executable, source receipt and pins. Keep the kit immutable through launch."""
     vr = root.absolute() / "tools/vr"
-    for name in (pilot_source.RECEIPT, PINS):
+    development = (vr / DEVELOPMENT).exists()
+    if development:
+        require(not (vr / pilot_source.RECEIPT).exists(), "Ambiguous VR source receipts")
+    receipt = DEVELOPMENT if development else pilot_source.RECEIPT
+    for name in (receipt, PINS):
         snapshots._file_stat(vr / name)
-    pilot = read_json(vr / pilot_source.RECEIPT)
-    require(isinstance(pilot, dict) and _sha256(pilot.get("inputs_sha256")), "Invalid pilot input digest")
-    pilot_source.build_info(pilot)
+    identity = read_json(vr / receipt)
     expected = read_json(vr / PINS)
     require(isinstance(expected, dict) and set(expected) == set(pilot_kit.BINARIES)
             and all(_sha256(value) for value in expected.values()), "Invalid pilot binary pins")
+    if development:
+        # A local debug experiment has no clean pilot identity. Bind the frozen
+        # inventory to this exact export and keep it out of the pilot verdict.
+        inventory = vr / "edition.json"
+        require(isinstance(identity, dict) and _sha256(identity.get("snapshot_sha256"))
+                and snapshots._read_hash(inventory, snapshots._file_stat(inventory)) == identity["snapshot_sha256"]
+                and identity.get("format") == DEVELOPMENT_FORMAT
+                and identity.get("sha256") == expected, "Invalid VR development receipt")
+    else:
+        require(isinstance(identity, dict) and identity.get("format") != DEVELOPMENT_FORMAT
+                and _sha256(identity.get("inputs_sha256")), "Invalid pilot input digest")
+        pilot_source.build_info(identity)
 
     folder = kits.absolute() / expected[pilot_kit.EXE]
     snapshots._check_no_links(folder)
@@ -53,5 +69,5 @@ def verify(root: Path, kits: Path) -> tuple[Path, dict, dict]:
     exe = folder / pilot_kit.EXE
     _check_pe(exe, dll=False)
     _check_pe(folder / "openrc_vr_exit.dll", dll=True)
-    windows_export.validate(exe, pilot)
-    return exe, pilot, expected
+    windows_export.validate(exe, None if development else identity)
+    return exe, identity, expected

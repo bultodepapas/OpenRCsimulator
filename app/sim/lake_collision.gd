@@ -96,7 +96,10 @@ static func _first_hit_core(lake: Dictionary, previous: PackedFloat64Array, cand
 	# order) and build the probe list only for ticks that can reach the lake.
 	var max_radius: float = 0.0
 	for at: int in range(0, hull.size(), 3):
-		max_radius = maxf(max_radius, M.norm(hull.slice(at, at + 3)))
+		var x := hull[at]
+		var y := hull[at + 1]
+		var z := hull[at + 2]
+		max_radius = maxf(max_radius, sqrt(x * x + y * y + z * z))
 	var contacts_value: Variant = gear.get("contacts", [])
 	if typeof(contacts_value) == TYPE_ARRAY:
 		for contact_value: Variant in contacts_value:
@@ -133,26 +136,6 @@ static func _first_hit_core(lake: Dictionary, previous: PackedFloat64Array, cand
 			and LakeSurface.shore_distance_validated(lake, previous[RB.POS], previous[RB.POS + 1]) < -reach:
 		return null
 	var shore_bounds: PackedFloat64Array = _polygon_bounds(lake.shoreline_ne_m)
-	var probes: Array[Dictionary] = []
-	for at: int in range(0, hull.size(), 3):
-		var body_point: PackedFloat64Array = hull.slice(at, at + 3)
-		probes.append({"body_point": body_point, "kind": "hull", "index": at / 3,
-			"order": at / 3, "name": ""})
-	var gear_offset: int = probes.size()
-	if typeof(contacts_value) == TYPE_ARRAY:
-		var contacts: Array = contacts_value
-		for index: int in contacts.size():
-			var body_point: PackedFloat64Array = _gear_probe_point(contacts[index])
-			if body_point.is_empty():
-				continue
-			probes.append({"body_point": body_point, "kind": "gear", "index": index,
-				"order": gear_offset + index, "name": str(contacts[index].get("name", ""))})
-	if _prop_disc_is_valid(prop_disc):
-		var prop_radius: float = M.norm(prop_disc.hub) + float(prop_disc.radius)
-		probes.append({"kind": "propeller", "index": -1, "order": probes.size(),
-			"name": "propeller", "disc": prop_disc, "reach": prop_radius})
-	if probes.is_empty():
-		return null
 	var q_start: PackedFloat64Array = RB._att(previous)
 	var q_end: PackedFloat64Array = RB._att(candidate)
 	var dot: float = SceneryCollision._dot4(q_start, q_end)
@@ -182,6 +165,35 @@ static func _first_hit_core(lake: Dictionary, previous: PackedFloat64Array, cand
 				and bank_distance > reach and LakeSurface.shore_distance_validated(
 					lake, previous[RB.POS], previous[RB.POS + 1]) > reach:
 			clear_down = float(lake.water_level_down_m) - LakeSurface.CONTACT_EPSILON_M
+	var probes: Array[Dictionary] = []
+	# A clear hull chord can still need the end-of-tick bank crush check.
+	# Otherwise compare only down coordinates before allocating probe records.
+	var cull_hull := not soft_bank and is_finite(clear_down)
+	var pad := SceneryCollision._rotational_chord_padding(RB._att(start), RB._att(finish), max_radius) if cull_hull else 0.0
+	var skipped := 0
+	for at: int in range(0, hull.size(), 3):
+		if cull_hull and _hull_down(start, hull, at) + pad < clear_down \
+				and _hull_down(finish, hull, at) + pad < clear_down:
+			skipped += 1
+			continue
+		var body_point: PackedFloat64Array = hull.slice(at, at + 3)
+		probes.append({"body_point": body_point, "kind": "hull", "index": at / 3,
+			"order": at / 3, "name": ""})
+	var gear_offset: int = probes.size() + skipped
+	if typeof(contacts_value) == TYPE_ARRAY:
+		var contacts: Array = contacts_value
+		for index: int in contacts.size():
+			var body_point: PackedFloat64Array = _gear_probe_point(contacts[index])
+			if body_point.is_empty():
+				continue
+			probes.append({"body_point": body_point, "kind": "gear", "index": index,
+				"order": gear_offset + index, "name": str(contacts[index].get("name", ""))})
+	if _prop_disc_is_valid(prop_disc):
+		var prop_radius: float = M.norm(prop_disc.hub) + float(prop_disc.radius)
+		probes.append({"kind": "propeller", "index": -1, "order": probes.size() + skipped,
+			"name": "propeller", "disc": prop_disc, "reach": prop_radius})
+	if probes.is_empty():
+		return null
 	var best: WaterEvent = null
 	var seen: Array[WaterEvent] = []
 	for probe: Dictionary in probes:
@@ -463,6 +475,20 @@ static func _deep_bank_event(lake: Dictionary, previous: PackedFloat64Array, can
 		out.crossing.position_ned = state.slice(RB.POS, RB.POS + 3)
 		out.crossing.attitude = RB._att(state)
 	return out
+
+
+## Down component of _probe_position with the same operation order as M.q_rotate.
+static func _hull_down(s: PackedFloat64Array, hull: PackedFloat64Array, at: int) -> float:
+	var x := s[RB.ATT + 1]
+	var y := s[RB.ATT + 2]
+	var z := s[RB.ATT + 3]
+	var rx := hull[at]
+	var ry := hull[at + 1]
+	var rz := hull[at + 2]
+	var tx := (y * rz - z * ry) * 2.0
+	var ty := (z * rx - x * rz) * 2.0
+	var tz := (x * ry - y * rx) * 2.0
+	return s[RB.POS + 2] + ((rz + tz * s[RB.ATT]) + (x * ty - y * tx))
 
 
 static func _probe_position(state: PackedFloat64Array, body_point: PackedFloat64Array) -> PackedFloat64Array:

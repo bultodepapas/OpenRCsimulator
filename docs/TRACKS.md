@@ -28,7 +28,7 @@ Register a new track's prefix and source scope here. Carry an existing ID throug
 
 ## Aircraft and other vehicles
 
-Airframe owners maintain their source pipeline, geometry, declared bindings and aircraft-specific tests. AS coordinates model bindings in the shared [aircraft presentation adapter](../app/render/airplane.gd) with rendering and the affected model owners. The [aircraft contract](AIRCRAFT_CONTRACT.md) governs shared schemas, units and node names.
+Airframe owners maintain their source pipeline, geometry, declared bindings and aircraft-specific tests. AS coordinates model bindings in the shared [aircraft presentation adapter](../app/render/airplane.gd) with rendering and the affected model owners. The [aircraft contract](AIRCRAFT_CONTRACT.md) governs shared schemas, units and node names. Use the [openrc-vehicles skill](../.agents/skills/openrc-vehicles/SKILL.md) to add or finish a vehicle of any family.
 
 | Step family | Airframe or vehicle and source scope | Shared interfaces |
 | --- | --- | --- |
@@ -37,6 +37,8 @@ Airframe owners maintain their source pipeline, geometry, declared bindings and 
 | EX | [Extra 300S .60](EXTRA-300-PLAN.md), `assets/aircraft/extra-300s-60/`, `extra_300s_*`, `research/extra-300/` | Propulsion, generated physics, catalog. |
 | AS-VF / Extra 300 EP | [Source and generators](../research/extra-300-electric/README.md), `assets/aircraft/extra-300-electric/`, `app/aircraft/extra_300_electric_*`, `research/extra-300-electric/` | Shared aircraft contract, electric propulsion, wheel profiles, catalog and Workshop. |
 | AS-VF / Impulso XL | [Model and generators](../assets/aircraft/impulso-xl/README.md), `app/aircraft/impulso_xl_*` | Shared v2 flight laws, 6S battery, rotating wheels, crash sections, Workshop and Home. |
+| AS-VF / A-10 | [A-10 data and generator](../research/a10-thunderbolt/README.md), [model](../assets/aircraft/a10-thunderbolt/README.md), `app/aircraft/a10_*` | Two turbines as one resultant, flaps, retracts and finite fuel through the shared v2 laws. |
+| SG | [Gliders](plans/glider-soaring.md), `research/glider-soaring/`, `app/vehicles/glider/`. The Soaring Trainer is in Home. The other steps remain open in the plan. | FWU, SF and FL own shared loads, launch and replay. |
 | AS-VF / BG | [Big Gasser](plans/big-gasser.md), proposed 104-inch Extra derivative, installation data and flight cards | G2 and FUEL own the gasoline shaft and fuel, D6 owns controls, NK owns native parity, AUD and SM own sound and smoke. |
 | MGS | [Mega Stick](plans/mega-stick.md), experimental aircraft from the owner's Ultra Stick Blender delivery | Source custody, export map, detail tiers and aircraft data. Shares the linkage solver with US, the enclosed-part tag with the Extra EP and the gasoline installation with BG; NK owns native parity. |
 | XPL | [Anatomy exploration mode](plans/aircraft-exploration-mode.md), proposed exploded view, assembly film and system labs | Exploration pack format, isolated stage, labs and game layer. UI owns screen-stack rules; laws stay with their physics owners and are only read. |
@@ -99,7 +101,7 @@ These IDs identify design work. The [proposal index](plans/README.md#proposed-fe
 | Proposal | Owner and dependencies |
 | --- | --- |
 | [X-PERC-9](plans/virtual-reality.md) | CAM owns the experimental VR pilot station. VQ checks stereo and pacing, input and UI own transmitter recovery, SF owns pause, AUD owns the listener and DT owns target packages. |
-| [A120](plans/aeris-120-3d-gas.md) and [SG](plans/glider-soaring.md) | Aircraft authors own installations and binding data. FWU, SF and FL own shared loads, launch and replay. |
+| [A120](plans/aeris-120-3d-gas.md) | Aircraft authors own installations and binding data. FWU, SF and FL own shared loads, launch and replay. |
 | [EDF](plans/edf-propulsion.md) | Propulsion with AV, BAT and NK for the fan installation, electrical load and backend parity. [Afterburner](plans/jet-afterburner.md) has separate local design steps. |
 | [MP](plans/multiplayer.md) and [MP-PUB](plans/multiplayer/README.md) | Alternative scopes for network play. SF owns accepted state, UI owns joining and leaving, and DT owns deployment and offline fallback. |
 | [D6-HH](plans/handheld-controller-automation.md) | Input and UI own handheld detection, mappings and recovery. |

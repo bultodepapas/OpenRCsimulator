@@ -20,15 +20,20 @@ from zipfile import ZipFile
 from tools.flight_log import flight_log
 from tools.godot.run_checked import run_checked
 from tools.testqueue import common
+from tools.vr import check_stereo
+from tools.vr.flight_match import baseline, verify_replay
 from tools.vr.monado_motion import MOVES
+from tools.vr.windows_edition import EXE, PRODUCT
 
 ROOT = Path(__file__).resolve().parents[2]
 PART = "vr-simulator"
 ARCHIVE = Path(r"D:\OpenRC\tools\vr\OpenXR-Simulator-v1.7.1-windows.zip")
 SHA256 = "8bc7039f9762cfebbec583884c1cec4abb3095733323230eb9ba741bc86f976a"
 EYE_SIZE = (640, 704)
-COLD_ARGS = ["--audio-driver", "Dummy", "--resolution", "1920x1080", "--xr-mode", "on",
-             "--rendering-method", "mobile", "--rendering-driver", "vulkan", "--", "--vr-pilot"]
+# The exported edition must select its own OpenXR route and renderer.
+COLD_ARGS = ["--audio-driver", "Dummy", "--resolution", "1920x1080"]
+COLD_SIMULATOR = Path(PRODUCT) / "simulator"
+SOURCE_OVERRIDE = b"[xr]\nopenxr/startup_alert=false\nopenxr/reference_space=1\n"
 MARKERS = [
     "OpenXR Simulator Runtime",
     "VR_PILOT ready tick=0", "VR_PILOT diagnostics ", "VR_PILOT location tick=0 flags=15",
@@ -98,16 +103,6 @@ def startup_hold(text: str) -> str:
     return reason
 
 
-def verify_replay(path: Path, recording: Path, backend: str) -> dict:
-    report = json.loads(path.read_text(encoding="utf-8"))
-    first, last, _, _ = flight_log._validate_exact_replay_report(report, recording)
-    if ((first, last) != (0, 1200) or report["current_stage_backend"]["backend"] != backend
-            or report["baseline_stage_backend"] != report["current_stage_backend"]):
-        raise ValueError("Expected exact replay of the same backend and all 1200 ticks")
-    return {"report": str(path), "rows": report["rows"], "source_sha256": report["source_sha256"],
-            "solver_sha256": report["current_solver_sha256"], "backend": backend}
-
-
 def unpack(folder: Path) -> Path:
     # Read once so the bytes checked are exactly those loaded by the attempt.
     package = ARCHIVE.read_bytes()
@@ -118,15 +113,6 @@ def unpack(folder: Path) -> Path:
         for name in ("openxr_simulator.dll", "openxr_simulator.json", "LICENSE"):
             (folder / name).write_bytes(archive.read(name))
     return folder / "openxr_simulator.json"
-
-
-def baseline(text: str) -> tuple[str, str]:
-    flights = re.findall(r"^VR=(true|false) backend=(native|gdscript_reference) ticks=1200 ", text, re.M)
-    digests = re.findall(r"^VR_FLIGHT numeric_sha256=([0-9a-f]{64})$", text, re.M)
-    if ([vr for vr, _ in flights] != ["false", "true"] or flights[0][1] != flights[1][1]
-            or len(digests) != 2 or digests[0] != digests[1]):
-        raise ValueError("Expected matching desktop and simulated VR flights")
-    return flights[0][1], digests[0]
 
 
 def verify_flight(text: str, profile: Path, backend: str, digest: str) -> dict:
@@ -193,9 +179,23 @@ def _simulator(folder: Path) -> None:
 def _cold(exe: Path, out: Path, env: dict) -> dict:
     from .windows_cold import drive
     cold = out / "cold"
-    private = cold / "simulator"
+    private = cold / COLD_SIMULATOR
     _simulator(private)
     return drive(exe, cold, dict(env, SIMXR_DATA_DIR=str(private)))
+
+
+def _check_eyes(out: Path, evidence: dict) -> None:
+    """Measure the saved pixels after shutdown so the checker can't affect flight timing."""
+    export = evidence.get("export")
+    try:
+        if export is None:
+            evidence["stereo"] = check_stereo.verify(out)
+        else:
+            captures = [export["arrival"], *export["projections"]]
+            export["stereo"] = check_stereo.verify_cold(out / "cold", captures=captures)
+    except (ValueError, OSError, KeyError, TypeError, IndexError, ImportError) as error:
+        stage = "source" if export is None else "export"
+        evidence["failed"].append(f"{stage} stereo: {error}")
 
 
 def run_candidate(directory: Path) -> dict:
@@ -205,16 +205,22 @@ def run_candidate(directory: Path) -> dict:
     directory = directory.resolve()
     require_attempt(directory)
     kits = ARCHIVE.parent / "kits"
-    exe, pilot, pins = windows_candidate.verify(ROOT, kits)
+    exe, identity, pins = windows_candidate.verify(ROOT, kits)
     out = directory / "vr-cold"
     out.mkdir()
     manifest = unpack(out / "runtime")
     env = dict(_scene_env(out / "cold"), XR_RUNTIME_JSON=str(manifest), SIMXR_AUTOMATION_ONLY="1")
     export = _cold(exe, out, env)
-    if windows_candidate.verify(ROOT, kits) != (exe, pilot, pins):
+    if windows_candidate.verify(ROOT, kits) != (exe, identity, pins):
         raise ValueError("The VR candidate changed during the trial")
-    return dict(partition="vr-cold", runtime_sha256=SHA256, pilot=pilot, binaries=pins,
-                export=export, failed=[] if export["arrival"]["aligned"] else ["start panel"])
+    result = dict(partition="vr-cold", runtime_sha256=SHA256, binaries=pins,
+                  export=export, failed=[] if export["arrival"]["aligned"] else ["start panel"])
+    _check_eyes(out, result)
+    if identity.get("format") == windows_candidate.DEVELOPMENT_FORMAT:
+        result["development"] = identity
+    else:
+        result["pilot"] = identity
+    return result
 
 
 def run_partition(directory: Path, *, part=PART) -> dict:
@@ -247,8 +253,10 @@ def run_partition(directory: Path, *, part=PART) -> dict:
     build(ROOT, ARCHIVE.parent)
     _simulator(simulator)
     app = ROOT / "app"
-    with (app / "override.cfg").open("x", encoding="ascii") as config:
-        config.write("[xr]\nopenxr/startup_alert=false\nopenxr/reference_space=1\n")
+    override = app / "override.cfg"
+    with override.open("xb") as config:
+        config.write(SOURCE_OVERRIDE)
+        created = os.fstat(config.fileno())
     env = _scene_env(profile)
     command = [env["OPENRC_GODOT"], "--path", str(app), "--audio-driver", "Dummy"]
     evidence = {"partition": part, "runtime_sha256": SHA256, "checks": {}, "failed": []}
@@ -291,6 +299,8 @@ def run_partition(directory: Path, *, part=PART) -> dict:
     evidence["shutdown"] = re.findall(r"^VR_PILOT (?:exit|request_exit|timeout).*$", text, re.M)
     if "XR_ERROR_" in text or "OpenXR: Failed to end session" in text or "VR_PILOT timeout" in text:
         evidence["failed"].append("OpenXR")
+    if not evidence["failed"]:
+        _check_eyes(out, evidence)
     if evidence["failed"]:
         return evidence
     recording, = profile.rglob("*.orfl")
@@ -303,11 +313,13 @@ def run_partition(directory: Path, *, part=PART) -> dict:
         evidence["replay"] = verify_replay(report, recording, backend)
         if part == "vr-source":
             return evidence
-        if pilot is not None:
-            # Discard only the simulator override we created in this private attempt.
-            (app / "override.cfg").unlink()
+        # No source-only simulator settings may leak into either export.
+        if not os.path.samestat(created, override.lstat()) or override.read_bytes() != SOURCE_OVERRIDE:
+            raise ValueError("The simulator override changed during the source flight")
+        override.unlink()
         exe = export(ROOT, templates, out, env, pilot, missing_uids)
         evidence["export"] = _cold(exe, out, xr_env)
+        _check_eyes(out, evidence)
         if not evidence["export"]["arrival"]["aligned"]:
             evidence["failed"].append("start panel")
         if evidence["export"]["backend"] != backend:
@@ -325,8 +337,9 @@ def _check_child(attempt: Path, command: list[str]) -> None:
         exe, _, _ = windows_candidate.verify(ROOT, ARCHIVE.parent / "kits")
         if command != [str(exe), *COLD_ARGS]:
             raise ValueError("Expected this attempt's pinned VR candidate and fixed launch options")
-    elif Path(command[0]) not in (Path(os.environ["OPENRC_GODOT"]), attempt / PART / "windows/OpenRC Simulator.exe"):
-        raise ValueError("Expected the registered editor or this attempt's Windows debug export")
+    elif Path(command[0]) != Path(os.environ["OPENRC_GODOT"]):
+        if command != [str(attempt / PART / "windows" / EXE), *COLD_ARGS]:
+            raise ValueError("Expected the registered editor or this attempt's Windows VR debug export")
 
 
 if __name__ == "__main__":

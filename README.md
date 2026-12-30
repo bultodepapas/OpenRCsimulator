@@ -91,6 +91,7 @@ The **Ugly Stick** is the reference model, and every other aircraft is experimen
 | **[Ugly Stick Electric 6S](docs/UGLY-STIK-PLAN.md#stock-configurations)** | 1.52 m · 6S electric | The same airframe on a 4,000 mAh pack |
 | **[Extra 300S .60](docs/EXTRA-300-PLAN.md)** | 1.63 m · .61 glow | An aerobatic taildragger that gets lighter as it burns fuel |
 | **[Extra 300 EP](research/extra-300-electric/README.md)** | 1.03 m · 3S electric | A small, light balsa aerobat with working servo linkages |
+| **[Impulso XL](assets/aircraft/impulso-xl/README.md)** | 1.50 m · 6S electric | A light 3D aerobat for hovers and harriers |
 | **[Big Gasser 123](docs/plans/big-gasser.md)** | 2.64 m · 123 cc gasoline | Giant-scale aerobatics |
 | **[Mega Stick](docs/plans/mega-stick.md)** | 2.06 m · 123 cc twin | Six wing layouts, including a biplane and a 3.07 m extended wing |
 | **[P-51D Mustang 1/4](docs/P51-PLAN.md)** | 2.82 m · 120 cc gasoline | Flaps, retracts and warbird manners |
@@ -122,7 +123,7 @@ The **Ugly Stick** is the reference model, and every other aircraft is experimen
 
 *Seven of the Mega Stick's 62 finishes: Stik Rubí y Cromo, Derrame Cromático, Tigres Voladores, Acuario cristal, Águila de Luz, Curare Jade and Azul y oro. On the translucent ones you can see the wooden structure through the film.*
 
-Choose **Change skin** on Home to try paint schemes on the workbench before you fly. Each vehicle has at least two looks, from club-field classics to chrome, carbon and faceted diamond. Paint never changes how a model flies.
+Choose **Change skin** on Home to try paint schemes on the workbench before you fly. Most vehicles have several looks, from club-field classics to chrome, carbon and faceted diamond. Paint never changes how a model flies.
 
 ### Make a model your own
 
@@ -138,7 +139,7 @@ The experimental **Aircraft Workshop** lets you customize paint, smoke and light
 
 ## FPV racing and RC blimp
 
-Open **Home → Vehicles**, select **ION R5** or **RC blimp**, then choose **Fly**. Both are experimental.
+Open **Home → Hangar**, select **ION R5** or **RC blimp**, then choose **Fly**. Both are experimental.
 
 | ION R5 · FPV racing quad | 5 m RC blimp · Tiburón Blanco |
 | --- | --- |
@@ -154,7 +155,7 @@ Open **Home → Vehicles**, select **ION R5** or **RC blimp**, then choose **Fly
 | [![HX-700 helicopter model used by the X-Cell trainer](docs/media/studio-xcell-60-research.png)](docs/HELICOPTER.md) | [![Bisonte MT8 monster truck](docs/media/studio-mt8-bisonte.png)](research/rc-monster-truck/README.md) | [![MONSTER CAR 2 monster truck](docs/media/studio-monster-car-2.png)](research/rc-monster-truck/README.md) |
 | **[X-Cell .60 Trainer](docs/HELICOPTER.md).** Practice hovering from the pad or start in the air. It uses X-Cell .60 physics with an HX-700 body. | **[Electric 4WD](research/rc-monster-truck/README.md).** Jumps, a dirt circuit, the lake shore, and damage when it goes wrong. | **[Nitro 4WD](research/rc-monster-truck/README.md).** The loud one, with a fuel tank to watch. |
 
-The **Sendero 318** adds a 1:10 electric crawler for slow, technical driving.
+The **Sendero 318** adds a 1:10 electric crawler for slow, technical driving. The Hangar also has the tracked **Névé 360 Trail**, a **Soaring Trainer** glider, the **Heron 110** floatplane and three RC boats on the Club lake.
 
 ## Landscapes
 

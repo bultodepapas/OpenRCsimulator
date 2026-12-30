@@ -163,6 +163,22 @@ class ExportQueue(unittest.TestCase):
                        caster_scene={"effective": "engine"}, landing_selected=1, tick=480)
             rows = [home, ready, end, home]
             menu.check_events(rows, manifest, dusk=choice)
+            off_home = dict(home, pid=8, time=2, request=dict(ray_tracing="off", ray_tracing_quality="high"))
+            raster = dict(off_home, route="menu", aircraft=aircraft, stock_visual=True,
+                          physics=ready["physics"], landscape="club_field", home_preset="blue_hour",
+                          sun_elevation_deg=-4.001, livery="stock", state="NOT_STARTED",
+                          controller=False, latched=False, owns_aircraft=False)
+            off = [off_home, dict(raster, event="flight_ready", tick=0),
+                   dict(raster, event="flight_end", tick=480), off_home]
+            menu.check_events(rows, manifest, dusk=choice, off_control=off)
+            for change in (dict(livery="other"), dict(gpu="NVIDIA other"), dict(time=1),
+                           dict(engine=dict(idle, light_count=1)), dict(home_preset="night")):
+                changed = [dict(event, **change) for event in off]
+                with self.subTest(choice=choice, control=change), self.assertRaises(ValueError):
+                    menu.check_events(rows, manifest, dusk=choice, off_control=changed)
+            for control in (rows, off[:-1], [off_home, off[1], dict(off[2], controller=True), off_home]):
+                with self.assertRaises(ValueError):
+                    menu.check_events(rows, manifest, dusk=choice, off_control=control)
             with self.assertRaises(ValueError):
                 menu.check_events(rows, manifest)  # Never stands in for C.3.
             for bad in (dict(lamps_confirmed=False), dict(home_preset="night"), dict(sun_elevation_deg=45),
