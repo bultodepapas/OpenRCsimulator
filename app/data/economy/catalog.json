@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "426bb75b95ece22207b70dde4185eb6348217daab454b74f3256a4adab186415",
+    "aircraft_costing_sha256": "a0645f850e2dea2bbc3da7cec03bffed836fa67a26a449c06bb24b55e508a8d3",
     "aircraft_catalog_sha256": "bc27facdacce9b38d530775e983ffc7bb31ca6ba0af1600290de1d6aa5bc2264",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -8392,12 +8392,10 @@
           "wing_right"
         ],
         "probe_wing_left_le": [
-          "wing_left",
-          "fuselage"
+          "wing_left"
         ],
         "probe_wing_right_le": [
-          "wing_right",
-          "fuselage"
+          "wing_right"
         ],
         "probe_wing_left_top": [
           "wing_left"
@@ -8406,12 +8404,10 @@
           "wing_right"
         ],
         "probe_wing_left_top_front": [
-          "wing_left",
-          "fuselage"
+          "wing_left"
         ],
         "probe_wing_right_top_front": [
-          "wing_right",
-          "fuselage"
+          "wing_right"
         ],
         "probe_wing_left_outer": [
           "wing_left"
@@ -9042,12 +9038,10 @@
           "wing_right"
         ],
         "probe_wing_left_le": [
-          "wing_left",
-          "fuselage"
+          "wing_left"
         ],
         "probe_wing_right_le": [
-          "wing_right",
-          "fuselage"
+          "wing_right"
         ],
         "probe_wing_left_top": [
           "wing_left"
@@ -9056,12 +9050,10 @@
           "wing_right"
         ],
         "probe_wing_left_top_front": [
-          "wing_left",
-          "fuselage"
+          "wing_left"
         ],
         "probe_wing_right_top_front": [
-          "wing_right",
-          "fuselage"
+          "wing_right"
         ],
         "probe_wing_left_outer": [
           "wing_left"
@@ -9692,12 +9684,10 @@
           "wing_right"
         ],
         "probe_wing_left_le": [
-          "wing_left",
-          "fuselage"
+          "wing_left"
         ],
         "probe_wing_right_le": [
-          "wing_right",
-          "fuselage"
+          "wing_right"
         ],
         "probe_wing_left_top": [
           "wing_left"
@@ -9706,12 +9696,10 @@
           "wing_right"
         ],
         "probe_wing_left_top_front": [
-          "wing_left",
-          "fuselage"
+          "wing_left"
         ],
         "probe_wing_right_top_front": [
-          "wing_right",
-          "fuselage"
+          "wing_right"
         ],
         "probe_wing_left_outer": [
           "wing_left"
@@ -10342,12 +10330,10 @@
           "wing_right"
         ],
         "probe_wing_left_le": [
-          "wing_left",
-          "fuselage"
+          "wing_left"
         ],
         "probe_wing_right_le": [
-          "wing_right",
-          "fuselage"
+          "wing_right"
         ],
         "probe_wing_left_top": [
           "wing_left"
@@ -10356,12 +10342,10 @@
           "wing_right"
         ],
         "probe_wing_left_top_front": [
-          "wing_left",
-          "fuselage"
+          "wing_left"
         ],
         "probe_wing_right_top_front": [
-          "wing_right",
-          "fuselage"
+          "wing_right"
         ],
         "probe_wing_left_outer": [
           "wing_left"
@@ -10992,12 +10976,10 @@
           "wing_right"
         ],
         "probe_wing_left_le": [
-          "wing_left",
-          "fuselage"
+          "wing_left"
         ],
         "probe_wing_right_le": [
-          "wing_right",
-          "fuselage"
+          "wing_right"
         ],
         "probe_wing_left_top": [
           "wing_left"
@@ -11006,12 +10988,10 @@
           "wing_right"
         ],
         "probe_wing_left_top_front": [
-          "wing_left",
-          "fuselage"
+          "wing_left"
         ],
         "probe_wing_right_top_front": [
-          "wing_right",
-          "fuselage"
+          "wing_right"
         ],
         "probe_wing_left_outer": [
           "wing_left"
@@ -11684,12 +11664,10 @@
           "wing_right"
         ],
         "probe_wing_left_le": [
-          "wing_left",
-          "fuselage"
+          "wing_left"
         ],
         "probe_wing_right_le": [
-          "wing_right",
-          "fuselage"
+          "wing_right"
         ],
         "probe_wing_left_top": [
           "wing_left"
@@ -11698,12 +11676,10 @@
           "wing_right"
         ],
         "probe_wing_left_top_front": [
-          "wing_left",
-          "fuselage"
+          "wing_left"
         ],
         "probe_wing_right_top_front": [
-          "wing_right",
-          "fuselage"
+          "wing_right"
         ],
         "probe_wing_left_outer": [
           "wing_left"
@@ -11798,12 +11774,10 @@
           "upper_wing_right"
         ],
         "probe_upper_wing_left_le": [
-          "upper_wing_left",
-          "cabane"
+          "upper_wing_left"
         ],
         "probe_upper_wing_right_le": [
-          "upper_wing_right",
-          "cabane"
+          "upper_wing_right"
         ],
         "probe_upper_wing_left_top": [
           "upper_wing_left"
@@ -11812,12 +11786,10 @@
           "upper_wing_right"
         ],
         "probe_upper_wing_left_top_front": [
-          "upper_wing_left",
-          "cabane"
+          "upper_wing_left"
         ],
         "probe_upper_wing_right_top_front": [
-          "upper_wing_right",
-          "cabane"
+          "upper_wing_right"
         ],
         "probe_upper_wing_left_outer": [
           "upper_wing_left"
