@@ -28,6 +28,7 @@ The master names parts at +Y with *Izq* and *Babor* (left, port), but +Y is the 
 4. Mechanical groups (engine, propeller, spinner, wheels, gear) keep decimated meshes with simple metal, carbon, rubber and plastic materials chosen from source material names.
 5. Pivots come from driving the master's own control properties (10°) and reading the turn. Each `*_hinge` node's +X makes the app's positive angle move the trailing edge up (ailerons, elevator), right (rudder) or down (flaps). The thrust axis comes from the crankshaft's own animation.
 6. MGS-D3 is applied to the derived meshes: the drawn 23 in propeller is scaled about the hub to 26 in, and the main gear strap is stretched 70 mm below its mount with the wheels.
+7. [split_tailwheel.py](../../../research/mega-stick/split_tailwheel.py) separates the tail wheel from its wire and collar, which the master joins in one mesh. `tailwheel_steering` lies on the rudder hinge line and carries both; only the wheel is under `tailwheel_axle`, so only the wheel spins.
 
 ## Stock covering and structure
 
@@ -49,7 +50,7 @@ Balanced and Full use [Revision B](../../../docs/research/mega-stick/2026-12-21-
 
 The [generator](../../../research/mega-stick/build_covering.gd) lofts wings and stabilizers from intact sections and closes the aft fuselage around seven measured sections. It groups film and timber by crash section and moving part, with 11 batches per layer on monoplanes and 16 on the biplane. The upper wing’s braces use a separate opaque surface so they cast shadows through clear film.
 
-The versioned visual layers carry a digest of section names, mesh arrays and pivot overrides for the Home geometry cache. The swept models' authored control axes run straight across angled surfaces. Their presentation rotates around the swept leading edges while preserving the rest pose. The GLB, model manifest, paint kit identity, collision geometry and flight data remain unchanged. On 20 December 2026 a Blender 5.2.2 check of the six hash-verified masters found a 102.18 mm aileron chord on both sides after removing sweep (206 mm per source unit). The [assembled model test](../../../app/tests/test_mega_stick_covering.gd) checks that dimension and the direction of travel, including both biplane wings.
+The versioned visual layers carry a digest of section names, mesh arrays and pivot overrides for the Home geometry cache. The swept models' authored control axes run straight across angled surfaces. Their presentation rotates around the swept leading edges while preserving the rest pose. [build_visual.py](../../../research/mega-stick/build_visual.py) measures the control chords, and so the travel in degrees, from the same swept lines. On 20 December 2026 a Blender 5.2.2 check of the six hash-verified masters found a 102.18 mm aileron chord on both sides after removing sweep (206 mm per source unit). The [assembled model test](../../../app/tests/test_mega_stick_covering.gd) checks that dimension and the direction of travel, including both biplane wings.
 
 ### Finishes from the Blender delivery
 
@@ -151,5 +152,5 @@ python3 tools/godot/run_checked.py --timeout 100 -- "$(app/get-godot.sh)" --head
 - The flight engine is a static batch behind the animated propeller. Individual internals, radio, fuel and linkage demonstrations belong to Explore This Model. Performance and owner acceptance remain open.
 - Existing custom kits still use the original remeshed UV surface and can show [streaks and gaps](../../../docs/research/mega-stick/2026-12-17-low-tier.md#open-skin-defect-mgs-04). The new stock geometry has no compatible player atlas.
 - The R168 retract hardware on the low wing, both swept wings and the biplane stays deployed. Their simulation data declares fixed taildragger gear.
-- Control ranges still use the original chord estimates. The swept variants need a separate throw and flight validation pass. No clearance sweep has been run.
+- Control travel is one trailing-edge distance for all variants, turned into degrees with each measured chord. No clearance sweep has been run.
 - Flight data is an estimate: Ugly Stik family aerodynamics at geometric similarity, Ultra Stick 25e identified lateral totals, the Big Gasser's estimated GP123 curve. Pitch inertia is 2.6 times the scaled Ultra Stick 25e because of the heavy engine and tail ballast.
