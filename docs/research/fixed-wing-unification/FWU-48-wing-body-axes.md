@@ -1,6 +1,6 @@
 # FWU-48: roll and yaw of the wing in body axes
 
-2026-12-30. On fifteen airplanes the ailerons pulled the nose out of the turn too hard. Their generators now put the wing's roll and yaw terms in the axes the simulator uses, and count the ailerons' drag once. The flight laws did not change.
+2026-12-30. On 20 of the airplanes, gliders and floatplanes the ailerons pulled the nose out of the turn too hard. Their generators, and the Minuet's, now put the wing's roll and yaw terms in the axes the simulator uses, and count the ailerons' drag once. The flight laws did not change.
 
 No pilot has reviewed the result. Two warbirds have full-size flight data to compare with; the others have none.
 
@@ -88,34 +88,44 @@ Roll rate over the real one was 0.96, 0.91 and 1.00 at 145, 197 and 253 mph. It 
 
 - **Ugly Stik family.** Its positive `Cnp` and large `Cnda` were [identified together from flights](FWU-stik-lateral-oracle-study.md) of a similar airplane. Together they give −0.038 in a steady roll, against −0.047 from the strips. Changing one alone would break the accepted Dutch roll.
 - **MoonRunner X99.** Its terms were identified from flights in body axes: −0.034 against −0.045.
-- **Gliders.** The Minuet's hand-typed constants already agree: −0.068 in both laws. The trainer glider was not measured, because the probe cannot trim it.
 
-## Second round: Mega Sticks done, A-10 and Heron waiting
+## Second round: Mega Sticks, A-10, gliders and Heron
 
-The six Mega Sticks fly the new terms. Same half-aileron roll and start speed as above:
+Same half-aileron roll and start speed as above. The gliders have no measured data, and nobody has flown any of these for real.
 
-| Mega Stick | Yaw at 0.25 s, °/s | Peak sideslip, ° | Peak roll, °/s | Dutch roll damping | Spiral, s |
+| Airplane | Yaw at 0.25 s, °/s | Peak sideslip, ° | Peak roll, °/s | Dutch roll damping | Spiral, s |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| High wing | −12.0 → −3.3 | 17.9 → 14.8 | 141 → 142 | 0.213 → 0.202 | −31 → −83 |
-| Low wing | −11.5 → −3.0 | 16.7 → 14.0 | 146 → 147 | 0.261 → 0.246 | −7.7 → −9.9 |
-| Forward sweep | −12.3 → −3.3 | 15.6 → 13.2 | 149 → 150 | 0.272 → 0.258 | −6.6 → −8.2 |
-| Aft sweep | −10.5 → −2.7 | 18.3 → 15.2 | 142 → 143 | 0.243 → 0.228 | −11 → −15 |
-| Extended wing | −17.5 → −6.1 | 20.6 → 16.4 | 53 → 54 | 0.240 → 0.229 | −59 → −194 |
-| Biplane | −19.7 → −9.6 | 20.0 → 16.8 | 131 → 133 | 0.214 → 0.207 | −310 → 134 |
+| Mega Stick, high wing | −12.0 → −3.3 | 17.9 → 14.8 | 141 → 142 | 0.213 → 0.202 | −31 → −83 |
+| Mega Stick, low wing | −11.5 → −3.0 | 16.7 → 14.0 | 146 → 147 | 0.261 → 0.246 | −7.7 → −9.9 |
+| Mega Stick, forward sweep | −12.3 → −3.3 | 15.6 → 13.2 | 149 → 150 | 0.272 → 0.258 | −6.6 → −8.2 |
+| Mega Stick, aft sweep | −10.5 → −2.7 | 18.3 → 15.2 | 142 → 143 | 0.243 → 0.228 | −11 → −15 |
+| Mega Stick, extended wing | −17.5 → −6.1 | 20.6 → 16.4 | 53 → 54 | 0.240 → 0.229 | −59 → −194 |
+| Mega Stick, biplane | −19.7 → −9.6 | 20.0 → 16.8 | 131 → 133 | 0.214 → 0.207 | −310 → 134 |
+| A-10 | −2.3 → 1.1 | 2.8 → 1.9 | 72 → 73 | 0.155 → 0.154 | −35 → −51 |
+| Trainer glider | −12.0 → −5.1 | 8.4 → 6.4 | 28 → 30 | 0.404 → 0.289 | −368 → 288 |
+| Minuet | −4.6 → −3.9 | 12.0 → 12.1 | 17 → 18 | 0.460 → 0.243 | 14 → −35 |
+| Heron G30 | −20.7 → −6.8 | 16.1 → 13.5 | 57 → 60 | 0.302 → 0.291 | −41 → −108 |
 
-The yaw of a steady roll is −0.055 on the high wing, against −0.101 before and −0.049 from the strips. All six end within 0.007 of the strips.
+The Heron N120 and E6S move like the G30. Yaw of a steady roll, table before and now, then strips:
 
-**The A-10 generator already calls the tool; its data is not regenerated**, because other work was open on that file. **The Heron copies the Mega Stick's table**, so its three files are also behind. A trial of the A-10 data gave a steady-roll yaw of −0.069 → −0.029 (strips −0.032), peak sideslip 2.8 → 1.9°, roll 70 → 72 °/s, Dutch roll damping 0.152 → 0.150 and spiral −49 → −88 s. The Heron was generated but not flown.
+| Airplane | Before | Now | Strips |
+| --- | ---: | ---: | ---: |
+| Mega Stick, high wing | −0.101 | −0.055 | −0.049 |
+| A-10 | −0.069 | −0.029 | −0.032 |
+| Trainer glider | −0.093 | −0.046 | −0.047 |
+| Minuet | −0.068 | −0.069 | −0.068 |
+| Heron G30 | −0.136 | −0.053 | −0.057 |
 
-To finish them:
+**A-10.** At 22 m/s, 1.3 times the stall speed, its spiral takes 10.6 s to double instead of 8.8 s.
 
-1. Run the [A-10 generator](../../../research/a10-thunderbolt/build_aircraft.py) and the [Heron generator](../../../research/heron-110/build_aircraft.py).
-2. Renew the Workshop descriptors, cost hashes and fleet ledger.
-3. Delete the A-10 row in [test_rate_regime_consistency.gd](../../../app/tests/test_rate_regime_consistency.gd). The test fails while it remains.
-4. Compare the [laws](../../../research/fixed-wing-unification/fwu48/laws.gd), the roll entry and the [flight modes](../../../research/flight-dynamics/stik-lateral-directional/modes_fleet.gd) before and after. The last two do not cover the Heron.
+**Gliders.** `Cnr`, `Cnp`, `CYp`, `Clr` and `Cnda` were typed by hand. They now come from the fin, the aileron stations and the wing lattice, and meet the strips: Minuet `Cnr` −0.022 against −0.024, `Cnp` −0.085 against −0.087. The old yaw damping held an extra 0.05 for "wing and body drag"; the wing's profile drag gives 0.005. `Clp` and `Clda` stay typed as a pair.
+
+**The Minuet's spiral changes sign.** At 10 m/s it settled with a time constant of 43 s and now takes 8.7 s to double. At 8.5 m/s it diverges as fast as before, in 3.5 s. Its real wing gives no reason for more dihedral: the gull shape is worth −0.018 on the lattice, and the file already grants −0.085. The soaring card and both thermal turns pass. The Minuet closes its turn in 10.3 s instead of 10.5 s and tops out 0.3 m higher. No pilot has judged it.
+
+**Heron.** It took `−CL/6` for `Cnp`, the value of strip theory. That agreed with our strips because both leave out the induced drag of uneven lift. The charts give about −0.063 per unit of lift for this wing, against −0.167. The strips' share of the error is listed below.
 
 ## Still open
 
 - **The strips undercharge uneven lift.** They take induced drag from the whole airplane's polar, not from each strip's own downwash. In stability axes the Mega Stick's aileron yaw is then 0.0018 instead of 0.0066, and `Cnp` is near −0.13 per unit of lift instead of −0.05. The two errors cancel in a steady roll. The repair, `cd = cd_profile + cl αi`, changes the law in GDScript and C++.
-- **The strips overstate `Clr` on an untapered wing.** They give `CL/3` instead of `CL/4`: 0.145 against 0.104 on the Twin Porter.
+- **The strips overstate `Clr` on an untapered wing.** They give `CL/3` instead of `CL/4`: 0.145 against 0.104 on the Twin Porter, 0.129 against 0.102 on the Heron.
 - **The table is fixed at one lift coefficient.** Flying much slower or faster than the reference leaves an error in the yaw terms, as the F4U shows at 253 mph.
