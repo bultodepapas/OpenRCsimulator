@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "8b5d77bd9382a367c983f12ab3b9b26a7266bef080c58a5175d5199470c8f54f",
+    "aircraft_costing_sha256": "c391f722b743ea2fbbf2a542861fa4ef79df077e8d26f0b1de677777959b4de7",
     "aircraft_catalog_sha256": "bc27facdacce9b38d530775e983ffc7bb31ca6ba0af1600290de1d6aa5bc2264",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -9352,7 +9352,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "mega-stick-forward-sweep",
-      "source_sha256": "782b47dd3dbccf160649ca398ca4a433e09016dfc6ab0a1927370e3fc020c26f",
+      "source_sha256": "da47f5c65abfeafc4213f4203baba89d01b3c3fce85fb30a12199cd9875cab9d",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",
@@ -10002,7 +10002,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "mega-stick-aft-sweep",
-      "source_sha256": "e7def3e470b89767d8536ebd04a9405b4dea8d02834ab667b38ac1a5a05f776b",
+      "source_sha256": "72f4c5769def34fe8335db08d509fedceeb6c1d24b8366e70f114534fa6ce9bc",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

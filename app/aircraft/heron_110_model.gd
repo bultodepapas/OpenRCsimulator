@@ -64,6 +64,7 @@ static func build(diameter_m := AUTHORED_DIAMETER_M, electric := false) -> Dicti
 	if not Airplane.apply_propeller_diameter(model, diameter_m):
 		root.free()
 		return {}
+	Airplane.bind_propeller_spin(model)
 	return model
 
 

@@ -1,6 +1,6 @@
 # Fixed-wing fleet ledger (FWU-00/02)
 
-[`fleet_ledger.py`](fleet_ledger.py) compares the [aircraft data tree](../../app/data/aircraft/) with the [committed profile](fleet_profile.json). Each airplane path has its own entry, including [battery packs](../../app/data/aircraft/battery/), alternate propellers and synthetic fixtures. Rotorcraft are excluded. The [aircraft contract](../../docs/AIRCRAFT_CONTRACT.md#fixed-wing-fleet-baseline) defines the baseline. The [fleet inventory](../../docs/plans/fixed-wing-physics-unification.md#the-baseline) explains exceptions.
+[`fleet_ledger.py`](fleet_ledger.py) compares the [aircraft](../../app/data/aircraft/) and [floatplane](../../app/data/floatplanes/) data with the [committed profile](fleet_profile.json). Each airplane path has its own entry, including [battery packs](../../app/data/aircraft/battery/), alternate propellers and synthetic fixtures. Rotorcraft are excluded. The [aircraft contract](../../docs/AIRCRAFT_CONTRACT.md#fixed-wing-fleet-baseline) defines the baseline. The [fleet inventory](../../docs/plans/fixed-wing-physics-unification.md#the-baseline) explains exceptions.
 
 ```sh
 python3 research/fixed-wing-unification/fleet_ledger.py                      # Markdown tables (--json OUT also)
@@ -13,7 +13,7 @@ python3 research/fixed-wing-unification/fleet_ledger.py --write-profile research
 | Profile field | Meaning |
 | --- | --- |
 | `mechanisms` and `descriptive` | Tiers and applicability come from the script. Raw shaft, glow and consumption keys describe alternatives. FUEL checks tank and consumption or glow inputs. SPIN checks inertia and a motor or finite combustion drive. |
-| `aircraft` | Paths relative to the data root, with forward slashes and no `.json` suffix. A shared aircraft ID does not share waivers. |
+| `aircraft` | Paths relative to `app/data/aircraft/`, with forward slashes and no `.json` suffix. A floatplane path starts with `floatplanes/`. A shared aircraft ID does not share waivers. |
 | `present` | Authored inputs. Zero force tables, wash gains, slopes and areas do not satisfy the corresponding tier-0 checks. An explicit zero thrust angle is valid. |
 | `waivers` and `waiver_scope` | Missing mechanisms need a reviewed status and a specific reason. The scope identifies the installation and relevant propeller geometry. A tailless wake decision also records wing and elevon inputs. |
 

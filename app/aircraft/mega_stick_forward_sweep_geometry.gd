@@ -3,7 +3,7 @@ extends RefCounted
 
 const DATA := {
 	"schema": "openrc-mega-stick-geometry v1",
-	"revision": "low-v1-4316131ca8ad",
+	"revision": "low-v1-e0f745a56253",
 	"catalog_id": "mega-stick-forward-sweep",
 	"source_alias": "mega_stick_forward_sweep",
 	"status": "Experimental Low tier derived from the owner's Ultra Stick 5° forward-swept low-wing master",
@@ -12,9 +12,9 @@ const DATA := {
 		"master_sha256": "06ffea2dedbb2460f9df3fcb2b73ba8277f70a8fc63043d19ea13f1b85729732",
 		"deriver": "research/mega-stick/derive_low.py",
 		"glb": "app/assets/aircraft/mega-stick/mega-stick-forward-sweep.glb",
-		"glb_sha256": "4316131ca8ad0867180d48815033c121c8a688b555ecb95cf20d55fbca6f8356",
+		"glb_sha256": "e0f745a562536e3d712985f98d66d90be6bae90ad2287eafe8043c2025b5b79c",
 		"report": "assets/aircraft/mega-stick/variants/mega-stick-forward-sweep/derive-low-report.json",
-		"report_sha256": "e5aae238c0be52314e7241692de392f4e6e55b6d5d070a8ee652fa5a8d36fa1c"
+		"report_sha256": "76cc144949f59dcc9ab35d265c40c06a1b60567d4cec3cc6dfbf6974b0bb9353"
 	},
 	"units": "m",
 	"axes": {
@@ -64,13 +64,13 @@ const DATA := {
 				]
 			},
 			"range_deg": [
-				-48.7,
-				68.2
+				-33.0,
+				42.3
 			],
 			"app_sign": 1,
 			"positive": "trailing edge up",
-			"chord_m": 0.07324,
-			"range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh"
+			"chord_m": 0.10104,
+			"range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh, across the hinge line swept -5 deg"
 		},
 		"aileron_right_hinge": {
 			"node": "aileron_right_hinge",
@@ -98,13 +98,13 @@ const DATA := {
 				]
 			},
 			"range_deg": [
-				-48.6,
-				68.0
+				-33.0,
+				42.3
 			],
 			"app_sign": 1,
 			"positive": "trailing edge up",
-			"chord_m": 0.07334,
-			"range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh"
+			"chord_m": 0.10101,
+			"range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh, across the hinge line swept -5 deg"
 		},
 		"elevator_hinge": {
 			"node": "elevator_hinge",
@@ -201,12 +201,12 @@ const DATA := {
 			},
 			"range_deg": [
 				0.0,
-				34.1
+				33.1
 			],
 			"app_sign": 1,
 			"positive": "trailing edge down",
-			"chord_m": 0.09819,
-			"range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh"
+			"chord_m": 0.10062,
+			"range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh, across the hinge line swept -5 deg"
 		},
 		"flap_right_hinge": {
 			"node": "flap_right_hinge",
@@ -235,12 +235,12 @@ const DATA := {
 			},
 			"range_deg": [
 				0.0,
-				34.0
+				33.3
 			],
 			"app_sign": 1,
 			"positive": "trailing edge down",
-			"chord_m": 0.09827,
-			"range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh"
+			"chord_m": 0.10017,
+			"range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh, across the hinge line swept -5 deg"
 		},
 		"propeller_spin": {
 			"node": "propeller_spin",
@@ -323,11 +323,11 @@ const DATA := {
 		},
 		"tailwheel_axle": {
 			"node": "tailwheel_axle",
-			"parent": "MegaStick",
+			"parent": "tailwheel_steering",
 			"rest_translation": [
 				-0.000411782705,
-				-0.065095990896,
-				1.186906576157
+				0.0,
+				0.049199373003
 			],
 			"rest_basis": {
 				"x": [
@@ -337,13 +337,44 @@ const DATA := {
 				],
 				"y": [
 					0.0,
-					1.0,
-					0.0
+					0.996061706878,
+					0.088662709698
 				],
 				"z": [
 					0.0,
+					-0.088662709698,
+					0.996061706878
+				]
+			},
+			"model_translation": [
+				-0.000411782705,
+				-0.065095990896,
+				1.186906576157
+			]
+		},
+		"tailwheel_steering": {
+			"node": "tailwheel_steering",
+			"parent": "MegaStick",
+			"rest_translation": [
+				0.0,
+				-0.069458140622,
+				1.137900964706
+			],
+			"rest_basis": {
+				"x": [
+					1.0,
 					0.0,
-					1.0
+					0.0
+				],
+				"y": [
+					0.0,
+					0.996061706878,
+					-0.088662709698
+				],
+				"z": [
+					0.0,
+					0.088662709698,
+					0.996061706878
 				]
 			}
 		}
@@ -561,13 +592,13 @@ const DATA := {
 		},
 		"mesh_tailwheel": {
 			"min": [
-				-0.012707,
+				-0.009068,
 				-0.088722,
-				1.12517
+				1.163255
 			],
 			"max": [
-				0.011712,
-				0.066129,
+				0.008175,
+				-0.041571,
 				1.210638
 			]
 		},
@@ -618,6 +649,18 @@ const DATA := {
 				-0.245995,
 				-0.039926
 			]
+		},
+		"mesh_tailwheel_fork": {
+			"min": [
+				-0.012707,
+				-0.068465,
+				1.12517
+			],
+			"max": [
+				0.011712,
+				0.066129,
+				1.190168
+			]
 		}
 	},
 	"triangles": {
@@ -633,12 +676,13 @@ const DATA := {
 		"propeller": 2500,
 		"rudder": 2417,
 		"spinner": 1500,
-		"tailwheel": 800,
+		"tailwheel": 602,
 		"vertical_tail": 2000,
 		"wheel_left": 1500,
 		"wheel_right": 1500,
 		"wing_left": 8689,
-		"wing_right": 11840
+		"wing_right": 11840,
+		"tailwheel_fork": 198
 	},
 	"limits": [
 		"Low tier only: voxel-remeshed airframe skin with baked colour, decimated mechanisms; no interior.",

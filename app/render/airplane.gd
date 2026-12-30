@@ -186,8 +186,9 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 	# AircraftData's validated v2 contract defaults an omitted historical kind to glow_prop;
 	# newer turbine/electric normalized branches retain their explicit kind.
 	airplane.physical_propulsion_kind = str(propulsion.get("kind", "glow_prop")) if not propulsion.is_empty() else ""
+	if airplane.get("has_propeller", true):
+		bind_propeller_spin(airplane)
 	if not glow.is_empty():
-		airplane.propeller_spin_sign = -1.0
 		var selected_diameter: float = float(propeller_diameter_m)
 		if not is_finite(selected_diameter) or selected_diameter <= 0.0:
 			selected_diameter = float(glow.get("propeller", {}).get("diameter_m", NAN))
@@ -416,6 +417,20 @@ static func resolve_livery_choice(choices: Array, wanted: String) -> String:
 	for index in range(1, choices.size()):
 		if choices[index].id == wanted: return wanted
 	return ""
+
+
+## Sets `propeller_spin_sign`: the drawn turn about the propeller's own +Z for a positive shaft speed. Every flight view
+## multiplies its shaft angle by it. The flight law turns all propellers clockwise seen from behind, that is about the
+## nose (-Z of the model), and the data contract refuses the other direction (Propulsion.loads). Builders disagree on
+## which way the node's +Z points, so read it from the model: the engine type says nothing about it.
+static func bind_propeller_spin(airplane: Dictionary) -> void:
+	var axis: Vector3 = airplane.propeller.transform.basis.z
+	var parent: Node = airplane.propeller.get_parent()
+	while parent != null and parent != airplane.root:
+		if parent is Node3D:
+			axis = (parent as Node3D).transform.basis * axis
+		parent = parent.get_parent()
+	airplane.propeller_spin_sign = 1.0 if axis.z < 0.0 else -1.0
 
 
 ## Always scale from the authored diameter, so repeated setup/reload calls never compound scale.

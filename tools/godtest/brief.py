@@ -256,7 +256,10 @@ def flight_lines(case: dict) -> list[str]:
             elif name == "airship_cruise" and "maneuver" in pilot:
                 lines.append(f"{phase_id}: blimp turn and return in {pilot['motion_ticks']/240:.2f} s, "
                              f"peak {pilot['peak_speed_mps']:.2f} m/s, minimum height {pilot['min_agl_m']:.2f} m AGL")
-            elif name == "airship_cruise":
+            elif name == "floatplane_taxi":
+                lines.append(f"{phase_id}: taxied for {pilot['motion_ticks'] / 240:.2f} sim s, advanced {pilot['forward_displacement_m']:.2f} m, "
+                             f"peak {pilot['peak_speed_mps']:.2f} m/s, rose {pilot['max_rise_m']:.2f} m")
+            elif name in ("airship_cruise", "glider_glide"):
                 lines.append(f"{phase_id}: moved for {pilot['motion_ticks'] / 240:.2f} sim s, advanced {pilot['forward_displacement_m']:.2f} m, minimum height {pilot['min_agl_m']:.2f} m AGL")
             elif name == "club_pass":
                 club = pilot["club"]

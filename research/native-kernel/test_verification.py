@@ -138,7 +138,7 @@ class PromotionEvidence(unittest.TestCase):
         count = len(ids) * 1000
         data["components"] = {name: {"count": count, "identical": count} for name in names}
         # FWU-44a: the electric aircraft also compare the stopped propeller on its three branches.
-        stopped = builder.ELECTRIC_IDS | {"stik-electric-6s", "guaro3d-twin-porter", "impulso-xl"}
+        stopped = builder.ELECTRIC_IDS | {"stik-electric-6s", "guaro3d-twin-porter"}
         for name in stopped:
             data["coverage"]["propeller_" + name].update(
                 stopped_drag_stopped=1, stopped_drag_locked=1, stopped_drag_continuation=1)

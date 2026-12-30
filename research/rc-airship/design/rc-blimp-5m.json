@@ -42,9 +42,9 @@
   },
   "rotors": {
     "port": {"rotation_sense": -1, "static_thrust_max": 2.6, "pitch_speed": 11.0, "reverse_efficiency": 0.0, "torque_ratio": 0.012, "max_shaft_power": 27.0, "motor_efficiency": 0.75, "response_time": 0.14},
-    "starboard": {"rotation_sense": 1, "static_thrust_max": 2.6, "pitch_speed": 11.0, "reverse_efficiency": 0.0, "torque_ratio": 0.012, "max_shaft_power": 27.0, "motor_efficiency": 0.75, "response_time": 0.14},
-    "stern_axial": {"rotation_sense": 1, "static_thrust_max": 1.6, "pitch_speed": 11.0, "reverse_efficiency": 0.0, "torque_ratio": 0.012, "max_shaft_power": 13.0, "motor_efficiency": 0.75, "response_time": 0.14},
-    "stern_lateral": {"rotation_sense": 1, "static_thrust_max": 1.0, "pitch_speed": 9.0, "reverse_efficiency": 0.7, "torque_ratio": 0.010, "max_shaft_power": 8.7, "motor_efficiency": 0.72, "response_time": 0.12},
+    "starboard": {"rotation_sense": -1, "static_thrust_max": 2.6, "pitch_speed": 11.0, "reverse_efficiency": 0.0, "torque_ratio": 0.012, "max_shaft_power": 27.0, "motor_efficiency": 0.75, "response_time": 0.14},
+    "stern_axial": {"rotation_sense": -1, "static_thrust_max": 1.6, "pitch_speed": 11.0, "reverse_efficiency": 0.0, "torque_ratio": 0.012, "max_shaft_power": 13.0, "motor_efficiency": 0.75, "response_time": 0.14},
+    "stern_lateral": {"rotation_sense": -1, "static_thrust_max": 1.0, "pitch_speed": 9.0, "reverse_efficiency": 0.7, "torque_ratio": 0.010, "max_shaft_power": 8.7, "motor_efficiency": 0.72, "response_time": 0.12},
     "source": "Design: 2212-class 1000 kV outrunners on 3S with 7x4 (side, stern) and 6x3 reversible (lateral) props sized to the scaled 2.7/2.2 m full-scale diameters. Static thrust from momentum theory with figure of merit 0.6 at the stated shaft power; pitch speed = rpm x geometric pitch x 0.9; torque ratio Q/T ~ 0.065 D; reverse efficiency of a reversed fixed-pitch prop ~0.7; first-order spool-up 0.12-0.14 s. Estimates, not bench measurements (BL-T02 open)."
   },
   "battery": {

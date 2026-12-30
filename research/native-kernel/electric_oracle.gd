@@ -7,7 +7,7 @@ const PackEcm := preload("res://physics/battery/pack_ecm.gd")
 const ElectricDynamics := preload("res://physics/dynamics.gd")
 const RotorCoupling := preload("res://physics/rotor_coupling.gd")
 
-const ELECTRIC_IDS := ["turbo-lumber-evolution", "moonrunner-x99", "extra-300-electric"]
+const ELECTRIC_IDS := ["turbo-lumber-evolution", "moonrunner-x99", "extra-300-electric", "impulso-xl"]
 const ECM_FIELDS := ["kind", "series", "branches", "group_capacity_c", "initial_soc", "weak_capacity_factor",
 	"weak_resistance_factor", "weak_soc_offset", "interconnect_ohm", "auxiliary_current_a",
 	"cooling_airflow_fraction", "thermal_capacity_j_per_k", "h_still_w_per_k",
@@ -24,6 +24,8 @@ func _source_hashes() -> Dictionary:
 			"res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json",
 			"res://data/aircraft/battery/moonrunner_x99_6s_pack.json",
 			"res://data/aircraft/extra_300_electric.json", "res://data/aircraft/battery/extra_300_electric_pack.json",
+			"res://data/aircraft/impulso_xl.json", "res://data/aircraft/battery/impulso_xl_pack.json",
+			"res://data/batteries/packs/lipo-6s1p-2600-30c-class.json",
 			"res://data/batteries/packs/lipo-3s1p-2200-25c-class.json",
 			"res://data/batteries/packs/lipo-4s1p-3200-30c-class.json",
 			"res://data/batteries/packs/lipo-6s1p-5000-30c-class.json",

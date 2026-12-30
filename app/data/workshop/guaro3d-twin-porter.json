@@ -78,7 +78,7 @@
   ],
   "presentation": {
     "visual_family": "guaro3d-twin-porter",
-    "model_manifest_sha256": "7c6f0b9ce5d41661df28f8381fa0c1a65b1a63c0cca317e7b6873d30822d59cf",
+    "model_manifest_sha256": "55f8ecd96230f5576415a1a80b6c1fe5f1d20b3294b0c7fa7ef96a5df100151f",
     "scale_root": "airplane"
   }
 }

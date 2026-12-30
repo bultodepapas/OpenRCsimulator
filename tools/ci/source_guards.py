@@ -24,9 +24,10 @@ GENERATOR = "research/aero/d11g/derive_rate_derivatives.gd"
 UPDATER = "research/aero/d11g/apply_rate_derivatives.py"
 D11G_EVIDENCE = "docs/research/aero-consistency/D11g"
 # These fingerprints bind the admission logic, not the list of accepted data.
-# A new owner implementation falls back to observation until reviewed here.
+# A new owner implementation falls back to observation until reviewed here, and
+# test_source_guards.py fails until the new fingerprint is recorded.
 VERIFIED_LOADER = "464bae461d41e6bdc992d239d4b4a9bee2c733981e0990199a0352d942ac5719"
-VERIFIED_PARSER = "e0ef60d0d2fe9d0a4ed98df25d1dd684462fbc0db813a2da8ab14e41eb0d25c5"
+VERIFIED_PARSER = "494d9fa9aa920e1ee00acc96c62e70091c5489778a6d19aa31019aec2692302d"
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 AFC_COMMAND = 'python3 tools/godot/run_checked.py --timeout 120 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --script res://tests/'
 AFC_REPRO = AFC_COMMAND + 'test_companions_behavior_manifest.gd'

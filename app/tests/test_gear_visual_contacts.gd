@@ -64,6 +64,11 @@ func _initialize() -> void:
 				var error_m := absf(bounds.position.y + radius)
 				_check("%s %s detailed tread reaches the contact" % [id, key], error_m <= TOLERANCE_M,
 					"%.3f mm" % (error_m * 1000.0))
+			# Whatever hangs from the axle turns with it, so all of it must lie within the wheel (a fork, wire or brake
+			# would sweep around it).
+			var reach := _turning_radius(wheel)
+			_check("%s %s only the wheel spins" % [id, contact.name], reach > 0.0 and reach <= radius * 1.12,
+				"turning parts reach %.1f mm, wheel %.1f mm" % [reach * 1000.0, radius * 1000.0])
 			# LE frame [x_aft, y_right, z_up] of the rendered wheel bottom, and of the physics contact (body FRD about the CG).
 			var bottom := PackedFloat64Array([axle.z - datum.x, axle.x, axle.y - radius - datum.y])
 			var r: PackedFloat64Array = contact.position
@@ -80,6 +85,19 @@ func _initialize() -> void:
 	_check("every geared catalog airplane was compared", covered >= 5, str(covered))
 	print("GP-06 gear visual contacts: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+## Farthest drawn point from the axle line (the node's X axis) among everything the axle turns.
+func _turning_radius(axle: Node3D) -> float:
+	var reach := 0.0
+	for mesh: MeshInstance3D in axle.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null: continue
+		var place := _in_model_frame(mesh, axle)
+		for surface in mesh.mesh.get_surface_count():
+			for point: Vector3 in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				var p := place * point
+				reach = maxf(reach, Vector2(p.y, p.z).length())
+	return reach
 
 
 ## The node's transform relative to the model root (the model frame), composed from local transforms so the check
