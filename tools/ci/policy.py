@@ -37,7 +37,7 @@ SPECIALISTS = {
     "godtest-tooling": (
         "tools/godtest/*", "tools/debug/*", "tools/shadows/*", "tools/testqueue/*",
         "tools/graphics/launch.py", "tools/graphics/prepare_research.py", "tools/godot/*.py",
-        "app/debug/godtest_*.gd", "app/ui/startup.gd", "app/render/*", "app/app_state/*",
+        "app/debug/godtest_*.gd", "app/ui/startup.gd", "app/render/*", "app/app_state/*", "app/data/vehicle_paints.json",
         "research/performance/godtest/*", ".github/workflows/godtest-tooling.yml",
     ),
     "testqueue-windows": (
