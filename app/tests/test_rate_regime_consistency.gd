@@ -24,7 +24,7 @@ const AD := preload("res://physics/aircraft_data.gd")
 const Air := preload("res://physics/air_data.gd")
 const Aero := preload("res://physics/aero.gd")
 const Trim := preload("res://physics/trim.gd")
-const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const Fleet := preload("res://tests/regime_aircraft.gd")
 
 const RHO := 1.225
 const G := 9.80665
@@ -89,6 +89,11 @@ const EXCEPTIONS := {
 	"f4u-corsair-250": { CLq = 3.22 },
 	"sebart-avanti-s-a200-p100rx": { CLq = 3.69 },
 	"turbo-lumber-evolution": { Cnp = 0.044 },
+	# Gliders (2026-12-30), oracle/local: trainer Cnr −0.0856/−0.0559, Cnp −0.0250/−0.0595; Minuet Cnr −0.0700/−0.0237,
+	# Cnp −0.0250/−0.0869, CYp −0.0375/−0.0056. research/glider-soaring/soaring_aero.py types these yaw and side-force
+	# terms by hand.
+	"glider-trainer": { Cnr = 0.035, Cnp = 0.040 },
+	"minuet-e": { Cnr = 0.054, Cnp = 0.072, CYp = 0.037 },
 	"moonrunner-x99": { Cnr = 0.105, Cnp = 0.032, Clr = 0.046, CYp = 0.209, CYr = 0.08 },
 }
 
@@ -105,7 +110,7 @@ func _check(label: String, ok: bool, detail := "") -> void:
 
 func _initialize() -> void:
 	var visited := PackedStringArray()
-	for entry in Catalog.airplane_flyable_entries():
+	for entry in Fleet.entries():
 		if String(entry.data).is_empty():
 			continue
 		var loaded: Dictionary = AD.load_file(entry.data)
@@ -123,8 +128,8 @@ func _initialize() -> void:
 
 func _aircraft(id: String, model: Dictionary) -> void:
 	var V: float = model.start_speed
-	var t := Trim.solve("level", V, model, G, model.controls.throw_rad)
-	_check("%s: level trim at %.0f m/s" % [id, V], t.ok, t.message)
+	var t := Trim.solve(Fleet.trim_mode(model), V, model, G, model.controls.throw_rad)
+	_check("%s: steady trim at %.0f m/s" % [id, V], t.ok, t.message)
 	if not t.ok:
 		return
 	var o := _derivatives(model, V, t.alpha, t.elevator, "oracle", 1.0)
