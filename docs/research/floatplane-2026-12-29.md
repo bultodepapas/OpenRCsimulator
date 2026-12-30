@@ -109,21 +109,36 @@ The [takeoff cards](../../app/tests/probe_heron_flight.gd) start at N110 E95, in
 
 | Card | First loss of support | Eastward distance | Peak rpm | Final height |
 | --- | ---: | ---: | ---: | ---: |
-| G30 | tick 547 | 14.39 m | 9,689 | 6.72 m |
-| N120 | tick 661 | 15.42 m | 9,271 | 2.37 m |
-| E6S | tick 669 | 14.84 m | 8,813 | 2.42 m |
+| G30 | tick 514 | 12.34 m | 9,675 | 9.04 m |
+| N120 | tick 630 | 13.53 m | 9,235 | 3.72 m |
+| E6S | tick 639 | 12.91 m | 8,806 | 3.79 m |
+
+These values and the landing table are from 2026-12-30, after FLP-03c gave the Heron [its own wing and tail terms](#own-aerodynamics). With the Mega Stick's terms the three left the water at ticks 547, 661 and 669.
 
 Separate approaches start on short final at 12 m/s with 0.55 m/s sink. All three remained upright on the lake at tick 720. The N120 at idle was still moving at 9.04 m/s after three seconds, missing the test target of less than 9 m/s. The N120 card now exercises the pilot's F6 cut 0.75 s into the run, after touchdown. It leaves the idle law unchanged.
 
 | Landing card | First water reaction | East coordinate at 3 s | Forward speed at 3 s |
 | --- | ---: | ---: | ---: |
-| G30 idle | tick 17 | 125.22 m | 8.20 m/s |
-| N120 with cut | tick 19 | 125.85 m | 8.36 m/s |
-| E6S closed throttle | tick 62 | 125.44 m | 8.18 m/s |
+| G30 idle | tick 20 | 125.31 m | 8.26 m/s |
+| N120 with cut | tick 19 | 126.11 m | 8.52 m/s |
+| E6S closed throttle | tick 59 | 125.57 m | 8.25 m/s |
 
 Stopping distance, a rejected run, the return to shore, a complete circuit and sustained thermal margins remain unqualified. A separate early elevator-release trial ended in a water crash. These inputs establish repeatable software cases, with no recommendation for flying a physical model.
 
 The [installation generator](../../research/heron-110/build_aircraft.py) uses the generic gasoline blend, a scaled glow profile and a 6S motor equivalent circuit. The E6S trial uses the [motor specifications](https://www.scorpionsystem.com/catalog/aeroplane/a_series/A_50_series/A_5025_415/) and a Sport-class propeller assumption because the initial thin-electric candidate exceeded its [blade-family limit](https://www.apcprop.com/technical-information/rpm-limits/). The faster 1.25 s ramp reached 151.66 A, above the nominal 150 A pack figure. The two-second card reached 139.79 A. Neither ramp imposes a current limiter. The propeller curves, load limits and heat rejection still require validation.
+
+### Own aerodynamics
+
+FLP-03c on 2026-12-30. The Heron flew on the Mega Stick's coefficients, and its two flight laws described different airplanes. The [generator](../../research/heron-110/build_aircraft.py) now derives wing, tail, fin, fuselage and ground-effect terms from the [drawn geometry](../../assets/aircraft/heron-110/generate.py) with the fleet's shared functions. Values for the G30, coefficient table / wing and tail strips at the 16 m/s trim:
+
+| Term | Before | After |
+| --- | ---: | ---: |
+| Pitch stiffness `Cma` | −0.72 / −1.45 | −1.74 / −1.74 |
+| Pitch damping `Cmq` | −8.9 / −16.6 | −15.9 / −16.0 |
+| Elevator power `Cmde` | −1.08 / −1.67 | −1.13 / −1.14 |
+| Aileron power, both sides | 0.165 / 0.208 | 0.231 / 0.231, within 1% |
+
+The tail's rigging angle is an estimate, set for level flight near 16 m/s with a neutral stick. In a check at 40% throttle, 15% back stick for half a second and then centered, the G30 used to lose 3.2 m in two seconds. It now gains 2.2 m. Full aileron now gives 113 degrees per second after one second instead of 103. In Sport the ailerons answered more slowly than in Normal around neutral. Both now start equally quick, and Sport keeps full travel. The taxi turn is unchanged. Profile drag, stall limits and separated flow are still the Mega Stick's. The pitching moment of the fuselage and floats is left out, which makes the airplane somewhat too stable in pitch.
 
 ### Independent follow-up audit
 
