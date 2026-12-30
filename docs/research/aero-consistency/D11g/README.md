@@ -722,3 +722,15 @@ In three disposable copies, a physics comment and a version change to 0.9.1
 each invalidated the previous report and passed after recalculation with
 identical results. Both checks rejected altered Cmq, CLq and Cnr source text.
 Aircraft data and flight goldens stayed unchanged.
+
+### 2026-12-30 boat wrapper follow-up
+
+Commit `6bb67f5a6` routes 13 transcendental calls in the boat impact and Manta
+drive scripts through the existing `math3d` wrappers. Those two scripts are the
+only changes among the 162 inputs since `25a01ad08`. Linux Godot 4.8 beta2
+reproduced the earlier v0.9.0 report byte for byte at that baseline. All
+numerical, aircraft-identity and provenance fields then matched exactly. The
+[v0.9.0 report](2026-12-30-release-v090/candidate-report.json) now holds the
+new inventory, and both guards pin
+`6d8be92b18c5a2ed84216741cbdca731fe41f9088f3ff2435111d409b5050312`.
+The three disposable controls of the release renewal passed again.

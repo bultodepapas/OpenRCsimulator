@@ -168,7 +168,7 @@
 			},
 			{
 				"path": "app/physics/boat/impact.gd",
-				"sha256": "265502d7c761b8e1671006868249b6f2e7bffa393700524a90017558521a339b"
+				"sha256": "08e7467fa42218304128635fc96aa4cccdd406dc8e61577e3f9de9511a0ef496"
 			},
 			{
 				"path": "app/physics/boat/manta.gd",
@@ -176,7 +176,7 @@
 			},
 			{
 				"path": "app/physics/boat/manta_drive.gd",
-				"sha256": "6eac82c6d098b57e1bad9f6aa03d7442879eb9b3bcb413a78e9abb54f413a816"
+				"sha256": "38eccf467c4a805f495b7f8b84027e3031bbdda68b95953ba26cce5f181a3f34"
 			},
 			{
 				"path": "app/physics/boat/model.gd",
@@ -712,7 +712,7 @@
 			},
 			{
 				"path": "research/aero/d11g/derive_rate_derivatives.gd",
-				"sha256": "560ea415c4a0255412ab6be1ff155d5bb3c3d2c845c90e22fcd9f15aea095c19"
+				"sha256": "a53f02a914bc63022f1321a32e972d28ec185cf451eb1f74c7e30b95776a0d25"
 			}
 		]
 	},
