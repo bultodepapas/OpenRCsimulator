@@ -73,6 +73,16 @@ def copy_ignore(directory: str, names: list[str]) -> set[str]:
             (Path(directory) == ROOT / "app" and name in {"captures", "tmp", "native"})}
 
 
+def copy_candidate(destination: Path, current: dict[str, tuple[str, str]]) -> None:
+    """Copy the app without local build output, but keep tracked files inside those directories."""
+    shutil.copytree(ROOT / "app", destination / "app", ignore=copy_ignore)
+    for name in current:
+        target = destination / name
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, target)
+
+
 def reconstruct(baseline_root: Path, current: dict[str, tuple[str, str]],
                 historical: dict[str, tuple[str, str]], index: Path) -> None:
     """Transform the disposable candidate copy into the complete baseline app."""
@@ -328,7 +338,7 @@ def main() -> int:
         candidate_root, baseline_root = out / "candidate", out / "baseline"
         candidate_root.mkdir()
         baseline_root.mkdir()
-        shutil.copytree(ROOT / "app", candidate_root / "app", ignore=copy_ignore)
+        copy_candidate(candidate_root, current)
         shutil.copy2(ROOT / ".gitattributes", candidate_root / ".gitattributes")
         inventory(candidate_root, args.candidate, current)
         shutil.copytree(candidate_root / "app", baseline_root / "app")
