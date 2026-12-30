@@ -17,6 +17,8 @@ const LIMITS := {"lightweight": 40000, "standard": 300000, "detailed": 620000}
 var failures := 0
 var triangle_counts := {}
 var inspected_tails := {}
+## Flyable airplanes without a cooked parked exterior yet. The waiting bay must never draw them.
+const NOT_PARKED: Array[String] = ["impulso-xl", "a10-thunderbolt"]
 const PRINT_PANELS := {
 	"extra-300-electric": 4, "big-gasser-123": 4, "sebart-avanti-s-a200-p100rx": 4,
 	"f4u-corsair-250": 1, "moonrunner-x99": 1,
@@ -193,6 +195,9 @@ func _check_roster() -> Array[String]:
 	var catalog: Array[String] = []
 	for item: Dictionary in Pits.Catalog.player_entries():
 		if Pits.Catalog.is_rotorcraft(item.id): continue
+		if item.id in NOT_PARKED:
+			check(not Pits.Models.supports(item.id) and not seen.has(item.id), "waiting bay omits " + str(item.id))
+			continue
 		catalog.append(item.id)
 		check(seen.has(item.id), "waiting bay includes " + str(item.id))
 		var info := Pits.Models.info(item.id)

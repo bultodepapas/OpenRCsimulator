@@ -228,7 +228,8 @@ func _initialize() -> void:
 		# FWU-34 adopters carry the normal force and P-factor; the Extra 300 EP (both files, 2026-12-17) also carries the
 		# first electric tail wake (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md).
 		var washed := path.get_file().begins_with("extra_300_electric") or path.get_file().begins_with("stik_electric_6s") \
-			or path.get_file().begins_with("turbo_lumber_evolution") # FWU-33/34 Turbo Lumber, both files
+			or path.get_file().begins_with("turbo_lumber_evolution") \
+			or path.get_file().begins_with("impulso_xl") # FWU-33/34 Turbo Lumber and Impulso XL, both files each
 		var adopter := path.get_file().begins_with("moonrunner_x99") or washed
 		_check(("the FWU-34 terms: " if adopter else "no electric propeller terms: ") + path,
 			prop.has("normal_force") == adopter and prop.has("pfactor_moment") == adopter and prop.has("slipstream") == washed)

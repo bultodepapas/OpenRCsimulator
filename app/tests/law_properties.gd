@@ -62,13 +62,15 @@ static func galilean(law_wind: Callable, samples: Array, winds: Array, scale: fl
 	return {ok = worst <= tol, worst = worst, detail = "worst normalized Galilean difference " + sci(worst)}
 
 
-static func mirror(law: Callable, samples: Array, scale: float, tol: float = 1e-9) -> Dictionary:
+## `reflected_law` is the same law on the mirror image of an installation that is not symmetric itself.
+static func mirror(law: Callable, samples: Array, scale: float, tol: float = 1e-9, reflected_law := Callable()) -> Dictionary:
+	var image := reflected_law if reflected_law.is_valid() else law
 	var worst: float = 0.0
 	for sample: Array in samples:
 		var v: PackedFloat64Array = sample[0]
 		var w: PackedFloat64Array = sample[1]
 		var direct: PackedFloat64Array = law.call(v, w)
-		var mirrored: PackedFloat64Array = law.call(PackedFloat64Array([v[0], -v[1], v[2]]), PackedFloat64Array([-w[0], w[1], -w[2]]))
+		var mirrored: PackedFloat64Array = image.call(PackedFloat64Array([v[0], -v[1], v[2]]), PackedFloat64Array([-w[0], w[1], -w[2]]))
 		if direct.size() != 6 or mirrored.size() != 6 or not _finite(direct) or not _finite(mirrored):
 			return {ok = false, worst = INF, detail = "mirror needs finite six-value loads"}
 		var signs: PackedFloat64Array = PackedFloat64Array([1.0, -1.0, 1.0, -1.0, 1.0, -1.0])

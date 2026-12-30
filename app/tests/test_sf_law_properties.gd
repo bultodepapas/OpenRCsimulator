@@ -27,6 +27,8 @@ const Z := [0.0, 0.0, 1.0]
 
 ## "law|property": "open ID — why". A listed failure is reported as EXEMPT, not as a failure.
 const EXEMPT: Dictionary = {}
+## The A-10 nosewheel stands to one side, as on the real aircraft. Its gear is compared with its own mirror image.
+const OFFSET_NOSEWHEEL := ["a10-thunderbolt"]
 
 var _checks := 0
 var _failures := 0
@@ -168,7 +170,13 @@ func _register_ground(id: String, model: Dictionary, samples: Array) -> void:
 		ground_samples.append([v, sample[1]])
 	var r: Dictionary = LP.finite(law, ground_samples)
 	_record(name, "finite", r.ok, r.worst, r.detail)
-	r = LP.mirror(law, ground_samples, scale)
+	if id in OFFSET_NOSEWHEEL:
+		var image := _reflected_gear(gear)
+		_record(name, "offset nosewheel", image != gear, 0.0, "a symmetric gear must use the direct mirror check")
+		r = LP.mirror(law, ground_samples, scale, 1e-9, func(v: PackedFloat64Array, rates: PackedFloat64Array) -> PackedFloat64Array:
+			return Ground.loads(_state(v, rates, down), image))
+	else:
+		r = LP.mirror(law, ground_samples, scale)
 	_record(name, "mirror", r.ok, r.worst, r.detail)
 	# Friction opposes the wheel's own velocity. Under body rates that differs from the CG velocity by ω × r, so
 	# per-axis passivity at the CG is a pure-translation property.
@@ -177,6 +185,15 @@ func _register_ground(id: String, model: Dictionary, samples: Array) -> void:
 		translation_samples.append([sample[0], PackedFloat64Array([0.0, 0.0, 0.0])])
 	r = LP.passive(law, translation_samples, PackedInt64Array([0, 1]), scale)
 	_record(name, "passive x,y translation", r.ok, r.worst, r.detail)
+
+
+func _reflected_gear(gear: Dictionary) -> Dictionary:
+	var image := gear.duplicate(true)
+	for contact: Dictionary in image.contacts:
+		contact.position[1] = -contact.position[1]
+		for i in range(1, contact.get("retraction_path", []).size(), 3):
+			contact.retraction_path[i] = -contact.retraction_path[i]
+	return image
 
 
 func _register_truck(samples: Array) -> void:
