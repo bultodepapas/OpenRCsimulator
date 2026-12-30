@@ -69,6 +69,7 @@ static func bind(airplane: Dictionary, family: String, custom: bool) -> bool:
 		hinge.axis = pivot.basis.x
 		hinge.pivot = pivot.origin
 	airplane.visual_pivots = pivots.duplicate()
+	_rake_steering(airplane.gear.steering)
 	var film := StandardMaterial3D.new()
 	film.resource_name = "MS_film"
 	film.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -142,6 +143,17 @@ static func _layer(carrier: MeshInstance3D, name: String, mesh: Mesh, material: 
 	layer.set_surface_override_material(0, material)
 	carrier.get_parent().add_child(layer)
 	return layer
+
+
+## The tail wire runs up the rudder's raked hinge line, so it must turn about that line. The importer lets steering
+## pivots turn about the airplane's vertical; move the rake from the authored node to the mount above the turn.
+static func _rake_steering(steering: Node3D) -> void:
+	var mount := steering.get_parent() as Node3D
+	var wire := steering.get_child(0) as Node3D
+	var rake := wire.basis
+	mount.basis *= rake
+	steering.position = rake.inverse() * steering.position
+	wire.basis = Basis.IDENTITY
 
 
 ## Preserve the four live nodes, including wheel pivots and finish overrides.

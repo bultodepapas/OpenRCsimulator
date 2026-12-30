@@ -63,7 +63,9 @@ HINGES = {  # node: (role, kind, mesh group)
     "flap_upper_left_hinge": ("flap_left", "flap", "mesh_flap_upper_left"),
     "flap_upper_right_hinge": ("flap_right", "flap", "mesh_flap_upper_right"),
 }
-GEAR = (("left", "wheel_left_axle"), ("right", "wheel_right_axle"), ("tail", "tailwheel_axle"))
+GEAR = (("left", "wheel_left_axle"), ("right", "wheel_right_axle"), ("tail", "tailwheel_axle"),
+        ("steering", "tailwheel_steering"))
+WRAPPERS = {"steering": "gear_steering"}  # the others are gear_<role>_wheel
 SECTIONS = {"core", "wing_left", "wing_right", "wing_center", "horizontal_tail", "vertical_tail", "engine",
             "propeller", "gear", "canopy"}
 
@@ -152,8 +154,20 @@ def build(family: str, variant: str, title: str):
         return [[min(p[i] + offset[i] for p in corners) for i in range(3)],
                 [max(p[i] + offset[i] for p in corners) for i in range(3)]]
 
+    def to_model(name, points):
+        """Compose the node transforms up to the root."""
+        index = by_name[name]
+        while True:
+            current = nodes[index]
+            basis = quat_basis(current.get("rotation", [0.0, 0.0, 0.0, 1.0]))
+            offset = current.get("translation", [0.0, 0.0, 0.0])
+            points = [[a + b for a, b in zip(rotate(basis, p), offset)] for p in points]
+            if index not in parent:
+                return points
+            index = parent[index]
+
     def model_bounds(name):
-        """Bounds of a mesh node in the model frame: compose node transforms up to the root."""
+        """Bounds of a mesh node in the model frame."""
         node = nodes[by_name[name]]
         lows, highs = [], []
         for primitive in doc["meshes"][node["mesh"]]["primitives"]:
@@ -162,17 +176,8 @@ def build(family: str, variant: str, title: str):
             highs.append(accessor["max"])
         low = [min(v[i] for v in lows) for i in range(3)]
         high = [max(v[i] for v in highs) for i in range(3)]
-        points = [[low[0] if a else high[0], low[1] if b else high[1], low[2] if c else high[2]]
-                  for a in (0, 1) for b in (0, 1) for c in (0, 1)]
-        index = by_name[name]
-        while True:
-            current = nodes[index]
-            basis = quat_basis(current.get("rotation", [0.0, 0.0, 0.0, 1.0]))
-            offset = current.get("translation", [0.0, 0.0, 0.0])
-            points = [[a + b for a, b in zip(rotate(basis, p), offset)] for p in points]
-            if index not in parent:
-                break
-            index = parent[index]
+        points = to_model(name, [[low[0] if a else high[0], low[1] if b else high[1], low[2] if c else high[2]]
+                                 for a in (0, 1) for b in (0, 1) for c in (0, 1)])
         return {"min": [round(min(p[i] for p in points), 6) for i in range(3)],
                 "max": [round(max(p[i] for p in points), 6) for i in range(3)]}
 
@@ -197,6 +202,8 @@ def build(family: str, variant: str, title: str):
     articulations["propeller_spin"] = record("propeller_spin", positive="CCW viewed from the nose; +X of thrust_frame")
     for _, node in GEAR:
         articulations[node] = record(node)
+    # The axle's rest pose sits in the steering pivot's frame; contact data needs it in the model's.
+    articulations["tailwheel_axle"]["model_translation"] = clean(report["tailwheel_axle_m"])
     thrust = record("thrust_frame", spin_node="propeller_spin",
                     propeller_diameter={"value": round(report["propeller_diameter_m"], 5), "unit": "m",
                                         "kind": "manual",
@@ -265,12 +272,12 @@ def build(family: str, variant: str, title: str):
                      "rotor": {"present": True, "node": "propeller", "spin_node": "propeller_spin",
                                "diameter": {"path": "thrust.propeller_diameter.value"}, "source": "geometry_articulation",
                                "geometry_ref": "articulations.propeller_spin"},
-                     "gear": {"keys": {"left": "left", "right": "right", "tail": "tail"}},
+                     "gear": {"keys": {role: role for role, _ in GEAR}},
                      "crash": {"provider": "gltf_extras", "metadata_script": "", "asset_node": ""}},
         "authoring_sources": [],
         "construction": {"version": 1, "hinge_axis": "+X",
                          "rotor": {"frame_node": "thrust_frame", "geometry_ref": "thrust", "axis": "+X"},
-                         "gear": [{"role": role, "node": node, "wrapper": "gear_" + role + "_wheel",
+                         "gear": [{"role": role, "node": node, "wrapper": WRAPPERS.get(role, "gear_" + role + "_wheel"),
                                    "geometry_ref": "articulations." + node} for role, node in GEAR],
                          "material_grow": []}}
     return [(GEOMETRY, json_bytes), (SCRIPT, script)], binding, data["revision"]
