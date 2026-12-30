@@ -2,13 +2,16 @@ extends Node
 ## GOD: opt-in source/debug benchmark, attached beside Startup, never a new solver.
 ## OPENRC_GODTEST_CONFIG names a runner-owned manifest and its optional rendering experiment.
 
-const PILOT_PHASES := ["club_pass", "takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop", "rotor_takeoff", "rotor_hover", "car_drive", "airship_cruise", "boat_oval"]
+const PILOT_PHASES := ["club_pass", "takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop", "rotor_takeoff", "rotor_hover", "car_drive", "airship_cruise", "boat_oval", "glider_glide", "floatplane_taxi"]
 const CARS := preload("res://vehicles/ground/vehicle_catalog.gd").IDS
 const CAR_SPAWNS := {"runway": "start", "track": "track_start"}
 const Manta := preload("res://data/boats/manta_720.gd")
 const BOATS := {Manta.SPRINT: "sprint", Manta.ELECTRIC: "manta-electric", Manta.NITRO: "manta-nitro"}
 const BOAT_VIEWS := ["pilot", "chase", "fpv"]
 const AIRSHIP := "rc-blimp-5m"
+## Activities that fly an ordinary FlightSession in a scene of their own.
+const GLIDER := "glider_trainer"
+const FLOATPLANES := ["heron-110-g30", "heron-110-n120", "heron-110-e6s"]
 const HELI := "xcell-60-research"
 const DRONE := "openrc-fpv5-x1"
 const MAX_PHASE_FRAMES := 1000000
@@ -268,7 +271,7 @@ func _run() -> void:
 	var catalog: Script = load("res://app_state/aircraft_catalog.gd")
 	var aircraft := str(config.aircraft)
 	var rotor := aircraft in [HELI, DRONE]
-	var activity_pilot := aircraft in CARS or aircraft == AIRSHIP or aircraft in BOATS
+	var activity_pilot := aircraft in CARS or aircraft == AIRSHIP or aircraft in BOATS or _is_flight_activity()
 	if not rotor and not activity_pilot and (not catalog.is_player_selectable(aircraft) or not catalog.can_fly(aircraft) or catalog.is_rotorcraft(aircraft)):
 		_fail("this runtime requires a supported player-selectable vehicle")
 		return
@@ -292,12 +295,21 @@ func _run() -> void:
 			valid_start = config.start == "lake" and config.id in [route + "-oval", route + "-waves"]
 			cameras = BOAT_VIEWS
 			maneuver = "boat_oval"
+		elif aircraft == GLIDER:
+			cameras = ["pilot", "closeup"]
+			maneuver = "glider_glide"
+		elif aircraft in FLOATPLANES:
+			valid_start = config.start == "lake"
+			cameras = ["pilot", "chase"]
+			maneuver = "floatplane_taxi"
 		var allowed := ["startup", "selection", "loading", maneuver, "home", "shutdown"]
 		if requested_phases.any(func(value: Variant) -> bool: return value not in allowed) \
 				or not valid_start or config.landscape != "club_field" \
 				or config.weather != "calm" or config.entry != "continuous" \
 				or (config.has("dynamic_resolution_fps") and not cadence_requested) \
-				or config.camera not in cameras or (aircraft == AIRSHIP and config.get("require_native", false)):
+				or config.camera not in cameras or (aircraft == AIRSHIP and config.get("require_native", false)) \
+				or (_is_flight_activity() and (config.time != "day" or config.sky != "clear" or config.get("require_native", false) \
+					or config.has("dynamic_resolution_fps"))):
 			_fail("incompatible vehicle activity profile")
 			return
 	if config.id == "corsair-fireworks":
@@ -578,7 +590,7 @@ func _configure_home() -> bool:
 		if app.home.livery_id != paint:
 			_fail("Home refused the requested paint")
 			return false
-	if config.aircraft != DRONE and config.aircraft not in BOATS and config.aircraft not in CARS and not app.set_start_choice(str(config.start)):
+	if config.aircraft != DRONE and config.aircraft not in BOATS and config.aircraft not in CARS and not _is_flight_activity() and not app.set_start_choice(str(config.start)):
 		_fail("Home refused the requested start")
 		return false
 	var weather_id := str(config.get("weather", "calm"))
@@ -614,7 +626,7 @@ func _configure_home() -> bool:
 		return false
 	var start := str(app.home.start_choice)
 	if str(config.aircraft) == DRONE: start = "pad"
-	if config.aircraft in CARS or config.aircraft in BOATS: start = str(config.start)
+	if config.aircraft in CARS or config.aircraft in BOATS or _is_flight_activity(): start = str(config.start)
 	identity.selection = {aircraft = str(app.home.selected_id()), start = start,
 		landscape = str(app.landscape_id), time = str(app.preferences.time_of_day),
 		weather = app.preferences.weather_config.duplicate(true), sky = app.preferences.sky_config.duplicate(true),
@@ -738,7 +750,12 @@ func _check_rc_track(session: Node) -> bool:
 ## Home owns the exclusive activity slot, simulator and physics process for all activity families.
 func _is_vehicle_activity() -> bool:
 	var vehicle := str(config.get("aircraft", ""))
-	return vehicle in CARS or vehicle in BOATS or vehicle in [AIRSHIP, DRONE]
+	return vehicle in CARS or vehicle in BOATS or vehicle in [AIRSHIP, DRONE] or _is_flight_activity()
+
+
+func _is_flight_activity() -> bool:
+	var vehicle := str(config.get("aircraft", ""))
+	return vehicle == GLIDER or vehicle in FLOATPLANES
 
 
 func _activity_menu(activity: Node) -> bool:
@@ -766,6 +783,7 @@ func _load_activity(pilot_script: Script) -> bool:
 	var activity: Node = app.ground_vehicle
 	var session: Node = activity.session
 	if not _check_graphics("activity ready"): return false
+	if _is_flight_activity(): return await _load_flight_activity(pilot_script, activity, session)
 	if not session.prepared or not str(session.error if config.aircraft in BOATS else session.fault_reason).is_empty():
 		_fail("activity session failed to prepare")
 		return false
@@ -864,6 +882,54 @@ func _load_activity(pilot_script: Script) -> bool:
 	await get_tree().process_frame
 	if not running: return false
 	identity.camera.fov_deg = activity.camera.fov
+	_event("flight_draw_observed", {drawn = Engine.get_frames_drawn()})
+	return true
+
+
+## The glider and the Heron pause an ordinary FlightSession instead of showing a Ready menu.
+func _load_flight_activity(pilot_script: Script, activity: Node, session: Node) -> bool:
+	var vehicle := str(config.aircraft)
+	var data_path := "res://data/aircraft/glider/glider_trainer.json" if vehicle == GLIDER \
+		else "res://data/floatplanes/%s.json" % vehicle.replace("-", "_")
+	if not session.sim.paused: session.sim.set_paused(true)
+	if not str(activity.startup_error).is_empty() or activity.vehicle_id != vehicle or not session.is_flyable() \
+			or session.sim.tick != 0 or session.radio.connected or not session.crash.is_empty():
+		_fail("expected the selected vehicle paused before its first tick with keyboard input")
+		return false
+	identity.flight_aircraft = {requested = vehicle, flight = str(activity.vehicle_id),
+		model = str(session.aircraft.model.id), data_sha256 = FileAccess.get_sha256(data_path)}
+	if vehicle == GLIDER: activity.inspect = config.camera == "closeup"
+	elif config.camera == "chase": activity._cycle_camera()
+	var view: String = ("closeup" if activity.inspect else "pilot") if vehicle == GLIDER else ("chase" if activity._following else "pilot")
+	identity.camera = {view = view, fov_deg = activity.camera.fov}
+	identity.backend = session.stage_backend_identity()
+	identity.physics = session.stage_backend_status()
+	identity.physics.start = "airborne" if vehicle == GLIDER else "lake"
+	identity.effective_weather = session.weather_configuration()
+	identity.effective_lighting = {source = "glider training field" if vehicle == GLIDER else "Club lake", requested = str(config.time)}
+	identity.effective_sky = {source = identity.effective_lighting.source, requested = str(config.sky)}
+	identity.field = {path = str(app.field_path), sha256 = FileAccess.get_sha256(str(app.field_path))}
+	identity.scenery_sha256 = FileAccess.get_sha256("res://data/scenery/default.json")
+	identity.initial_state = Array(session.sim.state)
+	_event("flight_ready", {tick = session.sim.tick, paused = true, start = config.start})
+	pilot = pilot_script.new()
+	var configured: Dictionary = pilot.configure(session, {}, {}, config)
+	if not configured.get("ok", false):
+		_fail("pilot configuration refused: " + str(configured))
+		return false
+	identity.pilot = {source_sha256 = FileAccess.get_sha256(pilot.get_script().resource_path), profile = configured.duplicate(true)}
+	bound_session = session
+	bound_activity = activity
+	original_reader = session.read_raw
+	session.read_raw = pilot.read_raw
+	session.resume()
+	if session.sim.paused:
+		_fail("the selected vehicle refused to start: " + str(session.pause_reason))
+		return false
+	flight_outcome = "in_progress"
+	_event("flight_interactive", {tick = session.sim.tick, start = config.start})
+	await get_tree().process_frame
+	if not running: return false
 	_event("flight_draw_observed", {drawn = Engine.get_frames_drawn()})
 	return true
 
@@ -1237,6 +1303,9 @@ func _end_home() -> bool:
 	if config.aircraft in BOATS and is_instance_valid(activity):
 		activity.session.set_pause(true)
 		activity.home_requested.emit()
+	elif _is_flight_activity() and is_instance_valid(activity):
+		activity.session.sim.set_paused(true)
+		activity.home_requested.emit()
 	elif _is_vehicle_activity() and is_instance_valid(activity):
 		if config.aircraft in CARS:
 			activity.open_garage()
@@ -1354,7 +1423,7 @@ func _same_bound_session() -> bool:
 
 
 func _session_paused() -> bool:
-	return bool(bound_session.paused) if _is_vehicle_activity() else bool(bound_session.sim.paused)
+	return bool(bound_session.paused) if _is_vehicle_activity() and not _is_flight_activity() else bool(bound_session.sim.paused)
 
 
 func _on_car_event(event: Dictionary) -> void:
@@ -1426,6 +1495,11 @@ func _flight_problem() -> String:
 		if _session_paused(): return "activity paused"
 		if _activity_menu(bound_activity): return "activity menu open"
 		return ""
+	if _is_flight_activity():
+		if bound_session.read_raw != pilot.read_raw or bound_session.radio.connected or not bound_session.is_flyable():
+			_fail("activity input ownership or accepted simulation state changed")
+			return failure
+		return "activity paused" if _session_paused() else ""
 	if str(config.aircraft) == DRONE:
 		if bound_activity.input.read_keys != pilot.read_raw or bound_activity.input.radio.connected or bound_activity.scripted_pilot.is_valid() \
 				or not bound_session.prepared or not bound_session.fault_reason.is_empty():

@@ -529,7 +529,7 @@ def _cadence_pairs(args, overrides: dict) -> list[dict]:
     cases = []
     for name in args.scenarios:
         fixed = catalog.scenario(name, dict(settings, dynamic_resolution_fps=0))
-        fixed["require_native"] = fixed["aircraft"] != catalog.AIRSHIP
+        fixed["require_native"] = fixed["aircraft"] not in (catalog.AIRSHIP, *catalog.FLIGHT_ACTIVITIES)
         if fixed["aircraft"] in catalog.FAMILIES["plane"]:
             fixed.setdefault("rc_track", "off")
         cases.extend((fixed, dict(fixed, dynamic_resolution_fps=args.cadence_pair)))
@@ -682,6 +682,7 @@ def _print_brief_case(case: dict, monitor: bool = True) -> None:
                       f" peak {pilot['peak_speed_mps']:.2f} m/s, {boat_energy_label(pilot)}")
                 continue
             detail = (f"speed after braking {pilot['speed_mps']:.2f} m/s" if phase["name"] == "car_drive"
+                      else f"rose {pilot['max_rise_m']:.2f} m" if phase["name"] == "floatplane_taxi"
                       else f"minimum height {pilot['min_agl_m']:.2f} m AGL")
             print(f"  {phase_id}: moved for {pilot['motion_ticks'] / 240:.2f} sim s,"
                   f" advanced {pilot['forward_displacement_m']:.2f} m, {detail}")
