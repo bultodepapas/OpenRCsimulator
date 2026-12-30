@@ -19,6 +19,15 @@ except ImportError:
     import source_guards as guard
 
 
+class ReviewedFingerprintTests(unittest.TestCase):
+    def test_admission_logic_fingerprints_match_the_tree(self) -> None:
+        # A stale fingerprint silently turns every proven refusal into an observation.
+        # Review how the changed file admits data, then record its new hash.
+        for name, path in (("VERIFIED_LOADER", guard.LOADER), ("VERIFIED_PARSER", guard.PARSER)):
+            with self.subTest(path=path):
+                self.assertEqual(getattr(guard, name), guard.actual_digest(guard.ROOT, path, afc=True))
+
+
 class SourceGuardTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory(prefix="openrc-source-guards-")

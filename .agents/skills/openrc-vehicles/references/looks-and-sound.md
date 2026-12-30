@@ -50,7 +50,7 @@ An activity vehicle needs at least two finishes in `app/data/vehicle_paints.json
 
 `profile_for` in `app/audio/powertrain_audio.gd` picks the family (electric, glow, gasoline, turbine) from the physics data. You add:
 
-- **Blade count**, if it is not 2, in `propeller_blade_count` of `app/audio/flight_audio.gd`. The second table in `powertrain_audio.gd` is not used for sound. Keep both equal. Add the row to `test_engine_sound.gd`.
+- **Blade count**, if it is not 2, in `propeller_blade_count` of `app/audio/flight_audio.gd`. It is the only table. Add the row to `test_engine_sound.gd`.
 - **An unusual engine**: the family in `powertrain_audio.gd` and the mechanical noise in `flight_audio.gd`.
 - **Cars, boats and rotors** have their own voices. The shared electric car voice assumes 8:1 gearing.
 

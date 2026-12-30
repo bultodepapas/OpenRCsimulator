@@ -1,8 +1,8 @@
 ## TPD-02b. Authored centreline seats in model metres (+Z aft, +Y up).
 ## Resolve from the stock visual's aircraft ID and the compiled uniform scale.
 ## The result includes that scale exactly once. No scene transforms enter physics.
-## Measured on the drawn models with research/toy-parachute/measure_seats.gd (23 December 2026): skin height over the
-## pod, parts that reach into it, and the gap to the ground line through the wheels.
+## Measured on the drawn models with research/toy-parachute/measure_seats.gd (23 December 2026; Impulso XL and A-10,
+## 30 December): skin height over the pod, parts that reach into it, and the gap to the ground line through the wheels.
 extends RefCounted
 
 const Law := preload("res://accessories/parachute/toy_parachute.gd")
@@ -55,6 +55,13 @@ static func resolve(aircraft_id: String, scale: float = 1.0) -> Dictionary:
 		"big-gasser-123":
 			# Behind the aluminium gear bow and its screws. The belly rises toward the tail.
 			return _seat(aircraft_id, scale, 0.75, 1.4, 0.24, -0.0988, 0.0, 0.08766826044703596, 0.0, Vector2(0.0, 0.0280))
+		"impulso-xl":
+			# Flat floor under the wing, aft of the 4 mm step at Z 0.37.
+			return _seat(aircraft_id, scale, 0.9, 1.0, 0.50, -0.1030, 0.29, 0.0, 0.0, Vector2(0.0, 0.0011))
+		"a10-thunderbolt":
+			# Bare belly between the centreline pylon (ends near Z 0.29) and the aft antennas (from Z 0.63).
+			# The mains fold into the sponsons and the nose leg folds forward, so no wheel comes near.
+			return _seat(aircraft_id, scale, 0.8, 1.3, 0.46, -0.0386, 0.0, 0.0, 0.0, Vector2(0.0, 0.0122))
 	# Extra 300 EP leaves 7 mm to the ground and Twin Porter less than nothing behind its nose.
 	# The MoonRunner belly lands. Other visuals need their own measured seat.
 	return {}

@@ -1,10 +1,18 @@
 extends RefCounted
-## Commands for the ground, boat and airship activities' ordinary fixed-tick control inputs.
+## Commands for the ground, boat, airship, glider and floatplane activities' ordinary fixed-tick control inputs.
 ## Each input poll reads the body committed by the previous physics tick.
 
 const M := preload("res://physics/math3d.gd")
 const Manta := preload("res://data/boats/manta_720.gd")
 const Cars := preload("res://vehicles/ground/vehicle_catalog.gd")
+const InputAdapter := preload("../sustained_input.gd")
+## Activities that fly an ordinary FlightSession. The pilot replaces its keyboard reader.
+const FLIGHTS := {"glider_trainer": "glider", "heron-110-g30": "floatplane", "heron-110-n120": "floatplane",
+	"heron-110-e6s": "floatplane"}
+const MANEUVERS := {"car": "car_drive", "airship": "airship_cruise", "boat": "boat_oval",
+	"glider": "glider_glide", "floatplane": "floatplane_taxi"}
+const TAXI_MPS := 1.5
+const MAX_TAXI_RISE_M := 0.3
 const PROFILE := "experimental-god-activity-v1"
 const DRIVE_PROFILE := "experimental-god-car-drive-v2"
 const STOP_INTERVALS := 60
@@ -61,6 +69,8 @@ var entry := -1
 var abeam := -1
 var pitch := 0.0
 var yaw := 0.0
+var roll := 0.0
+var max_rise := 0.0
 var updates := 0
 var done := false
 var reason := ""
@@ -71,10 +81,17 @@ func _profile() -> String:
 
 
 func configure(owner: Node, _field: Dictionary, _scenery: Dictionary, options: Dictionary) -> Dictionary:
-	if not is_instance_valid(owner) or not owner.prepared or not owner.paused or owner.sim == null:
-		return {ok = false, reason = "prepared activity at its Ready menu required"}
 	var vehicle := str(options.get("aircraft", ""))
-	if Cars.contains(vehicle):
+	if not is_instance_valid(owner) or owner.sim == null:
+		return {ok = false, reason = "prepared activity at its Ready menu required"}
+	if FLIGHTS.has(vehicle):
+		if not owner.is_flyable() or not owner.sim.paused or owner.sim.tick != 0 or owner.radio.connected \
+				or owner.aircraft.model.id != vehicle:
+			return {ok = false, reason = "requires the selected flight, paused before its first tick with the keyboard"}
+		family = FLIGHTS[vehicle]
+	elif not owner.prepared or not owner.paused:
+		return {ok = false, reason = "prepared activity at its Ready menu required"}
+	elif Cars.contains(vehicle):
 		if owner.identities_snapshot().get("vehicle_id") != vehicle:
 			return {ok = false, reason = "prepared car differs from requested car"}
 		family = "car"
@@ -110,13 +127,11 @@ func configure(owner: Node, _field: Dictionary, _scenery: Dictionary, options: D
 	deadline_ticks = ceili(float(options.get("phase_timeout_s", 180.0)) * 240.0)
 	if not route.is_empty(): deadline_ticks = mini(deadline_ticks, 240 * (40 if family == "airship" else 20))
 	return {ok = true, profile = _profile(), experimental = true, family = family,
-		input_path = "scripted_controls" if family == "car" else "scripted_sticks"}
+		input_path = "keyboard" if FLIGHTS.has(vehicle) else "scripted_controls" if family == "car" else "scripted_sticks"}
 
 
 func begin_phase(requested: String) -> Dictionary:
-	var expected := "car_drive" if family == "car" else "airship_cruise"
-	if family == "boat": expected = "boat_oval"
-	if not is_instance_valid(session) or session.paused or phase != "idle" or requested != expected:
+	if not is_instance_valid(session) or _paused() or phase != "idle" or requested != MANEUVERS.get(family):
 		return {ok = false, reason = "motion requires the selected running activity"}
 	var state: PackedFloat64Array = session.sim.state
 	if state.size() != 13:
@@ -158,12 +173,30 @@ func airship_sticks(tick: int) -> PackedFloat64Array:
 	return PackedFloat64Array([0.0, pitch, yaw, throttle])
 
 
+## The glider and the Heron read the keyboard seam once before each tick.
+func read_raw() -> Dictionary:
+	var neutral := {roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = 0.0}
+	if not is_instance_valid(session) or session.sim == null: return neutral
+	_sample(session.sim.tick)
+	var converted: Dictionary = InputAdapter.keyboard_sample({roll = roll, pitch = pitch, yaw = yaw, throttle = throttle},
+			float(session.commands.throttle), session.sim.dt())
+	if not converted.ok:
+		reason = str(converted.reason)
+		return neutral
+	return converted.raw
+
+
+func _paused() -> bool:
+	return session.sim.paused if family in ["glider", "floatplane"] else session.paused
+
+
 func _sample(tick: int) -> void:
+	roll = 0.0
 	throttle = 0.0
 	steering = 0.0
 	pitch = 0.0
 	yaw = 0.0
-	if phase == "idle" or done or not reason.is_empty() or session.paused:
+	if phase == "idle" or done or not reason.is_empty() or _paused():
 		return
 	if tick != last_tick + 1 or tick != session.sim.tick:
 		reason = "activity input skipped or repeated an accepted tick"
@@ -180,14 +213,19 @@ func _sample(tick: int) -> void:
 		reason = "invalid activity motion or excessive bank"
 		return
 	peak_speed = maxf(peak_speed, speed)
-	if family == "airship":
+	if family == "floatplane":
+		max_rise = maxf(max_rise, origin[2] - state[2])
+		if max_rise > MAX_TAXI_RISE_M:
+			reason = "floatplane left the water while taxiing"
+			return
+	if family in ["airship", "glider"]:
 		var ground: PackedFloat64Array = session.environment.ground(state[0], state[1])
 		if ground.is_empty() or not is_finite(-state[2] - ground[0]):
-			reason = "airship terrain height unavailable"
+			reason = family + " terrain height unavailable"
 			return
 		min_agl = minf(min_agl, -state[2] - ground[0])
 		if min_agl < MIN_CRUISE_AGL_M:
-			reason = "airship left the airborne cruise envelope"
+			reason = family + " came too close to the ground"
 			return
 	if tick - start_tick >= deadline_ticks:
 		reason = "activity motion exceeded its simulation deadline"
@@ -234,6 +272,12 @@ func _sample(tick: int) -> void:
 	if family == "car":
 		# The Nitro approaches the dirt tabletop from a short run-up.
 		throttle = clampf(0.8 * (3.3 - speed), 0.0, 1.0) if nitro_track else clampf(0.40 * (2.0 - speed), 0.0, 0.75)
+	elif family == "glider":
+		# A calm trimmed glide needs no elevator. Hold the heading with a shallow bank.
+		roll = clampf(1.2 * wrapf(initial_heading - euler[0], -PI, PI) - 1.5 * euler[2], -0.4, 0.4)
+	elif family == "floatplane":
+		yaw = clampf(2.0 * wrapf(initial_heading - euler[0], -PI, PI), -0.6, 0.6)
+		throttle = clampf(0.12 + 0.25 * (TAXI_MPS - speed), 0.0, 0.45)
 	else:
 		# The blimp's ordinary pitch mix vectors the motors and moves the elevator.
 		pitch = clampf(-0.03 * rad_to_deg(euler[1]) + 0.3 * velocity[2], -0.5, 0.5)
@@ -349,6 +393,8 @@ func observe() -> Dictionary:
 		forward_displacement_m = forward_m, peak_speed_mps = peak_speed, speed_mps = speed,
 		min_agl_m = min_agl if is_finite(min_agl) else null, pilot_updates = updates,
 		done = done, failed = not reason.is_empty(), reason = reason}
+	if family == "floatplane":
+		result.max_rise_m = max_rise
 	if family == "boat":
 		result.gates = session.course.next
 		if session.sim.model.identity.vehicle == Manta.NITRO:

@@ -111,6 +111,15 @@ static func ids() -> PackedStringArray:
 	return out
 
 
+## The ids `--vehicle=<id>` accepts. The blimp and the FPV quad have routes of their own.
+static func launch_ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	for entry: Dictionary in ACTIVITIES:
+		if entry.family in [GROUND, BOAT, FLOATPLANE]:
+			out.append(entry.id)
+	return out
+
+
 static func has(id: String) -> bool:
 	return Catalog.is_player_selectable(id) or is_activity(id)
 

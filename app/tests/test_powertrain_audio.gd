@@ -30,7 +30,8 @@ func _run() -> void:
 		var profile: Dictionary = Powertrain.profile_for(id, {})
 		_check("profile preserves aircraft identity: " + id, str(profile.get("id", "")) == id)
 		_check("profile has usable RPM reference: " + id,
-			float(profile.get("max_rpm", 0.0)) > 0.0 and int(profile.get("blades", 0)) >= 2)
+			float(profile.get("max_rpm", 0.0)) > 0.0)
+		_check("one owner for the blade count: " + id, not profile.has("blades") and FlightAudio.propeller_blade_count(id) >= 2)
 	_check("P-51 maps to gasoline bank", Powertrain.profile_for("p51d-mustang-120", {}).family == "gasoline")
 	for gas_id: String in ["big-gasser-123", "p51d-mustang-120", "f4u-corsair-250"]:
 		var loaded := AircraftData.load_file(Catalog.data_for(gas_id))
@@ -44,7 +45,7 @@ func _run() -> void:
 		if loaded.get("ok", false):
 			var installed: Dictionary = Powertrain.profile_for("extra-300-electric", loaded.model.propulsion)
 			_check("electric Extra installed powertrain uses a two-blade electric bank: " + path,
-				installed.family == "electric" and installed.blades == 2 and installed.max_rpm > 0.0, str(installed))
+				installed.family == "electric" and FlightAudio.propeller_blade_count("extra-300-electric") == 2 and installed.max_rpm > 0.0, str(installed))
 	var porter: Dictionary = Catalog.entry("guaro3d-twin-porter")
 	for path: String in [porter.data, porter.battery_data]:
 		var loaded: Dictionary = AircraftData.load_file(path)
@@ -52,7 +53,7 @@ func _run() -> void:
 		if loaded.get("ok", false):
 			var installed: Dictionary = Powertrain.profile_for("guaro3d-twin-porter", loaded.model.propulsion)
 			_check("Twin Porter uses the generic three-blade electric bank: " + path,
-				installed.family == "electric" and installed.blades == 3 and installed.max_rpm > 0.0, str(installed))
+				installed.family == "electric" and FlightAudio.propeller_blade_count("guaro3d-twin-porter") == 3 and installed.max_rpm > 0.0, str(installed))
 	_check("X-Cell maps to rotor bank", Powertrain.profile_for("xcell-60-research", {}).family == "rotor")
 	_test_imported_banks()
 	_test_gasser_load()
