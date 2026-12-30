@@ -157,7 +157,7 @@ func _test_prop_scope() -> void:
 	var medium := owner()
 	medium.observe({tick = 1, events = [strike(stik_bindings, 1, 7000, 15)]}, stik_bindings, false)
 	medium.evaluate_pending()
-	check("middle prop band produces authored grouped service", medium._assessment.components.engine_and_muffler.get("disposition") == "repair" and medium._assessment.components.engine_and_muffler.repair_minor == 2500 and medium.report.total_minor == 5539, medium.report)
+	check("middle prop band produces authored grouped service", medium._assessment.components.engine_and_muffler.get("disposition") == "repair" and medium._assessment.components.engine_and_muffler.repair_minor == 2500 and medium.report.total_minor == 4039, medium.report)
 	var known := receipt(medium, "manual-engine", "engine_and_muffler", "reuse")
 	check("explicit inspection can revise provisional game service", medium.apply_inspection(known).ok)
 	medium.observe({tick = 2, events = [strike(stik_bindings, 2, 7000, 15)]}, stik_bindings, false)

@@ -3,7 +3,7 @@ extends SceneTree
 const Catalog = preload("res://economy/catalog.gd")
 const Incident = preload("res://economy/incident.gd")
 const Aircraft = preload("res://physics/aircraft_data.gd")
-const Routes = preload("res://app_state/aircraft_catalog.gd")
+const Routes = preload("res://economy/routes.gd")
 const Contract = preload("res://physics/aircraft_contact_contract.gd")
 const Events = preload("res://sim/aircraft_contact_events.gd")
 const Hull = preload("res://physics/hull_contact.gd")
@@ -72,6 +72,12 @@ const ESSENTIAL = {
 		"propulsion": ["engine_main", "turbine_accessories", "thrust_tube"]},
 	"turbo-lumber-evolution": {"wing": ["wing_main", "wing_servos"], "body": ["fuselage_main"], "tail": ["tail_surfaces"],
 		"gear": ["gear_main", "gear_tail"], "propulsion": ["motor_main", "propeller_main"]},
+	"heron-110-g30": {"wing": ["wing_left", "wing_right"], "body": ["fuselage"], "tail": ["tail"],
+		"gear": ["float_left", "float_right", "float_frame"], "propulsion": ["engine", "propeller"], "electrical": ["ignition_pack", "radio"]},
+	"heron-110-n120": {"wing": ["wing_left", "wing_right"], "body": ["fuselage"], "tail": ["tail"],
+		"gear": ["float_left", "float_right", "float_frame"], "propulsion": ["engine_and_silencer", "engine_mount", "propeller"], "electrical": ["radio"]},
+	"heron-110-e6s": {"wing": ["wing_left", "wing_right"], "body": ["fuselage"], "tail": ["tail"],
+		"gear": ["float_left", "float_right", "float_frame"], "propulsion": ["motor", "standoffs_and_hardware", "propeller"], "electrical": ["esc", "battery_main", "radio"]},
 	"moonrunner-x99": {"wing": ["wing_left", "wing_right", "spars_main"], "body": ["body_main"],
 		"propulsion": ["motor_main", "motor_mount", "propeller_main"]},
 }
@@ -176,7 +182,9 @@ func _coverage(loaded: Dictionary, essential: Dictionary) -> Dictionary:
 	if not loaded.damage_profile.propeller_followups.is_empty():
 		classes["propeller/followup"] = {"missing_price": [], "missing_allowance": []}
 	for follow: Dictionary in loaded.damage_profile.propeller_followups:
-		followups.append(follow.component_id)
+		# The row of a folding propeller only states when the blades survive a touch.
+		if follow.component_id != loaded.dossier.propeller_component_id:
+			followups.append(follow.component_id)
 		if not _priced(_part(loaded.dossier, follow.component_id)):
 			classes["propeller/followup"].missing_price.append(follow.component_id)
 		if typeof(follow.service_minor) != TYPE_INT or follow.service_minor < 0:
@@ -226,7 +234,11 @@ func _event(bindings: Dictionary, zone: Dictionary, severe: bool, missing_normal
 		var index := _index(bindings, "hull_probes", zone.probe_id)
 		if index < 0:
 			return {}
-		var record := {"index": index, "new": true, "depth_m": 0.030 if severe else 0.014}
+		# Depth limits follow the airplane, so the samples follow the zone's own limits.
+		var depth := 0.030 if severe else 0.014
+		if zone.response.channel == "depth_m":
+			depth = zone.response.replace_at * 1.2 if severe else (zone.response.clear_below + zone.response.replace_at) * 0.5
+		var record := {"index": index, "new": true, "depth_m": depth}
 		if not missing_normal:
 			record["normal_speed_mps"] = 45.0 if severe else 8.0
 		var result := Events.hull_events([record], bindings, PackedStringArray(), 1)
@@ -344,7 +356,8 @@ func _expected_purchase(loaded: Dictionary, ids: Array) -> int:
 func _test_propeller(owner: RefCounted, loaded: Dictionary, id: String, bindings: Dictionary, medium: Dictionary, severe: Dictionary, record: Dictionary) -> void:
 	var prop: String = loaded.dossier.propeller_component_id
 	var expected: int = int(_part(loaded.dossier, prop).unit_minor)
-	for follow: Dictionary in loaded.damage_profile.propeller_followups:
+	var followups: Array = loaded.damage_profile.propeller_followups.filter(func(row: Dictionary) -> bool: return row.component_id != prop)
+	for follow: Dictionary in followups:
 		follow_cases += 1
 		expected += int(follow.service_minor)
 	var middle_report := _run(owner, loaded, id, bindings, medium)
@@ -357,7 +370,7 @@ func _test_propeller(owner: RefCounted, loaded: Dictionary, id: String, bindings
 			and str(middle_report.get("unresolved", [])).contains("quantity-specific")
 	else:
 		middle_ok = middle_ok and middle_report.get("complete", false) and middle_report.get("total_minor") == expected
-	for follow: Dictionary in loaded.damage_profile.propeller_followups:
+	for follow: Dictionary in followups:
 		var row: Dictionary = owner._assessment.components.get(follow.component_id, {})
 		middle_ok = middle_ok and row.get("disposition") == "repair" and row.get("repair_minor") == follow.service_minor
 		if int(_part(loaded.dossier, follow.component_id).quantity) > 1:
@@ -368,7 +381,7 @@ func _test_propeller(owner: RefCounted, loaded: Dictionary, id: String, bindings
 	var uncertain := false
 	var severe_ids := [prop]
 	var severe_ok: bool = owner._assessment.components.get(prop, {}).get("disposition") == "replace"
-	for follow: Dictionary in loaded.damage_profile.propeller_followups:
+	for follow: Dictionary in followups:
 		var grouped: bool = int(_part(loaded.dossier, follow.component_id).quantity) > 1
 		var disposition: Variant = owner._assessment.components.get(follow.component_id, {}).get("disposition")
 		severe_ok = severe_ok and disposition == ("inspect" if grouped else "replace")

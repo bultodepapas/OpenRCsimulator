@@ -160,6 +160,10 @@ var _effects: Node3D
 var _nitro_exhaust: CPUParticles3D
 var _wet_effects: Node3D
 var _damage_view: RefCounted
+## Repair bill, as for airplanes. Off with --accident-report=off, in scripted runs and when a caller clears the flag.
+const VehicleBill := preload("res://ui/vehicle_bill.gd")
+var accident_reports_enabled := true
+var _bill: Node
 var _effects_time_s := 0.0
 var enable_course_visual := true
 ## Production shares the aircraft field. Synthetic ramps remain an explicit research/test fixture.
@@ -375,6 +379,7 @@ func prepare_activity() -> void:
 	for spawn: Dictionary in _course.get("spawns", []):
 		if spawn.id == "lake_shore": dashboard.lake_available = true
 	add_child(dashboard)
+	_bill = VehicleBill.create(self, vehicle_id, _vehicle_entry.name, accident_reports_enabled)
 	dashboard.configure_model(_model)
 	if dashboard.tracked:
 		dashboard.independent_tracks.toggled.connect(_set_independent_tracks)
@@ -1126,6 +1131,7 @@ func _process(delta: float) -> void:
 	dashboard.update_snapshot(telemetry, session.paused, session.time_s(), session.recording,
 		_show_diagnostics or mode == 2, _snapshot, _last_controls)
 	dashboard.update_input_status(_controls_ready(_last_controls), _controller_requires_selection, _focused)
+	_update_bill()
 	if visual.travel_outside_art:
 		dashboard.message("Suspension beyond visual travel; see recorded physical state.", "Suspensión fuera del recorrido visual; consulta el estado físico grabado.")
 	var player := _car_audio()
@@ -1139,6 +1145,15 @@ func _process(delta: float) -> void:
 		else:
 			_foley.reset()
 		player.refill()
+
+## The bill reads accepted damage only. The garage hides it and a recovery archives it.
+func _update_bill() -> void:
+	if _bill == null or scripted_controls.is_valid():
+		return
+	_bill.suspend(dashboard.menu_visible)
+	_bill.observe(session.damage_snapshot().slice(0, 10), session.tick, session.time_s(),
+		Vector3(_snapshot[3], _snapshot[4], _snapshot[5]).length(), Vector3(_snapshot[10], _snapshot[11], _snapshot[12]).length())
+
 
 ## One adapter is kept for the scene's lifetime so recovery can track its decisions.
 ## LENS-01: built once the camera and session exist; rebuilt when Settings change during a drive.
@@ -1164,11 +1179,11 @@ func _start_lens() -> void:
 		"view_provider": _lens_view,
 		"sky_provider": func() -> String: return str(sky_config.get("preset", "classic")),
 		"field": field,
-		"hull": PackedFloat64Array([0.25, 0.0, 0.0, -0.25, 0.0, 0.0, 0.0, 0.18, 0.0, 0.0, -0.18, 0.0]),
+		"hull": strike_outline(_model),
 		"station": PackedFloat64Array([-eye.z, eye.x, -(eye.y - 1.6)]),
 		"eye_height": 1.6,
-		"mass_kg": float(_model.get("mass_kg", 2.5)) if typeof(_model) == TYPE_DICTIONARY else 2.5,
-		"seed": hash(str(_vehicle_entry.get("id", "ground"))),
+		"mass_kg": float(_model.sprung_mass_kg) + 4.0 * float(_model.unsprung_mass_kg),
+		"seed": hash(vehicle_id),
 	})
 	if not ok:
 		_lens.queue_free()
@@ -1176,6 +1191,23 @@ func _start_lens() -> void:
 		return
 	_lens.person_struck.connect(func(_player: bool) -> void:
 		_lens.show_message(tr("The vehicle struck the driver. Keep it away from where you stand.")))
+
+
+## Points on the outside of this vehicle, about its CG: every collision sphere pushed out by its radius, and the
+## front and rear of each tire. The driver strike test sweeps them.
+static func strike_outline(model: Dictionary) -> PackedFloat64Array:
+	var points := PackedFloat64Array()
+	var centers: PackedFloat64Array = model.hull_probe_centers_frd_m
+	for i: int in model.hull_probe_radii_m.size():
+		var radius: float = model.hull_probe_radii_m[i]
+		var x := centers[3 * i]
+		var y := centers[3 * i + 1]
+		points.append_array([x + radius * signf(x), y + radius * signf(y), centers[3 * i + 2]])
+	var axle_down: float = model.cg_height_above_chassis_datum_m + model.wheel_center_rest_below_chassis_datum_m
+	for corner in 4:
+		var x: float = model.corner_x_m[corner]
+		points.append_array([x + float(model.tire_radius_m) * signf(x), model.corner_y_m[corner], axle_down])
+	return points
 
 
 func _lens_view() -> String:

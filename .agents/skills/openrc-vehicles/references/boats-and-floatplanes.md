@@ -1,6 +1,6 @@
 # Boats and floatplanes
 
-Both use the same hull law, `Boat.hull_loads`, on the Club lake: water at 998 kg/m³ and calm for the Heron, with optional waves for boats. **The planing coefficients are not calibrated.** Current hulls run slightly bow-down. Reuse the law, and do not present its running trim as validated.
+Both use the same hull law, `Boat.hull_loads`, on the Club lake: water at 998 kg/m³ and calm for the Heron, with optional waves for boats. **The planing coefficients are not calibrated.** Lift follows the angle at which water meets the bottom, so each cell needs the rise of its bottom per metre forward as its sixth value. Current hulls run 1.4–2.1° bow-up. Real ones run 2–6°. Reuse the law, and do not present its running trim as validated.
 
 ## Boat
 
@@ -16,7 +16,7 @@ A new hull needs code as well as data. `Session.prepare` knows two models: Sprin
 6. **Tests:** `test_boat_dynamics`, `test_boat_activity`, `test_boat_audio`, `test_boat_home`, plus `test_manta_drive` and `test_manta_activity` as models for yours.
 7. **Register** as an [activity](registration.md#activities), including `BOAT_IDS`.
 
-Check: displaced volume × 998 equals the mass at rest. The propeller stays wet at full speed. Energy runs out. Impact raises drag and cuts thrust and steering. Retrieval keeps the damage and repair clears it.
+Check: `test_boat_dynamics` runs every boat at full throttle for bow-up trim, porpoising, turning and slowing down. Add yours. Displaced volume × 998 equals the mass at rest. The propeller stays wet at full speed. Energy runs out. Impact raises drag and cuts thrust and steering. Retrieval keeps the damage and repair clears it.
 
 The C++ hull runs only from source checkouts with matching hashes. Packaged games use GDScript. Change both together.
 
@@ -38,8 +38,8 @@ Keep one float table for Blender and physics, as `app/aircraft/heron_110_geometr
 
 Targets: float volume at least 2 × displaced volume. Step 5–15 mm behind the CG. Deck above water at rest. Propeller clear of the water at level trim and nose-down.
 
-Tests: `test_heron_110_model`, `test_heron_water`, `test_heron_contacts`, `test_heron_scene`, `test_heron_activity`.
+Tests: `test_heron_110_model`, `test_heron_water`, `test_heron_contacts`, `test_heron_scene`, `test_heron_activity`, `test_heron_bill`.
 
 Files in `app/data/floatplanes/` are in the fleet ledger and the mass report. The regime tests fly them through the list in `app/tests/regime_aircraft.gd`. They are outside Workshop and the flight card. **A fleet-wide law change does not reach them by itself.** Regenerate the data and run both checks.
 
-Not available yet: wind, waves, retrieval, repair cost, native airframe stage. God Test only taxis (`heron-taxi`): no takeoff or landing.
+Not available yet: wind, waves, retrieval, native airframe stage. God Test only taxis (`heron-taxi`): no takeoff or landing.

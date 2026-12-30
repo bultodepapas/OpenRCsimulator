@@ -194,12 +194,13 @@ func _hill_restart() -> void:
 
 
 func _pace_and_brakes(rest: PackedFloat64Array) -> void:
-	# At full duty, motor power balances rolling work. An unloaded belt
+	# At full duty, motor power balances rolling work and air drag. An unloaded belt
 	# advances 168 mm per turn. The level road carries all 3.2 kg.
 	var radius := 0.168 / TAU
 	var rolling_force := 3.2 * 9.80665 * 0.085
 	var free_speed := 0.168 * (3000.0 * 7.4) / (60.0 * 20.25)
-	var expected := free_speed * (1.0 - rolling_force * radius / (2.0 * 0.36))
+	var air_force := 0.5 * 1.225 * 0.036 * 2.8 * 2.8
+	var expected := free_speed * (1.0 - (rolling_force + air_force) * radius / (2.0 * 0.36))
 	var cruise := _run(rest, _command(1.0), 720, _flat)
 	if cruise.is_empty(): return
 	_check(absf(cruise[3] - expected) < 0.01 and absf(cruise[21] * radius - cruise[3]) < 0.002,

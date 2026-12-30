@@ -35,6 +35,7 @@ using Mat6 = std::array<double, 36>;
 
 struct Model {
 	double sprung_mass_kg = 0.0;
+	double drag_area_m2 = 0.0;
 	double unsprung_mass_kg = 0.0;
 	double wheel_spin_inertia_kg_m2 = 0.0;
 	double gravity_m_per_s2 = 0.0;
@@ -237,6 +238,10 @@ inline bool valid_model(const Model &m, std::string &error) {
 			error = "Model positive scalar must be greater than zero";
 			return false;
 		}
+	}
+	if (!std::isfinite(m.drag_area_m2) || m.drag_area_m2 < 0.0) {
+		error = "Air drag area must be finite and nonnegative";
+		return false;
 	}
 	if (m.steering_split_at_lock_rad < 0.0 || 2.0 * m.steering_split_at_lock_rad >= m.max_steer_angle_rad ||
 			m.bumper_onset_m < 0.0 || m.bumper_onset_m >= m.travel_bump_m ||
@@ -850,6 +855,9 @@ inline bool evaluate(const std::array<double, kStateSize> &state, const Model &m
 	const Vec3 body_velocity{state[3], state[4], state[5]};
 	const Vec3 gravity_body = rotate(q_conjugate, Vec3{0.0, 0.0, m.gravity_m_per_s2});
 	for (std::size_t axis = 0; axis < 3; ++axis) rhs[axis] += m.sprung_mass_kg * gravity_body[axis];
+	// RCV-54. Still-air drag through the sprung CG. Density as in app/physics/atmosphere.gd.
+	const double air_drag = -0.5 * 1.225 * m.drag_area_m2 * norm(body_velocity);
+	for (std::size_t axis = 0; axis < 3; ++axis) rhs[axis] += air_drag * body_velocity[axis];
 	const Vec3 angular_momentum{
 		m.sprung_inertia_kg_m2[0] * body_rate[0] + m.sprung_inertia_kg_m2[3] * body_rate[1] + m.sprung_inertia_kg_m2[4] * body_rate[2],
 		m.sprung_inertia_kg_m2[3] * body_rate[0] + m.sprung_inertia_kg_m2[1] * body_rate[1] + m.sprung_inertia_kg_m2[5] * body_rate[2],

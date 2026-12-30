@@ -1,8 +1,10 @@
 class_name GroundVehicleDamage
 extends RefCounted
-## Bounded deterministic gameplay damage estimate for the MT8 ground vehicle.
+## Bounded deterministic gameplay damage estimate for every ground vehicle.
 ## This sidecar observes accepted float64 state/telemetry; it never feeds forces
-## into VehicleDynamics or changes the contact solver.
+## into VehicleDynamics or changes the contact solver. The energy a vehicle absorbs
+## before it is ruined comes from its own data (IMPACT_FIELDS). The constants below
+## are the MT8 estimate, used by models that declare none, such as laboratory fixtures.
 
 const STATE_SIZE := 19
 const SNAPSHOT_SIZE := STATE_SIZE
@@ -14,6 +16,8 @@ const DRIVE_DAMAGE_ENERGY_J := 300.0
 const SUSPENSION_DAMAGE_ENERGY_J := 20.0
 const DAMAGE_EPSILON_J := 1.0e-9
 const MIN_EPISODE_DAMAGE_ENERGY_J := 2.0
+const IMPACT_FIELDS := ["impact_body_energy_j", "impact_drive_energy_j",
+	"impact_suspension_energy_j", "impact_free_energy_j"]
 const MIN_CONTACT_SPEED_M_PER_S := 0.4
 const MIN_IMPACT_VELOCITY_CHANGE_M_PER_S := 0.05
 const SEVERE_BOTTOMING_RATE_M_PER_S := 1.8
@@ -25,6 +29,7 @@ const CONTACT_POWER_CAP_W := 10000.0
 ## fraction of the largest probe offset; central, roof and floor probes have no face and use the travel heuristic.
 const PROBE_FACE_MIN_OFFSET_FRACTION := 0.3
 const M := preload("res://physics/math3d.gd")
+const Atmosphere := preload("res://physics/atmosphere.gd")
 
 const STATE_LAYOUT := [
 	"body_front_damage_fraction",
@@ -70,6 +75,11 @@ const STATE_TRAVEL := 13
 const STATE_TRAVEL_RATE := 17
 
 var _values := PackedFloat64Array()
+# Read from the vehicle on every accepted tick; not part of the snapshot.
+var _body_energy_j := BODY_DAMAGE_ENERGY_J
+var _drive_energy_j := DRIVE_DAMAGE_ENERGY_J
+var _suspension_energy_j := SUSPENSION_DAMAGE_ENERGY_J
+var _free_energy_j := MIN_EPISODE_DAMAGE_ENERGY_J
 
 
 func _init() -> void:
@@ -96,6 +106,10 @@ func advance(
 	if not _inputs_are_valid(previous_state_value, next_state_value,
 			previous_telemetry, next_telemetry, model, dt):
 		return false
+	_body_energy_j = float(model.get("impact_body_energy_j", BODY_DAMAGE_ENERGY_J))
+	_drive_energy_j = float(model.get("impact_drive_energy_j", DRIVE_DAMAGE_ENERGY_J))
+	_suspension_energy_j = float(model.get("impact_suspension_energy_j", SUSPENSION_DAMAGE_ENERGY_J))
+	_free_energy_j = float(model.get("impact_free_energy_j", MIN_EPISODE_DAMAGE_ENERGY_J))
 	var previous_state: PackedFloat64Array = previous_state_value
 	var next_state: PackedFloat64Array = next_state_value
 	var next_values := _values.duplicate()
@@ -110,10 +124,11 @@ func advance(
 	# single source for that tick instead of double-counting the same body hit.
 	previous_hull = previous_hull and not previous_wall
 	next_hull = next_hull and not next_wall
-	var measured_energy_loss := _contact_energy_loss(previous_telemetry, next_telemetry, dt)
+	var measured_energy_loss := _contact_energy_loss(previous_telemetry, next_telemetry, dt)\
+		- _air_drag_work_j(previous_speed, next_speed, model, dt)
 	if not is_finite(measured_energy_loss):
 		return false
-	var energy_loss_j := minf(measured_energy_loss, CONTACT_POWER_CAP_W * dt)
+	var energy_loss_j := clampf(measured_energy_loss, 0.0, CONTACT_POWER_CAP_W * dt)
 	var contact_speed := maxf(previous_speed, next_speed)
 	var region := _impact_region(previous_state, next_state)
 	var wall_episode_present := previous_wall or next_wall
@@ -190,7 +205,7 @@ func advance(
 			event_energy = clampf(event_energy, 0.0, MAX_LAST_IMPACT_ENERGY_J)
 			if event_energy > DAMAGE_EPSILON_J:
 				next_values[SUSPENSION_BASE + corner] = clampf(
-					next_values[SUSPENSION_BASE + corner] + event_energy / SUSPENSION_DAMAGE_ENERGY_J,
+					next_values[SUSPENSION_BASE + corner] + event_energy / _suspension_energy_j,
 					0.0, 1.0,
 				)
 				next_values[LAST_IMPACT_ENERGY] = event_energy
@@ -334,6 +349,10 @@ func _model_is_valid(model: Dictionary) -> bool:
 	if float(model["sprung_mass_kg"]) <= 0.0 or float(model["unsprung_mass_kg"]) < 0.0 \
 			or float(model["travel_bump_m"]) <= 0.0 or float(model["bump_stop_stiffness_n_per_m"]) < 0.0:
 		return false
+	for key: String in IMPACT_FIELDS:
+		if model.has(key) and (typeof(model[key]) not in [TYPE_INT, TYPE_FLOAT] \
+				or not is_finite(float(model[key])) or float(model[key]) <= 0.0):
+			return false
 	var inertia: Variant = model.get("sprung_inertia_kg_m2")
 	var radii: Variant = model.get("hull_probe_radii_m")
 	if not inertia is PackedFloat64Array or inertia.size() != 6 or not _finite_packed(inertia) \
@@ -466,6 +485,13 @@ func _contact_energy_loss(
 	return clampf(energy_loss_j, 0.0, MAX_EPISODE_ENERGY_J)
 
 
+## Air drag also slows the vehicle during an impact without hitting anything.
+func _air_drag_work_j(previous_speed: float, next_speed: float, model: Dictionary, dt: float) -> float:
+	var drag_area := float(model.get("drag_area_m2", 0.0))
+	return 0.25 * Atmosphere.SEA_LEVEL_DENSITY_KGM3 * drag_area * dt \
+		* (previous_speed * previous_speed * previous_speed + next_speed * next_speed * next_speed)
+
+
 func _episode_energy_increment(
 	energy_loss_j: float,
 	contact_speed: float,
@@ -479,8 +505,8 @@ func _episode_energy_increment(
 
 
 func _above_episode_threshold(energy_before: float, energy_after: float) -> float:
-	return maxf(0.0, energy_after - MIN_EPISODE_DAMAGE_ENERGY_J) \
-		- maxf(0.0, energy_before - MIN_EPISODE_DAMAGE_ENERGY_J)
+	return maxf(0.0, energy_after - _free_energy_j) \
+		- maxf(0.0, energy_before - _free_energy_j)
 
 
 func _linear_speed(state: PackedFloat64Array) -> float:
@@ -530,15 +556,15 @@ func _apply_hull_impact(values: PackedFloat64Array, region: int, energy_j: float
 	for weight in faces:
 		total_weight += weight
 	if total_weight <= 0.0:
-		values[region] = clampf(values[region] + energy_j / BODY_DAMAGE_ENERGY_J, 0.0, 1.0)
+		values[region] = clampf(values[region] + energy_j / _body_energy_j, 0.0, 1.0)
 	else:
 		for face in faces.size():
 			if faces[face] <= 0.0:
 				continue
 			var face_energy := energy_j * faces[face] / total_weight
 			var target := region if face == faces.size() - 1 else face
-			values[target] = clampf(values[target] + face_energy / BODY_DAMAGE_ENERGY_J, 0.0, 1.0)
-	values[DRIVE] = clampf(values[DRIVE] + energy_j / DRIVE_DAMAGE_ENERGY_J, 0.0, 1.0)
+			values[target] = clampf(values[target] + face_energy / _body_energy_j, 0.0, 1.0)
+	values[DRIVE] = clampf(values[DRIVE] + energy_j / _drive_energy_j, 0.0, 1.0)
 
 
 ## The contacting probe, not the travel direction, owns the damaged face. Returns BODY_BOTTOM + 2 slots (faces,
@@ -610,7 +636,7 @@ func _apply_wheel_wall_impact(
 			continue
 		var corner_energy := energy_j * contact_weights[corner] / total_weight
 		values[SUSPENSION_BASE + corner] = clampf(
-			values[SUSPENSION_BASE + corner] + corner_energy / SUSPENSION_DAMAGE_ENERGY_J,
+			values[SUSPENSION_BASE + corner] + corner_energy / _suspension_energy_j,
 			0.0, 1.0,
 		)
 

@@ -40,7 +40,7 @@ using openrc::ground_vehicle::Surface;
 using openrc::ground_vehicle::Vec3;
 
 constexpr const char *kBackendVersion = "openrc-ground-vehicle-native-evaluate-v3";
-constexpr const char *kSolverVersion = "openrc-ground-vehicle-dynamics-rk4-v8";
+constexpr const char *kSolverVersion = "openrc-ground-vehicle-dynamics-rk4-v9";
 constexpr int64_t kAbiVersion = 1;
 constexpr int64_t kStateSize = 31;
 constexpr int64_t kMaximumHullProbes = 64;
@@ -288,6 +288,9 @@ bool read_model(const godot::Dictionary &dictionary, Model &model, std::string &
 	}
 	READ_MODEL_SCALAR(sprung_mass_kg)
 	READ_MODEL_SCALAR(unsprung_mass_kg)
+	if (dictionary.has("drag_area_m2")) {
+		READ_MODEL_SCALAR(drag_area_m2)
+	}
 	READ_MODEL_SCALAR(wheel_spin_inertia_kg_m2)
 	READ_MODEL_SCALAR(gravity_m_per_s2)
 	READ_MODEL_SCALAR(arm_inner_offset_m)

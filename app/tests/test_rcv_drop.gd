@@ -74,6 +74,9 @@ func _center_of_mass_down(x: PackedFloat64Array, model: Dictionary) -> float:
 
 func _drop(id: String, model: Dictionary, gap: float, hz: int, inverted: bool) -> Dictionary:
 	var label := "%s %s %.2f m %d Hz" % [id, "roof" if inverted else "tires", gap, hz]
+	# Compared with exact free fall. test_rcv_air_drag.gd covers the air.
+	model = model.duplicate(true)
+	model.erase("drag_area_m2")
 	var start := Vehicle.initialize(model, _flat)
 	_check(start.ok, label + " flat start")
 	if not start.ok:

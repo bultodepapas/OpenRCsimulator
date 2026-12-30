@@ -1,9 +1,11 @@
-## RCV-water v1. Estimated open-truck displacement, not a sealed hull model.
+## RCV-water v2. Estimated displacement of an open vehicle, not a sealed hull model.
+## Each vehicle declares its own water cells. The constants below are
+## the MT8 estimate, used by models that declare none, such as laboratory fixtures.
 ## Memoryless float64 loads: applied before the coupled tire/friction solve.
 extends RefCounted
 
 const M := preload("res://physics/math3d.gd")
-const VERSION := "openrc-rcv-environment-v1"
+const VERSION := "openrc-rcv-environment-v2"
 const DENSITY_KG_M3 := 998.0
 const BODY_CELL_VOLUME_M3 := 0.00035
 const WHEEL_VOLUME_M3 := 0.00030
@@ -12,6 +14,9 @@ const BODY_CELL_AREA_M2 := 0.009
 const BODY_CD := 1.05
 const WHEEL_CD := 1.10
 const SPIN_DRAG_N_M_S2 := 0.00015
+## Half spacing forward, half spacing right and offset down of the four body cells
+## from the sprung center of gravity.
+const BODY_CELL_OFFSET_M := [0.13, 0.08, -0.015]
 const WET_MAX_STEP_S := 1.0 / 480.0
 const MUD_MU := 0.30
 const MUD_ROLLING := 4.5
@@ -48,9 +53,10 @@ static func submerged_fraction(center_down: float, water_up: float, radius: floa
 	return u * u * (3.0 - 2.0 * u)
 
 
-static func _cell_offset(geometry: Dictionary, cell: int) -> PackedFloat64Array:
+static func _cell_offset(geometry: Dictionary, spacing: PackedFloat64Array, cell: int) -> PackedFloat64Array:
 	if cell >= 4: return geometry.hub_position_body[cell - 4]
-	return PackedFloat64Array([0.13 if cell < 2 else -0.13, -0.08 if cell % 2 == 0 else 0.08, -0.015])
+	return PackedFloat64Array([spacing[0] if cell < 2 else -spacing[0],
+		-spacing[1] if cell % 2 == 0 else spacing[1], spacing[2]])
 
 
 static func evaluate(state: PackedFloat64Array, model: Dictionary, geometry: Dictionary,
@@ -67,12 +73,18 @@ static func evaluate(state: PackedFloat64Array, model: Dictionary, geometry: Dic
 	var velocity := PackedFloat64Array([state[3], state[4], state[5]])
 	var rate := PackedFloat64Array([state[10], state[11], state[12]])
 	var gravity := float(model.gravity_m_per_s2)
+	var spacing: PackedFloat64Array = model.get("water_cell_offset_m", PackedFloat64Array(BODY_CELL_OFFSET_M))
+	var cell_radius := float(model.get("water_cell_radius_m", BODY_CELL_RADIUS_M))
+	var cell_area := float(model.get("water_cell_area_m2", BODY_CELL_AREA_M2))
+	var cell_volume := float(model.get("water_cell_volume_m3", BODY_CELL_VOLUME_M3))
+	var wheel_volume := float(model.get("water_wheel_volume_m3", WHEEL_VOLUME_M3))
+	var spin_drag := float(model.get("water_wheel_spin_drag_n_m_s2", SPIN_DRAG_N_M_S2))
 	var offsets: Array[PackedFloat64Array] = []
 	var points: Array[PackedFloat64Array] = []
 	if prime.is_valid():
 		var xy := PackedFloat64Array()
 		for cell in 8:
-			var offset := _cell_offset(geometry, cell)
+			var offset := _cell_offset(geometry, spacing, cell)
 			offsets.append(offset)
 			var point := M.add(position, M.q_rotate(q, offset))
 			points.append(point)
@@ -82,7 +94,7 @@ static func evaluate(state: PackedFloat64Array, model: Dictionary, geometry: Dic
 	for cell in 8:
 		var wheel := cell >= 4
 		var index := cell % 4
-		var r := offsets[cell] if not offsets.is_empty() else _cell_offset(geometry, cell)
+		var r := offsets[cell] if not offsets.is_empty() else _cell_offset(geometry, spacing, cell)
 		var point := points[cell] if not points.is_empty() else M.add(position, M.q_rotate(q, r))
 		var raw: Variant = road.call(point[0], point[1])
 		if typeof(raw) != TYPE_DICTIONARY or not surface_is_valid(raw):
@@ -90,7 +102,7 @@ static func evaluate(state: PackedFloat64Array, model: Dictionary, geometry: Dic
 		var surface: Dictionary = raw
 		var depth := float(surface.get("water_depth_m", 0.0))
 		var water_up := float(surface.get("water_height_m", 0.0))
-		var radius := float(model.tire_radius_m) if wheel else BODY_CELL_RADIUS_M
+		var radius := float(model.tire_radius_m) if wheel else cell_radius
 		# Clip occupancy to the water column, excluding volume inside the solid bed.
 		# This also makes forces continuous as local depth tends to zero at shore.
 		var fraction := maxf(0.0, submerged_fraction(point[2], water_up, radius) \
@@ -105,10 +117,10 @@ static func evaluate(state: PackedFloat64Array, model: Dictionary, geometry: Dic
 		if fraction == 0.0: continue
 		var point_velocity: PackedFloat64Array = geometry.hub_speed_body[index] if wheel else M.add(velocity, M.cross(rate, r))
 		var world_velocity := M.q_rotate(q, point_velocity)
-		var area := PI * radius * radius if wheel else BODY_CELL_AREA_M2
+		var area := PI * radius * radius if wheel else cell_area
 		var cd := WHEEL_CD if wheel else BODY_CD
 		var drag := M.scale(world_velocity, -0.5 * DENSITY_KG_M3 * cd * area * fraction * M.norm(world_velocity))
-		var lift := DENSITY_KG_M3 * gravity * fraction * (WHEEL_VOLUME_M3 if wheel else BODY_CELL_VOLUME_M3)
+		var lift := DENSITY_KG_M3 * gravity * fraction * (wheel_volume if wheel else cell_volume)
 		var force_world := M.add(drag, PackedFloat64Array([0.0, 0.0, -lift]))
 		var force := M.q_rotate(qc, force_world)
 		var moment := M.cross(r, force)
@@ -122,7 +134,7 @@ static func evaluate(state: PackedFloat64Array, model: Dictionary, geometry: Dic
 			rhs[6 + index] += M.dot(geometry.hub_position_derivative_body[index], force)
 			var spin_axis: PackedFloat64Array = geometry.spin_axis_body[index]
 			var spin := state[21 + index] + M.dot(rate, spin_axis)
-			var torque := -SPIN_DRAG_N_M_S2 * fraction * absf(spin) * spin
+			var torque := -spin_drag * fraction * absf(spin) * spin
 			rhs[10 + index] += torque
 			for axis in 3: rhs[3 + axis] += spin_axis[axis] * torque
 			result.drag_power_w += torque * spin

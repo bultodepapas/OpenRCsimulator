@@ -14,6 +14,12 @@ SOURCE = Path("research/crash-economics/cost-profiles.json")
 OUTPUT = Path("app/data/economy/cost-profiles.json")
 FORMAT = "openrc-cost-profiles v3"
 POLICY = "local-contact-v2"
+# Depth limits do not depend on size. The hull spring (app/physics/hull_contact.gd) is normalized by mass, so depth
+# measures vertical speed, about 7.6 mm for each m/s at any weight: equal limits already mean equal impact speed.
+# The speed that breaks similar structures of one material does not grow with size either. Only an airplane with its
+# own crash depth (`crash_tolerance.crash_depth`) against the shared 0.08 m gets other limits.
+SHARED_CRASH_DEPTH_M = 0.08
+DEPTH_STEP_M = 0.0005
 
 
 def digest(data: bytes) -> str:
@@ -91,6 +97,7 @@ def build(root: Path = ROOT) -> dict:
         if physical.get("propulsion", {}).get("propeller"):
             known.add(("propeller", "propeller/" + physical["propulsion"]["id"]))
         seen: set[tuple[str, str]] = set()
+        part_prices = {c["id"]: c["quantity"] * c["unit_minor"] for c in profile["components"]}
         for zone in profile["zones"]:
             if set(zone) != {"source", "probe_id", "component_ids", "response", "component_responses"}:
                 raise ValueError("invalid zone fields")
@@ -102,8 +109,10 @@ def build(root: Path = ROOT) -> dict:
             if not isinstance(overrides, dict) or (len(zone["component_ids"]) > 1 and set(overrides) != set(zone["component_ids"])) or not set(overrides) <= set(zone["component_ids"]):
                 raise ValueError("multi-target zones require explicit per-component responses")
             _validate_response(zone["response"], set(zone["component_ids"]))
+            _refuse_costly_service(aircraft_id, key[1], zone["response"].get("service_minor_by_component", {}), part_prices)
             for ident, response in overrides.items():
                 _validate_response(response, {ident})
+                _refuse_costly_service(aircraft_id, key[1], response.get("service_minor_by_component", {}), part_prices)
         if seen != known:
             raise ValueError(f"{aircraft_id}: missing qualified zones {known - seen}")
         if profile["propeller_component_id"] and profile["propeller_component_id"] not in component_ids:
@@ -126,9 +135,11 @@ def build(root: Path = ROOT) -> dict:
                 raise ValueError("invalid propeller follow-up action")
             if follow["middle_action"] == "repair":
                 build_runtime._require_int(follow["service_minor"], "propeller follow-up service")
+                _refuse_costly_service(aircraft_id, "propeller follow-up", {follow["component_id"]: follow["service_minor"]}, part_prices)
             elif follow["service_minor"] is not None:
                 raise ValueError("non-repair follow-up cannot charge a service")
-        if followup_ids != set(profile["propeller_inspection_ids"]) - {profile["propeller_component_id"]}:
+        # A row for the propeller itself is optional: it states when a folding propeller survives a touch.
+        if followup_ids | {profile["propeller_component_id"]} != set(profile["propeller_inspection_ids"]) | {profile["propeller_component_id"]}:
             raise ValueError("common propeller follow-up coverage is incomplete")
         _validate_purchase_book(profile["packages"], profile["components"])
         _validate_labor(profile["labor_policy"], component_ids)
@@ -143,8 +154,34 @@ def build(root: Path = ROOT) -> dict:
             hashes.append(digest((root / "app" / battery.group(1).removeprefix("res://")).read_bytes()))
         if sorted(set(hashes)) != profile["source_hashes"]:
             raise ValueError(f"{aircraft_id}: selected installation changed; review source hashes, mappings and prices before authoring")
-        result["aircraft"][aircraft_id] = dict(profile)
+        result["aircraft"][aircraft_id] = {**profile, "zones": _scaled_zones(profile["zones"], depth_scale(physical))}
     return result
+
+
+def depth_scale(physical: dict) -> float:
+    """Return the factor for the depth limits of one airplane: how much deeper than usual it survives."""
+    tolerance = physical.get("crash_tolerance", {}).get("crash_depth")
+    return tolerance["value"] / SHARED_CRASH_DEPTH_M if tolerance else 1.0
+
+
+def _scaled_response(rule: dict, scale: float) -> dict:
+    if rule.get("channel") != "depth_m":
+        return rule
+    limits = [round(round(rule[key] * scale / DEPTH_STEP_M) * DEPTH_STEP_M, 4) for key in ("clear_below", "replace_at")]
+    return {**rule, "clear_below": limits[0], "replace_at": limits[1]}
+
+
+def _scaled_zones(zones: list[dict], scale: float) -> list[dict]:
+    return [{**zone, "response": _scaled_response(zone["response"], scale),
+             "component_responses": {ident: _scaled_response(rule, scale)
+                                     for ident, rule in zone["component_responses"].items()}} for zone in zones]
+
+
+def _refuse_costly_service(aircraft_id: str, where: str, services: dict[str, int], parts: dict[str, int]) -> None:
+    """A repair dearer than the new part would make a hard hit cheaper than a light one."""
+    for ident, amount in services.items():
+        if amount > parts[ident]:
+            raise ValueError(f"{aircraft_id}: {where} asks {amount} to service {ident}, more than a new one ({parts[ident]})")
 
 
 def _validate_response(rule: object, targets: set[str]) -> None:

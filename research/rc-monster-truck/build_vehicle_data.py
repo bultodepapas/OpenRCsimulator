@@ -130,6 +130,17 @@ def build(spec_path: Path, glb_path: Path) -> dict[str, Any]:
         "hull_contact_stiffness_n_per_m": q(15000.0, "N/m", "estimated", estimate),
         "hull_contact_damping_n_s_per_m": q(150.0, "N s/m", "estimated", estimate),
         "hull_contact_friction_scale": q(0.60, "1", "estimated", estimate),
+        "drag_area_m2": q(0.11, "m^2", "estimated", "Estimated drag coefficient 0.8 for an open truck with large exposed tires times the 0.137 m^2 frontal silhouette of the drawn vehicle, wheels included, rasterized at 1.5 mm. No wind-tunnel or coast-down test exists."),
+        "water_cell_offset_m": q([0.13, 0.08, -0.015], "m", "estimated", "MT8 water estimate (RCV-water): an open truck displaces 2.6 L when covered, 47% of its 5.52 kg. No immersion test exists. Four body cells: half spacing forward, half spacing right and offset down from the sprung CG."),
+        "water_cell_radius_m": q(0.065, "m", "estimated", "MT8 water estimate (RCV-water): an open truck displaces 2.6 L when covered, 47% of its 5.52 kg. No immersion test exists."),
+        "water_cell_area_m2": q(0.009, "m^2", "estimated", "MT8 water estimate (RCV-water): an open truck displaces 2.6 L when covered, 47% of its 5.52 kg. No immersion test exists."),
+        "water_cell_volume_m3": q(0.00035, "m^3", "estimated", "MT8 water estimate (RCV-water): an open truck displaces 2.6 L when covered, 47% of its 5.52 kg. No immersion test exists."),
+        "water_wheel_volume_m3": q(0.0003, "m^3", "estimated", "MT8 water estimate (RCV-water): an open truck displaces 2.6 L when covered, 47% of its 5.52 kg. No immersion test exists."),
+        "water_wheel_spin_drag_n_m_s2": q(0.00015, "N m s^2", "estimated", "MT8 water estimate (RCV-water): an open truck displaces 2.6 L when covered, 47% of its 5.52 kg. No immersion test exists."),
+        "impact_body_energy_j": q(180.0, "J", "estimated", "MT8 damage estimate for gameplay. No crash test exists."),
+        "impact_drive_energy_j": q(300.0, "J", "estimated", "MT8 damage estimate for gameplay. No crash test exists."),
+        "impact_suspension_energy_j": q(20.0, "J", "estimated", "MT8 damage estimate for gameplay. No crash test exists."),
+        "impact_free_energy_j": q(2.0, "J", "estimated", "MT8 damage estimate for gameplay. No crash test exists."),
     }
 
     return {

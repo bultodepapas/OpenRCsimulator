@@ -144,6 +144,15 @@ def _parse_aircraft_routes(text: str) -> dict[str, str]:
     return routes
 
 
+def floatplane_routes(root: Path) -> dict[str, str]:
+    """Floatplanes start as a Home activity, outside the aircraft catalog. Each data file is one route."""
+    routes: dict[str, str] = {}
+    for path in sorted((root / "app/data/floatplanes").glob("*.json")):
+        source, _ = _read_json(path)
+        routes[_require_string(source.get("id"), f"{path.name}.id")] = f"res://data/floatplanes/{path.name}"
+    return routes
+
+
 def _aircraft_catalog_discovery_identity(source_bytes: bytes) -> tuple[str, dict[str, str]]:
     """Hash UTF-8 catalog text with canonical LF endings and discover its fixed routes."""
     try:
@@ -675,6 +684,7 @@ def _load_context(root: Path) -> dict[str, Any]:
     except OSError as exc:
         _fail(f"cannot read aircraft catalog source: {exc}")
     aircraft_catalog_sha256, routes = _aircraft_catalog_discovery_identity(catalog_bytes)
+    routes = {**routes, **floatplane_routes(root)}
     route_sources: dict[str, dict[str, Any]] = {}
     for aircraft_id, data_uri in routes.items():
         relative = PurePosixPath(data_uri.removeprefix("res://"))
@@ -944,7 +954,7 @@ def validate_runtime_document(document: dict[str, Any], context: dict[str, Any])
             _fail(f"runtime aircraft: unknown catalog route {aircraft_id}")
         dossier_by_id[aircraft_id] = dossier
     if set(dossier_by_id) != set(expected_ids):
-        _fail("runtime dossier route coverage must exactly match app/app_state/aircraft_catalog.gd")
+        _fail("runtime dossier route coverage must exactly match app/app_state/aircraft_catalog.gd and app/data/floatplanes")
 
     for aircraft_id in expected_ids:
         dossier = dossier_by_id[aircraft_id]

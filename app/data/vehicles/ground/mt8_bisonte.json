@@ -316,6 +316,76 @@
       "unit": "1",
       "kind": "estimated",
       "source": "Engineering estimate for an electric 4WD simulation baseline; no physical weighing, spring, tire, torque, or handling measurements were supplied."
+    },
+    "drag_area_m2": {
+      "value": 0.11,
+      "unit": "m^2",
+      "kind": "estimated",
+      "source": "Estimated drag coefficient 0.8 for an open truck with large exposed tires times the 0.137 m^2 frontal silhouette of the drawn vehicle, wheels included, rasterized at 1.5 mm. No wind-tunnel or coast-down test exists."
+    },
+    "water_cell_offset_m": {
+      "value": [
+        0.13,
+        0.08,
+        -0.015
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "MT8 water estimate (RCV-water): an open truck displaces 2.6 L when covered, 47% of its 5.52 kg. No immersion test exists. Four body cells: half spacing forward, half spacing right and offset down from the sprung CG."
+    },
+    "water_cell_radius_m": {
+      "value": 0.065,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "MT8 water estimate (RCV-water): an open truck displaces 2.6 L when covered, 47% of its 5.52 kg. No immersion test exists."
+    },
+    "water_cell_area_m2": {
+      "value": 0.009,
+      "unit": "m^2",
+      "kind": "estimated",
+      "source": "MT8 water estimate (RCV-water): an open truck displaces 2.6 L when covered, 47% of its 5.52 kg. No immersion test exists."
+    },
+    "water_cell_volume_m3": {
+      "value": 0.00035,
+      "unit": "m^3",
+      "kind": "estimated",
+      "source": "MT8 water estimate (RCV-water): an open truck displaces 2.6 L when covered, 47% of its 5.52 kg. No immersion test exists."
+    },
+    "water_wheel_volume_m3": {
+      "value": 0.0003,
+      "unit": "m^3",
+      "kind": "estimated",
+      "source": "MT8 water estimate (RCV-water): an open truck displaces 2.6 L when covered, 47% of its 5.52 kg. No immersion test exists."
+    },
+    "water_wheel_spin_drag_n_m_s2": {
+      "value": 0.00015,
+      "unit": "N m s^2",
+      "kind": "estimated",
+      "source": "MT8 water estimate (RCV-water): an open truck displaces 2.6 L when covered, 47% of its 5.52 kg. No immersion test exists."
+    },
+    "impact_body_energy_j": {
+      "value": 180.0,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "MT8 damage estimate for gameplay. No crash test exists."
+    },
+    "impact_drive_energy_j": {
+      "value": 300.0,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "MT8 damage estimate for gameplay. No crash test exists."
+    },
+    "impact_suspension_energy_j": {
+      "value": 20.0,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "MT8 damage estimate for gameplay. No crash test exists."
+    },
+    "impact_free_energy_j": {
+      "value": 2.0,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "MT8 damage estimate for gameplay. No crash test exists."
     }
   }
 }

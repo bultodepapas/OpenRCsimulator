@@ -876,6 +876,8 @@ func _observe_event(event: Dictionary, bindings: Dictionary) -> bool:
 		else:
 			_open_contacts[episode] = event.tick
 	if event.source == "propeller" and event.event_type == "strike":
+		if DamageAssessment.propeller_folds_clear(_damage_profile, event, str(dossier.get("propeller_component_id", ""))):
+			return false
 		if not _confirmed_facts.has("propeller_strike"):
 			_confirmed_facts.propeller_strike = event.duplicate(true)
 		_fact_revisions.propeller_strike = _revision + 1
@@ -896,7 +898,7 @@ func _observe_event(event: Dictionary, bindings: Dictionary) -> bool:
 	if not resolved.get("matched", false):
 		_unmapped_evidence = true
 	if resolved.get("matched", false) and event.response == "terminal" \
-		and not (event.source == "lake" and event.get("material") == "water"):
+		and not DamageAssessment.is_water_exposure(event):
 		_terminal_qualified = true
 	var targets: Array = resolved.get("components", []) if resolved.get("matched", false) else _contact_components(event, bindings)
 	var relevant := false
@@ -939,7 +941,7 @@ func _observe_event(event: Dictionary, bindings: Dictionary) -> bool:
 		changed = _add_unresolved("Contact has no unambiguous economic component binding.") or changed
 	if not _profile_error.is_empty():
 		changed = _add_unresolved("Compatible local game assessment is unavailable.") or changed
-	if event.source == "lake" and event.get("material") == "water":
+	if DamageAssessment.is_water_exposure(event):
 		if not _confirmed_facts.has("water_exposure"):
 			_confirmed_facts.water_exposure = event.duplicate(true)
 			changed = true

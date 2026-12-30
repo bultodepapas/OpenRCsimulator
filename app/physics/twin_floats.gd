@@ -7,7 +7,7 @@ const Boat := preload("res://physics/boat/model.gd")
 const M := Boat.M
 const RB := Boat.RB
 const Lake := Boat.Lake
-const LAW := "stepped-twin-calm-v2"
+const LAW := "stepped-twin-calm-v3"
 const RADIUS := 1.24
 const BLADE_END := 0.56
 const BLADE_ARM := -0.91
@@ -45,8 +45,10 @@ func prepare(geometry: Script, cg_le: PackedFloat64Array, native_hull: RefCounte
 				for strip in [-0.75, -0.25, 0.25, 0.75]:
 					var y: float = side + origin[1] + beam * strip
 					var z: float = bottom - absf(strip) * beam * geometry.CHINE_RISE_PER_HALF_BEAM
+					var rise: float = (float(a[2]) - float(b[2]) \
+							- absf(strip) * (float(a[1]) - float(b[1])) * geometry.CHINE_RISE_PER_HALF_BEAM) / length
 					cells.append_array(PackedFloat64Array([x, y, z, geometry.FLOAT_DECK + origin[2],
-							0.5 * beam * length / count]))
+							0.5 * beam * length / count, rise]))
 		keels.append_array(M.add(origin, M.v3(BLADE_ARM, side, BLADE_END)))
 
 
@@ -68,10 +70,10 @@ func _active_cells(body: PackedFloat64Array, lake: Dictionary, shore := NAN) -> 
 	if shore < -RADIUS: return PackedFloat64Array()
 	var subset := PackedFloat64Array()
 	var att := RB._att(body)
-	for i in range(0, cells.size(), 5):
+	for i in range(0, cells.size(), Boat.CELL):
 		var offset := M.q_rotate(att, cells.slice(i, i+3))
 		if Lake._contains(lake.shoreline_ne_m, body[0]+offset[0], body[1]+offset[1]):
-			subset.append_array(cells.slice(i, i+5))
+			subset.append_array(cells.slice(i, i+Boat.CELL))
 	return subset
 
 

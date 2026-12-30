@@ -26,7 +26,7 @@ class CostProfileTests(unittest.TestCase):
     def test_generated_and_registered_modes(self):
         document = build_profiles.build()
         self.assertEqual(build_profiles.render(document), (build_profiles.ROOT / build_profiles.OUTPUT).read_bytes())
-        self.assertEqual(22, len(document["aircraft"]))
+        self.assertEqual(25, len(document["aircraft"]))
         for aircraft_id in ("extra-300-electric", "impulso-xl", "stik-electric-6s", "turbo-lumber-evolution", "moonrunner-x99"):
             self.assertEqual(2, len(document["aircraft"][aircraft_id]["source_hashes"]))
 
@@ -112,7 +112,28 @@ class CostProfileTests(unittest.TestCase):
         for aircraft, component in (("p51d-mustang-120", "muffler_pair"), ("f4u-corsair-250", "throttle_choke_servos")):
             follow = next(r for r in document["aircraft"][aircraft]["propeller_followups"] if r["component_id"] == component)
             self.assertEqual(45.0, follow["replace_speed_mps"])
-            self.assertEqual(20000.0, follow["replace_rpm"])
+            self.assertEqual(10000.0, follow["replace_rpm"])
+
+    def test_service_dearer_than_a_new_part_is_refused(self):
+        def zone_service(doc):
+            profile = doc["aircraft"]["jensen-das-ugly-stik-60"]
+            zone = next(z for z in profile["zones"] if z["probe_id"] == "probe_spinner_tip")
+            zone["response"]["service_minor_by_component"]["spinner"] = 2299
+        self.mutate_source(zone_service, "more than a new one")
+
+        def followup_service(doc):
+            doc["aircraft"]["jensen-das-ugly-stik-60"]["propeller_followups"][0]["service_minor"] = 10000000
+        self.mutate_source(followup_service, "more than a new one")
+
+    def test_depth_limits_follow_structure_and_not_size(self):
+        """Depth measures vertical speed at any weight, so only the structure's own crash depth changes a limit."""
+        self.assertEqual(1.0, build_profiles.depth_scale({}))
+        self.assertEqual(1.5, build_profiles.depth_scale({"crash_tolerance": {"crash_depth": {"value": 0.12}}}))
+        limits = {}
+        for ident, profile in build_profiles.build()["aircraft"].items():
+            limits[ident] = {z["response"]["replace_at"] for z in profile["zones"] if z["response"].get("channel") == "depth_m"}
+        self.assertEqual({0.0375}, limits.pop("moonrunner-x99"))
+        self.assertEqual({0.025}, set().union(*limits.values()))
 
     def test_moonrunner_adapter_and_mount_have_disjoint_declared_coverage(self):
         profile = build_profiles.build()["aircraft"]["moonrunner-x99"]
@@ -137,6 +158,24 @@ class CostProfileTests(unittest.TestCase):
         with patch.object(Path, "read_bytes", read):
             with self.assertRaisesRegex(ValueError, "installation changed"):
                 build_profiles.build()
+
+    def test_every_report_assumption_is_translated(self):
+        """The report prints these sentences, so each language needs its own."""
+        document = build_profiles.build()
+        sentences = set(document["assumptions"]).union(*(p["assumptions"] for p in document["aircraft"].values()))
+        for path in sorted((build_profiles.ROOT / "app/i18n").glob("*.po")):
+            entries, key, field = {}, "", ""
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.startswith("msgid "):
+                    key, field = json.loads(line[6:]), "msgid"
+                elif line.startswith("msgstr "):
+                    entries[key], field = json.loads(line[7:]), "msgstr"
+                elif line.startswith('"') and field == "msgid":
+                    key += json.loads(line)
+                elif line.startswith('"'):
+                    entries[key] += json.loads(line)
+            with self.subTest(language=path.stem):
+                self.assertEqual([], sorted(text for text in sentences if not entries.get(text)))
 
     def test_pack_change_requires_review(self):
         original = Path.read_bytes
