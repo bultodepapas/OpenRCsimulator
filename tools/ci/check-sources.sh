@@ -13,6 +13,7 @@ python3 research/extra-300/ex14/ground_effect_vlm.py --check
 python3 research/extra-300/ex05/derive_physics.py --check
 python3 research/extra-300/ex05/test_physics_invariants.py
 python3 research/f4u-corsair/F4U-07/test_physics_invariants.py
+python3 research/crash-economics/test_vehicle_costs.py
 python3 research/p51/p51-05/derive_physics.py --check
 python3 research/big-gasser/fit_ground_effect.py --check
 python3 research/big-gasser/build_aircraft.py --check
