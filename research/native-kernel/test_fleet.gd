@@ -6,27 +6,6 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const NativeStage := preload("res://sim/native_stage.gd")
 const WindConfig := preload("res://physics/wind_config.gd")
 
-# Captured typed values from the real FS64V rejecting midpoint, paired 2026-12-17 renewal 2 (not decimal re-serialization).
-const FS64V_TRIAL_HEX := (
-	"1c00000003000000210000000d00000058dce17c1c002e403f14b49d617f47c0b8190ac25e28cebf86209560f460773f879f" +
-	"7bc724b42abf3cdc5a19a21d68bfa751ac064d9fe63fa15b9e10c37f893f489317f6f4a08ebfdcc9cf29be9fe63f53061db9" +
-	"ac8c4abf456453f6829c94bf003b328765412fbf210000001600000000000000000000007e1e48838021c83f897d2f86f81f" +
-	"784000000000000000003a5cfdb1bb74983f0000000000000000000000000000000000000000000000000000000000000040" +
-	"000000000000000000000000000000000000000000000000666666666666f23f00000000000000000000000000000000d01e" +
-	"6543ade2ecbf00000000000000000000000000000000000000000000f03fe24e7ba72437463f2149e129287c4a3f85f5c316" +
-	"a309423f030001009999999999d90a40"
-)
-const FS64V_CONTEXT_HEX := (
-	"1c00000008000000210000000e000000000000000000000031c3be5351c09a3fe08ff3177db8b43fff2a9b65ad1b983f91b0" +
-	"dc04cd5b2e409bed2dd4ce8e47c0000000000000f03fa3752f477ba32d40a181a176ce8e47c0000000000000f03f4b1a63de" +
-	"a3ff2d40dd8bec9ad86147c0000000000000f03ffdb81ec591a8f5bf210000000400000031c3be5351c09a3fe08ff3177db8" +
-	"b43fff2a9b65ad1b983f00000000000000002100000005000000fc88dd9e76ee9cbf4ae5891507ad82bf4ae5891507ad823f" +
-	"0a0115f3cd0985bf0000000000000000030001005555555555d50a4003000000000000000300000000000000010000000000" +
-	"00000100000000000000"
-)
-const FS64V_HISTORICAL_AIRCRAFT_SHA := "c42f72ac9f714e67801466fdd652f7bd214f59cc6577340ace348752f2f9a91a"
-const FS64V_AIRCRAFT_SHA := "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929"
-const FS64V_CAUSE_BYTES_HEX := "2100000007000000" + "00000000000000000000000000000000a59355eb600e90bf442c89836c0a903f7568783d530e903fc33e12cb9613343f85580189a0cd453f"
 
 var _checks := 0
 var _failures := 0
@@ -95,19 +74,6 @@ class RefusalFleet:
 
 	func _build_fleet_session(_row: Dictionary, requested_backend: String) -> Dictionary:
 		return (reference_result if requested_backend == "gdscript_reference" else native_result).duplicate(true)
-
-
-class RuntimeRouteFleet:
-	extends Fleet
-	var runtime_calls := 0
-	var normal_calls := 0
-
-	func _fleet_runtime_case(_row: Dictionary, _warmup: int, _samples: int) -> void:
-		runtime_calls += 1
-
-	func _fleet_execute(_row: Dictionary, requested: String, _warmup: int, _samples: int) -> Dictionary:
-		normal_calls += 1
-		return {complete = false, requested = requested, error = "synthetic incomplete run"}
 
 
 class TerminalRouteFleet:
@@ -279,82 +245,6 @@ func _run_fake(fleet: Object, requested: String, failure := "", fail_at := -1,
 	return result
 
 
-func _runtime_proof_fixture(row: Dictionary, warmup: int, samples: int) -> Dictionary:
-	var tick: int = row.expected_runtime_tick
-	var body := PackedFloat64Array()
-	body.resize(13)
-	body[6] = 1.0
-	var continuous := PackedFloat64Array()
-	continuous.resize(22)
-	continuous[8] = 2.0
-	continuous[18] = 1.0
-	var aux := PackedFloat64Array()
-	aux.resize(14)
-	var inputs := PackedFloat64Array()
-	inputs.resize(4)
-	var deflections := PackedFloat64Array()
-	deflections.resize(5)
-	var tick_time: float = float(tick) * (1.0 / 240.0)
-	var trial := [body, continuous, tick_time + (1.0 / 240.0)]
-	var context := [aux, inputs, deflections, tick_time, 0.0, 0.0, false, false]
-	var end := {tick = tick, fault = Fleet.GLOW_REVERSE_FAULT, crashed = false, paused = true,
-		held = false, pause_reason = "simulation fault: " + Fleet.GLOW_REVERSE_FAULT}
-	var cause := {code = Fleet.GLOW_REVERSE_CODE, origin = "feed_endpoint", feed_factor = 0.0, rpm = 0.0,
-		demand_nm = -0.02, friction_nm = 0.01, prop_load_torque_nm = 0.02,
-		axial_acceleration_rad_s2 = 0.0, rotor_inertia_kg_m2 = 0.01}
-	var native_cause := cause.duplicate(true)
-	return {code = Fleet.GLOW_REVERSE_CODE, origin = "feed_endpoint", accepted_ticks = tick,
-		attempted_tick = tick + 1, requested_ticks = warmup + samples,
-		warmup_completed = mini(warmup, tick), samples_completed = maxi(0, tick - warmup),
-		prefix_boundaries = tick + 1, reference_prefix_sha256 = "a".repeat(64),
-		native_prefix_sha256 = "a".repeat(64), prefix_equal_every_tick = true,
-		terminal_equal = true, reference_rollback = true, native_rollback = true,
-		reference_end = end.duplicate(true), native_end = end.duplicate(true),
-		reference_identity = {backend = "gdscript_reference"}, reference_owner_retained = true,
-		reference_aircraft_sha256 = "c".repeat(64), native_aircraft_sha256 = "c".repeat(64),
-		native_identity = {backend = "native", abi_version = 2}, native_owner_retained = true,
-		native_covered_every_tick = true, reference_input_reads = tick + 1, native_input_reads = tick + 1,
-		native_stage_calls = 4 * tick + 4, native_context_calls = tick + 1,
-		rejected_stage_calls = 4, rejected_context_calls = 1,
-		native_diagnostic_stage_call = 4 * tick + 4, native_diagnostic_context_call = tick + 1,
-		trial_equal = true, context_equal = true, reference_result_empty = true,
-		trial_bytes_hex = var_to_bytes(trial).hex_encode(), trial_sha256 = Fleet._fleet_bytes_sha(trial),
-		native_trial_bytes_hex = var_to_bytes(trial).hex_encode(), native_trial_sha256 = Fleet._fleet_bytes_sha(trial),
-		context_bytes_hex = var_to_bytes(context).hex_encode(), context_sha256 = Fleet._fleet_bytes_sha(context),
-		native_context_bytes_hex = var_to_bytes(context).hex_encode(), native_context_sha256 = Fleet._fleet_bytes_sha(context),
-		reference_cause = cause.duplicate(true), native_cause = native_cause}
-
-
-## The rejection both backends observed on the FS64V: the only declared source-domain boundary.
-func _fs64v_proof(row: Dictionary, warmup: int, samples: int) -> Dictionary:
-	var observed := _runtime_proof_fixture(row, warmup, samples)
-	var trial: Array = bytes_to_var(FS64V_TRIAL_HEX.hex_decode())
-	var context: Array = bytes_to_var(FS64V_CONTEXT_HEX.hex_decode())
-	_replace_runtime_payload(observed, "trial", trial)
-	_replace_runtime_payload(observed, "context", context)
-	observed.reference_aircraft_sha256 = FS64V_AIRCRAFT_SHA
-	observed.native_aircraft_sha256 = FS64V_AIRCRAFT_SHA
-	var cause_values: PackedFloat64Array = bytes_to_var(FS64V_CAUSE_BYTES_HEX.hex_decode())
-	var cause_fields := ["feed_factor", "rpm", "demand_nm", "friction_nm", "prop_load_torque_nm",
-		"axial_acceleration_rad_s2", "rotor_inertia_kg_m2"]
-	for index: int in cause_fields.size():
-		observed.reference_cause[cause_fields[index]] = cause_values[index]
-		observed.native_cause[cause_fields[index]] = cause_values[index]
-	observed.rejected_stage_calls = 2
-	observed.native_stage_calls = 4 * 805 + 2
-	observed.native_diagnostic_stage_call = observed.native_stage_calls
-	return observed
-
-
-func _replace_runtime_payload(proof: Dictionary, field: String, payload: Variant) -> void:
-	var bytes: PackedByteArray = var_to_bytes(payload)
-	var digest: String = Fleet._fleet_bytes_sha(payload)
-	proof[field + "_bytes_hex"] = bytes.hex_encode()
-	proof[field + "_sha256"] = digest
-	proof["native_" + field + "_bytes_hex"] = bytes.hex_encode()
-	proof["native_" + field + "_sha256"] = digest
-
-
 func _initialize() -> void:
 	var fleet := Fleet.new()
 	var selected := FakeStartSelection.new()
@@ -514,143 +404,15 @@ func _initialize() -> void:
 		_check(terminal_route.normal_calls == 1 and terminal_route.terminal_calls == 1,
 			"a horizon ending at the accepted collision requires the physical-terminal proof")
 		terminal_route.free()
-	var fs64v_path: String = Catalog.data_for("stik-glow-fs64v-4t", "ideal")
-	_check(fs64v_path == "res://data/aircraft/stik_glow_fs64v_4t.json" \
-		and FileAccess.get_sha256(fs64v_path) == FS64V_AIRCRAFT_SHA \
-		and Fleet.GLOW_REVERSE_CASES["stik-glow-fs64v-4t"].aircraft_sha256 == FS64V_AIRCRAFT_SHA,
-		"FS64V runtime proof pins the catalog-selected source bytes")
+	# These two flights once had to stop at a known tick, because the glow engine refused to hold a stopped propeller.
 	var fs64v_runway_rows := 0
 	for declared_row: Dictionary in Fleet._fleet_selected_rows(declared, "stik-glow-fs64v-4t", "gusty", ""):
 		if declared_row.case != "runway" or declared_row.battery != "ideal":
 			continue
 		fs64v_runway_rows += 1
-		_check(declared_row.get("expected") == "runtime-domain-refusal" \
-			and declared_row.get("expected_runtime_tick") == 805,
-			"FS64V gusty runway declares its observed rejection: soft=%s" % declared_row.soft_hull)
-		var observed_row := declared_row.duplicate(true)
-		observed_row.expected = "runtime-domain-refusal"
-		observed_row.expected_runtime_tick = 805
-		var trial: Array = bytes_to_var(FS64V_TRIAL_HEX.hex_decode())
-		var context: Array = bytes_to_var(FS64V_CONTEXT_HEX.hex_decode())
-		var observed := _fs64v_proof(observed_row, 600, 2400)
-		_check(Fleet._fleet_runtime_proof_error(observed_row, observed, 600, 2400).is_empty(),
-			"FS64V midpoint rejection is proven separately: soft=%s" % declared_row.soft_hull)
-		var historical: Dictionary = observed.duplicate(true)
-		historical.reference_aircraft_sha256 = FS64V_HISTORICAL_AIRCRAFT_SHA
-		historical.native_aircraft_sha256 = FS64V_HISTORICAL_AIRCRAFT_SHA
-		_check(Fleet.GLOW_REVERSE_CASES["stik-glow-fs64v-4t"].historical_aircraft_sha256 == FS64V_HISTORICAL_AIRCRAFT_SHA \
-			and not Fleet._fleet_runtime_proof_error(observed_row, historical, 600, 2400).is_empty(),
-			"historical FS64V identity remains recorded but cannot certify the current installation")
-		for change: Array in [["warmup_completed", 599], ["samples_completed", 206],
-				["reference_rollback", false], ["native_rollback", false], ["reference_owner_retained", false],
-				["native_owner_retained", false], ["native_covered_every_tick", false],
-				["reference_input_reads", 805], ["native_input_reads", 805],
-				["rejected_context_calls", 2], ["native_diagnostic_stage_call", 3221],
-				["native_diagnostic_context_call", 805], ["native_diagnostic_stage_call", 3222.0],
-				["native_diagnostic_context_call", 806.0]]:
-			var altered: Dictionary = observed.duplicate(true)
-			altered[change[0]] = change[1]
-			_check(not Fleet._fleet_runtime_proof_error(observed_row, altered, 600, 2400).is_empty(),
-				"FS64V rejects altered " + str(change[0]))
-		for ordinal: int in [1, 4]:
-			var altered: Dictionary = observed.duplicate(true)
-			altered.rejected_stage_calls = ordinal
-			altered.native_stage_calls = 4 * 805 + ordinal
-			altered.native_diagnostic_stage_call = altered.native_stage_calls
-			_check(not Fleet._fleet_runtime_proof_error(observed_row, altered, 600, 2400).is_empty(),
-				"FS64V rejects a self-consistent wrong RK call ordinal")
-		var short_coverage: Dictionary = observed.duplicate(true)
-		short_coverage.native_stage_calls = 4 * 805 + 1
-		short_coverage.native_diagnostic_stage_call = short_coverage.native_stage_calls
-		_check(not Fleet._fleet_runtime_proof_error(observed_row, short_coverage, 600, 2400).is_empty(),
-			"FS64V total native stage coverage includes the two rejecting calls")
-		var endpoint: Array = bytes_to_var(FS64V_TRIAL_HEX.hex_decode())
-		endpoint[2] = float(805) * (1.0 / 240.0) + (1.0 / 240.0)
-		var changed_phase: Dictionary = observed.duplicate(true)
-		_replace_runtime_payload(changed_phase, "trial", endpoint)
-		_check(not Fleet._fleet_runtime_payload_valid(endpoint, context, 805, 0.5) \
-			and not Fleet._fleet_runtime_proof_error(observed_row, changed_phase, 600, 2400).is_empty(),
-			"FS64V endpoint is not its observed midpoint")
-		for change: String in ["stale time", "forged finite aux", "forged native bytes"]:
-			var altered: Dictionary = observed.duplicate(true)
-			var forged: Array = bytes_to_var(FS64V_CONTEXT_HEX.hex_decode())
-			match change:
-				"stale time": forged[3] -= 1.0 / 240.0
-				"forged finite aux": forged[0][0] = 0.01
-				"forged native bytes": altered.native_context_bytes_hex = "00"
-			if change == "forged finite aux":
-				_check(Fleet._fleet_runtime_payload_valid(trial, forged, 805, 0.5),
-					"finite forged context still satisfies shape and time alone")
-			if change != "forged native bytes": _replace_runtime_payload(altered, "context", forged)
-			_check(not Fleet._fleet_runtime_proof_error(observed_row, altered, 600, 2400).is_empty(),
-				"FS64V rejects " + change + " context")
-		var forged_cause: Dictionary = observed.duplicate(true)
-		for cause: Dictionary in [forged_cause.reference_cause, forged_cause.native_cause]:
-			cause.demand_nm = -0.02
-			cause.friction_nm = 0.01
-			cause.prop_load_torque_nm = 0.02
-			cause.axial_acceleration_rad_s2 = 0.0
-			cause.rotor_inertia_kg_m2 = 0.01
-		_check(not Fleet._fleet_runtime_proof_error(observed_row, forged_cause, 600, 2400).is_empty(),
-			"FS64V rejects an identical, algebraically valid but forged cause tuple")
-		var altered_factor: Dictionary = observed.duplicate(true)
-		altered_factor.reference_cause.feed_factor = 2.0
-		altered_factor.native_cause.feed_factor = 2.0
-		_check(not Fleet._fleet_runtime_proof_error(observed_row, altered_factor, 600, 2400).is_empty(),
-			"FS64V rejects an unobserved feed endpoint even when both causes agree")
-		var altered_aircraft: Dictionary = observed.duplicate(true)
-		altered_aircraft.reference_aircraft_sha256 = "d".repeat(64)
-		altered_aircraft.native_aircraft_sha256 = "d".repeat(64)
-		_check(not Fleet._fleet_runtime_proof_error(observed_row, altered_aircraft, 600, 2400).is_empty(),
-			"FS64V rejects another identically reported aircraft")
-	_check(fs64v_runway_rows == 2, "both FS64V soft-hull runway rows are selected")
-	var runtime_rows: Array[Dictionary] = []
-	for row: Dictionary in declared:
-		if row.get("expected") == "runtime-domain-refusal": runtime_rows.append(row)
-	_check(runtime_rows.size() == 2, "only the two observed reverse-breakaway rows are declared")
-	for row: Dictionary in runtime_rows:
-		_check(Fleet._fleet_runtime_tick(row) == 805,
-			"runtime-domain declaration has its exact accepted tick: %s/soft=%s" % [row.aircraft, row.soft_hull])
-	var runtime_row := {}
-	for candidate: Dictionary in runtime_rows:
-		if candidate.soft_hull:
-			runtime_row = candidate.duplicate(true)
-			break
-	_check(not runtime_row.is_empty(), "the runtime-domain control is declared")
-	var runtime_proof := _fs64v_proof(runtime_row, 600, 2400)
-	_check(Fleet._fleet_runtime_proof_error(runtime_row, runtime_proof, 600, 2400).is_empty(),
-		"a complete exact runtime-domain proof is accepted separately")
-	var warmup_proof := _fs64v_proof(runtime_row, 900, 1)
-	_check(Fleet._fleet_runtime_proof_error(runtime_row, warmup_proof, 900, 1).is_empty() \
-		and warmup_proof.warmup_completed == runtime_row.expected_runtime_tick and warmup_proof.samples_completed == 0,
-		"a refusal during warmup records its actual phase counts")
-	var wrong_runtime_row := runtime_row.duplicate(true)
-	wrong_runtime_row.aircraft = "gp-extra-300s-60"
-	_check(not Fleet._fleet_runtime_proof_error(wrong_runtime_row, runtime_proof, 600, 2400).is_empty(),
-		"another aircraft cannot use the runtime-domain declaration")
-	for change: Array in [["accepted_ticks", runtime_row.expected_runtime_tick - 1],
-			["attempted_tick", runtime_row.expected_runtime_tick], ["prefix_equal_every_tick", false],
-			["terminal_equal", false], ["reference_rollback", false], ["native_rollback", false],
-			["reference_owner_retained", false], ["native_aircraft_sha256", "d".repeat(64)],
-			["native_owner_retained", false], ["native_covered_every_tick", false],
-			["native_input_reads", 0], ["rejected_stage_calls", 0], ["rejected_context_calls", 0],
-			["native_diagnostic_stage_call", 0], ["native_diagnostic_context_call", 0],
-			["trial_equal", false], ["context_equal", false], ["reference_result_empty", false],
-			["trial_sha256", "b".repeat(64)], ["context_bytes_hex", "not-hex"]]:
-		var altered: Dictionary = runtime_proof.duplicate(true)
-		altered[change[0]] = change[1]
-		_check(not Fleet._fleet_runtime_proof_error(runtime_row, altered, 600, 2400).is_empty(),
-			"runtime-domain proof rejects altered " + str(change[0]))
-	for change: Array in [["code", "unknown"], ["origin", "direct"], ["feed_factor", 1.0], ["rpm", 1.0],
-			["demand_nm", NAN], ["friction_nm", -1.0], ["prop_load_torque_nm", 2.0]]:
-		var altered: Dictionary = runtime_proof.duplicate(true)
-		altered.native_cause[change[0]] = change[1]
-		_check(not Fleet._fleet_runtime_proof_error(runtime_row, altered, 600, 2400).is_empty(),
-			"runtime-domain proof rejects invalid native branch field " + str(change[0]))
-	var wrong_reference: Dictionary = runtime_proof.duplicate(true)
-	wrong_reference.reference_identity.backend = "native"
-	_check(not Fleet._fleet_runtime_proof_error(runtime_row, wrong_reference, 600, 2400).is_empty(),
-		"runtime-domain proof rejects a native evaluator masquerading as reference")
+		_check(declared_row.get("expected", "flight") == "flight" and not declared_row.has("expected_runtime_tick"),
+			"FS64V gusty runway is an ordinary flight: soft=%s" % declared_row.soft_hull)
+	_check(fs64v_runway_rows == 2, "both FS64V soft-hull runway rows are declared")
 	var owner_fixture := FakeSession.new()
 	var original_owner: Callable = owner_fixture.sim.model.stage
 	var wrapper := func(body: Variant, continuous: Variant, at: Variant) -> Variant:
@@ -668,58 +430,6 @@ func _initialize() -> void:
 	_check(not Fleet._fleet_backend_owner_error(owner_fixture, "gdscript_reference", {backend = "gdscript_reference"},
 		owner_expected, null, null).is_empty(), "reference identity changing after rejection fails ownership")
 	owner_fixture.free()
-	for change: Array in [["demand_nm", -0.01], ["demand_nm", -0.009], ["demand_nm", NAN],
-			["rotor_inertia_kg_m2", 0.0], ["rotor_inertia_kg_m2", -1.0], ["prop_load_torque_nm", 0.03]]:
-		var altered: Dictionary = runtime_proof.duplicate(true)
-		altered.reference_cause[change[0]] = change[1]
-		altered.native_cause[change[0]] = change[1]
-		if change[0] == "demand_nm" and is_finite(change[1]):
-			altered.reference_cause.prop_load_torque_nm = -change[1]
-			altered.native_cause.prop_load_torque_nm = -change[1]
-		_check(not Fleet._fleet_runtime_proof_error(runtime_row, altered, 600, 2400).is_empty(),
-			"runtime-domain proof rejects identical but invalid boundary value " + str(change[0]))
-	for problem: String in ["body shape", "continuous shape", "nonfinite body", "degenerate attitude", "wrong mode", "wrong stage time", "context shape", "nonfinite input", "wrong tick time", "wrong flags"]:
-		var altered: Dictionary = runtime_proof.duplicate(true)
-		var trial: Array = bytes_to_var(runtime_proof.trial_bytes_hex.hex_decode())
-		var context: Array = bytes_to_var(runtime_proof.context_bytes_hex.hex_decode())
-		match problem:
-			"body shape": trial[0].resize(12)
-			"continuous shape": trial[1].resize(21)
-			"nonfinite body": trial[0][0] = NAN
-			"degenerate attitude": trial[0][6] = 0.0
-			"wrong mode": trial[1][18] = 0.0
-			"wrong stage time": trial[2] += 1.0
-			"context shape": context[0].resize(13)
-			"nonfinite input": context[1][0] = INF
-			"wrong tick time": context[3] += 1.0
-			"wrong flags": context[6] = true
-		_replace_runtime_payload(altered, "trial", trial)
-		_replace_runtime_payload(altered, "context", context)
-		_check(not Fleet._fleet_runtime_proof_error(runtime_row, altered, 600, 2400).is_empty(),
-			"runtime-domain proof rejects identically rehashed " + problem)
-	var route := RuntimeRouteFleet.new()
-	route._report = {fleet = [], components = {}}
-	route._fleet_case(runtime_row, 1, 1)
-	_check(route.normal_calls == 1 and route.runtime_calls == 0,
-		"a horizon ending before the known boundary remains an ordinary flight")
-	route._fleet_case(runtime_row, runtime_row.expected_runtime_tick - 1, 1)
-	_check(route.normal_calls == 2 and route.runtime_calls == 0,
-		"a horizon ending exactly at the last accepted tick remains an ordinary flight")
-	route._fleet_case(runtime_row, 600, 2400)
-	_check(route.normal_calls == 2 and route.runtime_calls == 1,
-		"a horizon beyond the known boundary requires the specific runtime-domain proof")
-	var fs64v_row := {}
-	for candidate: Dictionary in runtime_rows:
-		if candidate.aircraft == "stik-glow-fs64v-4t" and candidate.soft_hull:
-			fs64v_row = candidate.duplicate(true)
-			break
-	route._fleet_case(fs64v_row, 600, 205)
-	_check(route.normal_calls == 3 and route.runtime_calls == 1,
-		"FS64V horizon ending at accepted tick 805 remains an ordinary flight")
-	route._fleet_case(fs64v_row, 600, 206)
-	_check(route.normal_calls == 3 and route.runtime_calls == 2,
-		"FS64V horizon reaching attempted tick 806 requires its specific proof")
-	route.free()
 	for id: String in Catalog.flyable_ids():
 		_check(not Fleet._fleet_selected_rows(declared, id, "", "").is_empty(), "catalog aircraft is declared: " + id)
 	for id: String in Catalog.airplane_flyable_ids():
@@ -993,26 +703,6 @@ func _initialize() -> void:
 			_check(actual_terminals == 8 and fleet._failures.is_empty(), "all eight physical-terminal pairs are proven")
 			if actual_terminals == 8 and fleet._failures.is_empty() and _failures == 0:
 				print("NK3_PHYSICAL_TERMINAL_NATIVE verdict=pass")
-	if OS.get_cmdline_user_args().has("--require-runtime-domain"):
-		var can_probe := native_available and ClassDB.class_has_method("OpenRCNativeKernel", "set_stage_rejection_diagnostics") \
-			and ClassDB.class_has_method("OpenRCNativeKernel", "stage_rejection_diagnostic")
-		_check(can_probe, "verified native rejection diagnostic is available")
-		if can_probe:
-			fleet._report = {fleet = [], components = {}}
-			fleet._failures = PackedStringArray()
-			var native_proofs := 0
-			for row: Dictionary in runtime_rows:
-				fleet._fleet_runtime_case(row, 600, 2400)
-				var result: Dictionary = fleet._report.fleet.back()
-				var accepted: bool = result.status == "runtime-domain-refused" and not result.reference.complete \
-					and not result.native.complete and Fleet._fleet_runtime_proof_error(row, result.runtime_domain, 600, 2400).is_empty()
-				_check(accepted, "actual native/reference reverse-domain proof: %s/soft=%s (%s)" \
-					% [row.aircraft, row.soft_hull, result.reason])
-				if accepted: native_proofs += 1
-			_check(runtime_rows.size() == 2 and native_proofs == 2,
-				"both native/reference runtime proofs are present and accepted")
-			if native_proofs == 2 and fleet._failures.is_empty() and _failures == 0:
-				print("NK3_RUNTIME_DOMAIN_NATIVE verdict=pass")
 	var filtered := Fleet._fleet_selected_rows(declared, Catalog.DEFAULT_ID, "calm", "on")
 	_check(not filtered.is_empty() and filtered.size() < declared.size(), "filters select a scoped matrix")
 	for row: Dictionary in filtered:

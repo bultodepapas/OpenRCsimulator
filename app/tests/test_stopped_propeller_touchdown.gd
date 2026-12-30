@@ -5,6 +5,7 @@ extends SceneTree
 const Flight := preload("res://sim/flight_session.gd")
 const Heron := preload("res://sim/floatplane_session.gd")
 const NativeStage := preload("res://sim/native_stage.gd")
+const Glow := preload("res://physics/glow/flight.gd")
 const Propulsion := preload("res://physics/propulsion.gd")
 const RB := preload("res://physics/rigid_body.gd")
 const M := preload("res://physics/math3d.gd")
@@ -28,19 +29,22 @@ func _check(label: String, passed: bool, detail := "") -> void:
 
 
 func _run() -> void:
-	for bank: float in [-12.0, 12.0]:
-		_heron(bank)
-	# Two electrics and a gasoline airplane, because each shaft family has its own copy of the rest rule.
-	for id: String in ["extra_300_electric", "impulso_xl", "big_gasser_123"]:
+	var hardest := maxf(_heron(-12.0), _heron(12.0))
+	_check("Heron E6S rolls faster than the bearing can follow", hardest > 0.0)
+	# Two electrics, a gasoline airplane and the glow engines: each shaft family has its own copy of the rest rule.
+	for id: String in ["extra_300_electric", "impulso_xl", "big_gasser_123", "stik_glow_61fx_2t", "stik_glow_55ax_2t",
+			"stik_glow_fs64v_4t"]:
+		hardest = -INF
 		for bank: float in [-12.0, 12.0]:
-			_airplane(id, bank, NativeStage.BACKEND_REFERENCE)
+			hardest = maxf(hardest, _airplane(id, bank, NativeStage.BACKEND_REFERENCE))
 			if NativeStage.library_status().get("ok", false):
 				_airplane(id, bank, NativeStage.BACKEND_NATIVE)
+		_check(id + " rolls faster than the bearing can follow", hardest > 0.0)
 	print("Stopped propeller touchdown: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
 
-func _heron(bank: float) -> void:
+func _heron(bank: float) -> float:
 	var s := Heron.new()
 	s.input_enabled = false
 	s.external_driver_enabled = true
@@ -48,7 +52,7 @@ func _heron(bank: float) -> void:
 	if not s.prepare_floatplane("e6s"):
 		_check("Heron E6S prepares", false)
 		s.free()
-		return
+		return -INF
 	# Fall from 20 cm above the floating pose, one wing low.
 	var pose := s._water_pose.duplicate()
 	pose[2] -= 0.2
@@ -56,11 +60,12 @@ func _heron(bank: float) -> void:
 	s._water_pose = pose
 	s.reset()
 	s.resume()
-	_settle(s, "Heron E6S, one float, bank %.0f" % bank, bank < 0.0)
+	var beyond := _settle(s, "Heron E6S, one float, bank %.0f" % bank)
 	s.free()
+	return beyond
 
 
-func _airplane(id: String, bank: float, backend: String) -> void:
+func _airplane(id: String, bank: float, backend: String) -> float:
 	var s := Flight.new()
 	s.input_enabled = false
 	s.external_driver_enabled = true
@@ -70,7 +75,7 @@ func _airplane(id: String, bank: float, backend: String) -> void:
 	if not s.is_flyable():
 		_check(id + " flies", false)
 		s.free()
-		return
+		return -INF
 	s.engine_running = false
 	var body: PackedFloat64Array = s.sim.state.duplicate()
 	body[2] = -HEIGHT
@@ -84,8 +89,9 @@ func _airplane(id: String, bank: float, backend: String) -> void:
 	s.sim.state = body
 	s.sim.continuous = values
 	s.resume()
-	_settle(s, "%s, one wheel, bank %.0f, %s" % [id, bank, s.stage_backend_identity().get("backend", backend)], bank < 0.0)
+	var beyond := _settle(s, "%s, one wheel, bank %.0f, %s" % [id, bank, s.stage_backend_identity().get("backend", backend)])
 	s.free()
+	return beyond
 
 
 func _bank(body: PackedFloat64Array, heading: float, bank: float) -> void:
@@ -94,18 +100,21 @@ func _bank(body: PackedFloat64Array, heading: float, bank: float) -> void:
 		body[6 + k] = q[k]
 
 
-## Three quarters of a second is enough to touch, roll upright and touch again. A left bank rolls the airframe the way
-## the propeller turns, so the propeller would slip backwards: 'backwards' says that the hit must be hard enough for it.
-func _settle(s: Flight, label: String, backwards: bool) -> void:
+## Three quarters of a second is enough to touch, roll upright and touch again. Returns by how much the torque that
+## keeps the propeller still in the hardest hit exceeds the bearing friction, in N m.
+func _settle(s: Flight, label: String) -> float:
 	var prop: Dictionary = s.aircraft.model.propulsion
 	var limit := 0.0
 	if Propulsion.is_electric(prop):
 		limit = 60.0 / (TAU * float(prop.motor.kv_rpm_per_volt)) * float(prop.motor.no_load_current_a)
+	elif s.glow_is_active():
+		var at_rest: Dictionary = Glow.Source.evaluate(prop.glow.profile, 0.001,
+			Glow.admission_at(prop.glow, s.sim.continuous[4], 0.001), s.sim.continuous[12], 1.225, false)
+		limit = -float(at_rest.shaft_torque_nm)
 	else:
 		limit = float(prop.shaft.friction[0])
 	var still := true
 	var stopped := true
-	var beyond := 0
 	var holding := 0.0
 	var airframe := 0.0
 	var ran := true
@@ -119,7 +128,6 @@ func _settle(s: Flight, label: String, backwards: bool) -> void:
 		var held := float(prop.rotor_inertia) * roll
 		still = still and rpm >= 0.0
 		if stopped and held > limit:
-			beyond += 1
 			still = still and rpm == 0.0
 		stopped = rpm == 0.0
 		holding = maxf(holding, held)
@@ -128,6 +136,6 @@ func _settle(s: Flight, label: String, backwards: bool) -> void:
 			break
 	_check(label + " goes on", ran and s.sim.fault_reason.is_empty(), s.sim.fault_reason)
 	_check(label + " never turns the propeller backwards", still)
-	_check(label + " rolls faster than the bearing can follow", beyond > 0 or not backwards)
-	print("STOPPED_PROP %s: held %.3f N m, bearing friction %.3f N m, airframe %.1f N m, %d ticks beyond, tick %d, crash %s" % [
-		label, holding, limit, airframe, beyond, s.sim.tick, not s.crash.is_empty()])
+	print("STOPPED_PROP %s: held %.3f N m, bearing friction %.3f N m, airframe %.1f N m, tick %d, crash %s" % [
+		label, holding, limit, airframe, s.sim.tick, not s.crash.is_empty()])
+	return holding - limit

@@ -1,6 +1,8 @@
 ## Bounded RK4 integration across several scalar event surfaces.
 ## Event records contain `id`, `type`, `surface(state,time)->float`, `sense` (falling/rising/either),
-## `transition(state,time)->{ok,state,event?}`, and optional `enabled(state,time)->bool` and `priority`.
+## `transition(state,time)->{ok,state,event?}`, and optional `enabled(state,time)->bool`, `priority` and `floor`.
+## A falling surface with `floor = true` may rest exactly on zero and leave it upwards, never downwards. A trial that
+## leaves rest and dips below zero is halved, as physics/event_step.gd does for the electric and liquid shafts.
 ## State is copied before every trial; failure never returns a partially accepted candidate.
 extends RefCounted
 
@@ -42,6 +44,8 @@ static func advance(state: PackedFloat64Array, time_s: float, dt: float,
 				or (event.has("enabled") and not event.enabled.is_valid()) \
 				or typeof(event.get("priority", 100)) != TYPE_INT:
 			return _failure("resource event callbacks or priority are invalid")
+		if event.has("floor") and (typeof(event.floor) != TYPE_BOOL or (event.floor and event.sense != "falling")):
+			return _failure("resource event floor must be a flag of a falling surface")
 		if event.has("surface_tolerance"):
 			var tolerance: Variant = event.surface_tolerance
 			if typeof(tolerance) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(float(tolerance)) or float(tolerance) <= 0.0:
@@ -86,7 +90,7 @@ static func advance(state: PackedFloat64Array, time_s: float, dt: float,
 				float(extrema.maximum), str(event.sense))
 			if crossed_end:
 				crossings.append({event = event, start_value = start_value, end_value = end_value})
-			elif crossed_inside:
+			elif crossed_inside or (event.get("floor", false) and start_value == 0.0 and float(extrema.minimum) < 0.0):
 				internal_crossing = true
 
 		# A crossing seen only in the stage samples has no endpoint bracket yet, and

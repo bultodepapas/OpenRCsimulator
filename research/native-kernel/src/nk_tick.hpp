@@ -802,6 +802,7 @@ struct ResourceEvent {
 	int priority = 100;
 	R tolerance = kResourceSurfaceTol;
 	bool has_enabled = false;
+	bool floor = false; // may rest on zero, never leaves it downwards
 	int index = 0; // its position in the owner's event list (transition callback)
 	std::string id; // ordering key of _event_before
 	std::string type, unit; // the report's `type` and `surface_unit` (UTF-8)
@@ -1102,7 +1103,9 @@ inline TickStatus resource_advance(const R *s, int size, R time_s, R dt, F &f, c
 			const bool crossed_inside = resource_crossed_extrema(start_values[e], trial.minimum[e], trial.maximum[e],
 				events[e]->sense);
 			if (crossed_end) crossings.push_back(e);
-			else if (crossed_inside) internal_crossing = true;
+			else if (crossed_inside || (events[e]->floor && start_values[e].v == 0.0 && trial.minimum[e].v < 0.0)) {
+				internal_crossing = true;
+			}
 		}
 		if (internal_crossing) {
 			step = step * R(0.5);
