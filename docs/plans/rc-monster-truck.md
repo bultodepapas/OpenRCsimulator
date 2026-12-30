@@ -93,7 +93,7 @@ Identity covers source inputs, generator, normalized model, materials, course an
 - Checkpoints bind family, model, course, material, solver, experiment and backend. Mismatched, truncated or non-finite data is refused; never reinterpret an old layout by guessing missing state.
 - Trace channels state whether they are pre-tick, post-tick or interval-integrated. Record peaks across internal steps so landing peaks are not lost.
 
-The current solver is `openrc-ground-vehicle-dynamics-rk4-v8` ([source](../../app/physics/ground_vehicle/vehicle_dynamics.gd)). Checkpoint and recording formats are v4; checkpoint v3 loads when its other identities match ([session](../../app/sim/ground_vehicle/session.gd)).
+The current solver is `openrc-ground-vehicle-dynamics-rk4-v9` ([source](../../app/physics/ground_vehicle/vehicle_dynamics.gd)). Version 9 (RCV-54) adds air drag from an optional drag area, in still air and at the sprung center of gravity. Drag area, water displacement and damage energies are estimates in each vehicle file. Checkpoint and recording formats are v4; checkpoint v3 loads when its other identities match ([session](../../app/sim/ground_vehicle/session.gd)).
 
 ## 4. Physical model
 
@@ -272,6 +272,7 @@ Finish contact and suspension qualification before the full jump curriculum, the
 | RCV-50, 51 | Powertrain voices; wheel, water and collision audio | [50](../research/rc-monster-truck/RCV-50/README.md), [51](../research/rc-monster-truck/RCV-51/README.md) |
 | RCV-52 | Natural ground around the airfield circuit: mounds, berm backs, loam and mud finish, trackside plants | [52](../research/rc-monster-truck/RCV-52/README.md) |
 | RCV-53 | Névé articulated Blender study and playable twin-track drive | [Design and limits](rc-tracked-groomer.md) |
+| RCV-54 | Air drag, water displacement and damage energies per vehicle; Monster Car 2 gearing | [Air](../../app/tests/test_rcv_air_drag.gd), [water](../../app/tests/test_rcv_vehicle_water.gd) and [impact](../../app/tests/test_rcv_impact_scale.gd) tests |
 
 ## 12. Decisions
 

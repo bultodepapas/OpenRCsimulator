@@ -10,7 +10,7 @@ cover the subsequent CPU and graphics work.
 
 ## Shared car physics
 
-All four vehicles use one chassis. The current solver is v8. [RCV-49 tuning and measurements](../research/rc-monster-truck/RCV-49/README.md) cover the electric motor, glow engine, steering linkage, suspension and brake bias in solver v7. The [comparison and suspension audit](../research/rc-monster-truck/RCV-48-chassis/README.md) records the behavior change for loaded springs and the limits of the measurements.
+All four vehicles use one chassis. The current solver is v9. [RCV-49 tuning and measurements](../research/rc-monster-truck/RCV-49/README.md) cover the electric motor, glow engine, steering linkage, suspension and brake bias in solver v7. The [comparison and suspension audit](../research/rc-monster-truck/RCV-48-chassis/README.md) records the behavior change for loaded springs and the limits of the measurements.
 
 | Owner | Shared contract | What varies |
 | --- | --- | --- |
