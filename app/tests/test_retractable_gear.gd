@@ -180,7 +180,10 @@ func session() -> void:
 	for fraction in [0.0, 0.4, 0.999]:
 		var pose := Gear.pose(gear, fraction)
 		for contact in pose.contacts:
-			check("unlocked gear never supports weight", contact.stiffness == 0 and contact.damping == 0 and contact.max_compression == 0)
+			check("unlocked gear never supports weight", contact.stiffness == 0 and contact.damping == 0)
+			# A stowed wheel sits in its bay and leaves the ground to the hull. One caught in transit is carried away.
+			check("only a gear in transit is lost at the first touch",
+				contact.max_compression == (INF if fraction == 0.0 else 0.0))
 	check("downlock retains original calibrated contacts", var_to_bytes(Gear.pose(gear, 1)) == var_to_bytes(gear))
 	flight.free()
 

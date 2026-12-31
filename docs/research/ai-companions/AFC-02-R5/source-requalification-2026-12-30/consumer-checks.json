@@ -1,0 +1,246 @@
+{
+  "format": "openrc-companion-consumer-checks v2",
+  "all_passed": true,
+  "groups": [
+    {
+      "test": "test_companions_airspace",
+      "ok": true,
+      "summary": "AFC-02 static airspace validation: 49 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 9.411172,
+      "log_sha256": "370509d6e1da4443f4b6153cc856b67e9ee7904372bcb0b1da19ff351e91e3e2"
+    },
+    {
+      "test": "test_companions_behavior_manifest",
+      "ok": true,
+      "summary": "companion behavior manifest: 39 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 13.238681,
+      "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+    },
+    {
+      "test": "test_companions_clearance",
+      "ok": true,
+      "summary": "companion clearance: 20 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 1.142632,
+      "log_sha256": "e015df05ae6541a19a7180bc013fbde5843a44d062d6bcff20323393320fb607"
+    },
+    {
+      "test": "test_companions_config",
+      "ok": true,
+      "summary": "companion config: 47 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 1.45638,
+      "log_sha256": "0756875d3b2e97d7bcfebfdb8da671c37f82b78cfd6d1cd30076c5a411362dcf"
+    },
+    {
+      "test": "test_companions_dialog",
+      "ok": true,
+      "summary": "Companions dialog: 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 2.643153,
+      "log_sha256": "9f85bac7d9c895ad2bdc87a6763f5e6b0ea230e38203199a0137410a6eb7e74a"
+    },
+    {
+      "test": "test_companions_draft_refresh",
+      "ok": true,
+      "summary": "companions draft refresh: 60 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 133.86788,
+      "log_sha256": "39ccd3b05767a0923acc8512b6e909bf144ee710083d0a32a7f59ef43baa215f"
+    },
+    {
+      "test": "test_companions_encounters",
+      "ok": true,
+      "summary": "companion encounters: 191 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 1.277555,
+      "log_sha256": "e4f7b574b8325df329f7a7a09c649d6f84edc3eec16af87c9493c13120217ed7"
+    },
+    {
+      "test": "test_companions_external_rejection",
+      "ok": true,
+      "summary": "companion external rejection: 63 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 10.525303,
+      "log_sha256": "53ae2ef6e571307728efb1a07f933b5dc5e5f5a57cb7a423b3865b49d79b9e23"
+    },
+    {
+      "test": "test_companions_layout",
+      "ok": true,
+      "summary": "companion layout: 276 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 3.919727,
+      "log_sha256": "82c923f746b8b6ec59b82fcde0f45c274b4496da4190730e6d209c16f9bf846b"
+    },
+    {
+      "test": "test_companions_lifecycle",
+      "ok": true,
+      "summary": "companions lifecycle: 653 checks, 0 failed; 50 headless cycles, 10 visual/audio cycles",
+      "errors": 0,
+      "elapsed_seconds": 173.647917,
+      "log_sha256": "e64349dbc1be2a5bfafcc4d5ffb3f5eaa0a49b51faf6c6f97b05d143637c875f"
+    },
+    {
+      "test": "test_companions_manager",
+      "ok": true,
+      "summary": "companions manager: 53 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 114.071494,
+      "log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d"
+    },
+    {
+      "test": "test_companions_observation",
+      "ok": true,
+      "summary": "",
+      "errors": 0,
+      "elapsed_seconds": 42.635787,
+      "log_sha256": "9caa104e527270a748988dc5cb6f574f3b88f276eb215ba633462203e8e2ac25"
+    },
+    {
+      "test": "test_companions_pilot",
+      "ok": true,
+      "summary": "companion pilot: 24 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 1.189608,
+      "log_sha256": "72b8e88b2afa1e918d3e4f5d15a34fb52ff5ee35daeb0cbce6a720fe6245782c"
+    },
+    {
+      "test": "test_companions_prediction",
+      "ok": true,
+      "summary": "companion prediction: 350 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 1.816816,
+      "log_sha256": "6ae4a637f7d56d0d5f9c9c105e45067269709e430d725f78d18acea5a5a5b2a9"
+    },
+    {
+      "test": "test_companions_presentation",
+      "ok": true,
+      "summary": "companion presentation: 19 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 12.503534,
+      "log_sha256": "fb8bef4b63cbae614a6e2af685930b9750f2420b3eeec208b496f0b518948726"
+    },
+    {
+      "test": "test_companions_profiles",
+      "ok": true,
+      "summary": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 11.796399,
+      "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+    },
+    {
+      "test": "test_companions_record",
+      "ok": true,
+      "summary": "companions record: 156 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 91.056826,
+      "log_sha256": "b207a45e26caabfe31b8b7fdd3e99fe3866d5678e2a217263d7360ab84416bab"
+    },
+    {
+      "test": "test_companions_render_interpolation",
+      "ok": true,
+      "summary": "companion render interpolation: 24 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 12.371298,
+      "log_sha256": "ccf47edb40f181d3c478ed034d1bc73ab7ff9cd33741de07d1e4d58badcb33de"
+    },
+    {
+      "test": "test_companions_restore",
+      "ok": true,
+      "summary": "companion restore lifecycle: 36 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 118.625007,
+      "log_sha256": "b00ffc16e5ac9a9b225010833c312ccab215ec5eaf96495790b5a8a33447bcd6"
+    },
+    {
+      "test": "test_companions_seeds_timing",
+      "ok": true,
+      "summary": "companions seeds and timing: 83 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 64.602395,
+      "log_sha256": "f2c7f5b0f10d7d7cf804e78a2cac37e7f3b8b17942dd4aa7aa0b2a881d1bd5da"
+    },
+    {
+      "test": "test_companions_session",
+      "ok": true,
+      "summary": "65 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 22.882652,
+      "log_sha256": "b2eca620bec5c155550811a35d34148c42c0d07594f571e7fb4d6843c38dc7ab"
+    },
+    {
+      "test": "test_companions_session_failures",
+      "ok": true,
+      "summary": "companion session failures: 24 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 52.091048,
+      "log_sha256": "5a4d2e8bd1e9367abf9450319b5804c96fd9702132d75817e0eb9346b82f40b8"
+    },
+    {
+      "test": "test_companions_shell",
+      "ok": true,
+      "summary": "Companions shell: 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 92.424902,
+      "log_sha256": "3a1ceb1e174fa6daf3dff390b6e5d78210dbd7b52cf173cb8fb2cf997619596a"
+    },
+    {
+      "test": "test_companions_terrain_traffic",
+      "ok": true,
+      "summary": "companion terrain traffic: 60 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 1.716216,
+      "log_sha256": "2c14f9544dd8c950febe8165ef7fd190df592fb8ec0bdf8d6efb90c27353693a"
+    },
+    {
+      "test": "test_companions_traffic_index",
+      "ok": true,
+      "summary": "traffic index: 102 checks, 0 failed; exact conflicts=1088 candidates=18228",
+      "errors": 0,
+      "elapsed_seconds": 3.555488,
+      "log_sha256": "65695c50c9f94a957c68231624be1f5f97c8a2c6482220686c0d9c07420f446f"
+    },
+    {
+      "test": "test_companions_traffic_lifecycle",
+      "ok": true,
+      "summary": "companion traffic lifecycle: 40 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 17.138311,
+      "log_sha256": "4f312bcea49c1003d2ebc7e192d45e057025b4bc6e2a54d157bb98113fe984a6"
+    },
+    {
+      "test": "test_companions_trajectory",
+      "ok": true,
+      "summary": "static trajectory: 40 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 15.175368,
+      "log_sha256": "746fe782f9cfc8c7a6e5c91848313646cd39eb2f0c93b6d10473fd353f4a58a5"
+    },
+    {
+      "test": "test_toy_drop",
+      "ok": true,
+      "summary": "Toy drop: 106 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 37.089826,
+      "log_sha256": "d9908bc1824d3537ee8c8f8f4c2713e2bedcc6c27e1eb63bb47ca30cd9da9a1f"
+    },
+    {
+      "test": "strict-restore",
+      "ok": true,
+      "summary": "companion restore lifecycle: 36 checks, 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 24.47849,
+      "log_sha256": "57a6e0c804078c7dc1e655a085d01978ed3ec0e27bb29713e4d47c10a0b9d910"
+    },
+    {
+      "test": "strict-shell",
+      "ok": true,
+      "summary": "Companions shell: 0 failed",
+      "errors": 0,
+      "elapsed_seconds": 58.126533,
+      "log_sha256": "4b57ddcd30e20d0495f44533241387d30a824bc767eb3366f7d4ba36eeb43668"
+    }
+  ]
+}

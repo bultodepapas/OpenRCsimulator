@@ -23,7 +23,7 @@ const AD := preload("res://physics/aircraft_data.gd")
 const Air := preload("res://physics/air_data.gd")
 const Aero := preload("res://physics/aero.gd")
 const Trim := preload("res://physics/trim.gd")
-const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const Fleet := preload("res://tests/regime_aircraft.gd")
 const Surfaces := preload("res://physics/control_surfaces.gd")
 
 const RHO := 1.225
@@ -75,6 +75,8 @@ const FLOORS := { CYb = 0.01, Clb = 0.002, Cnb = 0.002, roll = 0.0 }
 ## the oracle on EXG, P51, F4U and TL. The full-span aileron of audit F8 is therefore not the main cause here.
 ## MoonRunner roll (FWU-38 step 1, 2026-12-17): the oracle Clp is the κ-Weissinger wing term plus winglet and strip drag (−0.2124 → −0.4208), no longer the
 ## flight-identified value; Clδa stays as authored: helix 0.165/0.090 (0.55) → 0.083/0.090 (1.08); roll exception removed: docs/research/fixed-wing-unification/FWU-38-step1-moonrunner.md.
+## FWU-48 (2026-12-30): the ailerons' adverse yaw is smaller, so matching the real rudder per sideslip needs less Cnβ on the P-51 and
+## the F4U. The gap between the laws stays the same (P-51 0.0051, F4U 0.0048) but is a larger share: local/oracle 1.131 and 1.122. P-51 band 13 → 14 %.
 ## X8-13 (2026-12-24): Clδa 0.0865 → 0.1426 from the roll helix in NTNU's raw flight logs and the elevon span from the wing's 3-D scan: 0.138/0.117 (0.85), just inside
 ## the band; the strips under-predict the measured roll power: docs/research/skywalker-x8/X8-13/README.md.
 ## MoonRunner CYβ (not in the audit): its fin + body keys equal CYb, but CD/|CYb| is, with the Turbo Lumber's, the fleet's largest (0.18), so the
@@ -85,7 +87,7 @@ const FLOORS := { CYb = 0.01, Clb = 0.002, Cnb = 0.002, roll = 0.0 }
 const EXCEPTIONS := {
 	"mega-stick-glider": { CYb = 0.15 },
 	"mega-stick-biplane": { CYb = 0.15 },
-	"p51d-mustang-120": { Cnb = 0.13 },
+	"p51d-mustang-120": { Cnb = 0.14 },
 	"f4u-corsair-250": { Cnb = 0.14 },
 	"moonrunner-x99": { CYb = 0.16 },
 }
@@ -103,7 +105,7 @@ func _check(label: String, ok: bool, detail := "") -> void:
 
 func _initialize() -> void:
 	var visited := PackedStringArray()
-	for entry in Catalog.airplane_flyable_entries():
+	for entry in Fleet.entries():
 		if String(entry.data).is_empty():
 			continue
 		var loaded: Dictionary = AD.load_file(entry.data)
@@ -121,8 +123,8 @@ func _initialize() -> void:
 
 func _aircraft(id: String, model: Dictionary) -> void:
 	var V: float = model.start_speed
-	var t := Trim.solve("level", V, model, G, model.controls.throw_rad)
-	_check("%s: level trim at %.0f m/s" % [id, V], t.ok, t.message)
+	var t := Trim.solve(Fleet.trim_mode(model), V, model, G, model.controls.throw_rad)
+	_check("%s: steady trim at %.0f m/s" % [id, V], t.ok, t.message)
 	if not t.ok:
 		return
 	var o := _derivatives(model, V, t.alpha, t.elevator, "oracle")

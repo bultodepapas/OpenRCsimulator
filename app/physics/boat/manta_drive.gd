@@ -3,6 +3,7 @@
 ## are synthetic design estimates. The caller owns the accepted empty boundary.
 extends RefCounted
 
+const M := preload("res://physics/math3d.gd")
 const Motor := preload("res://physics/electric_motor.gd")
 const Carb := preload("res://physics/glow/carburetor.gd")
 const SHAFT_INERTIA := 0.000009
@@ -76,7 +77,7 @@ static func sample(c: PackedFloat64Array, throttle: float, armed: bool, immersio
 static func remaining_s(c: PackedFloat64Array, time_s: float) -> float:
 	if time_s <= 0.0 or c[USAGE] <= 1e-6:
 		return -1.0
-	return maxf(c[2], 0.0) * (1.0 - exp(-time_s / FILTER_S)) / c[USAGE]
+	return maxf(c[2], 0.0) * (1.0 - M.exp_(-time_s / FILTER_S)) / c[USAGE]
 
 
 static func _electric(c: PackedFloat64Array, d: PackedFloat64Array, power: float,

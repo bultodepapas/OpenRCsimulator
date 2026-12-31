@@ -22,7 +22,25 @@ func _run() -> void:
 	var ok := await _launch(app)
 	await UiDriver.new(self).close_app(app)
 	print("Heron Hangar round trip ", "passed" if ok else "FAILED")
-	quit(0 if ok else 1)
+	var direct := await _direct_route()
+	print("Heron direct route ", "passed" if direct else "FAILED")
+	quit(0 if ok and direct else 1)
+
+
+## The command-line route is for automation: English on every system, like the car and boat routes.
+func _direct_route() -> bool:
+	TranslationServer.set_locale("es")
+	var app := AppRoot.new()
+	app.user_args = PackedStringArray(["--vehicle=" + ID])
+	app.preferences_path = "user://test_heron_activity.cfg"
+	root.add_child(app)
+	for i in 30:
+		await process_frame
+		if app.ground_vehicle != null: break
+	var ok := app.ground_vehicle is Heron and TranslationServer.get_locale() == "en"
+	app.queue_free()
+	await process_frame
+	return ok
 
 
 func _launch(app: AppRoot) -> bool:

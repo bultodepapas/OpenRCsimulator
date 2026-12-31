@@ -168,7 +168,7 @@ void fragment() {
 		SPECULAR = high_detail ? 0.515 : 0.48;
 		ROUGHNESS = high_detail ? 0.34 : 0.38;
 	} else {
-		// The tail mesh includes the fork. Its bounds overstate the tire diameter.
+		// The tail wheel shares this finish with its fork, whose bounds say nothing about the tire.
 		// All six rigs have a measured 23.69 mm tailwheel radius.
 		bool armor = part == 15 || part == 16;
 		bool ojo = part == 19 || part == 20;

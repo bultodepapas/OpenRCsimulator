@@ -14,6 +14,7 @@ const RB := preload("res://physics/rigid_body.gd")
 const Dynamics := preload("res://physics/dynamics.gd")
 const Propulsion := preload("res://physics/propulsion.gd")
 const Coupling := preload("res://physics/rotor_coupling.gd")
+const EventStep := preload("res://physics/event_step.gd")
 const ResourceStep := preload("res://physics/resource_event_step.gd")
 const FuelFeed := preload("res://physics/glow/fuel_feed.gd")
 const Carb := preload("res://physics/glow/carburetor.gd")
@@ -328,8 +329,10 @@ static func _resource_events(owner: Node) -> Array:
 	var install: Dictionary=owner.aircraft.model.propulsion.glow
 	var line: Dictionary=install.get("feed_line",{})
 	var events: Array=[]
+	# The same rest rule and speed tolerance as the electric and liquid shafts (physics/event_step.gd).
 	events.append({
-		id="rotor_stop",type="rotor_stop",sense="falling",surface_unit="rpm",priority=0,
+		id="rotor_stop",type="rotor_stop",sense="falling",surface_unit="rpm",priority=0,floor=true,
+		surface_tolerance=EventStep.VALUE_TOL,
 		surface=func(state: PackedFloat64Array,_at: float) -> float: return state[RB.SIZE],
 		transition=func(state: PackedFloat64Array,_at: float) -> Dictionary:
 			return {ok=true,state=project_stop(state,RB.SIZE,owner),event={rpm_residual=0.0}},
@@ -636,9 +639,10 @@ static func _stage_coupling(owner: Node, body: PackedFloat64Array, values: Packe
 		var demand: float=-load_torque-float(prop.rotor_inertia)*M.dot(prop.axis,alpha_stopped)
 		if values[0]<0.0:
 			drive=-friction # Moving left limit, never committed.
-		elif demand < -friction:
-			return {ok=false} # Reverse rotation exceeds static hold and is outside this installation's domain.
 		elif demand<=friction:
+			# Below -friction a real propeller would slip backwards. This shaft has no reverse, so it stays still,
+			# as in FlightSession._coupled_response. A hard one-wheel touchdown exceeds the bearing friction by about
+			# 0.005 N m, against 3-5 N m that the ground puts on the airframe.
 			locked=true
 			drive=load_torque+float(prop.rotor_inertia)*M.dot(prop.axis,alpha_stopped)
 		else:

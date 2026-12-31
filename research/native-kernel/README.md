@@ -923,19 +923,13 @@ target-host execution or exported-package qualification. The
 [December source-editor screen](../../docs/research/god-test/2026-12-02-megatron-tour.md#configuration-and-evidence)
 records one accepted reuse, including the artifact and editor hashes.
 
-The optional `set_stage_rejection_diagnostics(true)` native diagnostic records a bounded, detached rejection
-payload from the actual C++ stage. It is disabled in normal flight, does not alter stage results, and clears
-when a later evaluation or context/preparation transition invalidates the evidence. The stopped-glow diagnostic
-is a model-domain explanation; the application's generic RK fault message remains unchanged. Its actual-library
-regression is required in Linux CI after installation:
+A stopped glow propeller has no reverse. When the airframe tries to turn it backwards past its bearing friction,
+both backends hold it still. Linux CI checks this on two captured stages after installation:
 
 ```bash
-python3 tools/godot/run_checked.py --timeout 600 --require-text 'NK3_GLOW_REJECTION_NATIVE verdict=pass' -- \
+python3 tools/godot/run_checked.py --timeout 600 --require-text 'NK3_GLOW_REST_NATIVE verdict=pass' -- \
   "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
-  --script "$PWD/research/native-kernel/test_glow_rejection.gd"
-python3 tools/godot/run_checked.py --timeout 1200 --require-text 'NK3_RUNTIME_DOMAIN_NATIVE verdict=pass' -- \
-  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
-  --script "$PWD/research/native-kernel/test_fleet.gd" -- --require-runtime-domain
+  --script "$PWD/research/native-kernel/test_glow_rest.gd"
 ```
 
 ## Linux release packages
@@ -964,15 +958,9 @@ python3 research/native-kernel/fleet_campaign.py --out tmp/nk3-fleet-qualified \
 The campaign reads the canonical matrix from `fleet.gd`, runs each aircraft through the existing checked runner,
 and validates the exact union of row keys. All shards must share the same engine, native binary, receipt,
 source and harness identities. Flight rows require every requested tick, matching fingerprints and native call
-coverage. Explicitly known startup refusals require the same reset failure from both backends. Six stopped-glow
-runway/gusty tapes have a separately checked runtime-domain refusal: the 61FX stops after 873 accepted ticks,
-the 55AX after 801, and the FS64V after 805, with each contact option. The 61FX and FS64V reject a
-midpoint trial and the 55AX rejects the endpoint. Their next RK trial would require reverse rotation beyond
-the installation's static hold domain. These outcomes require exact accepted-prefix, rejected-trial and rollback
-agreement, actual native ownership and counters, and finite branch evidence from C++ and the reference.
-Each model has a fixed trial phase and rejecting-call ordinal. The four-stroke also pins its captured aircraft,
-trial, context and seven cause values using the original float64 bytes.
-Neither startup nor runtime refusals count as completed flights. Unknown faults still fail the campaign.
+coverage. Explicitly known startup refusals require the same reset failure from both backends.
+A startup refusal does not count as a completed flight. Unknown faults still fail the campaign, and no flight may
+end at a fault: the six stopped-glow runway/gusty tapes that once did (61FX, 55AX and FS64V) are ordinary flights now.
 The [FWU-01 Linux observations](../../docs/research/fixed-wing-unification/FWU-01-native-baseline.md)
 distinguish two hot-high half-power trim failures. MoonRunner with ideal supply needs more throttle
 at the reference speed. The Twin Porter with either supply exceeds the attached-flow angle limit.
@@ -1009,7 +997,7 @@ Each shard must also report the stock collision world built for its sessions.
 Keep each `fleet-*.json` with its adjacent `.inputs` file. The campaign writes that file after a
 successful shard to bind the report hash to the input inventory. Reuse requires both files.
 Regenerate older shards and standalone runner reports without this evidence. The manifest asks the catalog for each battery
-mode's data path. Paired flights, bounded runtime refusals, physical terminals and typed startup proofs
+mode's data path. Paired flights, physical terminals and typed startup proofs
 must report the matching file hash. Legacy reset refusals carry only paired reasons and receive no
 flight credit. The experimental Mac campaign retains its own project and admission checks.
 `--keep-going` finishes independent shards after a shard failure, then fails the campaign; source drift still

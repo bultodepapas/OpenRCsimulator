@@ -230,4 +230,4 @@ func _nitro_braking() -> void:
 				stopped = true
 				break
 		_check("disturbed Nitro brake remains straight", stopped and peak < 0.5
-			and absf(state[1] - fast[1]) < 0.25 and state[0] - fast[0] < 18.0)
+			and absf(state[1] - fast[1]) < 0.02 * (state[0] - fast[0]) and state[0] - fast[0] < fast[Vehicle.VEL] ** 2 / 14.0)

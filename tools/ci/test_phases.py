@@ -39,10 +39,25 @@ GENERATORS = [
     "research/skywalker-x8/X8-02/install_assets.py",
     "research/skywalker-x8/X8-02/compile_model.py",
     "research/skywalker-x8/X8-06/derive_physics.py",
+    "research/a10-thunderbolt/build_aircraft.py",
+    "assets/aircraft/impulso-xl/physics/build_aircraft.py",
+    "research/extra-300-electric/build_aircraft.py",
+    "research/extra-300-electric/build_wheel_profile.py",
+    "research/extra-300-electric/build_costing_entry.py",
+    "research/mega-stick/build_aircraft.py",
+    "research/mega-stick/build_costing_entry.py",
+    "research/mega-stick/build_visual.py",
+    "research/heron-110/build_aircraft.py",
+    "research/glider-soaring/build_trainer.py",
+    "research/glider-soaring/build_minuet.py",
+    "research/rc-airship/build_data.py",
+    "research/drone-racing/openrc-fpv5-x1/derive.py",
+    "research/glow-engines/stik_witness.py",
 ]
 INVARIANTS = [
     "research/extra-300/ex05/test_physics_invariants.py",
     "research/f4u-corsair/F4U-07/test_physics_invariants.py",
+    "research/crash-economics/test_vehicle_costs.py",
 ]
 SOURCE_COMMANDS = ([(path, "--check") for path in GENERATORS[:8]]
                    + [(path,) for path in INVARIANTS]

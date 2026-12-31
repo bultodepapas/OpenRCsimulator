@@ -816,6 +816,9 @@ msgstr "向かい風に向けて全開で手投げし、スロットル50%の水
 msgid "Hand launch"
 msgstr "手投げ"
 
+msgid "The wheels cannot hold this airplane still on the runway in these conditions. Choose less wind or start in the air."
+msgstr "この条件では、車輪だけで機体を滑走路上に止めておけません。風を弱くするか、空中から開始してください。"
+
 msgid "Could not start flight: %s"
 msgstr "フライトを開始できませんでした：%s"
 
@@ -15512,3 +15515,312 @@ msgstr "スケールジェット機 · 2.78 m · JetCat P100-RX タービン 2 �
 
 msgid "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests."
 msgstr "実験機。シミュレーターでは 2 基のタービンの推力を合算します。質量分布と操縦特性は推定値で、飛行試験による検証が必要です。"
+
+msgid "Body shell"
+msgstr "ボディシェル"
+
+msgid "Chassis plate"
+msgstr "シャーシプレート"
+
+msgid "Suspension arm"
+msgstr "サスペンションアーム"
+
+msgid "Suspension link"
+msgstr "サスペンションリンク"
+
+msgid "Shock absorber"
+msgstr "ショックアブソーバー"
+
+msgid "Wheel and tire"
+msgstr "ホイールとタイヤ"
+
+msgid "Track suspension"
+msgstr "履帯サスペンション"
+
+msgid "Rubber track"
+msgstr "ゴム履帯"
+
+msgid "Drivetrain"
+msgstr "駆動系"
+
+msgid "Hull"
+msgstr "船体"
+
+msgid "Propeller shaft"
+msgstr "プロペラシャフト"
+
+msgid "Costs follow the damage the vehicle already shows. They do not predict real failures."
+msgstr "費用は、車両や船にすでに現れている損傷に基づきます。実際の故障を予測するものではありません。"
+
+msgid "Prices compare with similar hobby parts. They are not offers or fit claims."
+msgstr "価格は類似の模型用部品を参考にしています。販売価格の提示や適合の保証ではありません。"
+
+msgid "Water inside the vehicle and hidden damage are not assessed."
+msgstr "内部への浸水と隠れた損傷は評価しません。"
+
+msgid "Contact depth limits are the same for airplanes of every size, because depth follows vertical speed and not weight. An airplane with its own structural crash depth gets limits in proportion."
+msgstr "接触深さの限界は、機体の大きさにかかわらず同じです。深さは重さではなく垂直速度で決まるためです。固有の破壊深さを持つ機体では、限界もそれに比例します。"
+
+msgid "Left float"
+msgstr "左フロート"
+
+msgid "Right float"
+msgstr "右フロート"
+
+msgid "Left water rudder"
+msgstr "左水中舵"
+
+msgid "Right water rudder"
+msgstr "右水中舵"
+
+msgid "Float struts"
+msgstr "フロート支柱"
+
+msgid "Engine and silencer"
+msgstr "エンジンとサイレンサー"
+
+msgid "Engine mount"
+msgstr "エンジンマウント"
+
+msgid "Ignition battery"
+msgstr "点火用バッテリー"
+
+msgid "Motor mount"
+msgstr "モーターマウント"
+
+msgid "Speed controller"
+msgstr "スピードコントローラー"
+
+msgid "Flight battery"
+msgstr "飛行用バッテリー"
+
+msgid "Estimated USD game allowances for the built-up Heron 110. Only the float set and the 30 cc engine compare with a dated shop price."
+msgstr "木製構造のHeron 110向けに見積もった、米ドル建てのゲーム内価格です。日付のある販売価格と比較したのは、フロートセットと30 ccエンジンだけです。"
+
+msgid "Every keel point bills the float on its side, with the limits of the belly. A hard float landing counts as a structural hit; water entry of any other part needs an inspection."
+msgstr "キールの各点は、同じ側のフロートに費用を計上し、胴体下面の限界を使います。フロートでの強い着水は構造への衝撃として扱い、ほかの部分が水に入った場合は点検が必要です。"
+
+msgid "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
+msgstr "プロペラが接触した場合は、エンジンまたはモーターとマウントの点検が必要です。整備価格に工賃は含まれず、飛行可能であることを示すものではありません。"
+
+msgid "Giant-scale aerobat · 2.64 m · 123 cc gasoline"
+msgstr "大型アクロ機 · 2.64 m · 123 ccガソリンエンジン"
+
+msgid "Ultra Stick airframe · 2.06 m · 123 cc gasoline twin"
+msgstr "Ultra Stick機体 · 2.06 m · 123 ccガソリン2気筒エンジン"
+
+msgid "Ultra Stick airframe, low wing · 2.07 m · 123 cc gasoline twin"
+msgstr "Ultra Stick機体、低翼 · 2.07 m · 123 ccガソリン2気筒エンジン"
+
+msgid "Ultra Stick airframe, 5° forward-swept low wing · 2.07 m · 123 cc twin"
+msgstr "Ultra Stick機体、前進角5°の低翼 · 2.07 m · 123 cc2気筒エンジン"
+
+msgid "Ultra Stick airframe, 7.5° aft-swept low wing · 2.07 m · 123 cc twin"
+msgstr "Ultra Stick機体、後退角7.5°の低翼 · 2.07 m · 123 cc2気筒エンジン"
+
+msgid "Ultra Stick airframe, extended high wing · 3.07 m · 123 cc twin"
+msgstr "Ultra Stick機体、延長高翼 · 3.07 m · 123 cc2気筒エンジン"
+
+msgid "Ultra Stick airframe, biplane · 2.07 m · 123 cc gasoline twin"
+msgstr "Ultra Stick機体、複葉 · 2.07 m · 123 ccガソリン2気筒エンジン"
+
+msgid "High-wing experimental twin · 1.60 m · 4S electric"
+msgstr "高翼双発実験機 · 1.60 m · 4S電動"
+
+msgid "Giant-scale warbird · 2.82 m · 120 cc gasoline"
+msgstr "大型スケールの戦闘機モデル · 2.82 m · 120 ccガソリンエンジン"
+
+msgid "X-Cell reference physics · HX-700 visual"
+msgstr "X-Cell基準の物理モデル · HX-700の外観"
+
+msgid "1:10 RC crawler · electric 4WD · optional pickup body"
+msgstr "1/10 RCクローラー · 電動4WD · ピックアップボディを選択可能"
+
+msgid "Twin floats · 2.79 m span · 30 cc gasoline"
+msgstr "双フロート · 翼幅 2.79 m · 30 ccガソリンエンジン"
+
+msgid "Twin floats · 2.79 m span · 1.20 glow"
+msgstr "双フロート · 翼幅 2.79 m · 1.20グローエンジン"
+
+msgid "Twin floats · 2.79 m span · 6S electric"
+msgstr "双フロート · 翼幅 2.79 m · 6S電動"
+
+msgid "Experimental floatplane with estimated handling. Single-player only on calm Club lake water."
+msgstr "実験段階の水上機です。操縦特性は推定値です。穏やかなクラブの湖でのシングルプレイ専用です。"
+
+msgid "Experimental finite MAX-61FX glow installation from the NITRO candidate profile; Extra-specific fuel-feed calibration is unavailable, and physical validation is pending."
+msgstr "実験段階：NITRO候補プロファイルに基づくMAX-61FXグローエンジンで、燃料には限りがあります。Extra専用の燃料供給の較正はなく、実機での検証も未完了です。"
+
+msgid "Experimental: estimated gasoline aerobat with a 28×10 propeller; mass, handling and propulsion are not flight-validated."
+msgstr "実験段階：28×10プロペラを装備したガソリンアクロ機の推定モデルです。質量、操縦特性、推進系は飛行検証されていません。"
+
+msgid "Experimental: Ultra Stick 30cc-class airframe with a GP123 twin and 26×12 three-blade; mass, handling and propulsion are estimates, not flight-validated."
+msgstr "実験段階：30 ccクラスのUltra Stick機体にGP123 2気筒エンジンと26×12の3枚プロペラを搭載。質量、操縦特性、推進系は推定値で、飛行検証されていません。"
+
+msgid "Experimental shape variant: low wing on wing-mounted electric retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "実験段階の形状バリエーション：低翼、主翼取り付けの電動引込脚。質量、操縦特性、推進系はMega Stickからの推定値で、飛行検証されていません。"
+
+msgid "Experimental shape variant: 5° forward-swept low wing on retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "実験段階の形状バリエーション：前進角5°の低翼、引込脚。質量、操縦特性、推進系はMega Stickからの推定値で、飛行検証されていません。"
+
+msgid "Experimental shape variant: 7.5° aft-swept low wing on retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "実験段階の形状バリエーション：後退角7.5°の低翼、引込脚。質量、操縦特性、推進系はMega Stickからの推定値で、飛行検証されていません。"
+
+msgid "Experimental shape variant: extended 3.07 m high wing; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "実験段階の形状バリエーション：3.07 mに延長した高翼。質量、操縦特性、推進系はMega Stickからの推定値で、飛行検証されていません。"
+
+msgid "Experimental shape variant: biplane (one equivalent wing in the flight model); mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "実験段階の形状バリエーション：複葉機（飛行モデルでは1枚の等価翼）。質量、操縦特性、推進系はMega Stickからの推定値で、飛行検証されていません。"
+
+msgid "Experimental RC estimate with combined-power propulsion; no individual engine failures or separate propeller contacts. 3D model by Luis Fernando Corado Granadillo (guaro3d)."
+msgstr "実験段階のRC推定モデルです。両モーターの出力を合算しており、片側モーターの故障やプロペラごとの接触は再現しません。3Dモデル：Luis Fernando Corado Granadillo（guaro3d）。"
+
+msgid "Experimental crawler with estimated tires and gearing. The displayed solid axles follow four independent wheel contacts."
+msgstr "タイヤとギア比を推定した実験段階のクローラーです。表示されるリジッドアクスルは、独立した4輪の接地に追従します。"
+
+msgid "High wing"
+msgstr "高翼"
+
+msgid "Low wing"
+msgstr "低翼"
+
+msgid "5° forward sweep"
+msgstr "前進角5°"
+
+msgid "7.5° aft sweep"
+msgstr "後退角7.5°"
+
+msgid "Extended wing"
+msgstr "延長翼"
+
+msgid "Biplane"
+msgstr "複葉機"
+
+msgid "Airframe"
+msgstr "機体"
+
+msgid "Engine · GP123 + WJ-71"
+msgstr "エンジン · GP123 + WJ-71"
+
+msgid "The floatplane requires the Club lake."
+msgstr "水上機にはクラブの湖が必要です。"
+
+msgid "Floatplane activity could not be loaded"
+msgstr "水上機の読み込みに失敗しました"
+
+msgid "FPV quad activity could not be loaded"
+msgstr "FPVクアッドの読み込みに失敗しました"
+
+msgid "Cannot start the Heron 110."
+msgstr "Heron 110を開始できません。"
+
+msgid "Cannot load the Club field obstacles."
+msgstr "クラブ飛行場の障害物を読み込めません。"
+
+msgid "Cannot prepare the Heron 110 model, controls or propeller."
+msgstr "Heron 110のモデル、操縦翼面、プロペラを準備できません。"
+
+msgid "HERON 110  /  %s     ·     Club Lake     ·     %s\n%.1f m/s     %.1f m above lake     %d%% throttle     %d rpm"
+msgstr "HERON 110  /  %s     ·     クラブの湖     ·     %s\n%.1f m/s     湖面上 %.1f m     スロットル %d%%     %d rpm"
+
+msgid "South bank"
+msgstr "南岸"
+
+msgid "West end"
+msgstr "西端"
+
+msgid "Lower throttle and center sticks"
+msgstr "スロットルを下げてスティックを中央に戻してください"
+
+msgid "Space  Fly"
+msgstr "スペース  飛行"
+
+msgid "Space  Pause"
+msgstr "スペース  一時停止"
+
+msgid "Check Controls on Home"
+msgstr "ホームの「操作」を確認してください"
+
+msgid "Reconnect and relaunch"
+msgstr "再接続して起動し直してください"
+
+msgid "C  Camera      P  Pilot      R  Restart"
+msgstr "C  カメラ      P  操縦位置      R  リスタート"
+
+msgid "Esc  Exit"
+msgstr "Esc  終了"
+
+msgid "Esc  Home"
+msgstr "Esc  ホーム"
+
+msgid "F6  Cut      F7  Start at idle"
+msgstr "F6  停止      F7  アイドルで始動"
+
+msgid "W/S  Throttle      A/D  Rudder      ←/→  Roll      ↓  Nose up      ↑  Nose down"
+msgstr "W/S  スロットル      A/D  ラダー      ←/→  ロール      ↓  機首上げ      ↑  機首下げ"
+
+msgid "Unquoted parts use explicit authored game allowances dated 2026-11-09 unless an aircraft profile gives a later date. They are not vendor offers or physical-fit claims."
+msgstr "見積もりのない部品には、機体プロファイルに新しい日付がない限り、2026-11-09に定めたゲーム内価格を使います。販売店の提示価格や適合の保証ではありません。"
+
+msgid "Automatic checks are scoped game assumptions, not physical health or salvage clearance. Service allowances cover cash materials/outside charges and exclude labor; optional shop labor is itemized separately."
+msgstr "自動点検は範囲を限ったゲーム上の想定で、実際の状態や再利用の可否を保証しません。整備価格は材料費と外部費用を含み、工賃は含みません。任意のショップ工賃は別に表示します。"
+
+msgid "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
+msgstr "購入時の在庫と互換性は、このオフライン費用モデル内の設定です。日付のある販売店の在庫と実際の適合は別の根拠です。"
+
+msgid "Versioned local-contact-v2 service and endpoint bounds are authored game rules. A service cash allowance excludes labor and never certifies real shaft, electronics or structural serviceability."
+msgstr "local-contact-v2の整備と最終値の限界は、ゲーム用に定めた規則です。整備価格に工賃は含まれず、軸、電子機器、構造が実際に使えることを証明しません。"
+
+msgid "Rear belly station plus-six (authored x about 0.581 m) is a game exposure witness near the estimated turbine center x about 0.54 m; inward endpoint normal speed bands govern this scoped rule, not aircraft forward speed or measured turbine strength."
+msgstr "後部胴体下面の「プラス6」点(xは約0.581 m)は、推定したタービン中心(xは約0.54 m)に近い、ゲーム上の接触点です。この規則は内向きの法線速度を使い、機体の前進速度や測定したタービン強度は使いません。"
+
+msgid "The physical source groups five servos and control equipment: two aileron and three elevator, rudder and auxiliary. Financial groups do not create independent physical state."
+msgstr "物理データは、サーボ5個と操縦機器を一つにまとめています。エルロン用が2個、エレベーター、ラダー、補助用が計3個です。費用の区分は、独立した物理状態を作りません。"
+
+msgid "All amounts, contact targets and thresholds are provisional game assumptions, not observations or real damage predictions."
+msgstr "金額、接触対象、しきい値はすべてゲームの暫定的な想定で、観測値や実際の損傷予測ではありません。"
+
+msgid "Service cash excludes labor and does not certify a part serviceable. DIY excludes owner time and assembly."
+msgstr "整備価格に工賃は含まれず、部品が使えることを証明しません。自分で修理する場合、所有者の時間と組み立ては含みません。"
+
+msgid "The aircraft has two installed propellers, motors, spinners and ESCs plus one shared 4S 3200 mAh pack. Paired financial groups do not create independent simulated rotor state."
+msgstr "この機体にはプロペラ、モーター、スピナー、ESCが2組あり、4S 3200 mAhバッテリー1個を共有します。組ごとの費用区分は、個別のローター状態を作りません。"
+
+msgid "A strike on the virtual centerline rotor assumes replacement of one unidentified propeller from the pair and inspects the paired motors and spinners. It cannot identify which rotor was struck or establish actual damage; it is not an independent physical rotor strike."
+msgstr "中心線上の仮想ローターへの接触では、2枚のうち特定できないプロペラ1枚を交換し、両方のモーターとスピナーを点検すると想定します。どちらに当たったかは特定できず、実際の損傷も示しません。独立した物理的なローター接触ではありません。"
+
+msgid "Outboard propeller-bottom probes are hull contacts, not powered rotor strikes. Paired-group damage may need quantity-specific inspection; these policies do not identify an affected side."
+msgstr "外側プロペラ下部の点は機体の接触点で、回転中のローターへの接触ではありません。組の損傷では数量ごとの点検が必要な場合があります。この規則は損傷した側を特定しません。"
+
+msgid "All allowances, construction class, contact targets and thresholds are provisional game assumptions, not market prices, observations or real damage predictions."
+msgstr "価格、構造の種類、接触対象、しきい値はすべてゲームの暫定的な想定で、市場価格、観測値、実際の損傷予測ではありません。"
+
+msgid "The propeller and spinner share one physical inventory row. The two financial children are distinct purchase assumptions, not independent simulated parts."
+msgstr "プロペラとスピナーは、物理的な部品表では1行にまとまっています。2つの費用項目は別々の購入を想定したもので、個別にシミュレートされる部品ではありません。"
+
+msgid "Amounts, contact targets and thresholds are provisional game assumptions, not observations or real damage predictions."
+msgstr "金額、接触対象、しきい値はゲームの暫定的な想定で、観測値や実際の損傷予測ではありません。"
+
+msgid "The fuel allowance assumes the reference fill rather than an incident's remaining fuel. Service cash excludes labor and does not certify serviceability."
+msgstr "燃料価格は基準の搭載量を想定し、事故時の残量ではありません。整備価格に工賃は含まれず、使用できることを証明しません。"
+
+msgid "Estimated USD game allowances for the Impulso XL wood and film build, using the Extra EP service bands and adjusted allowances for the 6S drive and four servos. No retail quotes or measured failure thresholds."
+msgstr "木材とフィルムで作るImpulso XL向けの、米ドル建ての推定ゲーム内価格です。Extra EPの整備区分を使い、6S動力とサーボ4個に合わせて調整しました。小売価格の見積もりや、測定した破損しきい値はありません。"
+
+msgid "Separate wing panels, main gear legs and canopy have disjoint financial allocations only. The physical inventory remains grouped."
+msgstr "左右の主翼パネル、主脚、キャノピーは費用だけを分けています。物理的な部品表ではまとめたままです。"
+
+msgid "A prop strike checks the spinner, outrunner and motor box. Service allowances exclude labor and do not establish airworthiness."
+msgstr "プロペラが接触した場合は、スピナー、アウトランナー、モーターボックスを点検します。整備価格に工賃は含まれず、飛行可能であることを示すものではありません。"
+
+msgid "A-10 estimates dated 2026-12-29 use the 1:6.25 Skymaster listings at https://www.skymasterjets.net/a10.htm as USD price references. Stock, fit and exact package contents are unverified. The ghost finish is an original design."
+msgstr "2026-12-29のA-10の推定では、https://www.skymasterjets.net/a10.htm にある1:6.25スケールのSkymaster製品を米ドル価格の参考にしています。在庫、適合、セットの正確な内容は未確認です。ゴースト塗装は独自のデザインです。"
+
+msgid "The painted $3,495 airframe estimate is divided among bare wings, nacelles, shell, glazing and tail surfaces. The $2,295 AP1101 gear and $95 AP1105 door sets are split among three legs. No complete set or servo bundle is added again."
+msgstr "塗装済み機体の推定額$3,495は、主翼単体、ナセル、外殻、風防、尾翼に分けています。$2,295のAP1101脚と$95のAP1105ドアは3本の脚に分けています。完成セットやサーボセットを重ねて加算することはありません。"
+
+msgid "The CARF 850100 offer supplies the price proxy once per turbine. The shared ECU and pump inventory covers disjoint controls for each side plus separate installation plumbing. Only the contacted nacelle and its own turbine are exposed at each engine probe."
+msgstr "CARF 850100の価格を、タービン1基ごとに1回、参考価格として使います。共有のECUとポンプの項目には、左右別々の制御機器と配管が含まれます。各エンジン点では、接触したナセルとそのタービンだけが対象です。"
+
+msgid "Service costs and thresholds adapt the Vantage Jet composite, gear and turbine game rules. Neither the visual shell nor the cost model establishes physical failure, safe reuse or the condition of unseen internals."
+msgstr "整備価格としきい値は、Vantage Jetの複合材、脚、タービン用のゲーム規則を調整したものです。見た目の外殻も費用モデルも、実際の破損、安全な再利用、見えない内部の状態を示すものではありません。"

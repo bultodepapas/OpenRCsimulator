@@ -5,7 +5,7 @@
   "aircraft_data": {
     "path": "res://data/aircraft/jensen_ugly_stik_60.json",
     "format": "openrc-aircraft v2",
-    "sha256": "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5"
+    "sha256": "07e5e219f80abe61d176d2d4b64ba4538844e25f654e7c9bdb0c73c9d43d8908"
   },
   "controller": {
     "path": "res://ai/companions/pilot.gd",
@@ -15,7 +15,7 @@
     }
   },
   "solver": {
-    "sha256": "2cb311a40bec7d0978f4c1fb2c2a8c67f04fbe64ecd87775dc88936d1bd81790",
+    "sha256": "f30b86a7a9e9b328b91e27d9bf7288d98d4dde0fb3d7be3ae6121dfde1b053f2",
     "normalization": "utf8-lf"
   },
   "engine_version": "4.8.beta2.official.cafc17a19",
@@ -65,6 +65,6 @@
     "path": "res://data/ai/companions/behavior-manifest.json",
     "format": "openrc-ai-behavior-manifest v1",
     "normalization": "utf8-lf",
-    "sha256": "2fa51f78f44279f891d6f40f028e1e8ab62cea2d12387eb673cdc1093668c025"
+    "sha256": "73dbc788a2fbd731e941156ff7dd1a0bf5c6236bcef1e5f3295b6a78926e051e"
   }
 }

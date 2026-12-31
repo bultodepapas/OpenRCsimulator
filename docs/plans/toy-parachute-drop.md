@@ -376,7 +376,7 @@ Store state as encoded bytes. Decimal text does not return the same number in th
 | Step | Work | Done when |
 | --- | --- | --- |
 | 16a Measure again | Check every existing seat against current models, wheels, propellers and retracting gear | Each seat has a measured clearance, with gear up, down and moving |
-| 16b New aircraft | Mega Stick, its five variants and Big Gasser | A seat, or a written reason why not |
+| 16b New aircraft | Mega Stick, its five variants, Big Gasser, Impulso XL and A-10 | A seat, or a written reason why not |
 | 16c Refusals | Extra 300 EP and Twin Porter lack ground clearance; MoonRunner X99 lands on its belly | Home and the Workshop explain the refusal. Imported and Creator aircraft stay refused |
 | 16d Scale | Minimum airframe scale per seat | Limits are tested on both sides |
 

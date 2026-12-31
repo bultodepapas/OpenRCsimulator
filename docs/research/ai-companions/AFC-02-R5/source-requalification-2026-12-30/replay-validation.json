@@ -1,0 +1,104 @@
+{
+  "ok": true,
+  "replays": [
+    {
+      "tape": "seed-20261020-crossing-right-ai.orfl",
+      "ok": true,
+      "source_sha256": "d10bbebdbd47ef05ccec80cccbbcdbade264b1bedc18888bdd41e23b7b15a44b",
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "seed-20261020-crossing-right-player-coupled.orfl",
+      "ok": true,
+      "source_sha256": "cc4eeda58cc2559f4340784b2bd5e62eb6f8c72834679396417ff0286129b42b",
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "seed-20261020-crossing-right-player-exogenous.orfl",
+      "ok": true,
+      "source_sha256": "37806235fc27f49ef0341b7b6d1f5d540b3addd0b320f4ab1022232828f15265",
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "seed-20261021-crossing-left-ai.orfl",
+      "ok": true,
+      "source_sha256": "47092c30f74447e9b77a3e2da3da70a91f9f2d2f30958190949e65bcf46b6fac",
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "seed-20261021-crossing-left-player-coupled.orfl",
+      "ok": true,
+      "source_sha256": "f2b6bd52dee264f85d68ef40d6c16220a3bca44d79f965697bf073aadce0b0c2",
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "seed-20261021-crossing-left-player-exogenous.orfl",
+      "ok": true,
+      "source_sha256": "801593fbd09a8b5a5a0190a7d6856e7f9e48cc30f1042019799fcf01d3960eec",
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "parallel-two-threats-ai.orfl",
+      "ok": true,
+      "source_sha256": "3cdb62984903cf4d3f960538c6fc3283656e2426602d6e51f79016d7aa7aeac8",
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "parallel-two-threats-peer.orfl",
+      "ok": true,
+      "source_sha256": "1fd95b973342351f9e75b288e37256302ef12998a632f1460e8245c60b4281ec",
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "parallel-two-threats-player.orfl",
+      "ok": true,
+      "source_sha256": "8f8b3db1bc3ffd589fee53c7f838a7cd4b808979e6335bcc1723bc4a69219315",
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    }
+  ]
+}

@@ -28,6 +28,7 @@ jobs:
             app/render
             app/app_state
             app/data
+            app/vehicles
             tools/graphics
             tools/grass
             tools/ci

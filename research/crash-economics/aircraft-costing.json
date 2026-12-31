@@ -369,7 +369,7 @@
       ],
       "notes": "Own physical inventory coverage, with explicit null prices and five servo units. Full replacement total remains unknown. No baseline BOM inheritance.",
       "dossier": {
-        "expected_source_sha256": "8aa2973d08e9e42bb8a1227225802cb4c3fbaddb76ab0467e618b9edad4dfba0",
+        "expected_source_sha256": "243e42a0742b18a7baddd3caa96277df3fa7b909f0e148b1e806ac3b2347a81d",
         "lines": [
           {
             "id": "engine_main",
@@ -655,7 +655,7 @@
       ],
       "notes": "Independent coverage of the physical P-51 inventory with exact DA-120 and explicit large-aircraft/ordinary-servo and canister value proxies. The DA-120 amount is a current manufacturer listing but is Sold out. Known priced-part subtotal is $2,456.71: $1,249.00 DA-120 package, seven $103.39 SA-1230SG+ control-servo proxies, two $16.99 HS-311 throttle/choke-servo proxies, and two $225.00 KS3086 canister-body proxies. Linkage, exhaust headers/hardware, the rest of the aircraft and installed proxy identities remain unpriced or unknown; this is not a complete-build purchase amount.",
       "dossier": {
-        "expected_source_sha256": "039b62f2f9f0c0089bfc6fe00c925df3bf7d321b407211a639418c09782ec00c",
+        "expected_source_sha256": "8674c7a7d0eeb372f221045061c2734d5d0d79cf7e477be5eef092705aec9ffd",
         "lines": [
           {
             "id": "engine_main",
@@ -1027,7 +1027,7 @@
       ],
       "notes": "F4U-11-R3 double price pass: parts-only reference subtotal $7,113.88 = twelve servo proxies $1,067.88 + cowl $262 + horizontal surfaces $454 + vertical surfaces $241 + whole-engine package proxy $4,610 + pneumatic-system proxy $479. Kit and unmatched offers remain unattached candidates. Partial purchase references are neither a complete-build amount nor an accident repair bill; no automatic engine/air-system loss or calibrated failure probability is claimed.",
       "dossier": {
-        "expected_source_sha256": "b127ebac4381299268e22f21a1b632aafd429d76f1033f9359e1b4bf17dd7e1d",
+        "expected_source_sha256": "61d68b58e9408468b0f480c3a35a3b767451811767b863795ce43b8659b251d6",
         "lines": [
           {
             "id": "engine_moki_s250",
@@ -1547,7 +1547,7 @@
       ],
       "notes": "Independent coverage of the physical 2m Avanti inventory. Known priced-part subtotal is $6,559.12: $2,749.00 exact 2m ARF without retracts, $2,780.00 legacy P100-RX (#850100), $225.00 A200-16 tank, five $98.99 SA-1258TG+ value proxies for the manual's DS8411 group, and three $103.39 SA-1230SG+ value proxies for its DS8911 group. The subtotal is not a complete aircraft or a purchasable matched assembly: pneumatic retracts and turbine installation accessories remain unknown, and current proxy stock does not establish eight-unit availability. No propeller is present in the jet inventory.",
       "dossier": {
-        "expected_source_sha256": "d565ef5968bbfc554dce5286c8963254bcea53d3cc1aed9b4d8f1085c424e189",
+        "expected_source_sha256": "826eac6c2889a577fd3b5489d64d1a531f41df5148059484d4ed540e5c2bffba",
         "lines": [
           {
             "id": "airframe_arf_package",
@@ -1806,7 +1806,7 @@
       ],
       "notes": "Independent partial inventory costing, reviewed 2026-10-20. Known replacement-parts subtotal $465.87 across seven physical rows; five physical groups and assembly remain unpriced. Wing value remains a composite of the wing and four servo offers; the physical propeller_main row is costed as separate $7.99 blade and $8.99 spinner economic lines without duplicate physical IDs. Six servo proxies are counted once: four in the wing and two in tail_servos. Complete package alternatives remain excluded. A blade strike replaces only the propeller_main blade line; spinner_main is inspection-only unless a spinner-specific contact occurs.",
       "dossier": {
-        "expected_source_sha256": "ff187a53d119b773c9e2019012321d5688ca549308d8262acd55cf5040f54116",
+        "expected_source_sha256": "7f7a807b0ef63db9013bfd29271477041cbad4e89f9fa5da3d0e3a2da1355cde",
         "lines": [
           {
             "id": "wing_main",
@@ -2746,7 +2746,7 @@
       ],
       "notes": "Independent unpriced electric inventory. Contact maps identify inspection scope, not confirmed damage or replacement.",
       "dossier": {
-        "expected_source_sha256": "dfaeb58a28f8cbda29741c9f9dcdd859d73a107dca1c671409b9d6ed1c330c56",
+        "expected_source_sha256": "1356347c55462787ea97b3be3661e6ffaf7c7d88c6266c2dce7ad9de17ad2ad7",
         "lines": [
           {
             "id": "item_wing_main",
@@ -2951,7 +2951,7 @@
       ],
       "notes": "Independent unpriced twin-electric inventory. Contact mappings are game inspection scopes, not confirmed damage. The centerline rotor is virtual and cannot identify either physical propeller.",
       "dossier": {
-        "expected_source_sha256": "8802f0af68add0f8c93a3a6e697fe911f451f02c0a1c89ddddcc763c37f73ac0",
+        "expected_source_sha256": "6c5e5cfe5cff0d02fc530f3381b5ae751673f917fe0e05b9f9e009b3d4d3337b",
         "lines": [
           {
             "id": "item_fuselage_main",
@@ -3220,7 +3220,7 @@
       ],
       "notes": "Independent unpriced gasoline inventory. Contact identifies inspection scope, not confirmed damage. The combined propeller/spinner is not an automatic propeller-only replacement.",
       "dossier": {
-        "expected_source_sha256": "310866a335b474ba6711371b4fa69b5ee20121dc228862de6231bad7302bde86",
+        "expected_source_sha256": "a37c68e98dbed96f07f00d7630f3ae592bfdbf2c2aaf4ef2bb291f3680981388",
         "lines": [
           {
             "id": "engine",
@@ -3585,7 +3585,7 @@
       ],
       "notes": "Independent unpriced gasoline inventory for an experimental conversion. Contact identifies inspection scope, not confirmed damage. The combined propeller/spinner is not an automatic propeller-only replacement.",
       "dossier": {
-        "expected_source_sha256": "7d0c27d7ae56d1402acb4c2f1eb287629811042f4ae5192cebb66c8a8cad416c",
+        "expected_source_sha256": "1afbaec4ec849d31875056ad14796411d431edf512e747ae86be63fe45037595",
         "lines": [
           {
             "id": "engine",
@@ -3801,12 +3801,10 @@
             "wing_right"
           ],
           "probe_wing_left_le": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "probe_wing_right_le": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "probe_wing_left_top": [
             "wing_left"
@@ -3815,12 +3813,10 @@
             "wing_right"
           ],
           "probe_wing_left_top_front": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "probe_wing_right_top_front": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "probe_wing_left_outer": [
             "wing_left"
@@ -3944,7 +3940,7 @@
       ],
       "notes": "Independent unpriced gasoline inventory for an experimental conversion. Contact identifies inspection scope, not confirmed damage. The combined propeller/spinner is not an automatic propeller-only replacement.",
       "dossier": {
-        "expected_source_sha256": "355dcb8b5eaac5752c78cac62edb7f4e5575f7a8686a811d3b319bf304efb03f",
+        "expected_source_sha256": "7d4e04ea1e2d09cb84b4ca81001c2b583f19a00c4546225ae595e53cf587ea4a",
         "lines": [
           {
             "id": "engine",
@@ -4160,12 +4156,10 @@
             "wing_right"
           ],
           "probe_wing_left_le": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "probe_wing_right_le": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "probe_wing_left_top": [
             "wing_left"
@@ -4174,12 +4168,10 @@
             "wing_right"
           ],
           "probe_wing_left_top_front": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "probe_wing_right_top_front": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "probe_wing_left_outer": [
             "wing_left"
@@ -4303,7 +4295,7 @@
       ],
       "notes": "Independent unpriced gasoline inventory for an experimental conversion. Contact identifies inspection scope, not confirmed damage. The combined propeller/spinner is not an automatic propeller-only replacement.",
       "dossier": {
-        "expected_source_sha256": "782b47dd3dbccf160649ca398ca4a433e09016dfc6ab0a1927370e3fc020c26f",
+        "expected_source_sha256": "d714124969993247c425f00cf532de4859dd2c0b063deaa2e2a3902a903f5a96",
         "lines": [
           {
             "id": "engine",
@@ -4519,12 +4511,10 @@
             "wing_right"
           ],
           "probe_wing_left_le": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "probe_wing_right_le": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "probe_wing_left_top": [
             "wing_left"
@@ -4533,12 +4523,10 @@
             "wing_right"
           ],
           "probe_wing_left_top_front": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "probe_wing_right_top_front": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "probe_wing_left_outer": [
             "wing_left"
@@ -4662,7 +4650,7 @@
       ],
       "notes": "Independent unpriced gasoline inventory for an experimental conversion. Contact identifies inspection scope, not confirmed damage. The combined propeller/spinner is not an automatic propeller-only replacement.",
       "dossier": {
-        "expected_source_sha256": "e7def3e470b89767d8536ebd04a9405b4dea8d02834ab667b38ac1a5a05f776b",
+        "expected_source_sha256": "3f5fde288f12bf906a0274481e4f5f7160d6b2d02257afcfbb93a7e108f5a109",
         "lines": [
           {
             "id": "engine",
@@ -4878,12 +4866,10 @@
             "wing_right"
           ],
           "probe_wing_left_le": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "probe_wing_right_le": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "probe_wing_left_top": [
             "wing_left"
@@ -4892,12 +4878,10 @@
             "wing_right"
           ],
           "probe_wing_left_top_front": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "probe_wing_right_top_front": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "probe_wing_left_outer": [
             "wing_left"
@@ -5021,7 +5005,7 @@
       ],
       "notes": "Independent unpriced gasoline inventory for an experimental conversion. Contact identifies inspection scope, not confirmed damage. The combined propeller/spinner is not an automatic propeller-only replacement.",
       "dossier": {
-        "expected_source_sha256": "8dc4a5b335bcde549a635d8793727380d8fef9faab287066bce0b62e1a05cba1",
+        "expected_source_sha256": "7e8454928aebf4d72867b716c5d5ca3db0d123e22bcbeceaab7a24b8ad1b503c",
         "lines": [
           {
             "id": "engine",
@@ -5237,12 +5221,10 @@
             "wing_right"
           ],
           "probe_wing_left_le": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "probe_wing_right_le": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "probe_wing_left_top": [
             "wing_left"
@@ -5251,12 +5233,10 @@
             "wing_right"
           ],
           "probe_wing_left_top_front": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "probe_wing_right_top_front": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "probe_wing_left_outer": [
             "wing_left"
@@ -5380,7 +5360,7 @@
       ],
       "notes": "Independent unpriced gasoline inventory for an experimental conversion. Contact identifies inspection scope, not confirmed damage. The combined propeller/spinner is not an automatic propeller-only replacement.",
       "dossier": {
-        "expected_source_sha256": "3021976953a6d50a3e75efe6e077a770eef0f9e0a4d5d4ead1dc0bb4c6879d52",
+        "expected_source_sha256": "98e7d7b02d3e0446ef698adb90d4f8c670ab8817d4e2627c1a6c23fc6ccbf7cf",
         "lines": [
           {
             "id": "engine",
@@ -5623,12 +5603,10 @@
             "wing_right"
           ],
           "probe_wing_left_le": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "probe_wing_right_le": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "probe_wing_left_top": [
             "wing_left"
@@ -5637,12 +5615,10 @@
             "wing_right"
           ],
           "probe_wing_left_top_front": [
-            "wing_left",
-            "fuselage"
+            "wing_left"
           ],
           "probe_wing_right_top_front": [
-            "wing_right",
-            "fuselage"
+            "wing_right"
           ],
           "probe_wing_left_outer": [
             "wing_left"
@@ -5737,12 +5713,10 @@
             "upper_wing_right"
           ],
           "probe_upper_wing_left_le": [
-            "upper_wing_left",
-            "cabane"
+            "upper_wing_left"
           ],
           "probe_upper_wing_right_le": [
-            "upper_wing_right",
-            "cabane"
+            "upper_wing_right"
           ],
           "probe_upper_wing_left_top": [
             "upper_wing_left"
@@ -5751,12 +5725,10 @@
             "upper_wing_right"
           ],
           "probe_upper_wing_left_top_front": [
-            "upper_wing_left",
-            "cabane"
+            "upper_wing_left"
           ],
           "probe_upper_wing_right_top_front": [
-            "upper_wing_right",
-            "cabane"
+            "upper_wing_right"
           ],
           "probe_upper_wing_left_outer": [
             "upper_wing_left"
@@ -5806,7 +5778,7 @@
       ],
       "notes": "Film-covered wood structure with carbon reinforcements, four servos and a 6S electric installation. Inspect after contact before determining damage or reuse. Radio transmitter, charger and field equipment excluded.",
       "dossier": {
-        "expected_source_sha256": "6cd9461bb3fe78f55252b284b0df470f4a5502443477f126d8a5d7d93dfe5a98",
+        "expected_source_sha256": "1a7bed4dc4fc9ac2a88cc7e61887f23c17dd1afef0161dfaca4e72d1662fbb96",
         "lines": [
           {
             "id": "item_wing_main",
@@ -6057,7 +6029,7 @@
       ],
       "notes": "Composite 1:6.25 model with two P100-RX turbines, retracts and a common fuel supply. The original finish and installed parts have no verified full-build quote. Excludes virtual ballast, ground transmitter, charger and field tools. Inspect contacted parts before any salvage decision.",
       "dossier": {
-        "expected_source_sha256": "92ea818bdca430c26ce93f22faa54d9861444648635517ac8af9e53a7edc04ec",
+        "expected_source_sha256": "c44efa5078a6d6ad50bc0cbd4d8bfcc6af5a0d143417a883b4c654267e2a8830",
         "lines": [
           {
             "id": "wing_left",
@@ -6296,6 +6268,12 @@
             "turbine_right",
             "ecu_and_pumps"
           ],
+          "probe_tire_left": [
+            "main_gear_left"
+          ],
+          "probe_tire_right": [
+            "main_gear_right"
+          ],
           "contact_left": [
             "main_gear_left"
           ],
@@ -6308,6 +6286,590 @@
         },
         "propeller_component_id": "",
         "propeller_inspection_ids": []
+      }
+    },
+    {
+      "aircraft_id": "heron-110-g30",
+      "status": "independent_partial_inventory_costing",
+      "price_observations": [],
+      "replacement_total_minor": null,
+      "missing": [
+        "No matched replacement offers or complete assembly cost have been reviewed; every component remains unpriced."
+      ],
+      "notes": "Original floatplane with estimated equipment. The game profile holds its allowances.",
+      "dossier": {
+        "expected_source_sha256": "ff815b3f9fa5527cb4ac970ced0cc35c02cf3726191b475e9fefe54ffe1d1ce8",
+        "lines": [
+          {
+            "id": "wing_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "water_rudder_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "water_rudder_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "wing_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "water_rudder_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "water_rudder_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_frame",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_frame"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "engine",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "engine"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "propeller",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "propeller"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "ignition_pack",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "ignition_pack"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuel_tank",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuel_tank"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuselage",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuselage"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "radio",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "radio"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuel_flight",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuel_flight"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "final_assembly_and_commissioning",
+            "quantity": 1,
+            "physical_inventory_ids": [],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced setup and commissioning labor. No salvage credit."
+          }
+        ],
+        "contact_components": {
+          "probe_nose": [
+            "fuselage"
+          ],
+          "probe_belly": [
+            "fuselage"
+          ],
+          "probe_fin_top": [
+            "tail"
+          ],
+          "probe_tail_end": [
+            "tail"
+          ],
+          "probe_spinner": [
+            "propeller",
+            "engine"
+          ],
+          "probe_left_wing_tip": [
+            "wing_left"
+          ],
+          "probe_left_stab_tip": [
+            "tail"
+          ],
+          "probe_right_wing_tip": [
+            "wing_right"
+          ],
+          "probe_right_stab_tip": [
+            "tail"
+          ],
+          "propeller/propulsion_main": [
+            "propeller"
+          ]
+        },
+        "propeller_component_id": "propeller",
+        "propeller_inspection_ids": [
+          "engine"
+        ]
+      }
+    },
+    {
+      "aircraft_id": "heron-110-n120",
+      "status": "independent_partial_inventory_costing",
+      "price_observations": [],
+      "replacement_total_minor": null,
+      "missing": [
+        "No matched replacement offers or complete assembly cost have been reviewed; every component remains unpriced."
+      ],
+      "notes": "Original floatplane with estimated equipment. The game profile holds its allowances.",
+      "dossier": {
+        "expected_source_sha256": "9b717dffa9e2f50a42545ac9dec7d15bc888af33a539bc07f9b07c8ff8fa376e",
+        "lines": [
+          {
+            "id": "wing_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "water_rudder_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "water_rudder_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "wing_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "water_rudder_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "water_rudder_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_frame",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_frame"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "engine_and_silencer",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "engine_and_silencer"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "engine_mount",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "engine_mount"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "propeller",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "propeller"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuel_tank",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuel_tank"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuselage",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuselage"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "radio",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "radio"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuel_flight",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuel_flight"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "final_assembly_and_commissioning",
+            "quantity": 1,
+            "physical_inventory_ids": [],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced setup and commissioning labor. No salvage credit."
+          }
+        ],
+        "contact_components": {
+          "probe_nose": [
+            "fuselage"
+          ],
+          "probe_belly": [
+            "fuselage"
+          ],
+          "probe_fin_top": [
+            "tail"
+          ],
+          "probe_tail_end": [
+            "tail"
+          ],
+          "probe_spinner": [
+            "propeller",
+            "engine_and_silencer"
+          ],
+          "probe_left_wing_tip": [
+            "wing_left"
+          ],
+          "probe_left_stab_tip": [
+            "tail"
+          ],
+          "probe_right_wing_tip": [
+            "wing_right"
+          ],
+          "probe_right_stab_tip": [
+            "tail"
+          ],
+          "propeller/propulsion_main": [
+            "propeller"
+          ]
+        },
+        "propeller_component_id": "propeller",
+        "propeller_inspection_ids": [
+          "engine_and_silencer",
+          "engine_mount"
+        ]
+      }
+    },
+    {
+      "aircraft_id": "heron-110-e6s",
+      "status": "independent_partial_inventory_costing",
+      "price_observations": [],
+      "replacement_total_minor": null,
+      "missing": [
+        "No matched replacement offers or complete assembly cost have been reviewed; every component remains unpriced."
+      ],
+      "notes": "Original floatplane with estimated equipment. The game profile holds its allowances.",
+      "dossier": {
+        "expected_source_sha256": "bc93f3ed44742db24c20bd553b438b2931c6290a1dcca3581009d56858a8480b",
+        "lines": [
+          {
+            "id": "wing_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "water_rudder_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "water_rudder_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "wing_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "water_rudder_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "water_rudder_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "float_frame",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "float_frame"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "motor",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "motor"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "standoffs_and_hardware",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "standoffs_and_hardware"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "esc",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "esc"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "propeller",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "propeller"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "battery_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "battery_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "fuselage",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuselage"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "radio",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "radio"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group. The game profile states its allowance."
+          },
+          {
+            "id": "final_assembly_and_commissioning",
+            "quantity": 1,
+            "physical_inventory_ids": [],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced setup and commissioning labor. No salvage credit."
+          }
+        ],
+        "contact_components": {
+          "probe_nose": [
+            "fuselage"
+          ],
+          "probe_belly": [
+            "fuselage"
+          ],
+          "probe_fin_top": [
+            "tail"
+          ],
+          "probe_tail_end": [
+            "tail"
+          ],
+          "probe_spinner": [
+            "propeller",
+            "motor"
+          ],
+          "probe_left_wing_tip": [
+            "wing_left"
+          ],
+          "probe_left_stab_tip": [
+            "tail"
+          ],
+          "probe_right_wing_tip": [
+            "wing_right"
+          ],
+          "probe_right_stab_tip": [
+            "tail"
+          ],
+          "propeller/propulsion_main": [
+            "propeller"
+          ]
+        },
+        "propeller_component_id": "propeller",
+        "propeller_inspection_ids": [
+          "motor",
+          "standoffs_and_hardware"
+        ]
       }
     }
   ],

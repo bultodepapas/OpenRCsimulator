@@ -493,6 +493,7 @@ func _ready() -> void:
 	if user_args.size() == 1 and user_args[0].begins_with("--vehicle="):
 		var requested := user_args[0].trim_prefix("--vehicle=")
 		if VehicleRoster.family(requested) == VehicleRoster.FLOATPLANE:
+			TranslationServer.set_locale("en")
 			_start_dedicated_activity(requested)
 			return
 	var boat_id := ""
@@ -526,7 +527,7 @@ func _ready() -> void:
 		return
 	for arg in user_args:
 		if arg.begins_with("--vehicle"):
-			printerr("Unknown RC vehicle; expected " + ", ".join(VehicleRoster.GroundCatalog.IDS))
+			printerr("Unknown RC vehicle; expected " + ", ".join(VehicleRoster.launch_ids()))
 			get_tree().quit(ERR_INVALID_PARAMETER)
 			return
 	if wants_direct_flight(user_args):
@@ -1804,7 +1805,7 @@ func _start_dedicated_activity(vehicle_id: String, waves := false) -> void:
 	var script = load(path)
 	if script != null and script.can_instantiate():
 		candidate = script.new()
-	var error := tr("Glider activity could not be loaded") if glider else "FPV quad activity could not be loaded"
+	var error := tr("Glider activity could not be loaded") if glider else tr("FPV quad activity could not be loaded")
 	if boat:
 		error = tr("Speedboat activity could not be loaded")
 	if floatplane:

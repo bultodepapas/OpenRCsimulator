@@ -94,7 +94,7 @@ func _run() -> void:
 		{kind = "radio", source = "test calibration"})
 	radio.profile_source = "calibrated"
 	flight._prop_angle = 1.234567890123
-	flight._airplane.propeller.rotation.z = flight._prop_angle
+	flight._airplane.propeller.rotation.z = flight._prop_angle * float(flight._airplane.propeller_spin_sign)
 	var paused_baseline: Dictionary = _observed(flight)
 	_check("fixture is paused with an active recorder and input provenance", sim.paused
 		and flight.recorder.recording and flight.recorder.trace.row_count() == 2

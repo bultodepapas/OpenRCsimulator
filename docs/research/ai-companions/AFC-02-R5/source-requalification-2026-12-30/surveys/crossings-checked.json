@@ -1,0 +1,43 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "04e887fb-a704-410c-93af-8208ce41ef75",
+  "command": [
+    "<repo>/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "<repo>/research/ai-companions/encounter_probe.gd",
+    "--",
+    "--record-crossings",
+    "--out=<repo>/tmp/afc/crossings"
+  ],
+  "cwd": "<repo>",
+  "started_utc": "2026-12-30T11:24:45.990221+00:00",
+  "label": "companion-crossings",
+  "log": "<repo>/tmp/afc/checks/companion-crossings-v8eu9i9s/engine.log",
+  "report": "<repo>/tmp/afc/checks/companion-crossings-v8eu9i9s/report.json",
+  "timeout_seconds": 2400.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "COMPANION ENCOUNTER SURVEY COMPLETE"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 60.075339,
+  "log_bytes": 4129,
+  "log_sha256": "86caa4192dda835f7ff99b5f6d5d198a50376f4485d912083bd3b09e52fd9514"
+}

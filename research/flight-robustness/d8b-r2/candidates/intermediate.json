@@ -1752,7 +1752,7 @@
       "name": "APC 12x6 Sport (LP12060)",
       "normal_force": {
         "kind": "derived",
-        "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14c method: McCormick blade-element normal force per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D4; Ct(J) of this propeller's own ct_table (APC 12x6 Sport (LP12060)), solidity 0.0706, section slope and cd0 of the same APC Sport 12x6 blade of app/data/glow/stik_61fx_2t.json; not measured",
+        "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14c method: McCormick blade-element normal force per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D4; Ct(J) of this propeller's own ct_table (APC 12x6 Sport (LP12060)), solidity 0.0517, section slope and cd0 of the same APC Sport 12x6 blade of app/data/glow/stik_61fx_2t.json; not measured",
         "unit": "1",
         "value": [
           [
@@ -1761,87 +1761,87 @@
           ],
           [
             0.05,
-            0.000102
+            8.6e-05
           ],
           [
             0.1,
-            0.000338
+            0.00029
           ],
           [
             0.15,
-            0.000734
+            0.000628
           ],
           [
             0.2,
-            0.001306
+            0.001111
           ],
           [
             0.25,
-            0.002064
+            0.001741
           ],
           [
             0.3,
-            0.003012
+            0.00252
           ],
           [
             0.35,
-            0.004153
+            0.003446
           ],
           [
             0.4,
-            0.00543
+            0.004461
           ],
           [
             0.45,
-            0.006761
+            0.005481
           ],
           [
             0.5,
-            0.008185
+            0.006544
           ],
           [
             0.55,
-            0.009661
+            0.007607
           ],
           [
             0.6,
-            0.01122
+            0.008701
           ],
           [
             0.65,
-            0.012841
+            0.009805
           ],
           [
             0.7,
-            0.014472
+            0.010867
           ],
           [
             0.75,
-            0.01611
+            0.011885
           ],
           [
             0.8,
-            0.017662
+            0.012766
           ],
           [
             0.85,
-            0.019124
+            0.013507
           ],
           [
             0.9,
-            0.020486999999999998
+            0.014099
           ],
           [
             0.95,
-            0.021723
+            0.014516
           ],
           [
             1.0,
-            0.022803
+            0.01473
           ],
           [
             1.05,
-            0.0237
+            0.014715
           ]
         ]
       },
@@ -1856,87 +1856,87 @@
           ],
           [
             0.05,
-            0.000888
+            0.000881
           ],
           [
             0.1,
-            0.001799
+            0.001761
           ],
           [
             0.15,
-            0.002732
+            0.002636
           ],
           [
             0.2,
-            0.003683
+            0.003507
           ],
           [
             0.25,
-            0.004649
+            0.004369
           ],
           [
             0.3,
-            0.005625
+            0.005219
           ],
           [
             0.35,
-            0.006608
+            0.006055
           ],
           [
             0.4,
-            0.007449
+            0.00673
           ],
           [
             0.45,
-            0.008008
+            0.007104
           ],
           [
             0.5,
-            0.008457
+            0.007352
           ],
           [
             0.55,
-            0.008755
+            0.007432
           ],
           [
             0.6,
-            0.009001
+            0.007445
           ],
           [
             0.65,
-            0.009177
+            0.007376
           ],
           [
             0.7,
-            0.009231
+            0.007173
           ],
           [
             0.75,
-            0.009188
+            0.006861
           ],
           [
             0.8,
-            0.008951
+            0.006346
           ],
           [
             0.85,
-            0.008555
+            0.005663
           ],
           [
             0.9,
-            0.008021
+            0.004835
           ],
           [
             0.95,
-            0.007345
+            0.003857
           ],
           [
             1.0,
-            0.006522
+            0.002728
           ],
           [
             1.05,
-            0.005551
+            0.001446
           ]
         ]
       },

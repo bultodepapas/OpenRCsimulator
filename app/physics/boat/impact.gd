@@ -164,7 +164,7 @@ static func strike(frame: Dictionary, tick: int, hit: Dictionary, buoy: bool, sh
 
 ## One-axis damped mooring response with the impulse from the accepted tick.
 static func buoy_offset(kick: float, age: float) -> float:
-	return kick * exp(-3.4 * age) * sin(9.0 * age) / 9.0
+	return kick * M.exp_(-3.4 * age) * M.sin_(9.0 * age) / 9.0
 
 
 ## The float may spring back while the shaft is still coasting. Project
@@ -206,7 +206,7 @@ static func separate(frame: Dictionary, age: float, shape := {}) -> void:
 	var ne := de / length if length > 1e-10 else a[NE]
 	b[0] += nn * overlap
 	b[1] += ne * overlap
-	var rate := a[KICK] * exp(-3.4 * age) * (cos(9.0 * age) - 3.4 / 9.0 * sin(9.0 * age))
+	var rate := a[KICK] * M.exp_(-3.4 * age) * (M.cos_(9.0 * age) - 3.4 / 9.0 * M.sin_(9.0 * age))
 	var normal_speed := -rate * (a[NN] * nn + a[NE] * ne)
 	_push(frame, M.v3(arm_n, arm_e, 0.0), nn, ne, normal_speed, 1.0, 0.0, shape)
 
@@ -233,8 +233,8 @@ static func run_up(prior: Dictionary, frame: Dictionary, lake: Dictionary, dt: f
 	b[1] = old[1] + step[1]
 	var angles := M.q_to_euler(q)
 	var yaw := angles[0] + (spin + step[4]) * 0.5 * dt
-	var n := cos(yaw)
-	var e := sin(yaw)
+	var n := M.cos_(yaw)
+	var e := M.sin_(yaw)
 	var features: Array = shape.get("features", FEATURES)
 	var x1: float = shape.get("front", 0.19)
 	var x2: float = shape.get("rear", 0.147)
@@ -242,10 +242,10 @@ static func run_up(prior: Dictionary, frame: Dictionary, lake: Dictionary, dt: f
 	var z2: float = shape.get("rear_depth", 0.034)
 	var front := Lake._terrain_point_state(lake, b[0]+x1*n, b[1]+x1*e)[6]
 	var rear := Lake._terrain_point_state(lake, b[0]-x2*n, b[1]-x2*e)[6]
-	var slope := clampf(atan2(rear-front, 0.337 if shape.is_empty() else x1 + x2), -0.4, 0.4)
+	var slope := clampf(M.atan2_(rear-front, 0.337 if shape.is_empty() else x1 + x2), -0.4, 0.4)
 	var pitch := lerpf(angles[1], slope, dt * 14.0)
 	var attitude := M.q_from_euler(yaw, pitch, angles[2] / (1.0 + dt * 12.0))
-	var bed := minf(front - z1 + x1*sin(pitch), rear - z2 - x2*sin(pitch))
+	var bed := minf(front - z1 + x1*M.sin_(pitch), rear - z2 - x2*M.sin_(pitch))
 	var target := minf(bed, float(lake.water_level_down_m))
 	b[2] = lerpf(old[2], target, minf(1.0, dt * 38.0))
 	var inv := M.q_conj(attitude)
@@ -293,7 +293,7 @@ static func right(previous: Dictionary, frame: Dictionary, tick: int, lake: Dict
 	b[1] = old[1]
 	var surface := Lake.contact_height_down_validated(lake, b, tick / 240.0,
 			Lake.shore_distance_validated(lake, b[0], b[1]))
-	b[2] = lerpf(surface, old[2] + 0.045 * sin(PI * prev), gain) - 0.045 * sin(PI * t)
+	b[2] = lerpf(surface, old[2] + 0.045 * M.sin_(PI * prev), gain) - 0.045 * M.sin_(PI * t)
 	for i in 4:
 		b[6+i] = q[i]
 	for i in 3:

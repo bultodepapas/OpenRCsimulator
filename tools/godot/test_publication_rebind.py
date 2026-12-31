@@ -17,7 +17,7 @@ ROOT = HERE.parents[1]
 
 class CanonicalBaselineTests(unittest.TestCase):
     def test_packer_anchors_to_the_last_qualified_fixture(self):
-        receipt = json.loads((ROOT / 'docs/research/release-readiness/PT1-CI-00/publication-fwu-2026-12-28.json').read_text())
+        receipt = json.loads((ROOT / 'docs/research/release-readiness/PT1-CI-00/publication-fwu-2026-12-30-vehicle-audit.json').read_text())
         self.assertEqual(pack.SOURCE_REBIND_BASE, receipt['candidate_commit'])
         self.assertEqual(pack.SOURCE_REBIND_PRIOR, receipt['candidate_fixture_sha256'])
         raw = (ROOT / 'app/tests/fixtures/publication_fwu.json').read_bytes().replace(b'\r\n', b'\n')
@@ -60,6 +60,14 @@ class FwuQualificationTests(unittest.TestCase):
                     self.assertEqual(reviewed['split']['events_sha256'], old['events_sha256'])
                     with self.assertRaisesRegex(ValueError, 'unreviewed'):
                         pack.fwu_cases(root, 'Linux', 'shaft', raw + b' ', prior, p51=True)
+            with patch.dict(pack.AUDIT_EVIDENCE, {('linux', 'shaft'): hashes}):
+                with self.assertRaisesRegex(ValueError, 'comparison inputs'):
+                    pack.fwu_cases(root, 'Linux', 'shaft', raw, prior, audit=True)
+                with patch.dict(pack.AUDIT_BASE_CAPTURES, {('linux', 'shaft'): comparison['left_sha256']}):
+                    audited = pack.fwu_cases(root, 'Linux', 'shaft', raw, prior, audit=True)
+                    self.assertEqual(audited['split']['current_configuration'], 'b' * 64)
+                    with self.assertRaisesRegex(ValueError, 'unreviewed'):
+                        pack.fwu_cases(root, 'Linux', 'shaft', raw + b' ', prior, audit=True)
             for field in ('events', 'frames'):
                 changed = copy.deepcopy(capture)
                 changed['cases']['split'][field][0] = '00'

@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
 from antisymmetric_loading import antisymmetric_factor  # noqa: E402
 from roll_damping import refer_to_wing, roll_damping_factor, strip_roll_damping_ratio, surface_roll_damping  # noqa: E402
+from wing_axes import aileron_moments, induced_yaw, level_angle, wing_rates  # noqa: E402
 HERE = Path(__file__).resolve().parent
 for extra in ("research/aircraft-standardization", "research/fuel-systems", "research/p51/p51-06"):
     if str(ROOT / extra) not in sys.path:
@@ -593,7 +594,7 @@ arm_v_arp = xv_ac - x_arp
 CYdr = slope_v * Sv / S * ce_v
 Cnb_fin = slope_v * Sv / S * arm_v_arp / b
 Cnb_body_datcom = note("lateral", "Cnb body, DATCOM (1/rad)", -0.001 * 1.4 * 57.3 * (side_area / S) * (fus_len / b), "DATCOM -K_N K_Rl (S_side/S)(L/b), K_N 0.001/deg, K_Rl 1.4: reported only since F4U-22")
-Cnb_body = note("lateral", "Cnb body (1/rad)", -0.0225, "F4U-22 CALIBRATED with CYb body: rudder per sideslip of the full-size F4U-4 in the glide, 0.78 deg/deg over +-11 deg (NACA RM A7C05 fig. 22(a)); about the ARP, with the side force above acting there")
+Cnb_body = note("lateral", "Cnb body (1/rad)", -0.0263, "F4U-22 CALIBRATED with CYb body: rudder per sideslip of the full-size F4U-4 in the glide, 0.78 deg/deg over +-11 deg (NACA RM A7C05 fig. 22(a)); about the ARP, with the side force above acting there. Fitted again for the aileron yaw of FWU-48 (-0.0225 before)")
 note("lateral", "Cnb of the body side force at the ARP about the CG (1/rad)", CYb_B * (cg[0] - x_arp) / b, "the runtime carries body_cy_beta from the ARP to the CG; the calibrated body yaw above already allows for it")
 Cndr = -CYdr * arm_v_arp / b
 Cldr = CYdr * (fin_cz - arp_z) / b
@@ -616,17 +617,14 @@ f3D = roll_damping_factor(b, None, None, kappa=kappa, chords=_wing_planform)
 Clp_wing = note("lateral", "Clp wing (1/rad)", f3D * Clp_strip, f"FWU-38 step 1: measured-chord strip integral {Clp_strip:.4f} x f3D {f3D:.4f} (kappa-Weissinger ratio over the strip ratio, kappa {kappa:.4f}); gull dihedral and sweep not modelled")
 Clp_stab = note("lateral", "Clp stabilizer (1/rad)", refer_to_wing(surface_roll_damping(CLa_h, bh, None, None, kappa=0.9, chords=[(r["station"], r["chord"]) for r in SS]),
                 surface_area=Sh, surface_span=bh, wing_area=S, wing_span=b, dynamic_pressure_ratio=eta_h), "FWU-38 step 1: lattice on the measured stabilizer chords, kappa 0.9, free slope CLa_h, eta_h (S_h/S)(b_h/b)2")
-Clp_cg = Clp_wing + Clp_stab + 2 * CYb_v * (z_v / b) ** 2  # without the wing drag term
-Clr_cg = CL_ref / 4 - 2 * l_v * z_v / b ** 2 * CYb_v
-Cnp_cg = -CL_ref / 8 - 2 * l_v * z_v / b ** 2 * CYb_v
-Cnr_cg = -0.25 * 0.03 + 2 * (l_v / b) ** 2 * CYb_v - 0.02
 CYp = 2 * CYb_v * z_v / b
 CYr = -2 * CYb_v * l_v / b
 dx_arp_cg, dz_arp_cg = cg[0] - x_arp, cg[2] - arp_z  # body FRD ARP minus reference CG
-Clr = Clr_cg + dz_arp_cg * CYr / b
-Cnp = Cnp_cg - dx_arp_cg * CYp / b
-Cnr = Cnr_cg - dx_arp_cg * CYr / b
-Cnda = -2 * 0.15 * CL_ref * Clda
+# FWU-48: wing theory works in stability axes, the coefficient table in body axes. The fin and fuselage terms already do.
+alpha_ref = note("lateral", "body angle at CL_ref (rad)", level_angle(CL_ref, CL0, CLa), "turns the wing's roll and yaw terms from stability to body axes (research/aero/wing_axes.py)")
+yaw_factors = induced_yaw(b, _wing_planform, lambda y: float(y1a <= y <= y2a), kappa=kappa)
+note("lateral", "Cnp per CL, adverse-yaw factor K (stability axes)", list(yaw_factors), "tilted lift and induced drag on the kappa-Weissinger lattice; charts in NASA TN D-6800 figs. 6.4.1-1 and 4.4.2-1")
+Clda_body, Cnda = aileron_moments(alpha_ref, CL_ref, yaw_factors, clda=Clda)
 tail_q = CLa_h * eta_h * Sh / S
 CLq = 2 * tail_q * (xh_ac - cg[0]) / c_ref + (0.5 + 2 * (cg[0] - x_ac_w) / mac) * CLa_w * mac / c_ref
 Cmq_cg = -2 * tail_q * (xh_ac - cg[0]) ** 2 / c_ref ** 2 * 1.1
@@ -658,8 +656,16 @@ CL_minD = round(CL0_w * 0.5, 6)
 # FWU-38 step 1: wing strip drag term -CD_ref x (measured-chord strip ratio), CD_ref the polar at the reference CL.
 CD_ref = note("drag", "CD_ref at CL_ref", CD0 + k_ind * (CL_ref - CL_minD) ** 2, "CD0 + k (CL_ref - CL_minD)2 at the start-speed level-flight CL")
 Clp_drag = note("lateral", "Clp wing strip drag (1/rad)", CD_ref * strip_roll_damping_ratio(chords=_wing_planform), "FWU-38 step 1: -CD_ref (1 + 3 lambda)/(12 (1 + lambda)) for the measured chord")
-Clp = Clp_cg + Clp_drag + dz_arp_cg * CYp / b
-pb2v = note("lateral", "steady pb/2V at full aileron (rad)", abs(Clda * math.radians(throws["aileron"] + aileron_down) / Clp), f"check: NACA RM A7C05 full-size 0.064 at 18.5 deg up / 13.5 deg down; this is the RC high-rate throw of {throws['aileron']:.1f} deg up / {aileron_down:.1f} deg down")
+wing_clp, wing_clr, wing_cnp, wing_cnr = wing_rates(alpha_ref, CL_ref, yaw_factors, clp=Clp_wing + Clp_stab + Clp_drag, cnr=-0.25 * 0.03)
+Clp_cg = wing_clp + 2 * CYb_v * (z_v / b) ** 2
+Clr_cg = wing_clr - 2 * l_v * z_v / b ** 2 * CYb_v
+Cnp_cg = wing_cnp - 2 * l_v * z_v / b ** 2 * CYb_v
+Cnr_cg = wing_cnr + 2 * (l_v / b) ** 2 * CYb_v - 0.02
+Clp = Clp_cg + dz_arp_cg * CYp / b
+Clr = Clr_cg + dz_arp_cg * CYr / b
+Cnp = Cnp_cg - dx_arp_cg * CYp / b
+Cnr = Cnr_cg - dx_arp_cg * CYr / b
+pb2v = note("lateral", "steady pb/2V at full aileron (rad)", abs(Clda_body * math.radians(throws["aileron"] + aileron_down) / Clp), f"check: NACA RM A7C05 full-size 0.064 at 18.5 deg up / 13.5 deg down; this is the RC high-rate throw of {throws['aileron']:.1f} deg up / {aileron_down:.1f} deg down")
 
 # --- Propeller: BEM calibrated on the Mejzlik 32x18 2-blade and the P-51's 26x12 pair (fit_propeller.py) ----------
 calib = load_json(CALIB)
@@ -890,9 +896,9 @@ coefficients = {
     "CYdr": coeff(CYdr, "1/rad", "fin slope x Sv/S x rudder effectiveness"),
     "Clb": coeff(Clb_fin + wing_body_cl, "1/rad", "fin + wing-body (gull strip dihedral, low-wing interference, CL term; rule: fin + wing_body_cl_beta)"),
     "Clp": coeff(Clp, "1/rad", "FWU-38 step 1: kappa-Weissinger ratio on the measured wing chord (research/aero/roll_damping.py, f3D x the strip integral) + stabilizer lattice + wing strip drag at CL_ref + fin at reference CG, transferred with CYp to ARP"),
-    "Clr": coeff(Clr, "1/rad", "CL_ref/4 + fin at reference CG, transferred with CYr to ARP"),
-    "Clda_right": coeff(Clda, "1/rad", "strip theory x antisymmetric lattice factor (F4U-22)"),
-    "Clda_left": coeff(-Clda, "1/rad", "strip theory"),
+    "Clr": coeff(Clr, "1/rad", "wing CL_ref/4 in body axes (FWU-48) + fin at reference CG, transferred with CYr to ARP"),
+    "Clda_right": coeff(Clda_body, "1/rad", "strip theory x antisymmetric lattice factor (F4U-22), body axes (FWU-48)"),
+    "Clda_left": coeff(-Clda_body, "1/rad", "mirror of the right aileron"),
     "Cldr": coeff(Cldr, "1/rad", "rudder side force x fin height above the ARP"),
     "Cm0": coeff(Cm0, "1", "230-series Cm_ac + tail at zero body alpha"),
     "Cma": coeff(Cma, "1/rad", "tail about the wing-body ac"),
@@ -900,10 +906,10 @@ coefficients = {
     "Cmde": coeff(Cmde, "1/rad", "elevator lift x tail arm from the ARP"),
     "Cmda_each": coeff(Cmda, "1/rad", "aileron lift at its thin-airfoil centre"),
     "Cnb": coeff(Cnb_fin + Cnb_body, "1/rad", "fin + body calibrated to F4U-4 sideslips (F4U-22; rule: fin + body_cn_beta)"),
-    "Cnp": coeff(Cnp, "1/rad", "-CL_ref/8 + fin at reference CG, transferred with CYp to ARP"),
+    "Cnp": coeff(Cnp, "1/rad", "wing tilted lift and induced drag in body axes (FWU-48) + fin at reference CG, transferred with CYp to ARP"),
     "Cnr": coeff(Cnr, "1/rad", "fin + wing profile drag + fuselage at reference CG, transferred with CYr to ARP"),
-    "Cnda_right": coeff(Cnda, "1/rad", "adverse yaw 2 K CL_ref Clda, K 0.15"),
-    "Cnda_left": coeff(-Cnda, "1/rad", "adverse yaw"),
+    "Cnda_right": coeff(Cnda, "1/rad", "wing induced drag K CL_ref Clda, K from the lattice, in body axes (FWU-48)"),
+    "Cnda_left": coeff(-Cnda, "1/rad", "mirror of the right aileron"),
     "Cndr": coeff(Cndr, "1/rad", "rudder side force x fin arm from the ARP"),
 }
 data = {

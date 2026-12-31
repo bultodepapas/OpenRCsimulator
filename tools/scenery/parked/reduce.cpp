@@ -86,12 +86,17 @@ static void cook(const char* source, const char* stem, size_t light_budget, floa
         Index n, count; read(f,&n,4);read(f,&count,4);
         if (n>10000000 || count>30000000 || count%3) throw std::runtime_error("invalid surface size");
         size_t base=vertices.size(), start=indices.size();
-        vertices.resize(base+n);indices.resize(start+count);
-        read(f,vertices.data()+base,n*sizeof(Vertex));read(f,indices.data()+start,count*4);
+        std::vector<Vertex> surface(n);
+        indices.resize(start+count);
+        read(f,surface.data(),n*sizeof(Vertex));read(f,indices.data()+start,count*4);
+        // A vertex that no triangle uses could become the root of a part and break the lookups below.
+        std::vector<Index> used(n,~0u);
         for (size_t i=start;i<indices.size();++i) {
             if (indices[i]>=n) throw std::runtime_error("invalid surface index");
-            indices[i]+=Index(base);
+            used[indices[i]]=0;
         }
+        for (Index i=0;i<n;++i) if (used[i]==0) {used[i]=Index(base++);vertices.push_back(surface[i]);}
+        for (size_t i=start;i<indices.size();++i) indices[i]=used[indices[i]];
     }
     if (indices.empty()) throw std::runtime_error("empty input");
     std::vector<bool> exterior(indices.size()/3,false);

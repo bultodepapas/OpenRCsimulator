@@ -19,6 +19,8 @@ const GENERATE_LOD_FAR_DISTANCE := 60.0
 ## wing panels to pay for small fittings. Fittings smaller than PART_MIN_SIZE_M are dropped.
 const SKIN_MAX_ERROR_M := 0.005
 const FITTING_MAX_ERROR_M := 0.016
+## The maker's plates float 0.26 mm over the blades, and a coarser blade swallows them.
+const BLADE_MAX_ERROR_M := 0.0006
 const PART_MIN_SIZE_M := 0.020
 const OUTPUT_DIR := "res://assets/scenery/aircraft"
 
@@ -199,6 +201,7 @@ func _bake_mesh(source: ArrayMesh, source_triangles: int, surface_roles: Array,
 	imported.generate_lods(GENERATE_LOD_NEAR_DISTANCE, GENERATE_LOD_FAR_DISTANCE, [])
 	var ratio := minf(1.0, float(TARGET_NEAR_TRIS) / maxf(float(source_triangles), 1.0))
 	var pending_surfaces: Array[Dictionary] = []
+	var blades := _blade_surface(imported, surface_roles) if by_error else -1
 	var near_triangles := 0
 	var lod1_triangles := 0
 	var lod2_triangles := 0
@@ -220,6 +223,8 @@ func _bake_mesh(source: ArrayMesh, source_triangles: int, surface_roles: Array,
 		if by_error:
 			var skin := source.surface_get_material(surface) is ShaderMaterial and str(surface_roles[surface]) != "gear"
 			var limit := SKIN_MAX_ERROR_M if skin else FITTING_MAX_ERROR_M
+			if surface == blades:
+				limit = BLADE_MAX_ERROR_M
 			for lod_index in imported.get_surface_lod_count(surface):
 				if imported.get_surface_lod_size(surface, lod_index) <= limit:
 					near_indices = imported.get_surface_lod_indices(surface, lod_index)
@@ -513,6 +518,20 @@ func _large_parts(arrays: Array) -> PackedInt32Array:
 		if boxes[_root(parent, indices[corner])].get_longest_axis_size() >= limit:
 			kept.append_array(indices.slice(corner, corner + 3))
 	return kept
+
+
+## The blades are the propeller surface with the most triangles once the stencils are gone.
+func _blade_surface(mesh: ImporterMesh, surface_roles: Array) -> int:
+	var found := -1
+	var most := 0
+	for surface in mesh.get_surface_count():
+		if str(surface_roles[surface]) != "propeller":
+			continue
+		var corners: int = mesh.get_surface_arrays(surface)[Mesh.ARRAY_INDEX].size()
+		if corners > most:
+			most = corners
+			found = surface
+	return found
 
 
 func _root(parent: PackedInt32Array, vertex: int) -> int:

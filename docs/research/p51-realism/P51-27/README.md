@@ -4,6 +4,8 @@
 
 This compares an RC model's equations with full-size airplanes, without units and at similar lift coefficients. No pilot has reviewed the result, and no quarter-scale flight data exist.
 
+**Changed on 2026-12-30.** [FWU-48](../../fixed-wing-unification/FWU-48-wing-body-axes.md#warbirds-against-full-size-flight-tests) moved the wing's yaw terms to body axes and solved `Cnβ` again for the same rudder. Rolls are about 5 % faster. The tables below show 2026-12-25.
+
 ## Sources
 
 | Source | Used for |

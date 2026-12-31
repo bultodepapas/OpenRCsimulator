@@ -12,8 +12,17 @@ const Impact := preload("res://physics/boat/impact.gd")
 
 const STATIONS := 16
 const GRAVITY := 9.80665
+const CELL := 6
 const SHAFT_INERTIA := 0.0000028
 const RUDDER_TRAVEL := PI / 6.0
+## Planing lift coefficient per radian of incidence and per unit of wetted bottom area. High-speed approximation of
+## Savitsky (1964) for a flat plate, C_L0 = 0.0120 tau^1.1 sqrt(lambda), tau in degrees and C_L0 on beam squared:
+## 0.37 to 0.41 per radian from 2 to 6 degrees at a wetted length-beam ratio lambda of 4, and 0.52 to 0.58 at 2.
+## Quoted as eq. 35 by Ghadimi et al. (2015), doi 10.3329/jname.v12i2.22351. No deadrise loss, no small-hull test.
+const PLANING_SLOPE := 0.37
+## Smallest spread of the wetted length, squared. Keeps the pressure continuous while
+## the first cells touch the water.
+const PLANING_BLEND_M2 := 0.0001
 
 
 ## Measured from the transom toward the stem. The renderer uses the same section coordinates.
@@ -31,15 +40,19 @@ static func stations(count: int = STATIONS) -> PackedFloat64Array:
 	for i in count:
 		var t := (i + 0.5) / count
 		var shape := section(t)
+		var aft := section(float(i) / count)
+		var fore := section((i + 1.0) / count)
 		for j in 4:
 			var side := (j - 1.5) * 0.5
+			var rise := (lerpf(aft[1], aft[2], absf(side)) - lerpf(fore[1], fore[2], absf(side))) * count / length
 			cells.append_array(PackedFloat64Array([length * t - cg, side * shape[0],
-					lerpf(shape[1], shape[2], absf(side)), -0.036 - 0.006 * t, 0.5 * length * shape[0] / count]))
+					lerpf(shape[1], shape[2], absf(side)), -0.036 - 0.006 * t, 0.5 * length * shape[0] / count, rise]))
 	return cells
 
 
 ## Native comparison boundary. Plane = CG immersion, local immersion gradient in FRD,
-## world down unit vector in FRD, vertical particle speed. Cells = x,y,bottom,deck,area.
+## world down unit vector in FRD, vertical particle speed. Cells = x,y,bottom,deck,area,
+## rise of the bottom per metre forward.
 ## Integrate sealed vertical columns clipped against the local tangent to the analytic lake.
 ## Wet area scales empirical planing pressure and viscous forces separately from displaced volume.
 static func hull_loads(body: PackedFloat64Array, plane: PackedFloat64Array, cells: PackedFloat64Array,
@@ -59,16 +72,48 @@ static func hull_loads(body: PackedFloat64Array, plane: PackedFloat64Array, cell
 	var mx := 0.0
 	var my := 0.0
 	var mz := 0.0
-	# FLP-01. Fade the estimated flat-trim lift to zero as the bow digs in.
+	# RCB-03. Planing pressure follows the angle at which water meets each cell, so trim,
+	# hull rocker, heave and pitch rate all act through it. A level flat bottom gets none.
 	# Full abrasion doubles the quadratic skin resistance of wetted cells.
-	var lift_scale := 499.0 * maxf(0.0, 0.018 + 0.52 * minf(-plane[1], 0.30)) * maxf(0.0, dz)
+	var lift_scale := 499.0 * PLANING_SLOPE * maxf(0.0, dz)
 	var resistance := 2.0 * (1.0 + damage)
-	for i in range(0, cells.size(), 5):
+	# First pass: mean and spread of the wetted length. The planing pressure then rises
+	# toward the leading edge as the square of the distance from the trailing edge of the
+	# equivalent rectangle. That centers it 75% of the wetted length ahead of the transom, the high-speed limit
+	# of Savitsky's l_p / L = 0.75 - 1 / (5.21 Cv^2 / lambda^2 + 2.39), eq. 3.12 in Chen (2013), City University London.
+	# Side force made by forward speed has the same distribution, as on any slender keel.
+	# Spread evenly it would act behind the CG once the bow lifts and hold the boat straight.
+	var middle := 0.0
+	var slope := 0.0
+	var share := 4.0
+	var sum := 0.0
+	var first := 0.0
+	var second := 0.0
+	for i in range(0, cells.size(), CELL):
+		var h := plane[0] + cells[i] * plane[1] + cells[i + 1] * plane[2]
+		var hb := h + cells[i + 2] * plane[3]
+		var ht := h + cells[i + 3] * plane[3]
+		if maxf(hb, ht) <= 0.0:
+			continue
+		var depth := cells[i + 2] - cells[i + 3]
+		if minf(hb, ht) < 0.0:
+			depth = maxf(hb, ht) / absf(plane[3])
+		var wet := cells[i + 4] * minf(1.0, depth / 0.012)
+		sum += wet
+		first += wet * cells[i]
+		second += wet * cells[i] * cells[i]
+	if sum > 0.0:
+		middle = first / sum
+		var spread := maxf(0.0, second / sum - middle * middle)
+		slope = 1.0 / sqrt(12.0 * (spread + PLANING_BLEND_M2))
+		share = 1.0 / (0.25 + spread * slope * slope)
+	for i in range(0, cells.size(), CELL):
 		var x := cells[i]
 		var y := cells[i + 1]
 		var bottom := cells[i + 2]
 		var top := cells[i + 3]
 		var area := cells[i + 4]
+		var rise := cells[i + 5]
 		var h := plane[0] + x * plane[1] + y * plane[2]
 		var hb := h + bottom * plane[3]
 		var ht := h + top * plane[3]
@@ -85,12 +130,17 @@ static func hull_loads(body: PackedFloat64Array, plane: PackedFloat64Array, cell
 		var heave := vx * dx + vy * dy + vz * dz
 		# Signed damping opposes local vertical motion. Positive heave is entry.
 		var up := 998.0 * GRAVITY * area * depth + wet * heave * (690.0 + 260.0 * maxf(0.0, heave))
-		# During local exit, redirect pressure normal to the relative flow.
-		# Planing work = -k * vx * max(vz, 0), including rotational motion.
-		var k := lift_scale * wet * maxf(0.0, vx)
-		var ax := -up * dx - wet * vx * (0.9 + resistance * absf(vx)) + k * minf(0.0, vz)
-		var ay := -up * dy - wet * vy * (95.0 + 110.0 * absf(vx) + 420.0 * absf(vy))
-		var az := -up * dz - k * vx
+		# The pressure acts normal to the bottom and only against entry, so its work
+		# -lift * entry is never positive, including rotational motion.
+		var shape := 0.5 + (x - middle) * slope
+		var pressure := share * shape * shape
+		var lift := 0.0
+		var entry := vz + rise * vx
+		if vx > 0.0 and entry > 0.0:
+			lift = lift_scale * pressure * wet * vx * minf(entry, 0.30 * vx)
+		var ax := -up * dx - wet * vx * (0.9 + resistance * absf(vx)) - lift * rise
+		var ay := -up * dy - wet * vy * (95.0 + 110.0 * pressure * absf(vx) + 420.0 * absf(vy))
+		var az := -up * dz - lift
 		fx += ax
 		fy += ay
 		fz += az
@@ -323,7 +373,7 @@ static func build(lake: Dictionary, native_hull: Callable = Callable()) -> Dicti
 	model.continuous_size = 4
 	model.aux_size = Impact.COUNT
 	model.modes_size = 1
-	model.identity = {vehicle = data.id, law = "rcb-strip-v5", data = JSON.stringify(data).sha256_text(),
+	model.identity = {vehicle = data.id, law = "rcb-strip-v6", data = JSON.stringify(data).sha256_text(),
 			lake = Loader.identity(water), hull = "native" if native_hull.is_valid() else "reference"}
 	model.sample_tick = _sample
 	model.stage_sampled = _stage.bind(water, cells, native_hull if native_hull.is_valid() else hull_loads)

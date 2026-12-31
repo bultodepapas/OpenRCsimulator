@@ -377,6 +377,76 @@
       "unit": "1",
       "kind": "estimated",
       "source": "Estimated gain for load compensation within remaining voltage headroom."
+    },
+    "drag_area_m2": {
+      "value": 0.02,
+      "unit": "m^2",
+      "kind": "estimated",
+      "source": "Estimated drag coefficient 0.8 for a small open crawler with exposed tires times the 0.0249 m^2 frontal silhouette of the drawn vehicle, wheels included, rasterized at 1.5 mm. No wind-tunnel or coast-down test exists."
+    },
+    "water_cell_offset_m": {
+      "value": [
+        0.08,
+        0.033,
+        0.0
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Cells span the drawn body. Four body cells: half spacing forward, half spacing right and offset down from the sprung CG."
+    },
+    "water_cell_radius_m": {
+      "value": 0.055,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Same ratio of cell size to displaced volume as the MT8, limited by the body height."
+    },
+    "water_cell_area_m2": {
+      "value": 0.0014,
+      "unit": "m^2",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Cell area scaled by the drawn body silhouettes."
+    },
+    "water_cell_volume_m3": {
+      "value": 0.00023,
+      "unit": "m^3",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. The tires take their share first, by radius squared times width."
+    },
+    "water_wheel_volume_m3": {
+      "value": 5.5e-05,
+      "unit": "m^3",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Tire share by radius squared times width."
+    },
+    "water_wheel_spin_drag_n_m_s2": {
+      "value": 1e-05,
+      "unit": "N m s^2",
+      "kind": "estimated",
+      "source": "MT8 estimate scaled by tire radius to the fifth power."
+    },
+    "impact_body_energy_j": {
+      "value": 25.0,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "Gameplay estimate for a small scale crawler with a light plastic body. Chosen so a full-speed wall hit just marks it and a one metre fall on the roof damages it. Suspension scaled from the MT8 by total mass. No crash test exists."
+    },
+    "impact_drive_energy_j": {
+      "value": 70.0,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "Gameplay estimate for a small scale crawler with a light plastic body. Chosen so a full-speed wall hit just marks it and a one metre fall on the roof damages it. Suspension scaled from the MT8 by total mass. No crash test exists."
+    },
+    "impact_suspension_energy_j": {
+      "value": 8.8,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "Gameplay estimate for a small scale crawler with a light plastic body. Chosen so a full-speed wall hit just marks it and a one metre fall on the roof damages it. Suspension scaled from the MT8 by total mass. No crash test exists."
+    },
+    "impact_free_energy_j": {
+      "value": 0.3,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "Gameplay estimate for a small scale crawler with a light plastic body. Chosen so a full-speed wall hit just marks it and a one metre fall on the roof damages it. Suspension scaled from the MT8 by total mass. No crash test exists."
     }
   }
 }

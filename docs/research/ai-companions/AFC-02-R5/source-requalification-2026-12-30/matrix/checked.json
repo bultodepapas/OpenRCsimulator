@@ -1,0 +1,42 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "d92c7bae-1c4f-4cdc-8167-552610e44f8f",
+  "command": [
+    "<repo>/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "<repo>/research/ai-companions/pilot_probe.gd",
+    "--",
+    "--out=<repo>/tmp/afc/matrix"
+  ],
+  "cwd": "<repo>",
+  "started_utc": "2026-12-30T11:24:45.991811+00:00",
+  "label": "companion-matrix",
+  "log": "<repo>/tmp/afc/checks/companion-matrix-ue32kdop/engine.log",
+  "report": "<repo>/tmp/afc/checks/companion-matrix-ue32kdop/report.json",
+  "timeout_seconds": 2400.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "companion pilot qualification:"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 878.973186,
+  "log_bytes": 22161,
+  "log_sha256": "6561b5e61801fa0a278e30ec6e77a0c611921e423a3f7c49fe4409aab9bb8a9a"
+}

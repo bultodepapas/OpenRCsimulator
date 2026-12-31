@@ -58,6 +58,8 @@ func _run() -> void:
 		activity.set_physics_process(false)
 		activity.set_process(false)
 		_exercise(activity)
+		check(activity._lens != null and absf(activity._lens._mass_kg - 2.44) < 1e-9 and activity._lens._seed == hash(ID),
+			"the driver is struck by this vehicle's own mass")
 		activity.open_garage()
 		activity.handle_action("home")
 		await process_frame

@@ -9,13 +9,13 @@ Aircraft JSON is generated. Pick the closest case, copy its generator and replac
 | Case | Generator to copy | Watch for |
 | --- | --- | --- |
 | Electric tractor, sport or 3D | `assets/aircraft/impulso-xl/physics/build_aircraft.py` | Best current example. Writes the base file and the finite-battery file |
-| Turbine, flaps, retracts | `research/a10-thunderbolt/build_aircraft.py` | Its dihedral line skips the fleet factor. Use the rule in step 4 |
+| Turbine, flaps, retracts | `research/a10-thunderbolt/build_aircraft.py` | Dihedral only outboard of a flat center section, and stowed tires that take a belly landing |
 | Gasoline with shaft and fuel use | `research/big-gasser/build_aircraft.py` | Also the fullest hover and post-stall set |
 | Glow | `research/glow-engines/build_installations.py` | Stik family only. For another airframe take formulas from `research/extra-300/ex05/derive_physics.py` |
 | Tailless pusher, elevons, hand launch | `research/skywalker-x8/X8-06/derive_physics.py` | The only tailless example |
 | Twin propeller | `research/guaro3d-twin-porter/build_aircraft.py` | Both drives act as one on the centerline |
-| Shape variants of one airframe | `research/mega-stick/build_aircraft.py` | Its hinge chords are wrong on swept wings |
-| Glider | `research/glider-soaring/build_minuet.py` | Its aileron gain is typed by hand. Derive yours |
+| Shape variants of one airframe | `research/mega-stick/build_aircraft.py` | The Heron reads its drag and stall values, so regenerate the Heron after it |
+| Glider | `research/glider-soaring/build_minuet.py` | Its roll terms (`Clp`, `Clda`) are typed by hand. Derive yours |
 
 Older generators (`ex05`, `p51-05`, `av06`, `F4U-07`) are good sources of formulas and poor models of structure.
 
@@ -32,9 +32,10 @@ Attached flight uses the coefficient table (`Cma`, `Clda`…). Past about 5–8�
    - `derive_effectiveness` for `wing_aileron_effectiveness`
    - `antisymmetric_factor` on aileron power **and** on the dihedral part of `wing_body_cl_beta`, with taper and any flat center section ([rule](../../../../docs/research/fixed-wing-unification/FWU-38-step3-aileron-dihedral.md))
    - `surface_roll_damping` with `refer_to_wing` for `Clp`, `rate_moments_at_arp` for `Cmq` and `Cnr`
+   - `induced_yaw`, `wing_rates` and `aileron_moments` from `wing_axes.py` for `Clr`, `Cnp`, `Cnda` and the wing's part of `Clp` and `Cnr`
    - a ground-effect fit for this planform, and downwash from this tail
 5. **Propulsion.** Thrust and power tables for the exact propeller, then thrust angles, normal force, P-factor, slipstream and rotating inertia. Electric adds `stopped_drag` and a finite pack. Combustion adds a tank and fuel flow. A twin jet or twin propeller is one combined installation today, so single-engine failure is not available.
-6. **Gear.** Contacts in the aircraft file. Wheel properties in `app/data/ground/<stem>/wheel_profiles.json`, registered in `app/physics/wheel_profiles.gd`. An unregistered airplane silently gets non-rotating wheels. A stowed wheel must sit above the lowest hull point, or a belly landing ends the flight.
+6. **Gear.** Contacts in the aircraft file. Wheel properties in `app/data/ground/<stem>/wheel_profiles.json`, registered in `app/physics/wheel_profiles.gd`. An unregistered airplane silently gets non-rotating wheels. A fully stowed wheel is airframe and carries nothing. If a tire stays below the skin, add a hull point at its stowed bottom and bill it to the leg.
 7. **Controls.** Full throws in degrees from the true hinge chord, `rates.normal` for a first flight, servo time from the servo's data sheet at the installed voltage. Add `rates.sport.aileron_expo` only when full travel is far above Normal, and compute it for this airplane's own Normal rate.
 8. **Generate and check.** Run the generator, then the same command with `--check`. Add that `--check` to `tools/ci/check-sources.sh`. Then renew the ledger:
 
@@ -87,7 +88,7 @@ These bands come from the fleet as of [30 December 2026](../../../../docs/resear
 - **Borrowed coefficients carry the donor's geometry.** Changing the tail and keeping `Cma` splits the two laws. Pitch stiffness then doubles in the flare.
 - **Changing a shared blade, pack or donor file** makes every generator that reads it stale. Run all their `--check` commands.
 - **`research/glow-engines/stik_witness.py` without `--check` rewrites the reference Ugly Stik** and moves its golden flights. That is an owner decision.
-- **Textbook `Cnp`, `Clr` and `Cnda` use stability axes.** The coefficient table applies them in body axes. Compare against the strips before you trust a yaw term.
+- **Textbook `Cnp`, `Clr` and `Cnda` use stability axes.** The coefficient table applies them in body axes. Let `wing_rates` and `aileron_moments` convert the wing's share and add the fin afterwards ([rule](../../../../docs/research/fixed-wing-unification/FWU-48-wing-body-axes.md)). Do not type `CL/8` or a factor of 0.30.
 - **Line endings are part of the hash.** Let the generator write, and list its outputs in `.gitattributes`.
 - **A tuning change needs the same test list before and after.** The order of tests changes the trim used later.
 - Extra gliders are not a data drop-in: the roster, Home and the scene accept one glider ID.

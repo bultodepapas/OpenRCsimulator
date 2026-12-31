@@ -18,11 +18,13 @@ var failures := 0
 var triangle_counts := {}
 var inspected_tails := {}
 ## Flyable airplanes without a cooked parked exterior yet. The waiting bay must never draw them.
-const NOT_PARKED: Array[String] = ["impulso-xl", "a10-thunderbolt"]
+const NOT_PARKED: Array[String] = []
 const PRINT_PANELS := {
 	"extra-300-electric": 4, "big-gasser-123": 4, "sebart-avanti-s-a200-p100rx": 4,
-	"f4u-corsair-250": 1, "moonrunner-x99": 1,
+	"f4u-corsair-250": 1, "moonrunner-x99": 1, "a10-thunderbolt": 1, "impulso-xl": 4,
 }
+## Airplanes whose parked wheels must match both the flight data and the tread of every tier.
+const WHEEL_CHECKED: Array[String] = ["big-gasser-123", "a10-thunderbolt", "impulso-xl"]
 
 
 func check(value: bool, label: String) -> void:
@@ -202,7 +204,7 @@ func _check_roster() -> Array[String]:
 		check(seen.has(item.id), "waiting bay includes " + str(item.id))
 		var info := Pits.Models.info(item.id)
 		check(info.has("size") and not info.get("collision_parts", []).is_empty(), "contact metadata " + str(item.id))
-		if item.id == "big-gasser-123": _check_gasser_support(info)
+		if item.id in WHEEL_CHECKED: _check_wheel_spacing(item.id, info)
 		if not info.has("size"): continue
 		var dimensions: Array = info.size
 		# A circle of this radius clears both neighboring pilot stations, the barrier opening
@@ -215,14 +217,14 @@ func _check_roster() -> Array[String]:
 
 ## A rigid pose and re-centring cannot change distances between the three tire contacts.
 ## Compare the baked geometry with the separately authored flight installation.
-func _check_gasser_support(info: Dictionary) -> void:
+func _check_wheel_spacing(id: String, info: Dictionary) -> void:
 	var parked: Array = info.get("ground_wheel_contacts", [])
-	var loaded: Dictionary = AircraftData.load_file(str(Pits.Catalog.entry("big-gasser-123").data))
-	check(bool(loaded.get("ok", false)) and parked.size() == 3, "Big Gasser parked and flight supports are available")
+	var loaded: Dictionary = AircraftData.load_file(str(Pits.Catalog.entry(id).data))
+	check(bool(loaded.get("ok", false)) and parked.size() == 3, "parked and flight supports are available " + id)
 	if not loaded.get("ok", false) or parked.size() != 3: return
 	var flight: Array = loaded.model.landing_gear.contacts
 	if flight.size() != 3:
-		check(false, "Big Gasser flight data has three wheel contacts")
+		check(false, "flight data has three wheel contacts " + id)
 		return
 	for pair: Array in [[0, 1], [0, 2], [1, 2]]:
 		var a: Array = parked[pair[0]]
@@ -231,7 +233,7 @@ func _check_gasser_support(info: Dictionary) -> void:
 		var q: PackedFloat64Array = flight[pair[1]].position
 		var parked_distance := Vector3(a[0], a[1], a[2]).distance_to(Vector3(b[0], b[1], b[2]))
 		var flight_distance := Vector3(p[0], p[1], p[2]).distance_to(Vector3(q[0], q[1], q[2]))
-		check(absf(parked_distance - flight_distance) < 0.01, "Big Gasser wheel spacing matches flight data " + str(pair))
+		check(absf(parked_distance - flight_distance) < 0.01, "wheel spacing matches flight data %s %s" % [id, pair])
 
 
 func _check_contacts(world: Dictionary, cargo: String) -> void:
@@ -308,9 +310,9 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 		triangle_counts[key] = Population.triangles(mesh) if mesh != null else 0
 		if mesh and paint.is_empty():
 			if PRINT_PANELS.has(id): _check_print(mesh, id, tier)
-			if id == "big-gasser-123":
+			if id in WHEEL_CHECKED:
 				var contacts: Array = Pits.Models.info(id).get("ground_wheel_contacts", [])
-				check(contacts.size() == 3, "Big Gasser has three posed wheel contacts " + tier)
+				check(contacts.size() == 3, "three posed wheel contacts " + key)
 				if contacts.size() == 3: _check_wheels(mesh, contacts)
 			if id == "p51d-mustang-120" and tier != "lightweight":
 				# Ten painted parts of the skin (p51d_finish.gd), the canopy glass and one batch of fittings.
@@ -359,7 +361,7 @@ func _check_print(mesh: ArrayMesh, id: String, tier: String) -> void:
 	var texture := material.get_shader_parameter("artwork") as Texture2D
 	var width: int = {"lightweight": 512, "standard": 1024, "detailed": 1536}[tier]
 	check(texture != null and texture.get_width() == width and texture.get_height() == width, "print size " + key)
-	check(material.get_shader_parameter("blue_film") == (id not in ["extra-300-electric", "big-gasser-123"]), "club dye " + key)
+	check(material.get_shader_parameter("blue_film") == (id not in ["extra-300-electric", "big-gasser-123", "impulso-xl"]), "club dye " + key)
 	var arrays := mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]

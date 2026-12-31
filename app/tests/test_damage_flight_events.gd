@@ -12,7 +12,9 @@ const LEGACY_EVENT_SHA := "146fb741db76bce8f3e5db66a6551d88b4ff8722a382e662e1ba1
 # wing-body roll term (FWU-38/39). Undoing both in a scratch copy of the data (the rest stays) gives the previous pin
 # 15622bd3...88f1 byte for byte; either group alone gives a third value; the crossflow/side force, the split elevator
 # camber and CLq do not move it.
-const LEGACY_SAMPLE_SHA := "ba94360a5887dddf898a5e110623c93023d8fe95e427eb0d33b57a8cbc46b04a"
+# Re-pinned 2026-12-30, ba94360a... to 70d1566b...: the corrected propeller blade (da777c943) moves the trimmed velocity by
+# 0.0013 m/s sideways. The older Stik data gives the previous pin byte for byte.
+const LEGACY_SAMPLE_SHA := "70d1566b28693e5f3d015a8915552d034b04f63b763d49052d41f09952ed1d2e"
 const Rules := preload("res://statistics/rules.gd")
 
 class ObserverOwner:

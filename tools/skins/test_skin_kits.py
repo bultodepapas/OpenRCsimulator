@@ -6,6 +6,7 @@ Run from the repository root: python tools/skins/test_skin_kits.py
 import hashlib
 import json
 from pathlib import Path
+import re
 import runpy
 import struct
 import subprocess
@@ -36,6 +37,12 @@ def local_path(resource):
     if not path.is_relative_to(APP.resolve()):
         raise ValueError("Resource path escapes app/")
     return path
+
+
+def families_without_kit():
+    """NO_KIT in test_skin_fleet.gd is the only list; that test checks that Home offers these airplanes no template."""
+    source = (APP / "tests/test_skin_fleet.gd").read_text(encoding="utf-8")
+    return json.loads(re.search(r"^const NO_KIT := (\[.*\])$", source, re.M)[1])
 
 
 def uv_has_interior_marks(data, width, height):
@@ -83,6 +90,9 @@ class SkinKits(unittest.TestCase):
             self.assertNotIn(family, families)
             families.add(family)
         families.add("hx-700")
+        for family in families_without_kit():
+            self.assertIn(family, families)
+            families.remove(family)
         self.assertEqual(set(self.models), families)
 
     def test_generator_clears_active_and_inactive_browser_paths(self):
@@ -150,7 +160,8 @@ class SkinKits(unittest.TestCase):
         for family, model in self.models.items():
             with self.subTest(family=family), tempfile.TemporaryDirectory(prefix="openrc-kit-test-") as scratch:
                 if model.get("adapter") != "procedural_skin":
-                    self.assertEqual(hashlib.sha256(local_path(model["source_path"]).read_bytes()).hexdigest(), model["stock_sha256"])
+                    self.assertEqual(hashlib.sha256(local_path(model["source_path"]).read_bytes()).hexdigest(),
+                                     model.get("source_sha256", model["stock_sha256"]))
                 archive_path = local_path(model["kit"])
                 self.assertLessEqual(archive_path.stat().st_size, 100 * 1024 * 1024)
                 with zipfile.ZipFile(archive_path) as archive:
@@ -161,6 +172,9 @@ class SkinKits(unittest.TestCase):
                     self.assertEqual(kit["stock_sha256"], model["stock_sha256"])
                     self.assertEqual(kit["template_kind"], model.get("template_kind", "stock_atlas"))
                     self.assertEqual(kit["paints"], model["paints"])
+                    solids = model.get("solids", [])
+                    self.assertEqual(kit.get("solids", []), solids)
+                    self.assertLessEqual(sum(len(p["materials"]) for p in kit["paints"]) + len(solids), 9)
                     self.assertEqual(archive.read("pack_image.py"), (ROOT / "tools/skins/pack_image.py").read_bytes())
                     self.assertEqual(archive.read("Export OpenRC Skin.py"), (ROOT / "tools/skins/export_openrc_skin.py").read_bytes())
                     if family in ASSET_RIGHTS:

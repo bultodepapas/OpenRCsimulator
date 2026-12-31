@@ -3,12 +3,15 @@ extends SceneTree
 
 const Fittings := preload("fittings.gd")
 const Atlas := preload("print_atlas.gd")
+const HiddenParts := preload("hidden_parts.gd")
 const PRINT := preload("res://scenery/club_parked_print.gdshader")
 const Stock = preload("res://scenery/parked_aircraft.gd")
 const MeshKit = preload("res://scenery/mesh_kit.gd")
 const ExtraGeometry := preload("res://aircraft/extra_300s_geometry.gd")
 const PAINT := preload("res://scenery/club_parked_paint.gdshader")
 const DIR := "res://assets/scenery/parked-shells"
+## Airplanes whose club repaint dyes the red film. The others dye the blue.
+const RED_FILM := ["extra-300-electric", "big-gasser-123", "impulso-xl"]
 const CRADLE_LIFT := 0.12
 const CRADLE_PADS := [[-0.18, 0.162], [0.10, 0.172]]
 
@@ -93,6 +96,9 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 			kit.box(Vector3(0.34, 0.035, 0.06), Vector3(0,height-0.0175,z), Color("#373838"), true)
 	if stem == Atlas.JET + "_assembled":
 		_add_jet_outlet(kit, 16 if name.ends_with("_low.shell") else 32)
+	if info.has("fans"):
+		var low := name.ends_with("_low.shell")
+		HiddenParts.draw_fans(kit, info.fans, 12 if low else (24 if name.ends_with("_standard.shell") else 40), 14 if low else 28)
 	if stem == "gp-extra-300s-60_assembled":
 		_add_extra_straps(kit, info)
 	for i in kit.verts.size():
@@ -121,8 +127,7 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 			if not atlas: return false
 			material.set_shader_parameter("artwork", atlas)
 			material.set_shader_parameter("tile_scale", 0.5 if FileAccess.file_exists(panels + ".panel1.png") else 1.0)
-			material.set_shader_parameter("blue_film", not stem.begins_with("extra-300-electric_") \
-				and not stem.begins_with("big-gasser-123_"))
+			material.set_shader_parameter("blue_film", not stem.trim_suffix("_assembled") in RED_FILM)
 			# Keep the sash clear of MoonRunner lettering and Corsair gear doors.
 			var stripe := 0.91 if is_wing else (0.24 if stem.begins_with("f4u-corsair-250_") else 0.37)
 			material.set_shader_parameter("stripe_center", stripe)

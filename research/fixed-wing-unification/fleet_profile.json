@@ -1308,6 +1308,78 @@
     "XF"
    ],
    "waivers": {}
+  },
+  "floatplanes/heron_110_e6s": {
+   "present": [
+    "BCN",
+    "BCY",
+    "CAM",
+    "CMA",
+    "DW",
+    "FIN",
+    "GE",
+    "IND",
+    "NF",
+    "PF",
+    "RT",
+    "SD",
+    "SPIN",
+    "SS",
+    "STALL",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
+  "floatplanes/heron_110_g30": {
+   "present": [
+    "BCN",
+    "BCY",
+    "CAM",
+    "CMA",
+    "DW",
+    "FC",
+    "FIN",
+    "FUEL",
+    "GE",
+    "IND",
+    "NF",
+    "PF",
+    "RT",
+    "SH",
+    "SPIN",
+    "SS",
+    "STALL",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
+  "floatplanes/heron_110_n120": {
+   "present": [
+    "BCN",
+    "BCY",
+    "CAM",
+    "CMA",
+    "DW",
+    "FIN",
+    "FUEL",
+    "GE",
+    "GI",
+    "IND",
+    "NF",
+    "PF",
+    "RT",
+    "SPIN",
+    "SS",
+    "STALL",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
   }
  }
 }

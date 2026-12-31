@@ -4,7 +4,7 @@ extends SceneTree
 const Catalog := preload("res://economy/catalog.gd")
 const Incident := preload("res://economy/incident.gd")
 const Aircraft := preload("res://physics/aircraft_data.gd")
-const Routes := preload("res://app_state/aircraft_catalog.gd")
+const Routes := preload("res://economy/routes.gd")
 const Contract := preload("res://physics/aircraft_contact_contract.gd")
 const Events := preload("res://sim/aircraft_contact_events.gd")
 const Impact := preload("res://physics/impact_snapshot.gd")
@@ -67,18 +67,19 @@ func _initialize() -> void:
 			gear.evaluate_pending()
 			_check(id + " local gear proxy has numeric bill", gear.report.get("known_subtotal_minor", 0) > 0 and gear.report.get("errors", []).is_empty())
 		else:
-			_check(id + " explicit gearless fixture", id == "moonrunner-x99")
+			_check(id + " explicit gearless fixture", id == "moonrunner-x99" or id.begins_with("heron-110-"))
 		var prop_id: String = loaded.dossier.propeller_component_id
 		if prop_id.is_empty():
 			_check(id + " explicit no-propeller installation", bindings.get("rotor_disc", {}).is_empty())
 		else:
 			var prop := Incident.new()
 			prop.begin_with_catalog(loaded, id, loaded.dossier.source_sha256)
-			var strike := {"tick": 1, "rpm": 1000.0, "point_ned": M.v3(0, 0, 0), "velocity_ned": M.v3(10, 0, 0)}
+			# A folding propeller survives a slow touch, so its strike needs power.
+			var strike := {"tick": 1, "rpm": 9000.0 if id == "moonrunner-x99" else 1000.0, "point_ned": M.v3(0, 0, 0), "velocity_ned": M.v3(10, 0, 0)}
 			prop.observe(_snapshot(1, [Events.strike_event(strike, 1, Hull.law(), bindings)]), bindings, false)
 			prop.evaluate_pending()
 			_check(id + " prop bill with explicit pending scope", prop.report.get("known_subtotal_minor", 0) > 0 and prop.report.get("errors", []).is_empty())
-	_check("all twenty-two fixed-wing configurations exercised", route_count == 22)
+	_check("all twenty-five fixed-wing configurations exercised", route_count == 25)
 	print("crash cost fleet: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
 

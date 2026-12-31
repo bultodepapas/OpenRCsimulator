@@ -38,11 +38,13 @@ SPECIALISTS = {
         "tools/godtest/*", "tools/debug/*", "tools/shadows/*", "tools/testqueue/*",
         "tools/graphics/launch.py", "tools/graphics/prepare_research.py", "tools/godot/*.py",
         "app/debug/godtest_*.gd", "app/ui/startup.gd", "app/render/*", "app/app_state/*", "app/data/vehicle_paints.json",
+        "app/data/boats/manta_720.gd", "app/vehicles/glider/glider_visual.gd",
         "research/performance/godtest/*", ".github/workflows/godtest-tooling.yml",
     ),
     "testqueue-windows": (
         "tools/testqueue/*", "tools/debug/*", "tools/godot/*", "tools/godtest/*", "tools/graphics/*",
         "tools/shadows/*", "app/render/*", "app/app_state/*", "app/data/vehicle_paints.json",
+        "app/data/boats/manta_720.gd", "app/vehicles/glider/glider_visual.gd",
         "tools/ci/capture_groups.py", "tools/grass/quality_compare.py",
         "research/native-kernel/macos_engine_identity.py", "research/native-kernel/run.py",
         "research/performance/session_baseline.py", "research/performance/session_probe.gd",

@@ -28,21 +28,21 @@ const WEATHER_IDS := ["calm", "steady", "crosswind", "gusty", "updraft", "turbul
 
 # Exact aircraft bytes for the screened stock fleet. Unknown modes and future catalog entries fail closed.
 const AIRCRAFT := {
-	"jensen-das-ugly-stik-60": {"ideal": ["res://data/aircraft/jensen_ugly_stik_60.json", "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5"]},
+	"jensen-das-ugly-stik-60": {"ideal": ["res://data/aircraft/jensen_ugly_stik_60.json", "07e5e219f80abe61d176d2d4b64ba4538844e25f654e7c9bdb0c73c9d43d8908"]},
 	"stik-glow-61fx-2t": {"ideal": ["res://data/aircraft/stik_glow_61fx_2t.json", "ae067bd59a2e519933296669080686e345bac98830f2cdc7409fec91c23dca77"]},
 	"stik-glow-55ax-2t": {"ideal": ["res://data/aircraft/stik_glow_55ax_2t.json", "2381e5e88c40d57fa3b331cbf040a36f08ec4c11398904012c286ce9e2601d05"]},
 	"stik-glow-fs64v-4t": {"ideal": ["res://data/aircraft/stik_glow_fs64v_4t.json", "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929"]},
 	"stik-electric-6s": {
 		"ideal": ["res://data/aircraft/stik_electric_6s.json", "fddbda4a6df15e9b4f3f8f5963e1f5fd24db9e6e4fed3ce15b174e2d66cab654"],
 		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "ffcf49babcea6f2885ac2c03ac1cf36028f81fbb27466eac484260aaa9c92fb8"]},
-	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "310866a335b474ba6711371b4fa69b5ee20121dc228862de6231bad7302bde86"]},
-	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "8aa2973d08e9e42bb8a1227225802cb4c3fbaddb76ab0467e618b9edad4dfba0"]},
-	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "039b62f2f9f0c0089bfc6fe00c925df3bf7d321b407211a639418c09782ec00c"]},
-	"f4u-corsair-250": {"ideal": ["res://data/aircraft/f4u_corsair_250.json", "b127ebac4381299268e22f21a1b632aafd429d76f1033f9359e1b4bf17dd7e1d"]},
-	"sebart-avanti-s-a200-p100rx": {"ideal": ["res://data/aircraft/sebart_avanti_s_a200.json", "d565ef5968bbfc554dce5286c8963254bcea53d3cc1aed9b4d8f1085c424e189"]},
+	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "a37c68e98dbed96f07f00d7630f3ae592bfdbf2c2aaf4ef2bb291f3680981388"]},
+	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "243e42a0742b18a7baddd3caa96277df3fa7b909f0e148b1e806ac3b2347a81d"]},
+	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "8674c7a7d0eeb372f221045061c2734d5d0d79cf7e477be5eef092705aec9ffd"]},
+	"f4u-corsair-250": {"ideal": ["res://data/aircraft/f4u_corsair_250.json", "61d68b58e9408468b0f480c3a35a3b767451811767b863795ce43b8659b251d6"]},
+	"sebart-avanti-s-a200-p100rx": {"ideal": ["res://data/aircraft/sebart_avanti_s_a200.json", "826eac6c2889a577fd3b5489d64d1a531f41df5148059484d4ed540e5c2bffba"]},
 	"turbo-lumber-evolution": {
-		"ideal": ["res://data/aircraft/turbo_lumber_evolution.json", "ff187a53d119b773c9e2019012321d5688ca549308d8262acd55cf5040f54116"],
-		"pack": ["res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json", "faf2e2ea59df0f85b290ddc42ddfdefdf96361c5629ea690846320aabe61df7f"]},
+		"ideal": ["res://data/aircraft/turbo_lumber_evolution.json", "7f7a807b0ef63db9013bfd29271477041cbad4e89f9fa5da3d0e3a2da1355cde"],
+		"pack": ["res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json", "c538aa86bd69368884aeff29d3020beb9cf58080ae10f1b866b1a101d844078b"]},
 	"moonrunner-x99": {
 		"ideal": ["res://data/aircraft/moonrunner_x99.json", "c38835b243aa802951023b79c6e67bd51413dcd6808b5055e06c3bca568f98a9"],
 		"pack": ["res://data/aircraft/battery/moonrunner_x99_6s_pack.json", "826d8b9773ce2d5f20eaa4a120f630abc02f61103a9e77d4bc0da048a0d6f189"]},

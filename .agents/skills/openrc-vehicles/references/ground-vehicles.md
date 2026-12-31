@@ -36,13 +36,13 @@ Engineering limits around today's cars, not measured rules. [Values for each car
 
 ## Shared limits to check against your car
 
-These constants fit the MT8. A much lighter, smaller or faster vehicle needs them turned into data first, with the MT8 keeping today's values.
+The first three are optional parameters. **A file that omits them gets the MT8's water and damage, and no air drag, without an error.** Give all the values of a group or none. `FIELD_GROUPS` in `vehicle_data.gd` lists them.
 
-- **Water:** 2.6 L of displacement for every car (`vehicle_environment.gd`). A car under about 2.6 kg floats, which includes most 1:10 cars.
-- **Damage:** 180 J destroys a body face and 300 J the drive (`vehicle_damage.gd`). A slow crawler never reaches them.
-- **Air drag:** none. It matters above about 15 m/s.
+- **Water:** `water_cell_*` and `water_wheel_*`. The MT8 displaces 2.6 L, so a car under about 2.6 kg floats with its values. Check with `test_rcv_vehicle_water`: the tires must stay on the lake bed and the car must drive.
+- **Damage:** `impact_*_energy_j`. The MT8 needs 180 J to destroy a body face and 300 J for the drive. Choose energies your car can reach, then add it to `test_rcv_impact_scale`.
+- **Air drag:** `drag_area_m2`, the frontal area × an estimated coefficient. It sets the top speed above about 15 m/s. `test_rcv_air_drag` checks it.
 - **Energy:** electric cars never run out. Only nitro burns fuel.
-- Damage reduces drive, and steering on tracks. There is no breakup and no repair cost.
+- Damage reduces drive, and steering on tracks. There is no breakup. Repairs cost money: add your vehicle to the [price list](damage-and-costs.md#cars-tracks-and-boats).
 - Crawler and track fields belong to one `drive_configuration`. A nitro crawler is refused.
 
 Steering, checkpoints and events belong to the session. The vehicle ID is `_vehicle_id` there, `id` in the JSON, and absent in the catalog entry.

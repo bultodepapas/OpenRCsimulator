@@ -14,7 +14,7 @@ Engine and propeller: peak torque 13.97 N·m from the Moki manual's static point
 | CG | 25.7 % MAC | NACA: 26.5-32.5 % MAC tested; CARF 27.5 % MAC if its spar sits at 30 % chord (21.9-30.8 for 25-33 %) | Mean of three Corsair manuals |
 | Static rpm, 30x18 three-blade | 4274 | Moki manual: 4400 | Half of the torque anchor comes from this point |
 | Static thrust, Moki S300 on a SEP 34x18 at 3950 rpm | 28.9 kgf (Mejzlik 32x18 Ct) | 29.92 kgf, forum measurement | Supports the two-blade table as a stand-in for wooden propellers |
-| Roll response | pb/2V 0.074 at 15.5° up / 11.6° down | NACA: 0.064 clean, 0.06-0.076 flaps and gear down | Full-size throw 18.5° up / 13.5° down. Flown like for like at that throw: F4U-22 README |
+| Roll response | pb/2V 0.073 at 15.5° up / 11.6° down | NACA: 0.064 clean, 0.06-0.076 flaps and gear down | Full-size throw 18.5° up / 13.5° down. Flown like for like at that throw: F4U-22 README |
 | Slotted-flap method | 1.19 | NACA TR 664: about 1.1 | Roskam chain on TR 664's own flap |
 | Section clmax at Re 1 million | 1.30 (23012, before finish) | NACA TR 586: 1.30 | The anchor itself; XFOIL gives 1.54 |
 | Wing area | 1.4549 m² measured | 1.4406 m² published | CARF quotes 1.348 m² |
@@ -105,7 +105,7 @@ Engine and propeller: peak torque 13.97 N·m from the Moki manual's static point
 | lateral | body crossflow drag area (m2) | 0.556 | Allen-Perkins eta 0.65 x c_d 1.4 x side area, as the Extra (EX-14d) |
 | lateral | crossflow centroid from the flight CG: aft, up (m) | 0.4043, 0.0975 | FWU-25: aero.surfaces.body_crossflow_position; the attached body side-force slope stays at the ARP |
 | lateral | Cnb body, DATCOM (1/rad) | -0.02918 | DATCOM -K_N K_Rl (S_side/S)(L/b), K_N 0.001/deg, K_Rl 1.4: reported only since F4U-22 |
-| lateral | Cnb body (1/rad) | -0.0225 | F4U-22 CALIBRATED with CYb body: rudder per sideslip of the full-size F4U-4 in the glide, 0.78 deg/deg over +-11 deg (NACA RM A7C05 fig. 22(a)); about the ARP, with the side force above acting there |
+| lateral | Cnb body (1/rad) | -0.0263 | F4U-22 CALIBRATED with CYb body: rudder per sideslip of the full-size F4U-4 in the glide, 0.78 deg/deg over +-11 deg (NACA RM A7C05 fig. 22(a)); about the ARP, with the side force above acting there. Fitted again for the aileron yaw of FWU-48 (-0.0225 before) |
 | lateral | Cnb of the body side force at the ARP about the CG (1/rad) | -0.009895 | the runtime carries body_cy_beta from the ARP to the CG; the calibrated body yaw above already allows for it |
 | lateral | antisymmetric factor, gull dihedral | 0.6609 | F4U-22: kappa-Weissinger lattice over strip, incidence sin(local dihedral) |
 | lateral | Clb gull dihedral (1/rad) | -0.07925 | strip integral over the measured local dihedral (anhedral inboard, dihedral outboard) x the antisymmetric factor (F4U-22) |
@@ -114,12 +114,14 @@ Engine and propeller: peak torque 13.97 N·m from the Moki manual's static point
 | lateral | wing-body Clb (1/rad) | -0.06158 | carried by aero.surfaces.wing_body_cl_beta (D10-R5) |
 | lateral | Clp wing (1/rad) | -0.3717 | FWU-38 step 1: measured-chord strip integral -0.5357 x f3D 0.6939 (kappa-Weissinger ratio over the strip ratio, kappa 0.8350); gull dihedral and sweep not modelled |
 | lateral | Clp stabilizer (1/rad) | -0.009896 | FWU-38 step 1: lattice on the measured stabilizer chords, kappa 0.9, free slope CLa_h, eta_h (S_h/S)(b_h/b)2 |
+| lateral | body angle at CL_ref (rad) | 0.06205 | turns the wing's roll and yaw terms from stability to body axes (research/aero/wing_axes.py) |
+| lateral | Cnp per CL, adverse-yaw factor K (stability axes) | -0.05971, 0.1943 | tilted lift and induced drag on the kappa-Weissinger lattice; charts in NASA TN D-6800 figs. 6.4.1-1 and 4.4.2-1 |
 | drag | gear drag area (m2) | 0.0176 | gear-down item x1.1, carried by the retractable-gear module, not CD0 |
 | drag | CD0 | 0.02868 | gear UP; skin friction (30 % laminar on surfaces) x Raymer form factors, radial-cowl fuselage x1.15, cooling flow, x1.1 excrescences: wing 0.0116 m2, tails 0.0035 m2, fuselage and radial cowl 0.0144 m2, gear down: wheels, struts, doors 0.0160 m2, engine cooling through the open cowl, exhausts 0.0080 m2 |
 | drag | Oswald e | 0.75 | estimated as the P-51; the inviscid VLM of the gull planform gives 1.021 |
 | drag | CD_ref at CL_ref | 0.03848 | CD0 + k (CL_ref - CL_minD)2 at the start-speed level-flight CL |
 | lateral | Clp wing strip drag (1/rad) | -0.005557 | FWU-38 step 1: -CD_ref (1 + 3 lambda)/(12 (1 + lambda)) for the measured chord |
-| lateral | steady pb/2V at full aileron (rad) | 0.07379 | check: NACA RM A7C05 full-size 0.064 at 18.5 deg up / 13.5 deg down; this is the RC high-rate throw of 15.5 deg up / 11.6 deg down |
+| lateral | steady pb/2V at full aileron (rad) | 0.07333 | check: NACA RM A7C05 full-size 0.064 at 18.5 deg up / 13.5 deg down; this is the RC high-rate throw of 15.5 deg up / 11.6 deg down |
 | propulsion | 30x18 3-blade static Ct, Cp (calibrated BEM) | 0.1311, 0.05479 | research/f4u-corsair/F4U-07/fit_propeller.py: bem.py fitted to Mejzlik 32x18 2B (mejzlik_32x18.json) and 26x12 2B/3B (research/p51/p51-06/mejzlik_26x12.json), J <= 0.76: pitch x 1.425, chord x 0.5938, rms 32x18 2B GAS 4.4 %, 26x12 2B GAS 4.8 %, 26x12 3B GAS N 8.1 %; no 30x18 three-blade table exists |
 | propulsion | full-throttle peak brake torque (N m) | 13.97 | mean of the Moki manual's static points: Menz 32x18 2-blade at 4300 rpm on the Mejzlik 32x18 table (Cp 0.0367) -> 13.09; SEP 30x18 3-blade at 4400 rpm on the calibrated BEM (Cp 0.0548) -> 14.86 |
 | propulsion | brake mean effective pressure at peak torque (bar) | 7.025 | 250 cc four-stroke: 4 pi Q / V_d |
@@ -156,21 +158,21 @@ Engine and propeller: peak torque 13.97 N·m from the Moki manual's static point
 | CYr | 0.15295 | derived |
 | CYdr | 0.12449 | derived |
 | Clb | -0.087915 | derived |
-| Clp | -0.39439 | derived |
-| Clr | 0.13575 | derived |
-| Clda_right | -0.061536 | derived |
-| Clda_left | 0.061536 | derived |
+| Clp | -0.39825 | derived |
+| Clr | 0.11192 | derived |
+| Clda_right | -0.061753 | derived |
+| Clda_left | 0.061753 | derived |
 | Cldr | 0.018577 | derived |
 | Cm0 | -0.007576 | derived |
 | Cma | -1.0898 | derived |
 | Cmq | -10.956 | derived |
 | Cmde | -1.073 | derived |
 | Cmda_each | -0.076202 | derived |
-| Cnb | 0.058694 | derived |
-| Cnp | -0.034173 | derived |
-| Cnr | -0.097858 | derived |
-| Cnda_right | 0.008339 | derived |
-| Cnda_left | -0.008339 | derived |
+| Cnb | 0.054894 | derived |
+| Cnp | -0.028507 | derived |
+| Cnr | -0.093998 | derived |
+| Cnda_right | 0.001574 | derived |
+| Cnda_left | -0.001574 | derived |
 | Cndr | -0.057268 | derived |
 
 ## Propeller tables (30x18 three-blade, calibrated BEM)

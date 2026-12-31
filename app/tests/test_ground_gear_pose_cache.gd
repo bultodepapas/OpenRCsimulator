@@ -10,6 +10,7 @@ const AirplaneBuilder := preload("res://render/airplane.gd")
 const GroundGear := preload("res://render/ground_gear.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
 const GroundStart := preload("res://physics/ground_start.gd")
+const Surfaces := preload("res://physics/control_surfaces.gd")
 const RB := preload("res://physics/rigid_body.gd")
 const M := preload("res://physics/math3d.gd")
 
@@ -42,7 +43,9 @@ func _run() -> void:
 		await _case(str(case[0]), str(case[1]))
 	for case: Array in CASES + [
 			["p51d-mustang-120", "res://data/aircraft/p51d_mustang_120.json"],
-			["guaro3d-twin-porter", "res://data/aircraft/guaro3d_twin_porter.json"]]:
+			["guaro3d-twin-porter", "res://data/aircraft/guaro3d_twin_porter.json"],
+			["mega-stick", "res://data/aircraft/mega_stick.json"],
+			["mega-stick-aft-sweep", "res://data/aircraft/mega_stick_aft_sweep.json"]]:
 		await _steering(case[0], case[1])
 	print("ground gear pose cache: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -68,6 +71,12 @@ func _steering(id: String, path: String) -> void:
 	var airborne: Dictionary = session.sim.checkpoint()
 	var resting := pivot.transform
 	var axle := wheel.global_transform
+	var rest_fork := Basis.IDENTITY
+	var rest_rudder := Basis.IDENTITY
+	if id.begins_with("mega-stick"):
+		var fork := (model.root as Node3D).find_child("mesh_tailwheel_fork", true, false) as MeshInstance3D
+		rest_fork = fork.global_basis
+		rest_rudder = (model.hinges.rudder.node as Node3D).global_basis
 	for turn: float in [-0.45, 0.45]:
 		_check(id + " runway start", session.reset_on_runway(spot.north, spot.east, spot.heading))
 		session.sim.aux[servo] = turn
@@ -82,6 +91,19 @@ func _steering(id: String, path: String) -> void:
 			session.sim.aux[index] = 1.0
 			session.sim.aux[index + 1] = 1.0
 			observer.present_at(1.0)
+		if id.begins_with("mega-stick"):
+			# The wire runs up into the rudder, so both turn about one line, the same way.
+			AirplaneBuilder.apply_surfaces(model, Surfaces.hinge_rotations_from_surfaces(session.surface_angles_deg()))
+			var rudder: Node3D = model.hinges.rudder.node
+			var fork := (model.root as Node3D).find_child("mesh_tailwheel_fork", true, false) as MeshInstance3D
+			var up := pivot.global_basis.y.normalized()
+			var gap := pivot.global_position - rudder.global_position
+			_check(id + " steers on the rudder hinge line", (gap - up * gap.dot(up)).length() < 0.0005
+				and absf(rudder.global_basis.x.normalized().dot(up)) > 0.9999)
+			var turned := up.dot(rest_fork.z.cross(fork.global_basis.z))
+			var swing := up.dot(rest_rudder.z.cross(rudder.global_basis.z))
+			_check(id + " fork and rudder turn together", absf(turned) > 0.1 and turned * swing > 0.0,
+				"%.4f %.4f" % [turned, swing])
 		if turn < 0.0:
 			_check(id + " airborne seek", session.sim.restore_checkpoint(airborne))
 		else:

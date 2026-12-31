@@ -64,11 +64,9 @@ inline PrescribedGasStage prescribed_gas_coupled_stage(const R *body, const R *e
 		const R drive_u = drive_air[0] * axis[0] + drive_air[1] * axis[1] + drive_air[2] * axis[2];
 		const R drive = -prop_torque(rpm, drive_u, prop, rho);
 		if (!is_finite(friction) || friction.v < 0.0 || !is_finite(required) || !is_finite(drive)) return out;
-		if (absf(drive - required).v <= friction.v) {
+		if ((drive - required).v <= friction.v) { // no reverse: hold still, as in flight_session.gd
 			locked = true;
 			rate = required / prop.rotor_inertia * 60.0 / kTauConstant;
-		} else if ((drive - required).v < (-friction).v) {
-			return out; // reverse breakaway remains outside the authored law
 		} else {
 			rate = (drive - friction) / prop.rotor_inertia * 60.0 / kTauConstant;
 		}

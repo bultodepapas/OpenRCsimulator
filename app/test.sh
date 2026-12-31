@@ -542,7 +542,7 @@ for t in "${unit_tests[@]}"; do
   echo "== $(basename "$t")"
   test_timeout=60
   # Four 46-second simulated landings at 240/480 Hz: measured 75–82 s wall time on Linux (PT1-rc8).
-  if [ "$(basename "$t")" = "test_landing_maneuver.gd" ]; then test_timeout=180; fi
+  if [ "$(basename "$t")" = "test_landing_maneuver.gd" ]; then test_timeout=300; fi # 145 s on hosted Linux for v0.8.1.
   # Seven catalog aircraft rebuild and crash twice: measured 82.90 s in PT1-rc9.
   if [ "$(basename "$t")" = "test_crash_integration.gd" ]; then test_timeout=180; fi
   # Wreck lifecycle checks include timed scene updates: measured 65.46 s in PT1-rc9.
@@ -579,11 +579,15 @@ for t in "${unit_tests[@]}"; do
     test_rcv_crawler_drive.gd|test_rcv_sendero.gd) test_timeout=300 ;; # Hosted units use the GDScript car: 138 s and 64 s on the Linux VM (9 s native crawler).
     test_rcv_neve_drive.gd|test_rcv_track_controls.gd) test_timeout=300 ;; # Hosted units use the GDScript car: 78 s and 91 s on the shared Linux host, over 60 s on hosted Linux at 0d7b5591.
     test_rcv_powertrain.gd) test_timeout=180 ;; # Nine complete powertrain checks; measured 64 s at 240/480 Hz.
+    test_rcv_vehicle_water.gd|test_rcv_air_drag.gd) test_timeout=300 ;; # GDScript cars: two lake drives took 200 s and the top speeds 153 s on a busy Linux host.
+    test_belly_landing.gd|test_heron_bill.gd|test_rcv_impact_scale.gd) test_timeout=180 ;; # Whole touchdowns and complete Heron activities: 38 to 63 s on a busy Linux host.
     test_rcv_passivity.gd) test_timeout=300 ;; # RK-stage drive/reversal and 240/480 Hz checks took 52 s on a shared Windows host.
     test_session_reach_bounds.gd) test_timeout=180 ;; # NK-6e fleet reach sweeps (propeller, probe, takeoff pairs): 58.3 s on hosted Linux at 8d4169f8, over 60 s at c84c2f8b.
     # Full scene transitions and subprocess startup can exceed 60 s; benchmark tools own timing gates.
-    test_flight_loading.gd|test_flight_loading_cancel_wait.gd|test_ui_pause.gd|test_ui_screen_stack.gd|test_ui_time_of_day.gd|test_landing_variations.gd|test_input_report_cli.gd) test_timeout=180 ;;
-    test_latency_patch_cli.gd) test_timeout=300 ;; # F6a: thirteen app starts, 138 s on a usual hosted runner and over 180 s on a slow one.
+    test_flight_loading.gd|test_flight_loading_cancel_wait.gd|test_ui_pause.gd|test_ui_screen_stack.gd|test_ui_time_of_day.gd|test_landing_variations.gd) test_timeout=180 ;;
+    test_input_report_cli.gd) test_timeout=300 ;; # F1: thirteen app starts, 172 s on hosted Linux for v0.8.1 and over 180 s at e52f4731.
+    test_workshop_name_integrity.gd|test_rcv_scenery_collision.gd) test_timeout=120 ;; # 52 s and 47 s on hosted Linux for v0.8.1.
+    test_latency_patch_cli.gd) test_timeout=420 ;; # F6a: thirteen app starts, 138 s on a usual hosted runner and 234 s at e52f4731.
     test_ui_home_preview_cache.gd) test_timeout=180 ;; # F4U-20-R2: all 13 imported paints, fresh/cached light parity and eviction; 46 s natively.
     test_home_launch_conditions.gd) test_timeout=180 ;; # 1,329 two-locale layout and input checks: 74 s on the shared Linux VM, over 60 s on hosted Linux at 7fdc037f.
     test_ui_home_layout.gd|test_ui_update_notice.gd) test_timeout=180 ;; # Nine-locale layout matrices and real input routes exceed 60 s on Linux.

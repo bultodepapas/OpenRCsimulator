@@ -1,4 +1,5 @@
-## Research-only bridge for X-Cell's actual VehicleModel.stage. The accepted
+## Bridge for X-Cell's actual VehicleModel.stage, used by ordinary flights where
+## the native library is qualified and by the research oracles. The accepted
 ## tick, lifecycle, stop-event policy, contact observers and input owner remain
 ## in the helicopter session and Simulation; native RK stages sample weather.
 extends RefCounted

@@ -33,6 +33,7 @@ const ADVANCE_KEYS := ["zero_thrust_advance", "thrust_slope", "thrust_crossflow"
 	"descent_loss"]
 const LAW_ELECTRIC := "el-one-quadrant-bus-v1"
 const LAW_LAB := "first-order-lab-v1"
+## The tag a data file must carry. The law that runs is LAW in multirotor/flight_controller.gd.
 const CONTROLLER_LAW := "openrc-fc-acro-angle-v1"
 const START_MODE := "ground_rest"
 const SAMPLE_HZ := 240

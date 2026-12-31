@@ -132,6 +132,15 @@ def paints(row: dict) -> tuple[str, str]:
     return have(family in known, "no stock paints in app/data/vehicle_paints.json", OPTIONAL)
 
 
+def fleet_reports(name: str) -> dict:
+    """`name` is the data path as both reports write it: the stem, with `floatplanes/` in front for a floatplane."""
+    ledger, mass = "research/fixed-wing-unification/fleet_profile.json", "research/fuel-systems/mass_balance_current.json"
+    return {
+        "fleet ledger": have(name in data(ledger)["aircraft"], ledger),
+        "mass and balance report": have(any(r["file"] == f"{name}.json" for r in data(mass)["aircraft"]), mass),
+    }
+
+
 def airplane(row: dict) -> dict:
     vid = row["id"]
     family = row.get("visual_family", vid)
@@ -173,15 +182,12 @@ def airplane(row: dict) -> dict:
     else:
         stale = [p.name for p in (source, pack) if p and p.is_file() and sha(p) not in profile["source_hashes"]]
         out["repair costs"] = (STALE, "built for other bytes of " + ", ".join(stale)) if stale else (OK, "")
-    ledger = "research/fixed-wing-unification/fleet_profile.json"
-    out["fleet ledger"] = have(stem in data(ledger)["aircraft"], ledger)
-    out["mass and balance report"] = have(f"{stem}.json" in text("research/fuel-systems/mass_balance_current.json"),
-                                          "research/fuel-systems/mass_balance_current.json")
+    out |= fleet_reports(stem)
     out["native sources"] = have(f"app/data/aircraft/{stem}.json" in text("research/native-kernel/build.py"),
                                  "research/native-kernel/build.py: data edits do not invalidate the C++ receipt")
-    kit = (APP / f"assets/skin-kit/{family}.zip").is_file()
+    kit = family in data("app/assets/skin-kit/models.json")["models"]
     out["player skin kit"] = (OK, "") if kit else (
-        SKIP if listed("app/tests/test_skin_fleet.gd", "NO_KIT", family) else MISSING, "app/assets/skin-kit/")
+        SKIP if listed("app/tests/test_skin_fleet.gd", "NO_KIT", family) else MISSING, "app/assets/skin-kit/models.json")
     parked = quoted("app/scenery/club_parked_models.gd", vid) or quoted("app/scenery/club_pits.gd", vid)
     out["Club pits"] = (SKIP, "NOT_PARKED") if listed("app/tests/test_club_pits.gd", "NOT_PARKED", vid) else (
         (OK, "") if parked or quoted("app/tests/test_club_pits.gd", vid) else (OPTIONAL, "no parked shell named for it"))
@@ -202,9 +208,11 @@ def activity(row: dict) -> dict:
         out["data loader"] = have(quoted("app/physics/ground_vehicle/vehicle_data.gd", vid), "app/physics/ground_vehicle/vehicle_data.gd")
         out["ground catalog"] = have(quoted("app/vehicles/ground/vehicle_catalog.gd", vid), "app/vehicles/ground/vehicle_catalog.gd")
     elif family == "floatplane":
-        out["aircraft data"] = have((APP / f"data/floatplanes/{vid.replace('-', '_')}.json").is_file(), "app/data/floatplanes/")
+        stem = vid.replace("-", "_")
+        out["aircraft data"] = have((APP / f"data/floatplanes/{stem}.json").is_file(), "app/data/floatplanes/")
+        out |= fleet_reports(f"floatplanes/{stem}")
     out["stock paints"] = paints(row)
-    costed = any(quoted(f"app/data/economy/{f}.json", vid) for f in ("specialty-aircraft", "cost-profiles", "catalog"))
+    costed = any(quoted(f"app/data/economy/{f}.json", vid) for f in ("specialty-aircraft", "vehicle-costs", "cost-profiles", "catalog"))
     out["repair costs"] = have(costed, "no accident report or price for this vehicle", OPTIONAL)
     return out | common(row)
 

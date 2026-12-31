@@ -58,14 +58,29 @@ class PhysicsInvariants(unittest.TestCase):
                              dynamic_pressure_ratio=g["eta_h"])
         drag = -(g["CD0"] + g["k_ind"] * g["CL_ref"] ** 2) * (1 + 3 * g["lam"]) / (12 * (1 + g["lam"]))
         roll_other = wing + tail + drag
+        # FWU-48: that is wing theory, in stability axes. Turn the body rate into them and the moments back, one vector at a time.
+        angle = (g["CL_ref"] - g["CL0"]) / g["CLa"]
+        cos, sin = math.cos(angle), math.sin(angle)
+
+        def wing_moments(p, r):
+            ps, rs = p * cos + r * sin, r * cos - p * sin
+            roll = roll_other * ps + g["CL_ref"] / 4 * rs
+            yaw = g["yaw_factors"].cnp_per_cl * g["CL_ref"] * ps - 0.25 * 0.035 * rs
+            return roll * cos - yaw * sin, roll * sin + yaw * cos
+
+        roll_p, yaw_p = wing_moments(1.0, 0.0)
+        roll_r, yaw_r = wing_moments(0.0, 1.0)
         self.assertAlmostEqual((a["Clp"] * b - dz * a["CYp"]) / b,
-                               roll_other + zv / b * a["CYp"], delta=1e-6)
+                               roll_p + zv / b * a["CYp"], delta=1e-6)
         self.assertAlmostEqual((a["Clr"] * b - dz * a["CYr"]) / b,
-                               g["CL_ref"] / 4 + zv / b * a["CYr"], delta=1e-6)
+                               roll_r + zv / b * a["CYr"], delta=1e-6)
         self.assertAlmostEqual((a["Cnp"] * b + dx * a["CYp"]) / b,
-                               -g["CL_ref"] / 8 - lv / b * a["CYp"], delta=1e-6)
+                               yaw_p - lv / b * a["CYp"], delta=1e-6)
         self.assertAlmostEqual((a["Cnr"] * b + dx * a["CYr"]) / b,
-                               -0.25 * 0.035 - 0.02 - lv / b * a["CYr"], delta=1e-6)
+                               yaw_r - 0.02 - lv / b * a["CYr"], delta=1e-6)
+        yaw = -g["yaw_factors"].adverse_yaw * g["CL_ref"] * g["Clda"]
+        self.assertAlmostEqual(a["Clda_right"], g["Clda"] * cos - yaw * sin, delta=1e-6)
+        self.assertAlmostEqual(a["Cnda_right"], g["Clda"] * sin + yaw * cos, delta=1e-6)
         self.assertAlmostEqual((a["Cmq"] * c + dx * a["CLq"]) / c,
                                -2 * g["tail_q"] * (tail_arm / c) ** 2 * 1.1, delta=1e-6)
 

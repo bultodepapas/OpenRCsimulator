@@ -295,8 +295,14 @@ func _paint_tiers(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id
 				and hub.get_shader_parameter("part") == hardware_parts.get("hub", 2 if mapped else 3)
 				and hub.get_shader_parameter("diameter") == wheel.get_aabb().size.y, label + " blade and hub")
 			var fork := tail.get_active_material(0) as ShaderMaterial
+			var wire := plane.find_child("mesh_tailwheel_fork", true, false) as MeshInstance3D
+			var wire_paint := wire.get_active_material(0) as ShaderMaterial
+			_expect(wire_paint != null and wire_paint.shader == fork.shader
+				and wire_paint.get_shader_parameter("part") == fork.get_shader_parameter("part")
+				and wire_paint.get_shader_parameter("paint_to_pivot") == fork.get_shader_parameter("paint_to_pivot"),
+				label + " tail fork wears the wheel's finish")
 			_expect(fork.get_shader_parameter("part") == hardware_parts.get("fork", 5 if mapped else 4)
-				and fork.get_shader_parameter("paint_to_pivot") == Projection(tail.transform), label + " tailwheel and fork")
+				and fork.get_shader_parameter("paint_to_pivot") == Projection(tail.transform), label + " tailwheel")
 			if mapped or styled:
 				var cone := spinner.get_active_material(0) as ShaderMaterial
 				_expect(cone != null and cone.get_shader_parameter("part") == hardware_parts.get("spinner", 0),

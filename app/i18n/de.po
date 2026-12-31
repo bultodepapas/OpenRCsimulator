@@ -891,6 +891,9 @@ msgstr ""
 msgid "Hand launch"
 msgstr "Handstart"
 
+msgid "The wheels cannot hold this airplane still on the runway in these conditions. Choose less wind or start in the air."
+msgstr "Die Räder können dieses Flugzeug unter diesen Bedingungen auf der Piste nicht festhalten. Wähle weniger Wind oder starte in der Luft."
+
 msgid "Could not start flight: %s"
 msgstr "Flug konnte nicht gestartet werden: %s"
 
@@ -16406,3 +16409,312 @@ msgstr "Scale-Jet · 2,78 m · Zwei JetCat P100-RX-Turbinen"
 
 msgid "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests."
 msgstr "Experimentell. Der Simulator fasst den Schub beider Turbinen zusammen. Massenverteilung und Flugverhalten sind Schätzungen, die noch im Flug zu prüfen sind."
+
+msgid "Body shell"
+msgstr "Karosserie"
+
+msgid "Chassis plate"
+msgstr "Chassisplatte"
+
+msgid "Suspension arm"
+msgstr "Querlenker"
+
+msgid "Suspension link"
+msgstr "Lenkerstrebe"
+
+msgid "Shock absorber"
+msgstr "Stoßdämpfer"
+
+msgid "Wheel and tire"
+msgstr "Rad mit Reifen"
+
+msgid "Track suspension"
+msgstr "Kettenfahrwerk"
+
+msgid "Rubber track"
+msgstr "Gummikette"
+
+msgid "Drivetrain"
+msgstr "Antriebsstrang"
+
+msgid "Hull"
+msgstr "Rumpf"
+
+msgid "Propeller shaft"
+msgstr "Propellerwelle"
+
+msgid "Costs follow the damage the vehicle already shows. They do not predict real failures."
+msgstr "Die Kosten folgen dem Schaden, den das Fahrzeug bereits zeigt. Sie sagen keine echten Ausfälle voraus."
+
+msgid "Prices compare with similar hobby parts. They are not offers or fit claims."
+msgstr "Die Preise orientieren sich an ähnlichen Modellbauteilen. Sie sind keine Angebote und keine Passgarantie."
+
+msgid "Water inside the vehicle and hidden damage are not assessed."
+msgstr "Wasser im Fahrzeug und verdeckte Schäden werden nicht bewertet."
+
+msgid "Contact depth limits are the same for airplanes of every size, because depth follows vertical speed and not weight. An airplane with its own structural crash depth gets limits in proportion."
+msgstr "Die Grenzen der Kontakttiefe sind für Flugzeuge jeder Größe gleich, denn die Tiefe hängt von der Sinkgeschwindigkeit ab und nicht vom Gewicht. Ein Flugzeug mit eigener Bruchtiefe erhält entsprechend angepasste Grenzen."
+
+msgid "Left float"
+msgstr "Linker Schwimmer"
+
+msgid "Right float"
+msgstr "Rechter Schwimmer"
+
+msgid "Left water rudder"
+msgstr "Linkes Wasserruder"
+
+msgid "Right water rudder"
+msgstr "Rechtes Wasserruder"
+
+msgid "Float struts"
+msgstr "Schwimmerstreben"
+
+msgid "Engine and silencer"
+msgstr "Motor und Schalldämpfer"
+
+msgid "Engine mount"
+msgstr "Motorträger"
+
+msgid "Ignition battery"
+msgstr "Zündakku"
+
+msgid "Motor mount"
+msgstr "Motorhalterung"
+
+msgid "Speed controller"
+msgstr "Drehzahlregler"
+
+msgid "Flight battery"
+msgstr "Flugakku"
+
+msgid "Estimated USD game allowances for the built-up Heron 110. Only the float set and the 30 cc engine compare with a dated shop price."
+msgstr "Geschätzte Spielpreise in USD für die in Holz gebaute Heron 110. Nur der Schwimmersatz und der 30-cm³-Motor werden mit einem datierten Ladenpreis verglichen."
+
+msgid "Every keel point bills the float on its side, with the limits of the belly. A hard float landing counts as a structural hit; water entry of any other part needs an inspection."
+msgstr "Jeder Kielpunkt berechnet den Schwimmer seiner Seite, mit den Grenzen des Rumpfbodens. Eine harte Wasserung auf den Schwimmern zählt als Strukturtreffer; gerät ein anderes Teil ins Wasser, ist eine Prüfung nötig."
+
+msgid "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
+msgstr "Nach einer Propellerberührung werden Motor und Träger geprüft. Servicepreise enthalten keine Arbeitszeit und belegen keine Flugtauglichkeit."
+
+msgid "Giant-scale aerobat · 2.64 m · 123 cc gasoline"
+msgstr "Kunstflugmodell im Großmaßstab · 2,64 m · 123-cm³-Benzinmotor"
+
+msgid "Ultra Stick airframe · 2.06 m · 123 cc gasoline twin"
+msgstr "Ultra-Stick-Zelle · 2,06 m · 123-cm³-Benzin-Zweizylinder"
+
+msgid "Ultra Stick airframe, low wing · 2.07 m · 123 cc gasoline twin"
+msgstr "Ultra-Stick-Zelle, Tiefdecker · 2,07 m · 123-cm³-Benzin-Zweizylinder"
+
+msgid "Ultra Stick airframe, 5° forward-swept low wing · 2.07 m · 123 cc twin"
+msgstr "Ultra-Stick-Zelle, Tiefdecker mit 5° Vorwärtspfeilung · 2,07 m · 123-cm³-Zweizylinder"
+
+msgid "Ultra Stick airframe, 7.5° aft-swept low wing · 2.07 m · 123 cc twin"
+msgstr "Ultra-Stick-Zelle, Tiefdecker mit 7,5° Rückwärtspfeilung · 2,07 m · 123-cm³-Zweizylinder"
+
+msgid "Ultra Stick airframe, extended high wing · 3.07 m · 123 cc twin"
+msgstr "Ultra-Stick-Zelle, verlängerter Hochdeckerflügel · 3,07 m · 123-cm³-Zweizylinder"
+
+msgid "Ultra Stick airframe, biplane · 2.07 m · 123 cc gasoline twin"
+msgstr "Ultra-Stick-Zelle, Doppeldecker · 2,07 m · 123-cm³-Benzin-Zweizylinder"
+
+msgid "High-wing experimental twin · 1.60 m · 4S electric"
+msgstr "Experimenteller zweimotoriger Hochdecker · 1,60 m · 4S elektrisch"
+
+msgid "Giant-scale warbird · 2.82 m · 120 cc gasoline"
+msgstr "Warbird im Großmaßstab · 2,82 m · 120-cm³-Benzinmotor"
+
+msgid "X-Cell reference physics · HX-700 visual"
+msgstr "X-Cell-Referenzphysik · HX-700-Darstellung"
+
+msgid "1:10 RC crawler · electric 4WD · optional pickup body"
+msgstr "RC-Crawler 1:10 · elektrisch 4WD · optionale Pickup-Karosserie"
+
+msgid "Twin floats · 2.79 m span · 30 cc gasoline"
+msgstr "Zwei Schwimmer · 2,79 m Spannweite · 30-cm³-Benzinmotor"
+
+msgid "Twin floats · 2.79 m span · 1.20 glow"
+msgstr "Zwei Schwimmer · 2,79 m Spannweite · 1.20-Glow-Motor"
+
+msgid "Twin floats · 2.79 m span · 6S electric"
+msgstr "Zwei Schwimmer · 2,79 m Spannweite · 6S elektrisch"
+
+msgid "Experimental floatplane with estimated handling. Single-player only on calm Club lake water."
+msgstr "Experimentelles Wasserflugzeug mit geschätztem Flugverhalten. Nur Einzelspieler auf dem ruhigen Vereinssee."
+
+msgid "Experimental finite MAX-61FX glow installation from the NITRO candidate profile; Extra-specific fuel-feed calibration is unavailable, and physical validation is pending."
+msgstr "Experimenteller MAX-61FX-Glow-Antrieb mit begrenztem Kraftstoff nach dem NITRO-Kandidatenprofil; eine eigene Kalibrierung der Kraftstoffzufuhr für die Extra fehlt, die physische Validierung steht noch aus."
+
+msgid "Experimental: estimated gasoline aerobat with a 28×10 propeller; mass, handling and propulsion are not flight-validated."
+msgstr "Experimentell: geschätztes Kunstflugmodell mit Benzinmotor und 28×10-Propeller; Masse, Flugverhalten und Antrieb sind nicht im Flug validiert."
+
+msgid "Experimental: Ultra Stick 30cc-class airframe with a GP123 twin and 26×12 three-blade; mass, handling and propulsion are estimates, not flight-validated."
+msgstr "Experimentell: Ultra-Stick-Zelle der 30-cm³-Klasse mit GP123-Zweizylinder und 26×12-Dreiblattpropeller; Masse, Flugverhalten und Antrieb sind Schätzwerte, nicht im Flug validiert."
+
+msgid "Experimental shape variant: low wing on wing-mounted electric retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "Experimentelle Formvariante: Tiefdecker mit elektrischem Einziehfahrwerk im Flügel; Masse, Flugverhalten und Antrieb sind vom Mega Stick abgeleitete Schätzwerte, nicht im Flug validiert."
+
+msgid "Experimental shape variant: 5° forward-swept low wing on retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "Experimentelle Formvariante: Tiefdecker mit 5° Vorwärtspfeilung und Einziehfahrwerk; Masse, Flugverhalten und Antrieb sind vom Mega Stick abgeleitete Schätzwerte, nicht im Flug validiert."
+
+msgid "Experimental shape variant: 7.5° aft-swept low wing on retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "Experimentelle Formvariante: Tiefdecker mit 7,5° Rückwärtspfeilung und Einziehfahrwerk; Masse, Flugverhalten und Antrieb sind vom Mega Stick abgeleitete Schätzwerte, nicht im Flug validiert."
+
+msgid "Experimental shape variant: extended 3.07 m high wing; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "Experimentelle Formvariante: auf 3,07 m verlängerter Hochdeckerflügel; Masse, Flugverhalten und Antrieb sind vom Mega Stick abgeleitete Schätzwerte, nicht im Flug validiert."
+
+msgid "Experimental shape variant: biplane (one equivalent wing in the flight model); mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "Experimentelle Formvariante: Doppeldecker (im Flugmodell ein gleichwertiger Flügel); Masse, Flugverhalten und Antrieb sind vom Mega Stick abgeleitete Schätzwerte, nicht im Flug validiert."
+
+msgid "Experimental RC estimate with combined-power propulsion; no individual engine failures or separate propeller contacts. 3D model by Luis Fernando Corado Granadillo (guaro3d)."
+msgstr "Experimentelle RC-Schätzung mit zusammengefasstem Antrieb; keine Ausfälle einzelner Motoren und keine getrennten Propellerkontakte. 3D-Modell von Luis Fernando Corado Granadillo (guaro3d)."
+
+msgid "Experimental crawler with estimated tires and gearing. The displayed solid axles follow four independent wheel contacts."
+msgstr "Experimenteller Crawler mit geschätzten Reifen und Übersetzungen. Die dargestellten Starrachsen folgen vier unabhängigen Radkontakten."
+
+msgid "High wing"
+msgstr "Hochdecker"
+
+msgid "Low wing"
+msgstr "Tiefdecker"
+
+msgid "5° forward sweep"
+msgstr "5° Vorwärtspfeilung"
+
+msgid "7.5° aft sweep"
+msgstr "7,5° Rückwärtspfeilung"
+
+msgid "Extended wing"
+msgstr "Verlängerter Flügel"
+
+msgid "Biplane"
+msgstr "Doppeldecker"
+
+msgid "Airframe"
+msgstr "Flugzeugzelle"
+
+msgid "Engine · GP123 + WJ-71"
+msgstr "Motor · GP123 + WJ-71"
+
+msgid "The floatplane requires the Club lake."
+msgstr "Das Wasserflugzeug benötigt den Clubsee."
+
+msgid "Floatplane activity could not be loaded"
+msgstr "Wasserflugzeug-Aktivität konnte nicht geladen werden"
+
+msgid "FPV quad activity could not be loaded"
+msgstr "FPV-Quad-Aktivität konnte nicht geladen werden"
+
+msgid "Cannot start the Heron 110."
+msgstr "Die Heron 110 kann nicht gestartet werden."
+
+msgid "Cannot load the Club field obstacles."
+msgstr "Die Hindernisse des Vereinsgeländes können nicht geladen werden."
+
+msgid "Cannot prepare the Heron 110 model, controls or propeller."
+msgstr "Modell, Ruder oder Propeller der Heron 110 können nicht vorbereitet werden."
+
+msgid "HERON 110  /  %s     ·     Club Lake     ·     %s\n%.1f m/s     %.1f m above lake     %d%% throttle     %d rpm"
+msgstr "HERON 110  /  %s     ·     Vereinssee     ·     %s\n%.1f m/s     %.1f m über dem See     %d%% Gas     %d U/min"
+
+msgid "South bank"
+msgstr "Südufer"
+
+msgid "West end"
+msgstr "Westende"
+
+msgid "Lower throttle and center sticks"
+msgstr "Gas verringern und Knüppel zentrieren"
+
+msgid "Space  Fly"
+msgstr "Leertaste  Fliegen"
+
+msgid "Space  Pause"
+msgstr "Leertaste  Pause"
+
+msgid "Check Controls on Home"
+msgstr "Steuerung auf der Startseite prüfen"
+
+msgid "Reconnect and relaunch"
+msgstr "Neu verbinden und neu starten"
+
+msgid "C  Camera      P  Pilot      R  Restart"
+msgstr "C  Kamera      P  Pilot      R  Neustart"
+
+msgid "Esc  Exit"
+msgstr "Esc  Beenden"
+
+msgid "Esc  Home"
+msgstr "Esc  Startseite"
+
+msgid "F6  Cut      F7  Start at idle"
+msgstr "F6  Motor aus      F7  Start im Leerlauf"
+
+msgid "W/S  Throttle      A/D  Rudder      ←/→  Roll      ↓  Nose up      ↑  Nose down"
+msgstr "W/S  Gas      A/D  Seitenruder      ←/→  Rollen      ↓  Nase hoch      ↑  Nase runter"
+
+msgid "Unquoted parts use explicit authored game allowances dated 2026-11-09 unless an aircraft profile gives a later date. They are not vendor offers or physical-fit claims."
+msgstr "Teile ohne Angebot nutzen festgelegte Spielpreise vom 2026-11-09, sofern ein Flugzeugprofil kein späteres Datum nennt. Sie sind keine Händlerangebote und keine Passgarantie."
+
+msgid "Automatic checks are scoped game assumptions, not physical health or salvage clearance. Service allowances cover cash materials/outside charges and exclude labor; optional shop labor is itemized separately."
+msgstr "Automatische Prüfungen sind begrenzte Annahmen des Spiels, keine Bestätigung des Zustands oder der Wiederverwendbarkeit. Servicepreise decken Material und Fremdkosten ohne Arbeitszeit; optionale Werkstattarbeit wird getrennt ausgewiesen."
+
+msgid "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
+msgstr "Verfügbarkeit und Kompatibilität beim Kauf beschreiben dieses Offline-Kostenmodell; datierte Lagerbestände von Händlern und die tatsächliche Passform sind getrennte Nachweise."
+
+msgid "Versioned local-contact-v2 service and endpoint bounds are authored game rules. A service cash allowance excludes labor and never certifies real shaft, electronics or structural serviceability."
+msgstr "Die Service- und Endwertgrenzen von local-contact-v2 sind festgelegte Spielregeln. Ein Servicepreis enthält keine Arbeitszeit und bescheinigt nie, dass Welle, Elektronik oder Struktur wirklich brauchbar sind."
+
+msgid "Rear belly station plus-six (authored x about 0.581 m) is a game exposure witness near the estimated turbine center x about 0.54 m; inward endpoint normal speed bands govern this scoped rule, not aircraft forward speed or measured turbine strength."
+msgstr "Der hintere Bauchpunkt plus sechs (x etwa 0,581 m) dient im Spiel als Kontaktpunkt nahe der geschätzten Turbinenmitte (x etwa 0,54 m). Diese Regel nutzt die nach innen gerichtete Normalgeschwindigkeit, nicht die Fluggeschwindigkeit oder eine gemessene Festigkeit der Turbine."
+
+msgid "The physical source groups five servos and control equipment: two aileron and three elevator, rudder and auxiliary. Financial groups do not create independent physical state."
+msgstr "Die physische Quelle fasst fünf Servos und die Steuertechnik zusammen: zwei für die Querruder und drei für Höhenruder, Seitenruder und Zusatzfunktion. Kostengruppen erzeugen keine eigenen physischen Zustände."
+
+msgid "All amounts, contact targets and thresholds are provisional game assumptions, not observations or real damage predictions."
+msgstr "Alle Beträge, Kontaktziele und Grenzen sind vorläufige Annahmen des Spiels, keine Beobachtungen oder Vorhersagen echter Schäden."
+
+msgid "Service cash excludes labor and does not certify a part serviceable. DIY excludes owner time and assembly."
+msgstr "Servicepreise enthalten keine Arbeitszeit und bescheinigen nicht, dass ein Teil brauchbar ist. Bei Eigenreparatur sind eigene Zeit und Montage nicht enthalten."
+
+msgid "The aircraft has two installed propellers, motors, spinners and ESCs plus one shared 4S 3200 mAh pack. Paired financial groups do not create independent simulated rotor state."
+msgstr "Das Flugzeug hat zwei Propeller, Motoren, Spinner und Regler sowie einen gemeinsamen 4S-Akku mit 3200 mAh. Paarweise Kostengruppen erzeugen keine getrennt simulierten Rotoren."
+
+msgid "A strike on the virtual centerline rotor assumes replacement of one unidentified propeller from the pair and inspects the paired motors and spinners. It cannot identify which rotor was struck or establish actual damage; it is not an independent physical rotor strike."
+msgstr "Ein Treffer am virtuellen Rotor der Mittellinie nimmt an, dass ein nicht bestimmter Propeller des Paars ersetzt wird und beide Motoren und Spinner geprüft werden. Er zeigt nicht, welcher Rotor getroffen wurde, und belegt keinen echten Schaden; er ist kein eigener physischer Rotortreffer."
+
+msgid "Outboard propeller-bottom probes are hull contacts, not powered rotor strikes. Paired-group damage may need quantity-specific inspection; these policies do not identify an affected side."
+msgstr "Die Punkte unter den äußeren Propellern sind Rumpfkontakte, keine Treffer eines angetriebenen Rotors. Schäden an Paargruppen brauchen eventuell eine Prüfung nach Stückzahl; diese Regeln bestimmen keine betroffene Seite."
+
+msgid "All allowances, construction class, contact targets and thresholds are provisional game assumptions, not market prices, observations or real damage predictions."
+msgstr "Alle Preise, die Bauklasse, Kontaktziele und Grenzen sind vorläufige Annahmen des Spiels, keine Marktpreise, Beobachtungen oder Vorhersagen echter Schäden."
+
+msgid "The propeller and spinner share one physical inventory row. The two financial children are distinct purchase assumptions, not independent simulated parts."
+msgstr "Propeller und Spinner teilen sich eine Zeile im physischen Inventar. Die beiden Kostenposten sind getrennte Kaufannahmen, keine einzeln simulierten Teile."
+
+msgid "Amounts, contact targets and thresholds are provisional game assumptions, not observations or real damage predictions."
+msgstr "Beträge, Kontaktziele und Grenzen sind vorläufige Annahmen des Spiels, keine Beobachtungen oder Vorhersagen echter Schäden."
+
+msgid "The fuel allowance assumes the reference fill rather than an incident's remaining fuel. Service cash excludes labor and does not certify serviceability."
+msgstr "Der Kraftstoffpreis geht von der Referenzfüllung aus, nicht vom Rest beim Vorfall. Servicepreise enthalten keine Arbeitszeit und bescheinigen keine Brauchbarkeit."
+
+msgid "Estimated USD game allowances for the Impulso XL wood and film build, using the Extra EP service bands and adjusted allowances for the 6S drive and four servos. No retail quotes or measured failure thresholds."
+msgstr "Geschätzte Spielpreise in USD für den Impulso XL in Holz-Folien-Bauweise, mit den Servicebereichen der Extra EP und angepassten Preisen für den 6S-Antrieb und vier Servos. Keine Händlerpreise und keine gemessenen Bruchgrenzen."
+
+msgid "Separate wing panels, main gear legs and canopy have disjoint financial allocations only. The physical inventory remains grouped."
+msgstr "Getrennte Flügelhälften, Hauptfahrwerksbeine und Haube haben nur eine getrennte Kostenaufteilung. Das physische Inventar bleibt zusammengefasst."
+
+msgid "A prop strike checks the spinner, outrunner and motor box. Service allowances exclude labor and do not establish airworthiness."
+msgstr "Nach einer Propellerberührung werden Spinner, Außenläufer und Motorkasten geprüft. Servicepreise enthalten keine Arbeitszeit und belegen keine Flugtauglichkeit."
+
+msgid "A-10 estimates dated 2026-12-29 use the 1:6.25 Skymaster listings at https://www.skymasterjets.net/a10.htm as USD price references. Stock, fit and exact package contents are unverified. The ghost finish is an original design."
+msgstr "Die Schätzungen für die A-10 vom 2026-12-29 nutzen die Skymaster-Angebote im Maßstab 1:6,25 auf https://www.skymasterjets.net/a10.htm als Preisreferenz in USD. Lagerbestand, Passform und genauer Paketinhalt sind nicht geprüft. Die Ghost-Lackierung ist ein eigener Entwurf."
+
+msgid "The painted $3,495 airframe estimate is divided among bare wings, nacelles, shell, glazing and tail surfaces. The $2,295 AP1101 gear and $95 AP1105 door sets are split among three legs. No complete set or servo bundle is added again."
+msgstr "Die Schätzung von $3,495 für die lackierte Zelle verteilt sich auf leere Flügel, Triebwerksgondeln, Rumpfschale, Verglasung und Leitwerk. Das Fahrwerk AP1101 für $2,295 und die Klappen AP1105 für $95 verteilen sich auf drei Beine. Kein kompletter Satz und kein Servopaket wird noch einmal addiert."
+
+msgid "The CARF 850100 offer supplies the price proxy once per turbine. The shared ECU and pump inventory covers disjoint controls for each side plus separate installation plumbing. Only the contacted nacelle and its own turbine are exposed at each engine probe."
+msgstr "Das Angebot CARF 850100 liefert den Vergleichspreis einmal je Turbine. Das gemeinsame Inventar für ECU und Pumpen umfasst getrennte Steuerungen je Seite und die Leitungen. An jedem Triebwerkspunkt sind nur die berührte Gondel und ihre eigene Turbine betroffen."
+
+msgid "Service costs and thresholds adapt the Vantage Jet composite, gear and turbine game rules. Neither the visual shell nor the cost model establishes physical failure, safe reuse or the condition of unseen internals."
+msgstr "Servicepreise und Grenzen übernehmen angepasst die Spielregeln des Vantage Jet für Faserverbund, Fahrwerk und Turbine. Weder die sichtbare Hülle noch das Kostenmodell belegen echte Schäden, sichere Wiederverwendung oder den Zustand verdeckter Teile."

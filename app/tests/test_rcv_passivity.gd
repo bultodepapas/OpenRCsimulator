@@ -264,7 +264,7 @@ func run() -> void:
 			var spin := 30.0
 			var motor_per_wheel: float = float(loaded.model.drive_torque_per_wheel_nm) \
 				* maxf(0.0, 1.0 - spin / float(loaded.model.drive_torque_fade_rad_s))
-			var expected_rate := 0.0
+			var expected_rate := -0.5 * 1.225 * float(loaded.model.drag_area_m2) * 125.0
 			for corner in 4:
 				var tire_slip: float = 5.0 - float(loaded.model.tire_radius_m) * spin
 				var rolling: float = float(loaded.model.rolling_resistance_coefficient) \
@@ -272,7 +272,7 @@ func run() -> void:
 					* spin / sqrt(spin * spin + 1.0e-6)
 				expected_rate += motor_per_wheel * spin - rolling * spin \
 					+ evaluation.wheel_longitudinal_force_n[corner] * tire_slip
-			check("stock energy derivative accounts for motor, rolling and passive tires",
+			check("stock energy derivative accounts for motor, rolling, air and passive tires",
 				is_finite(energy_rate) and absf(energy_rate - expected_rate) < 1.0e-4,
 				"measured=%s expected=%s" % [str(energy_rate), str(expected_rate)])
 			var coarse := drive_sequence(initial.state, loaded.model, 240)

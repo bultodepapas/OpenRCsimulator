@@ -1,5 +1,7 @@
 # AFC-02-R5: companion qualification on Godot 4.8 beta2
 
+The [2026-12-30 source requalification](source-requalification-2026-12-30/README.md) repeats the same scope on the vehicle audit repairs and the Stik with its corrected propeller blade. Its tapes replace the 2026-12-17 set in the qualification record.
+
 The [2026-12-17 source requalification](source-requalification-2026-12-17/README.md) requalifies the same scope on the fixed-wing unification physics and the final Stik round 2 data. It passes the 156-check matrix, both surveys, exact replay of nine fresh tapes, the companion suites and the production circuit. Its tapes replace the 2026-11-08 set in the qualification record; the earlier evidence below remains dated.
 
 The [2026-11-09 Session/lifecycle qualification](../AFC-03-R2/README.md) renews

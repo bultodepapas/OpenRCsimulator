@@ -6,15 +6,20 @@ const Catalog = preload("res://app_state/aircraft_catalog.gd")
 const DIR := "res://assets/scenery/parked-shells"
 const EXTRA_INFO := {
 	"stik-electric-6s": true, "extra-300-electric": true, "big-gasser-123": true, "mega-stick": true, "guaro3d-twin-porter": true,
-	"f4u-corsair-250": true, "moonrunner-x99": true,
+	"f4u-corsair-250": true, "moonrunner-x99": true, "a10-thunderbolt": true, "impulso-xl": true,
 }
 
 static func supports(aircraft: String) -> bool:
 	return Stock.AIRCRAFT.has(aircraft) or EXTRA_INFO.has(aircraft)
 
+## The club colours dye a coloured covering. On the grey A-10 they would only tint stray patches.
+const FACTORY_ONLY: Array[String] = ["a10-thunderbolt"]
+
 static func paints(aircraft: String) -> PackedStringArray:
 	if not supports(aircraft):
 		return PackedStringArray()
+	if aircraft in FACTORY_ONLY:
+		return PackedStringArray([""])
 	var result := PackedStringArray(["", "club_sunburst", "club_regatta"])
 	if aircraft == Catalog.DEFAULT_ID:
 		result.append("honeybee")

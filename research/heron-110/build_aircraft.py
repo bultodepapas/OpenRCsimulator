@@ -1,5 +1,6 @@
 """FLP-02/03/07. Generate the three experimental Heron installations and N120 cycle data."""
 import argparse
+import ast
 import hashlib
 import json
 import math
@@ -10,12 +11,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / 'app/data'
 sys.path.insert(0, str(ROOT / 'research/p51/p51-06'))
+sys.path.insert(0, str(ROOT / 'research/p51/p51-20'))
 sys.path.insert(0, str(ROOT / 'research/aircraft-standardization'))
 sys.path.insert(0, str(ROOT / 'research/aero'))
 sys.path.insert(0, str(ROOT / 'research/glow-engines'))
+from aileron_effectiveness import derive_effectiveness
+from antisymmetric_loading import antisymmetric_factor
 from bem import bem_tables
+from ground_effect_vlm import ALPHA, fit_planform
 from physical_identity import validate_physical_identity
 from build_installations import static_rpm, fuel_feed
+from rate_moments import rate_moments_at_arp
+from roll_damping import refer_to_wing, surface_roll_damping
+from wing_axes import aileron_moments, induced_yaw, level_angle, wing_rates
 import carburetor
 import cycle_oracle
 import stik_witness
@@ -25,6 +33,19 @@ disc_loads = runpy.run_path(str(ROOT / 'research/mega-stick/build_aircraft.py'))
 
 SOURCE = "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
 DONOR = "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+GEOMETRY = 'assets/aircraft/heron-110/generate.py'
+AERO = "FLP-03c, research/heron-110/build_aircraft.py from " + GEOMETRY
+AREA, SPAN = .982, 2.794
+CHORD = AREA / SPAN
+ARP = [.095, 0, .13]
+SPEED = 16.
+H_POS, SH, H_SPAN = [1.20, 0, .015], .258, .96
+V_POS, SV = [1.20, 0, .16], .094
+SECTION_CM = -.05
+# Effective incidence, downwash included. It sets the stick-free speed: level flight near 16 m/s with a neutral stick.
+TAIL_INCIDENCE = -.055
+TRIM = ', rigged for level flight near 16 m/s with a neutral stick'
+TAIL_FLOW = .9  # dynamic pressure at the tail over free stream, as on the other airplanes
 PROPS = {'g30': (18, 8), 'n120': (16, 8), 'e6s': (19, 10)}
 PACK_BYTES = (DATA / 'batteries/packs/lipo-6s1p-5000-30c-class.json').read_bytes()
 PACK = json.loads(PACK_BYTES)
@@ -35,6 +56,156 @@ N120 = 'heron_110_n120'
 
 def q(value, unit, source=SOURCE):
     return dict(value=value, unit=unit, kind="estimated", source=source)
+
+
+def derived(value, unit, detail=''):
+    return dict(value=round(value, 12), unit=unit, kind='derived', source=AERO + detail)
+
+
+def drawing():
+    """The tables of the Blender source, read without Blender. Heights there run down from the wing plane."""
+    tree = ast.parse((ROOT / GEOMETRY).read_text(encoding='utf-8'))
+    loops = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.For) and isinstance(node.iter, ast.List):
+            names = tuple(n.id for n in ast.walk(node.target) if isinstance(n, ast.Name))
+            try:
+                loops.setdefault(names, []).append(ast.literal_eval(node.iter))
+            except ValueError:
+                pass
+    (cabin,), (panels,) = loops['x', 'w', 'roof', 'floor'], loops['name', 'lo', 'hi']
+    fins, = loops['name', 'profile']
+    slabs, = loops['name', 'start', 'end', 'size']
+    return dict(cabin=cabin, aileron=dict((row[0], row[1:]) for row in panels)['aileron'],
+                fin=dict(fins), tail={row[0]: row[1:] for row in slabs})
+
+
+def slope(aspect):
+    """Helmbold finite-wing lift slope with a section slope of 0.9 * 2 pi."""
+    return 2 * math.pi * aspect / (2 + math.sqrt(4 + (aspect / .9)**2))
+
+
+def flap_gain(fraction):
+    """Thin-airfoil plain flap, with 0.8 for viscosity and gap losses."""
+    angle = math.acos(2 * fraction - 1)
+    return .8 * (1 - (angle - math.sin(angle)) / math.pi)
+
+
+def integrate(rows, value):
+    """Trapezoids of value(row) over the first column."""
+    return math.fsum(abs(b[0] - a[0]) * (value(a) + value(b)) / 2 for a, b in zip(rows, rows[1:]))
+
+
+def aerodynamics(aero, mass, cg):
+    """Replace the donor's wing, tail and fuselage terms by this airframe's. Both flight laws read these numbers.
+
+    Still the donor's: profile drag, control drag, stall limits and separated flow.
+    """
+    draw = drawing()
+    aspect = SPAN * SPAN / AREA
+    aw, ah = slope(aspect), slope(H_SPAN**2 / SH)
+    clref = mass * 9.80665 / (.5 * 1.225 * SPEED**2 * AREA)
+
+    wing = dict(span=SPAN, root_chord=CHORD, tip_chord=CHORD, le_z_root=0., le_z_tip=0., chord_plane_y=0.,
+                incidence_deg=0., dihedral_deg=0., washout_deg=0.)
+    start, _, half_tail = draw['tail']['stabilizer']
+    hinge, tail_te, elevator_half = draw['tail']['elevator_hinge']
+    free, _, induced, downwash = fit_planform(wing, dict(stab_half_span=half_tail, stab_y=H_POS[2] - ARP[2],
+                                              stab_root_le_z=start, stab_tip_le_z=start,
+                                              stab_root_chord=SH / H_SPAN, stab_tip_chord=SH / H_SPAN))
+    gradient = free['eps'] / ALPHA
+    tail_slope = ah * TAIL_FLOW * (1 - gradient)
+    share = tail_slope * SH / AREA
+    # The elevator leaves start outboard of the tailpost.
+    elevator = flap_gain((tail_te - hinge) / (tail_te - start)) * (elevator_half - .088) / half_tail
+    ce_h = elevator / (1 - gradient)
+    cla, clde = aw + share, share * ce_h
+
+    fin, rudder = draw['fin']['fin'], draw['fin']['rudder_hinge']
+    height = abs(fin[-1][0] - fin[0][0])
+    # 1.55 for the end plate of the fuselage and stabilizer, 0.85 for the sidewash and wake, as on the Impulso XL.
+    av = .85 * slope(1.55 * height**2 / SV)
+    rudder_area = integrate(rudder, lambda row: row[2] - row[1])
+    ce_v = flap_gain(rudder_area / (rudder_area + integrate(fin, lambda row: row[2] - row[1])))
+    cy_v = -av * SV / AREA
+    cy_dr = -cy_v * ce_v
+
+    cabin = draw['cabin']
+    # Rounded-box sections fill about 0.9 of their frame.
+    volume = integrate(cabin, lambda row: .9 * 2 * row[1] * (row[3] - row[2]))
+    side = integrate(cabin, lambda row: row[3] - row[2])
+    side_x = -integrate(cabin, lambda row: row[0] * (row[3] - row[2])) / side
+    side_z = ARP[2] - integrate(cabin, lambda row: (row[3]**2 - row[2]**2) / 2) / side
+    width, depth = max(2 * row[1] for row in cabin), max(row[3] - row[2] for row in cabin)
+    # Munk's slender-body yawing moment, apparent mass factor 0.86. Each float encloses about 7 litres.
+    body_cn = -2 * .86 * (volume + 2 * .007) / (AREA * SPAN)
+    body_cy = -2 * 1.3 * .8 * width * depth / AREA
+    # No dihedral. The fuselage under the wing and the lift add the rest (DATCOM, as on the P-51 and F4U).
+    body_cl = -1.2 * math.sqrt(aspect) * (ARP[2] - side_z) / SPAN * 2 * depth / SPAN - .03 * clref
+
+    inner, outer = draw['aileron']
+    aileron = flap_gain((.363 - .278) / .363)
+    lift = aw * aileron * CHORD * (outer - inner) / AREA
+    roll = -aw * aileron * CHORD * (outer**2 - inner**2) / 2 / (AREA * SPAN)
+    roll *= antisymmetric_factor(SPAN, [(0., CHORD), (SPAN / 2, CHORD)], lambda y: float(inner <= y <= outer), kappa=.9)
+    tau = derive_effectiveness(AREA, SPAN, cla, share, roll, (CHORD, CHORD))
+
+    # Rate derivatives about the CG, then moved to the aerodynamic reference point once (FWU-39).
+    lh, lv, zv = H_POS[0] - cg[0], V_POS[0] - cg[0], V_POS[2] - cg[2]
+    dx, dz = cg[0] - ARP[0], cg[2] - ARP[2]
+    clq = 2 * TAIL_FLOW * ah * SH / AREA * lh / CHORD
+    cyr, cyp = -2 * cy_v * lv / SPAN, 2 * cy_v * zv / SPAN
+    cmq, cnr = rate_moments_at_arp(cmq_cg=-clq * lh / CHORD, cnr_cg=-cyr * lv / SPAN - .02, clq=clq, cyr=cyr,
+                                   cg_aft_of_arp=dx, chord=CHORD, span=SPAN)
+    clp = surface_roll_damping(aw, SPAN, AREA, 1., kappa=.9)
+    clp += refer_to_wing(surface_roll_damping(ah, H_SPAN, SH, 1., kappa=.9), surface_area=SH, surface_span=H_SPAN,
+                         wing_area=AREA, wing_span=SPAN, dynamic_pressure_ratio=TAIL_FLOW)
+    drag = aero['coefficients']['CD0']['value'] + .052 * (clref - aero['coefficients']['CL_minD']['value'])**2
+    # FWU-48: wing theory works in stability axes, the coefficient table in body axes. The fin already does.
+    zero_lift = .25  # 2 degrees of zero-lift angle for the drawn camber and about one of rigging
+    angle = level_angle(clref, zero_lift, cla)
+    planform = [(0., CHORD), (SPAN / 2, CHORD)]
+    factors = induced_yaw(SPAN, planform, lambda y: float(inner <= y <= outer), kappa=.9)
+    profile = aero['coefficients']['CD0']['value'] / 3
+    wing_clp, wing_clr, wing_cnp, wing_cnr = wing_rates(angle, clref, factors, clp=clp - drag / 6, cnr=-profile)
+    roll_body, yaw_body = aileron_moments(angle, clref, factors, clda=roll)
+    clp = wing_clp + cyp * zv / SPAN + dz * cyp / SPAN
+    cnr += wing_cnr + profile  # the lumped -0.02 above holds the wing's share in stability axes
+    cross = -2 * cy_v * lv * zv / SPAN**2
+    h_arm, v_arm, v_z = H_POS[0] - ARP[0], V_POS[0] - ARP[0], V_POS[2] - ARP[2]
+    cma = -share * h_arm / CHORD
+    coefficients = dict(
+        CLa=cla, CLq=clq, CLde=clde, CLda_each=lift, Cma=cma, Cmq=cmq, Cmde=-clde * h_arm / CHORD,
+        Cm0=SECTION_CM + cma * TAIL_INCIDENCE, Cmda_each=-.12 * lift,
+        CYb=cy_v + body_cy, CYp=cyp, CYr=cyr, CYdr=cy_dr, Clb=cy_v * v_z / SPAN + body_cl, Clp=clp,
+        Clr=wing_clr + cross + dz * cyr / SPAN, Clda_right=roll_body, Clda_left=-roll_body, Cldr=cy_dr * v_z / SPAN,
+        Cnb=-cy_v * v_arm / SPAN + body_cn, Cnp=wing_cnp + cross - dx * cyp / SPAN, Cnr=cnr,
+        Cnda_right=yaw_body, Cnda_left=-yaw_body, Cndr=-cy_dr * v_arm / SPAN)
+    for key, value in coefficients.items():
+        aero['coefficients'][key] = derived(value, aero['coefficients'][key]['unit'])
+    # Trefftz efficiency 0.77.
+    aero['coefficients'].update(CL0=q(zero_lift, '1'), k_induced=q(.052, '1'))
+    aero['reference_coefficients']['CLadot'] = derived(
+        2 * TAIL_FLOW * ah * SH / AREA * h_arm / CHORD * gradient, '1/rad', ', tail downwash lag')
+    aero['ground_effect'] = {
+        f'{term}_{key}': derived(round(value, 6), '1', ', image vortex lattice in ground_effect_vlm.py')
+        for term, fit in (('induced', induced), ('downwash', downwash))
+        for key, value in zip(('coefficient', 'exponent'), fit)}
+    surfaces = aero['surfaces']
+    surfaces['horizontal'].update(
+        area=q(SH, 'm2'), position=q(H_POS, 'm'), incidence=q(TAIL_INCIDENCE, 'rad', SOURCE + TRIM),
+        lift_slope=derived(tail_slope, '1/rad'), downwash_gradient=derived(gradient, '1'),
+        control_effectiveness=derived(ce_h, '1'))
+    surfaces['vertical'].update(area=q(SV, 'm2'), position=q(V_POS, 'm'), lift_slope=derived(av, '1/rad'),
+                                control_effectiveness=derived(ce_v, '1'))
+    surfaces.update(
+        wing_aileron_effectiveness=derived(tau, '1', ', six-strip calibration to Clda'),
+        wing_section_cm_ac=q(SECTION_CM, '1', SOURCE + ', 2.3 percent drawn camber'),
+        body_cn_beta=derived(body_cn, '1/rad', ', Munk moment of the fuselage and floats'),
+        body_cy_beta=derived(body_cy, '1/rad', ', fuselage width and depth'),
+        wing_body_cl_beta=derived(body_cl, '1/rad', ', high wing without dihedral'),
+        body_crossflow_area=derived(.91 * side, 'm2', ', projected fuselage side'),
+        body_crossflow_position=dict(derived(0, 'm', ', fuselage side centroid'), value=[round(side_x, 6), 0, round(side_z, 6)]))
 
 
 def inventory(variant):
@@ -255,6 +426,8 @@ def power(d, cg, variant, profile, install):
     if variant == 'e6s':
         prop['name'] = '19x10 two-blade Sport-class estimate on electric motor'
     prop['slipstream']['hub'] = q(hub, 'm')
+    prop['slipstream']['vertical_drift'] = derived(
+        1 - d['aero']['surfaces']['horizontal']['downwash_gradient']['value'], '1', ', downwashed share')
     for piece in prop['slipstream']['pieces']:
         vert = piece['surface'] == 'vertical'
         span, area = (.365, .094) if vert else (.48, .129)
@@ -286,24 +459,19 @@ def build(variant, profile, install):
     d['balance'].update(plan_cg=q(cg, 'm'), firewall=q([-.219, 0, 0], 'm'), cg_tolerance=q(.001, 'm'))
     d['fuel_system']['tanks'][0].update(capacity=q(.30, 'l'), unusable=q(.01, 'l'))
     d['plausibility']['mass_range'] = q([6., 7.26], 'kg')
-    d['start']['level_speed'] = q(16., 'm/s')
-    d['reference'].update(wing_area=q(.982, 'm2'), wing_span=q(2.794, 'm'), mean_chord=q(.982/2.794, 'm'),
-                          aero_reference_point=q([.095, 0, .13], 'm'))
+    d['start']['level_speed'] = q(SPEED, 'm/s')
+    d['reference'].update(wing_area=q(AREA, 'm2'), wing_span=q(SPAN, 'm'), mean_chord=q(CHORD, 'm'),
+                          aero_reference_point=q(ARP, 'm'))
     for k, throw in zip(('aileron', 'elevator', 'rudder'), (26., 21., 25.)):
         d['controls']['max_throw'][k] = q(throw, 'deg')
         d['controls']['rates']['normal'][k] = q(.75, '1')
+    # Sport has full travel. Its exponential keeps the roll response around neutral equal to Normal's.
+    rates = d['controls']['rates']
+    normal = rates['normal']['aileron']['value'] * (1 - rates['normal']['aileron_expo']['value'])
+    rates['sport']['aileron_expo'] = derived(1 - normal, '1', ', equal center response to Normal')
     aero = d['aero']
     aero['source'] = DONOR
-    surfaces = aero['surfaces']
-    surfaces['horizontal'].update(area=q(.258, 'm2'), position=q([1.20, 0, .015], 'm'))
-    surfaces['vertical'].update(area=q(.094, 'm2'), position=q([1.20, 0, .16], 'm'))
-    fin = .094*2.4/.982
-    yaw, roll = (1.20-.095)/2.794, (.16-.13)/2.794
-    surfaces.update(body_cn_beta=q(.046-fin*yaw, '1/rad'), body_cy_beta=q(-.35+fin, '1/rad'),
-                    wing_body_cl_beta=q(-.039+fin*roll, '1/rad'))
-    for key, value in dict(CYdr=fin*.55, Cndr=-fin*.55*yaw, Cldr=fin*.55*roll,
-                           CLa=5.0, CL0=.25, k_induced=.052, Cmq=-9., Cmde=-1.08).items():
-        aero['coefficients'][key] = q(value, aero['coefficients'][key]['unit'])
+    aerodynamics(aero, mass, cg)
     probes = [('nose', [-.30, 0, -.1]), ('belly', [.15, 0, -.14]), ('fin_top', [1.30, 0, .38]),
               ('tail_end', [1.445, 0, .012]), ('spinner', [-.479, 0, 0])]
     for sign, side in [(-1, 'left'), (1, 'right')]:

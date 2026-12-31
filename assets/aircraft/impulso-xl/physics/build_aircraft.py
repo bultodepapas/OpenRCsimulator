@@ -28,6 +28,7 @@ from antisymmetric_loading import antisymmetric_factor
 from physical_identity import validate_physical_identity
 from rate_moments import rate_moments_at_arp
 from roll_damping import refer_to_wing, surface_roll_damping
+from wing_axes import aileron_moments, induced_yaw, level_angle, wing_rates
 import ground_effect_vlm as vlm
 import stopped_propeller
 
@@ -203,20 +204,26 @@ def aerodynamics():
     cd0, induced = .042, 1/(PI*.78*ar)
     drag_roll = -(cd0+clref**2*induced)*(1+3*lam)/(12*(1+lam))
     fin_rate = -2*cy_v*lv*zv/B**2
+    # FWU-48: wing theory works in stability axes, the coefficient table in body axes. The fin already does.
+    angle = level_angle(clref, 0., cla)
+    factors = induced_yaw(B, [(0., CR), (tip, CT)], onset, kappa=.9)
+    wing_clp, wing_clr, wing_cnp, wing_cnr = wing_rates(angle, clref, factors, clp=wing_roll+tail_roll+drag_roll, cnr=-cd0/4)
+    clda_body, cnda_body = aileron_moments(angle, clref, factors, clda=roll_da)
+    cnr += wing_cnr + cd0/4  # the lumped -0.03 above holds the wing's share in stability axes
     cy_body = -2*1.3*.8*.164*.195/S
     cl_body = -.034*clref
     coeff = dict(CL0=0., CLa=cla, CLq=clq, CLde=clde, CLda_each=clda,
                  CD0=cd0, CL_minD=0., k_induced=induced, CDda_each=.0151, CDdr=.0303, CDde=.0135,
                  CYb=cy_v+cy_body, CYp=cyp, CYr=cyr, CYdr=cy_dr,
                  Clb=cy_v*V_POS[2]/B+cl_body,
-                 Clp=wing_roll+tail_roll+drag_roll+2*cy_v*(zv/B)**2+dz*cyp/B,
-                 Clr=clref/4+fin_rate+dz*cyr/B, Clda_right=roll_da, Clda_left=-roll_da, Cldr=cy_dr*V_POS[2]/B,
+                 Clp=wing_clp+2*cy_v*(zv/B)**2+dz*cyp/B,
+                 Clr=wing_clr+fin_rate+dz*cyr/B, Clda_right=clda_body, Clda_left=-clda_body, Cldr=cy_dr*V_POS[2]/B,
                  Cm0=0., Cma=-tail_share*(lh+dx)/C, Cmq=cmq, Cmde=-clde*(lh+dx)/C, Cmda_each=-clda*.12,
-                 Cnb=-cy_v*(lv+dx)/B, Cnp=-clref/8+fin_rate-dx*cyp/B, Cnr=cnr,
-                 Cnda_right=-.3*clref*roll_da, Cnda_left=.3*clref*roll_da, Cndr=-cy_dr*(lv+dx)/B)
+                 Cnb=-cy_v*(lv+dx)/B, Cnp=wing_cnp+fin_rate-dx*cyp/B, Cnr=cnr,
+                 Cnda_right=cnda_body, Cnda_left=-cnda_body, Cndr=-cy_dr*(lv+dx)/B)
     if coeff["Cma"] + cla*dx/C >= 0:
         raise ValueError("estimated balance is aft of the neutral point")
-    source = SOURCE + " Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+    source = SOURCE + " Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP, FWU-48 wing roll and yaw in body axes"
     def quantity(key, value):
         if key in ("CDda_each", "CDdr", "CDde"):
             return q(value, "1/rad", "Extra 300 EP generic control drag estimates", "borrowed")

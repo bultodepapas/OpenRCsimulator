@@ -1552,28 +1552,28 @@
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: fin + wing-body (gull strip dihedral, low-wing interference, CL term; rule: fin + wing_body_cl_beta)"
       },
       "Clp": {
-        "value": -0.394393,
+        "value": -0.398253,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: FWU-38 step 1: kappa-Weissinger ratio on the measured wing chord (research/aero/roll_damping.py, f3D x the strip integral) + stabilizer lattice + wing strip drag at CL_ref + fin at reference CG, transferred with CYp to ARP"
       },
       "Clr": {
-        "value": 0.135752,
+        "value": 0.111925,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: CL_ref/4 + fin at reference CG, transferred with CYr to ARP"
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: wing CL_ref/4 in body axes (FWU-48) + fin at reference CG, transferred with CYr to ARP"
       },
       "Clda_right": {
-        "value": -0.061536,
+        "value": -0.061753,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: strip theory x antisymmetric lattice factor (F4U-22)"
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: strip theory x antisymmetric lattice factor (F4U-22), body axes (FWU-48)"
       },
       "Clda_left": {
-        "value": 0.061536,
+        "value": 0.061753,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: strip theory"
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: mirror of the right aileron"
       },
       "Cldr": {
         "value": 0.018577137171917835,
@@ -1612,34 +1612,34 @@
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: aileron lift at its thin-airfoil centre"
       },
       "Cnb": {
-        "value": 0.05869355714358982,
+        "value": 0.054893557143589816,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: fin + body calibrated to F4U-4 sideslips (F4U-22; rule: fin + body_cn_beta)"
       },
       "Cnp": {
-        "value": -0.034173,
+        "value": -0.028507,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: -CL_ref/8 + fin at reference CG, transferred with CYp to ARP"
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: wing tilted lift and induced drag in body axes (FWU-48) + fin at reference CG, transferred with CYp to ARP"
       },
       "Cnr": {
-        "value": -0.097858,
+        "value": -0.093998,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: fin + wing profile drag + fuselage at reference CG, transferred with CYr to ARP"
       },
       "Cnda_right": {
-        "value": 0.008339,
+        "value": 0.001574,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15"
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: wing induced drag K CL_ref Clda, K from the lattice, in body axes (FWU-48)"
       },
       "Cnda_left": {
-        "value": -0.008339,
+        "value": -0.001574,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: adverse yaw"
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: mirror of the right aileron"
       },
       "Cndr": {
         "value": -0.057268414047202496,
@@ -1792,7 +1792,7 @@
         }
       },
       "body_cn_beta": {
-        "value": -0.0225,
+        "value": -0.0263,
         "unit": "1/rad",
         "kind": "estimated",
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: CALIBRATED (F4U-22) to the full-size F4U-4's rudder per sideslip in the glide, NACA RM A7C05 fig. 22(a); geometric scaling does not establish it for the RC model"

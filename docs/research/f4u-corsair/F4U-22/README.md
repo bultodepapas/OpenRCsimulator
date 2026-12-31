@@ -4,6 +4,8 @@
 
 This compares an RC model's equations with the full-size airplane at the same lift coefficient. No pilot has reviewed the result, and no 1/4.5-scale flight data exist.
 
+**Changed on 2026-12-30.** [FWU-48](../../fixed-wing-unification/FWU-48-wing-body-axes.md#warbirds-against-full-size-flight-tests) moved the wing's yaw terms to body axes and fitted the body `Cnβ` again (−0.0263). Rolls now land within 2 % at 145 and 197 mph and 11 % fast at 253 mph. The tables below show 2026-12-24.
+
 ## Sources
 
 | Source | Used for |

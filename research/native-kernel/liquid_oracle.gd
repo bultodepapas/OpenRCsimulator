@@ -9,7 +9,7 @@ const LiquidPropulsion := preload("res://physics/propulsion.gd")
 const LiquidTurbine := preload("res://physics/turbine.gd")
 const FixedDatum := preload("res://physics/fixed_datum_body.gd")
 
-const LIQUID_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "big-gasser-123", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane"]
+const LIQUID_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "a10-thunderbolt", "big-gasser-123", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane"]
 # MGS: the Mega Stick family's airframe and wheel files.
 const MEGA_STICK_SOURCES := ["res://data/aircraft/mega_stick.json", "res://data/ground/mega_stick/wheel_profiles.json", "res://data/aircraft/mega_stick_low_wing.json", "res://data/ground/mega_stick_low_wing/wheel_profiles.json", "res://data/aircraft/mega_stick_forward_sweep.json", "res://data/ground/mega_stick_forward_sweep/wheel_profiles.json", "res://data/aircraft/mega_stick_aft_sweep.json", "res://data/ground/mega_stick_aft_sweep/wheel_profiles.json", "res://data/aircraft/mega_stick_glider.json", "res://data/ground/mega_stick_glider/wheel_profiles.json", "res://data/aircraft/mega_stick_biplane.json", "res://data/ground/mega_stick_biplane/wheel_profiles.json"]
 
@@ -25,6 +25,7 @@ func _source_hashes() -> Dictionary:
 			"res://physics/rotor_coupling.gd", "res://physics/turbine.gd", "res://app_state/aircraft_catalog.gd",
 			"res://data/aircraft/big_gasser_123.json", "res://data/ground/big_gasser_123/wheel_profiles.json",
 			"res://data/aircraft/p51d_mustang_120.json", "res://data/aircraft/f4u_corsair_250.json",
+			"res://data/aircraft/a10_thunderbolt.json", "res://data/ground/a10_thunderbolt/wheel_profiles.json",
 			"res://data/aircraft/sebart_avanti_s_a200.json", "res://data/fuels/openrc-fuel-registry.json"] + MEGA_STICK_SOURCES:
 		out[path] = FileAccess.get_sha256(path)
 	return out
@@ -164,7 +165,7 @@ func _check_case(id: String) -> void:
 			var external := PackedFloat64Array()
 			for k: int in 6: external.append(_rng.randf_range(-10.0, 10.0))
 			if live_ok and i % 11 <= 2:
-				# Explicit rest hold, forward release and reverse refusal, all with source off.
+				# Explicit rest hold, forward release and reverse hold, all with source off.
 				running = false
 				rpm = 0.0
 				base[rotor_index] = 0.0

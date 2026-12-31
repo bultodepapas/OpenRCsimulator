@@ -4,7 +4,7 @@ Low uses single-surface airframes except for the two Stiks. The Low factory glow
 
 The general C++ reducer targets 14,000 triangles per Medium airframe and 64,000 in High. The Medium and High factory P-51 share a seven-surface bake with the original panel shaders, clear canopy and a single batch of opaque fittings. High also reuses the Turbo Lumber factory snapshot. Repaints use per-instance colours.
 
-The electric Extra, Corsair, MoonRunner and display Avanti use one opaque surface per level. Their 512, 1024 and 1536 pixel prints live inside the selected mesh. The [print collector](print_atlas.gd) takes the original UVs and the registered Élan 35 artwork for the Avanti. It packs four tiles for the jet and Extra, keeps a single wrap for the Corsair and MoonRunner, and generates mips. Only the MoonRunner uses lossy compression. Glass gets an opaque smoked finish where the cabin has been stripped.
+The electric Extra, Corsair, MoonRunner and display Avanti use one opaque surface per level. Their 512, 1024 and 1536 pixel prints live inside the selected mesh. The [print collector](print_atlas.gd) takes the original UVs and the registered Élan 35 artwork for the Avanti. It packs four tiles for the jet and Extra, keeps a single wrap for the Corsair, MoonRunner and A-10, and generates mips. The five prints of the Impulso XL also fit in four tiles: `STACKS` puts its two flanks in the halves of one tile. Only the MoonRunner uses lossy compression. Glass gets an opaque smoked finish where the cabin has been stripped.
 
 Each offline vertex holds nine float32 values for position, linear RGB, UV and a finish tag. The C++ reducer protects panel boundaries and rejects mixed triangles. At packaging, UV holds the normalized planform, UV2 the original print coordinates and vertex alpha the opaque finish selector. [Club tests](../../../app/tests/test_club_pits.gd) check the panel tags on every exported distance level. Keep the untextured shader separate to avoid a sampler on ordinary airframes.
 
@@ -31,6 +31,7 @@ for input in "$pit_work"/*.bin; do
     guaro3d-twin-porter_assembled.bin) light_tris=1900 ;;
     moonrunner-x99_assembled.bin) light_tris=1800 ;;
     p51d-mustang-120_assembled.bin) light_tris='2800 10' ;;
+    a10-thunderbolt_assembled.bin|impulso-xl_assembled.bin) light_tris='3600 10' ;;
     *) light_tris=1500 ;;
   esac
   "$pit_work/reduce" "$input" "${input%.bin}" $light_tris || exit 1
@@ -43,7 +44,7 @@ python3 tools/godot/run_checked.py --timeout 420 --require-text "PARKED STIK EXT
   --script "$PWD/tools/scenery/parked/stik_exterior.gd" -- "$pit_work/reduce"
 ```
 
-The P-51 passes two numbers. The first is the Low triangle budget. The second is the lowest number of pixels per triangle a part may cover in Low, seen from nine directions. Parts under that limit are left out, so the budget goes to the airframe. Parts that touch the ground always stay. Without the second number the reducer works as before.
+The P-51, A-10 and Impulso XL pass two numbers. The first is the Low triangle budget. The second is the lowest number of pixels per triangle a part may cover in Low, seen from nine directions. Parts under that limit are left out, so the budget goes to the airframe. Parts that touch the ground always stay. Without the second number the reducer works as before.
 
 To cook only one player-selectable airplane, add `--aircraft=<catalog-id>` after the scratch directory in the extraction command. Reduce the resulting `.bin` and package from that otherwise-empty directory; this leaves other aircraft resources and contact records untouched. Verify its wheel support, footprint and all three tiers before admitting it to the Club roster.
 
@@ -57,9 +58,13 @@ The bench HX-700 derives from the existing static stock visual and factory paint
 
 Build `gltfpack` from the same meshoptimizer v0.25 checkout (`make -C /path/to/meshoptimizer gltfpack`). With the project visual Python environment, run `python tools/scenery/bake_pit_equipment.py --gltfpack /path/to/gltfpack`. Append `--check` to compare all 15 GLBs and the contact manifest byte for byte.
 
+The [hidden parts filter](hidden_parts.gd) saves the small budgets for what a visitor sees. It drops the wooden structure inside the Impulso XL, whose parked covering is opaque, and keeps the wood of its propeller. It also drops the fans and intake walls of the A-10. The packager draws clean ones in their place, because simplified blades look torn at Low and Medium. To add an airplane, list its timber or its fans in that file.
+
+The Club repaints dye a coloured covering: blue by default, red for the airplanes in `RED_FILM` in [package.gd](package.gd). An airplane without such a covering, like the grey A-10, belongs in `FACTORY_ONLY` in [club_parked_models.gd](../../../app/scenery/club_parked_models.gd).
+
 ## Inspect the parked finishes
 
-Use a graphical session on an imported checkout. This [capture tool](capture_prints.gd) exercises the same mesh and paint selection as the field. It saves a three-quarter view of each finish and top, side, underside and rear views of the base finish at each tier. The ten-model roster gives 213 JPEGs. Keep the raw output in scratch.
+Use a graphical session on an imported checkout. This [capture tool](capture_prints.gd) exercises the same mesh and paint selection as the field. It saves a three-quarter view of each finish and top, side, underside and rear views of the base finish at each tier. The 14-model roster gives 291 JPEGs. Add `--aircraft=<catalog-id>` after the output directory to capture one airplane. Keep the raw output in scratch.
 
 ```sh
 prints=$(mktemp -d)

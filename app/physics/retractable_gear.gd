@@ -43,19 +43,22 @@ static func path_point(path: PackedFloat64Array, extension: float) -> PackedFloa
 
 ## Partial gear has geometry but no load-bearing downlock. Touching an unlocked
 ## wheel is terminal (zero admitted travel), instead of supporting the airplane invisibly.
+## A fully stowed wheel is up and locked: it is part of the airframe, so the crash hull alone
+## decides a belly landing. A tire that shows below the skin needs its own hull point.
 static func pose(gear: Dictionary, extension: float) -> Dictionary:
 	if not enabled(gear) or extension == 1.0:
 		return gear
 	if not valid_fraction(extension):
 		return {}
 	var result: Dictionary = gear.duplicate()
+	var travel: float = INF if extension == 0.0 else 0.0
 	var contacts: Array = []
 	for original: Dictionary in gear.contacts:
 		var contact: Dictionary = original.duplicate()
 		contact.position = path_point(original.retraction_path, extension)
 		contact.stiffness = 0.0
 		contact.damping = 0.0
-		contact.max_compression = 0.0
+		contact.max_compression = travel
 		contact.max_steering = 0.0
 		contact.anchor_stiffness = 0.0
 		contact.anchor_damping = 0.0

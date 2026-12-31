@@ -22,7 +22,8 @@
 # event; aerodynamic loads use the motoring branch (speed >= 0) only; crash, propeller strike, obstacle strike
 # and pack depletion are decided on the accepted endpoint, so the drive cut takes effect at the end of the
 # detecting tick, not at a sub-tick root (pack depletion additionally removes drive inside any stage whose
-# charge is not positive). Static quadratic rotor loads: no inflow, descent, propwash or ground effect.
+# charge is not positive). Rotor loads: quadratic, with thrust and torque changed by
+# forward speed, climb and descent when the data has an advance block (rotor.gd). No propwash or ground effect.
 # Research-grade estimates; nothing here is validated against flight data. 64-bit floats only.
 extends RefCounted
 

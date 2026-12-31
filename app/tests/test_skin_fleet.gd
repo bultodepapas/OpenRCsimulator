@@ -7,8 +7,10 @@ const ProceduralSkin := preload("res://aircraft/procedural_skin.gd")
 const ElectricSkin := preload("res://aircraft/stik_electric_skin.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
 const TIMBER := "turbo-lumber-evolution"
-# These fly without a player paint kit so far, and Home offers them no template or import.
-const NO_KIT := ["impulso-xl", "a10-thunderbolt"]
+# These fly without a player paint kit so far, and Home offers them no template or import. The only such list:
+# tools/skins/test_skin_kits.py and the vehicle status script read it from here, so keep it on one line.
+const NO_KIT := []
+const SOLID := [0.0, 1.0, 0.0, 1.0]
 var checks := 0
 var failures := 0
 var paths: Array[String] = []
@@ -29,6 +31,8 @@ func package(id: String, spec: Dictionary) -> String:
 	for group: Dictionary in spec.paints:
 		for material: String in group.materials:
 			records.append({name = material, base_color = [1, 1, 1, 1], texture = "paint.png"})
+	for material: String in spec.get("solids", []):
+		records.append({name = material, base_color = SOLID})
 	var manifest := {format = "openrc-skin", version = 1, aircraft_id = Skins.family(id),
 		base_asset_sha256 = spec.stock_sha256, label = "Fleet paint", materials = records}
 	var path := Skins._root + Skins.family(id) + ".orskin"
@@ -220,6 +224,8 @@ func _compare(id: String, stock: Node3D, painted: Node3D, spec: Dictionary) -> v
 	var names := {}
 	for group: Dictionary in spec.paints:
 		for material: String in group.materials: names[material] = 0
+	var solids: Array = spec.get("solids", [])
+	for material: String in solids: names[material] = 0
 	var geometry_equal := true
 	var transforms_equal := true
 	for original: Node in stock.find_children("*", "Node3D", true, false):
@@ -245,6 +251,10 @@ func _compare(id: String, stock: Node3D, painted: Node3D, spec: Dictionary) -> v
 			if material != null and names.has(material.resource_name):
 				names[material.resource_name] += 1
 				check(id + " material is instance-owned", material != original.get_active_material(surface))
+				if material.resource_name in solids:
+					check(id + " receives the plain colour", material.albedo_texture == null
+						and material.albedo_color.is_equal_approx(Color(SOLID[0], SOLID[1], SOLID[2], SOLID[3])))
+					continue
 				var texture: Texture2D = material.albedo_texture if material is StandardMaterial3D else material.get_shader_parameter("paint_texture" if material.resource_name.begins_with("openrc-paint-") else "openrc_paint_texture")
 				check(id + " receives the edited PNG", texture != null and texture.get_width() == 4 and texture.get_height() == 4)
 	check(id + " preserves vertex positions, normals and triangles", geometry_equal)

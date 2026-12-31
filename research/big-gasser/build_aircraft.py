@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "research/p51/p51-06"))
 from physical_identity import validate_physical_identity
 from bem import bem_tables
 from rate_moments import rate_moments_at_arp
+from wing_axes import aileron_moments, induced_yaw, level_angle, moments_in_body_axes, wing_rates
 
 ID = "big-gasser-123"
 DATA = ROOT / "app/data"
@@ -35,9 +36,11 @@ GEO = "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md
 AERO = "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
 PROP = "BG-03: research/p51/p51-06/bem.py, estimated 28x10 blade geometry and effective pitch, no measured prop map"
 ROLL_NOTE = dict(
-    Clp="; FWU-38: Extra 300 EP kappa-Weissinger wing and stabiliser terms by similarity, this airplane's strip drag and fin at the wet CG, fin moment about the ARP",
-    Clr="; FWU-39: wing CL/4 plus the fin's yaw-rate side force at the wet CG, moment about the ARP",
-    Cnp="; FWU-39: wing -CL/8 plus the fin's roll-rate side force at the wet CG, moment about the ARP")
+    Clp="; FWU-38: Extra 300 EP kappa-Weissinger wing and stabiliser terms by similarity, this airplane's strip drag and fin at the wet CG, fin moment about the ARP; FWU-48: body axes, research/aero/wing_axes.py",
+    Clr="; FWU-39: wing CL/4 plus the fin's yaw-rate side force at the wet CG, moment about the ARP; FWU-48: body axes, research/aero/wing_axes.py",
+    Cnp="; FWU-48: tilted lift and induced drag of the wing in body axes (research/aero/wing_axes.py) plus the fin's roll-rate side force at the wet CG, moment about the ARP",
+    Cnda_right="; FWU-48: induced drag K CL Clda, K from the lattice, in body axes (research/aero/wing_axes.py)",
+    Cnda_left="; FWU-48: induced drag K CL Clda, K from the lattice, in body axes (research/aero/wing_axes.py)")
 SHAFT = "BG-03: hypothetical twin brake curve, GP123 class (https://www.gpengine.world/product/17/25), no dynamometer data"
 
 
@@ -107,14 +110,39 @@ def inventory(donor_reference):
     return items
 
 
-def roll_terms(data, cl, cyp):
-    """FWU-38/39: the strip-drag and fin parts of Clp about the ARP; they follow loading and CG, not shape alone."""
+AILERON_ROOT = .1155  # inner end of the Extra 300 EP's full-tip aileron, metres on its 1.029 m wing
+
+
+def strip_drag_roll(data, cl):
+    """FWU-38: the strip-drag part of Clp in stability axes; it follows the loading, not shape alone."""
     ref, aero = data["reference"], data["aero"]
     c = {k: v["value"] for k, v in aero["coefficients"].items()}
-    span, taper = ref["wing_span"]["value"], ref["tip_chord"]["value"]/ref["root_chord"]["value"]
+    taper = ref["tip_chord"]["value"]/ref["root_chord"]["value"]
+    return -(c["CD0"]+c["k_induced"]*(cl-c["CL_minD"])**2)*(1+3*taper)/(12*(1+taper))
+
+
+def wing_yaw_factors(data):
+    """FWU-48: cross-derivative factors of this planform. They do not change with scale."""
+    ref = data["reference"]
+    span = ref["wing_span"]["value"]
+    inner = AILERON_ROOT/1.029*span
+    return induced_yaw(span, [(0., ref["root_chord"]["value"]), (span/2, ref["tip_chord"]["value"])],
+                       lambda y: float(y >= inner), kappa=.9)
+
+
+def wing_in_stability_axes(data, cl):
+    """FWU-48: undo the donor's body-axis turn. Return its lifting-surface Clp without strip drag, and its Clda."""
+    ref, aero = data["reference"], data["aero"]
+    c = {k: v["value"] for k, v in aero["coefficients"].items()}
     fin_z = aero["surfaces"]["vertical"]["position"]["value"][2]
-    drag = -(c["CD0"]+c["k_induced"]*(cl-c["CL_minD"])**2)*(1+3*taper)/(12*(1+taper))
-    return drag + cyp*(fin_z-ref["aero_reference_point"]["value"][2])/span
+    fin = c["CYp"]*(fin_z-ref["aero_reference_point"]["value"][2])/ref["wing_span"]["value"]
+    angle = level_angle(cl, c["CL0"], c["CLa"])
+    factors = wing_yaw_factors(data)
+    # The turn is linear in Clp: Clp_body = Clp*cos(angle)^2 + (the turn of the other three wing terms).
+    others = wing_rates(angle, cl, factors, clp=0., cnr=-c["CD0"]/4)[0]
+    clp = (c["Clp"]-fin-others)/math.cos(angle)**2
+    clda = moments_in_body_axes(-angle, roll=c["Clda_right"], yaw=c["Cnda_right"])[0]
+    return clp-strip_drag_roll(data, cl), clda
 
 
 def geometry(donor, mass, cg):
@@ -122,7 +150,7 @@ def geometry(donor, mass, cg):
     aero = donor["aero"]
     donor_mass = sum(item["mass"]["value"] for item in donor["inventory"])
     donor_cl = donor_mass*9.80665/(.5*RHO*donor["start"]["level_speed"]["value"]**2*ref["wing_area"]["value"])
-    donor_roll = roll_terms(donor, donor_cl, aero["coefficients"]["CYp"]["value"])
+    lifting_roll, clda = wing_in_stability_axes(donor, donor_cl)
 
     def rescale(obj, key, power=1):
         v = obj[key]["value"]
@@ -166,7 +194,6 @@ def geometry(donor, mass, cg):
     vx, _, vz = v["position"]["value"]
     yaw = (vx-cg[0])/SPAN
     coeff = aero["coefficients"]
-    adverse = .30*cl*coeff["Clda_right"]["value"]
     surfaces["wing_body_cl_beta"] = q(-.034*cl, "1/rad", "derived", AERO + ", 22 m/s reference")
     clq, cyr = 2*ah*arm, -2*cy*yaw
     cmq, cnr = rate_moments_at_arp(
@@ -177,12 +204,19 @@ def geometry(donor, mass, cg):
     # are replaced by this airplane's own (loading at 22 m/s, wet CG).
     arp = ref["aero_reference_point"]["value"]
     cyp = 2*cy*(vz-cg[2])/SPAN
-    clr, cnp = cl/4+cyr*(vz-arp[2])/SPAN, -cl/8-cyp*(vx-arp[0])/SPAN
-    clp = coeff["Clp"]["value"]-donor_roll+roll_terms(donor, cl, cyp)
+    # FWU-48: wing theory works in stability axes, the coefficient table in body axes. The fin already does.
+    angle = level_angle(cl, coeff["CL0"]["value"], coeff["CLa"]["value"])
+    factors, cd0 = wing_yaw_factors(donor), coeff["CD0"]["value"]
+    wing_clp, wing_clr, wing_cnp, wing_cnr = wing_rates(
+        angle, cl, factors, clp=lifting_roll+strip_drag_roll(donor, cl), cnr=-cd0/4)
+    clda_body, cnda_body = aileron_moments(angle, cl, factors, clda=clda)
+    cnr += wing_cnr+cd0/4  # the lumped -0.03 above holds the wing's share in stability axes
+    clp = wing_clp+cyp*(vz-arp[2])/SPAN
+    clr, cnp = wing_clr+cyr*(vz-arp[2])/SPAN, wing_cnp-cyp*(vx-arp[0])/SPAN
     changes = dict(CLq=clq, Cmq=cmq, CYp=cyp, Clp=clp,
                    CYr=cyr, Cnr=cnr, Clr=clr, Cnp=cnp,
                    Clb=cy*(vz-ref["aero_reference_point"]["value"][2])/SPAN-.034*cl,
-                   Cnda_right=-adverse, Cnda_left=adverse)
+                   Clda_right=clda_body, Clda_left=-clda_body, Cnda_right=cnda_body, Cnda_left=-cnda_body)
     for key, value in changes.items():
         coeff[key] = q(value, coeff[key]["unit"], "derived", AERO + ", wet CG and 22 m/s reference")
         if key in ("Cmq", "Cnr"):

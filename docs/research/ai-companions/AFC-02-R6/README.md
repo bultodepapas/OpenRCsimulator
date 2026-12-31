@@ -387,3 +387,18 @@ checks. Admission refused the stale pair and each independent source mutation.
 The renewed three-companion Club report matched the previous report byte for
 byte over 28,800 ticks. This separate check constructs the manager directly
 and skips AppRoot and Main. See the [inputs and results](2026-12-27-telemetry-shell-renewal.json).
+
+### 2026-12-30 vehicle audit renewal
+
+Main and AppRoot changed only in texts and refusals: translated error messages,
+the list of vehicle ids after an unknown `--vehicle`, English for the direct
+Heron launch, and a plain message when a runway start is refused. The renewal
+ran with the [source requalification](../AFC-02-R5/source-requalification-2026-12-30/README.md),
+which holds the solver change, the suites, the strict shell and restore checks
+and the three-companion Club circuit. The other fourteen behavior pins are
+unchanged.
+
+AppRoot was renewed once more when the VR edition joined. It now refuses the VR
+launch in the normal Windows package, keeps the VR setup menu on OpenGL, and
+gives that menu no update or telemetry channel. None of it touches a companion.
+The manifest, profile, strict shell and strict restore checks passed again.

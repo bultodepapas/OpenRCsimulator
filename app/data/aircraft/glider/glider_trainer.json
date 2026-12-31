@@ -486,31 +486,31 @@
         "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
       },
       "CYb": {
-        "value": -0.3039473684210527,
+        "value": -0.303947368421,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CYp": {
-        "value": -0.0375,
+        "value": -0.029842105263,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "derived",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CYr": {
-        "value": 0.1418881578947369,
+        "value": 0.141888157895,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CYdr": {
-        "value": 0.109421052631579,
+        "value": 0.109421052632,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Clb": {
-        "value": -0.06771052631578947,
+        "value": -0.067710526316,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
@@ -522,9 +522,9 @@
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Clr": {
-        "value": 0.14,
+        "value": 0.088492721454,
         "unit": "1/rad",
-        "kind": "estimated",
+        "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Clda_right": {
@@ -540,7 +540,7 @@
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cldr": {
-        "value": 0.006990789473684213,
+        "value": 0.006990789474,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
@@ -576,37 +576,37 @@
         "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
       },
       "Cnb": {
-        "value": 0.046944078947368455,
+        "value": 0.046944078947,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cnp": {
-        "value": -0.025,
+        "value": -0.047523314973,
         "unit": "1/rad",
-        "kind": "estimated",
+        "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cnr": {
-        "value": -0.08559692297149127,
+        "value": -0.054235269615,
         "unit": "1/rad",
-        "kind": "estimated",
+        "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cnda_right": {
-        "value": 0.012,
+        "value": -0.000325675647,
         "unit": "1/rad",
-        "kind": "estimated",
+        "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cnda_left": {
-        "value": -0.012,
+        "value": 0.000325675647,
         "unit": "1/rad",
-        "kind": "estimated",
+        "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cndr": {
-        "value": -0.03901924342105266,
+        "value": -0.039019243421,
         "unit": "1/rad",
         "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
@@ -614,9 +614,9 @@
     },
     "surfaces": {
       "wing_aileron_effectiveness": {
-        "value": 0.14,
+        "value": 0.241187907008,
         "unit": "1",
-        "kind": "estimated",
+        "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "attached_limit": {

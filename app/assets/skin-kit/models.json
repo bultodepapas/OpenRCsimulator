@@ -103,6 +103,7 @@
     "guaro3d-twin-porter": {
       "display_name": "Guaro3d Twin Porter RC",
       "stock_sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+      "source_sha256": "e5de9f48b8f5bc68aa449c2706350738355ce668caeedb455de8f212ccfdf02f",
       "source_path": "res://assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb",
       "kit": "res://assets/skin-kit/guaro3d-twin-porter.zip",
       "paints": [
@@ -138,6 +139,7 @@
     "mega-stick": {
       "display_name": "Mega Stick",
       "stock_sha256": "6f2f1234d456365a66f3eea0b9c4657b22a005aeef9319e8999da0307fca1cf5",
+      "source_sha256": "94a9188f107ebd074a914ad9bdf827202e3c3e38eb4cb4c92e13fe2c48adcec9",
       "source_path": "res://assets/aircraft/mega-stick/mega-stick.glb",
       "kit": "res://assets/skin-kit/mega-stick.zip",
       "paints": [
@@ -147,6 +149,7 @@
     "mega-stick-low-wing": {
       "display_name": "Mega Stick · low wing",
       "stock_sha256": "509fdeeb4825826906b6ab10e2e6d74fb97dde3e02c9fa7214bed06783d9f5ca",
+      "source_sha256": "bf796768a1317d3414a34cd3c705a6d74b7f224c945e6176dde1defb91ebaedc",
       "source_path": "res://assets/aircraft/mega-stick/mega-stick-low-wing.glb",
       "kit": "res://assets/skin-kit/mega-stick-low-wing.zip",
       "paints": [
@@ -156,6 +159,7 @@
     "mega-stick-forward-sweep": {
       "display_name": "Mega Stick · 5° forward sweep",
       "stock_sha256": "4316131ca8ad0867180d48815033c121c8a688b555ecb95cf20d55fbca6f8356",
+      "source_sha256": "e0f745a562536e3d712985f98d66d90be6bae90ad2287eafe8043c2025b5b79c",
       "source_path": "res://assets/aircraft/mega-stick/mega-stick-forward-sweep.glb",
       "kit": "res://assets/skin-kit/mega-stick-forward-sweep.zip",
       "paints": [
@@ -165,6 +169,7 @@
     "mega-stick-aft-sweep": {
       "display_name": "Mega Stick · 7.5° aft sweep",
       "stock_sha256": "c40ee1553195a94e052324dadd049edc2bb540b40f5211fe648838501899bb7a",
+      "source_sha256": "272349942de479613acfce9c44c8b416d85ef45ba3532f3e532514a0d5500dd3",
       "source_path": "res://assets/aircraft/mega-stick/mega-stick-aft-sweep.glb",
       "kit": "res://assets/skin-kit/mega-stick-aft-sweep.zip",
       "paints": [
@@ -174,6 +179,7 @@
     "mega-stick-glider": {
       "display_name": "Mega Stick · extended wing",
       "stock_sha256": "45559cf8d33d54835ce0fd58fb05b3770adeda88b60081f276bb0a6283ecc7ed",
+      "source_sha256": "4fcd4d4b0db7f5b5dfe9149aa6e119cf6262dccfd481d153d2e7ba1064a791d4",
       "source_path": "res://assets/aircraft/mega-stick/mega-stick-glider.glb",
       "kit": "res://assets/skin-kit/mega-stick-glider.zip",
       "paints": [
@@ -183,10 +189,34 @@
     "mega-stick-biplane": {
       "display_name": "Mega Stick · biplane",
       "stock_sha256": "e4fdb5f394a6ddf0156685aa600361fe95cfd707c58555182230cd317795b66b",
+      "source_sha256": "ad72d34801cd49e26c8673130280597fc63124274234998c33b1993f31905969",
       "source_path": "res://assets/aircraft/mega-stick/mega-stick-biplane.glb",
       "kit": "res://assets/skin-kit/mega-stick-biplane.zip",
       "paints": [
         {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["MS_skin"], "base_colors": {"MS_skin": [1, 1, 1, 1]}, "width": 2048, "height": 2048}
+      ]
+    },
+    "a10-thunderbolt": {
+      "display_name": "A-10 Thunderbolt II",
+      "stock_sha256": "1370a97aa83113e8d65c3ede5577738d4bb6d39a0e17cd022211ab151442d036",
+      "source_path": "res://assets/aircraft/a10-thunderbolt/a10-thunderbolt.glb",
+      "kit": "res://assets/skin-kit/a10-thunderbolt.zip",
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["skin"], "base_colors": {"skin": [1, 1, 1, 1]}, "width": 2048, "height": 2048, "paint_source": "res://assets/aircraft/a10-thunderbolt/paint_2048.png"}
+      ]
+    },
+    "impulso-xl": {
+      "display_name": "Impulso XL",
+      "stock_sha256": "f16b02febb537bc231d261a7a2b907d3f24bbd1c09d4212228bb5a5be6ec1cda",
+      "source_path": "res://assets/aircraft/impulso-xl/impulso-xl.glb",
+      "kit": "res://assets/skin-kit/impulso-xl.zip",
+      "solids": ["red", "ivory", "navy", "teal"],
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["Print • port"], "base_colors": {"Print • port": [1, 1, 1, 1]}, "width": 3840, "height": 960, "source_width": 4800, "source_height": 1200},
+        {"image": "Paint-02.png", "uv": "UV-02.png", "materials": ["Print • starboard"], "base_colors": {"Print • starboard": [1, 1, 1, 1]}, "width": 3840, "height": 960, "source_width": 4800, "source_height": 1200},
+        {"image": "Paint-03.png", "uv": "UV-03.png", "materials": ["Print • upper"], "base_colors": {"Print • upper": [1, 1, 1, 1]}, "width": 3040, "height": 1120},
+        {"image": "Paint-04.png", "uv": "UV-04.png", "materials": ["Print • checks"], "base_colors": {"Print • checks": [1, 1, 1, 1]}, "width": 3040, "height": 1120},
+        {"image": "Paint-05.png", "uv": "UV-05.png", "materials": ["Print • tail"], "base_colors": {"Print • tail": [1, 1, 1, 1]}, "width": 2160, "height": 1080}
       ]
     }
   }

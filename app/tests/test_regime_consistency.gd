@@ -13,6 +13,7 @@ const Air := preload("res://physics/air_data.gd")
 const Aero := preload("res://physics/aero.gd")
 const Trim := preload("res://physics/trim.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const Fleet := preload("res://tests/regime_aircraft.gd")
 
 const STIK_DONOR_ID := "jensen-das-ugly-stik-60"
 const ELECTRIC_STIK_ID := "stik-electric-6s"
@@ -55,7 +56,7 @@ func _check(label: String, ok: bool, detail := "") -> void:
 
 func _initialize() -> void:
 	_electric_stik_lineage_ok = _check_electric_stik_lineage()
-	for entry in Catalog.airplane_flyable_entries():
+	for entry in Fleet.entries():
 		if String(entry.data).is_empty():
 			continue
 		var loaded: Dictionary = AD.load_file(entry.data)
@@ -100,8 +101,8 @@ func _check_electric_stik_lineage() -> bool:
 
 func _aircraft(id: String, model: Dictionary) -> void:
 	var V: float = model.start_speed
-	var t := Trim.solve("level", V, model, G, model.controls.throw_rad)
-	_check("%s: level trim at %.0f m/s" % [id, V], t.ok, t.message)
+	var t := Trim.solve(Fleet.trim_mode(model), V, model, G, model.controls.throw_rad)
+	_check("%s: steady trim at %.0f m/s" % [id, V], t.ok, t.message)
 	if not t.ok:
 		return
 	var bands: Dictionary = EXCEPTIONS.get(id, {})

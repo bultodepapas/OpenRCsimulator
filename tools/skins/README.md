@@ -176,6 +176,15 @@ scratch. The generator checks imported GLB hashes or prepared-scene hashes again
 the registry, and writes each ZIP atomically. Source deliveries and stock GLBs
 are unchanged. `.blend` output need not be byte-identical across rebuilds.
 
+Two optional registry fields cover airplanes whose paint is not all in the GLB:
+
+- `paint_source`, in a paint group, names the image when the game installs it at load time (A-10).
+- `solids`, next to `paints`, lists materials that have a plain colour and no UVs (the cowl and fairings of the
+  Impulso XL). The Blender exporter writes their Base Color. `pack_image.py` leaves them at the stock colour.
+  Images and solids share the limit of nine materials.
+
+A translucent print keeps its opacity in the alpha channel of its PNG.
+
 Then compact the new kits. [`compact_kits.py`](compact_kits.py) recompresses only
 `Aircraft.blend` with a long zstd window, checks that the expanded model and every
 other member are unchanged, and writes copies to scratch. It needs the `zstd`
@@ -391,7 +400,7 @@ source; Timber additionally binds the visual-detail layer used before mapping.
 Exported applications carry those source proofs and the kit JSON. A changed
 mapping requires regenerating identities, prepared scenes and kits together.
 
-[CustomSkin](../../app/aircraft/custom_skin.gd) accepts exact reviewed identity pairs only. Verify matching targets, transforms, triangles, UVs and materials before extending compatibility. Keep electric and glow Stik packages distinct. See the [Timber LOD proof](../../docs/research/timber-integration/TT-21/lods/README.md) and [prompt findings](../../docs/research/aircraft-skin-prompts-2026-10-28.md).
+[CustomSkin](../../app/aircraft/custom_skin.gd) accepts exact reviewed identity pairs only. Verify matching targets, transforms, triangles, UVs and materials before extending compatibility. Keep electric and glow Stik packages distinct. When a repaired GLB keeps its distributed kit, list the pair in `RETAINED_PAINT` and record the new file as `source_sha256` in the registry. See the [Timber LOD proof](../../docs/research/timber-integration/TT-21/lods/README.md) and [prompt findings](../../docs/research/aircraft-skin-prompts-2026-10-28.md).
 
 ## Evidence
 

@@ -1082,7 +1082,7 @@ func _note_weigh_off() -> void:
 	var requested := float(Hud.BALLAST_KG[ballast_index]) * pow(_size, 3.0)
 	var actual := float(session.model.get("heaviness_kg", requested))
 	if absf(actual - requested) > 1.0e-4:
-		hud.flash("This build cannot trim to the selected weigh-off: it flies %+.0f g %s." % [1000.0 * absf(actual),
+		hud.flash("This build cannot trim to the selected weigh-off: it flies %.0f g %s." % [1000.0 * absf(actual),
 			"heavy" if actual >= 0.0 else "light"], 6.0)
 
 

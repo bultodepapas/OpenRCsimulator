@@ -291,6 +291,7 @@ func _contact_sweep(airplane: Dictionary) -> void:
 		var worst := 0.0
 		var clear_above := true
 		var detects_touch := true
+		var stowed_clear := false
 		for step in 201:
 			var extension := float(step) / 200.0
 			Rig.apply(airplane.gear_retraction, extension)
@@ -310,10 +311,15 @@ func _contact_sweep(airplane: Dictionary) -> void:
 			state[RB.POS + 2] = bottom - model.cg_le[2] - 0.002
 			clear_above = clear_above and not Ground.collapsed(state, isolated)
 			state[RB.POS + 2] += 0.004
-			detects_touch = detects_touch and Ground.collapsed(state, isolated)
+			# A stowed wheel is part of the airframe: only the hull decides a belly landing.
+			if step == 0:
+				stowed_clear = not Ground.collapsed(state, isolated)
+			else:
+				detects_touch = detects_touch and Ground.collapsed(state, isolated)
 		_check(role + " contact follows tyre bottom across 201 retract poses", worst < 0.001, "worst %.4f mm" % (1000.0 * worst))
 		_check(role + " unlocked gear does not hit before its tyre reaches ground", clear_above)
-		_check(role + " unlocked tyre contact still triggers the collision law", detects_touch)
+		_check(role + " tyre in transit still triggers the collision law", detects_touch)
+		_check(role + " stowed tyre leaves the ground to the hull", stowed_clear)
 	Rig.apply(airplane.gear_retraction, 1.0)
 
 

@@ -17,6 +17,8 @@ on:
       - 'app/render/**'
       - 'app/app_state/**'
       - 'app/data/vehicle_paints.json'
+      - 'app/data/boats/manta_720.gd'
+      - 'app/vehicles/glider/glider_visual.gd'
       - 'research/performance/godtest/**'
       - '.github/workflows/godtest-tooling.yml'
   workflow_dispatch:
@@ -43,6 +45,7 @@ jobs:
             app/render
             app/app_state
             app/data
+            app/vehicles
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # repository pin, v5.6.0
         with:
           python-version: '3.12.10'

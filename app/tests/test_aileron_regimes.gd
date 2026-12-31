@@ -6,7 +6,7 @@ extends SceneTree
 const AD := preload("res://physics/aircraft_data.gd")
 const Aero := preload("res://physics/aero.gd")
 const Air := preload("res://physics/air_data.gd")
-const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const Fleet := preload("res://tests/regime_aircraft.gd")
 const RHO := 1.225
 const SPEED := 25.0
 const STEP := 0.0001
@@ -29,12 +29,17 @@ func derivative(model: Dictionary, alpha: float, local: bool, side: int) -> floa
 	return (lp[3] - lm[3]) / (2.0 * STEP * air.qbar * float(model.reference.S) * float(model.reference.b))
 
 func _initialize() -> void:
-	for entry in Catalog.airplane_flyable_entries():
+	for entry in Fleet.entries():
 		var loaded := AD.load_file(entry.data)
 		check("%s loads" % entry.id, loaded.ok)
 		if not loaded.ok:
 			continue
 		var model: Dictionary = loaded.model
+		var rates: Dictionary = model.controls.get("rates", {})
+		if rates.has("sport") and rates.has("normal"):
+			var normal_gain := float(rates.normal.aileron) * (1.0 - float(rates.normal.aileron_expo))
+			check("%s: Sport roll is no softer around neutral than Normal" % entry.id,
+				1.0 - float(rates.sport.aileron_expo) >= normal_gain - 1.0e-4)
 		# X8 elevon loading is independently derived from its swept geometry and symmetric lift target.
 		if model.surfaces.has("tailless"):
 			continue

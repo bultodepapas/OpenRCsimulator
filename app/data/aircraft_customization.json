@@ -1797,7 +1797,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "guaro3d-twin-porter",
-      "model_manifest_sha256": "7c6f0b9ce5d41661df28f8381fa0c1a65b1a63c0cca317e7b6873d30822d59cf",
+      "model_manifest_sha256": "55f8ecd96230f5576415a1a80b6c1fe5f1d20b3294b0c7fa7ef96a5df100151f",
       "paint_slots": [
         {
           "id": "ivory",
@@ -2301,7 +2301,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "77839b56b54d98767f0f7dbd8f6509467ec0280d0029e87ae65d2d9d294009df"
+      "slots_sha256": "4e794b5110cead7e3d860b0af528e2411a51a242deb0ede49512624d7b12dd26"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -3111,7 +3111,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "mega-stick",
-      "model_manifest_sha256": "54fd71dbd92498f2fafbc7061e3fc596937f9760f3b22ba4bbda4431e85778ee",
+      "model_manifest_sha256": "b5bb91b74ce636e8986ede9fabcd9b38d697a18ecac6b128f5ef44303f9fba90",
       "paint_slots": [],
       "marking_slots": [],
       "smoke_slots": [
@@ -3357,14 +3357,14 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "e75d37a6ae21a8b3cd1989bb18706a77ee57ec1b6ea5e9300cd43857880e881e"
+      "slots_sha256": "766e9f4725df739f3da600cef8579edc5de8644219773eac3817dc0a8c86778f"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "mega-stick-aft-sweep",
-      "model_manifest_sha256": "1a4aa470df63d6d8791a112a9d05ce2467918836a06877e1958bc800167ba8b6",
+      "model_manifest_sha256": "d1bffa0a3a2fdcb37350cf88db5b5f03121a1b04f131ae5bf8457a26bcb3a51e",
       "paint_slots": [],
       "marking_slots": [],
       "smoke_slots": [
@@ -3620,14 +3620,14 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "fbfbf8bae162af3a214dedf8e6bf8bd872283ea3c6b39dcdc4c175cc01fe37e7"
+      "slots_sha256": "ce62040ec5cc58a717f692a5a536ddf87f4bd34c70687dcd635a70d14e20fdc8"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "mega-stick-biplane",
-      "model_manifest_sha256": "d73dacbe133c7b399a00ecd9f85a464dfadae6c89b1d791d159dbdc61c29df88",
+      "model_manifest_sha256": "299c123dad54b831d810e7b5179d26d21bd71633b557848ee3976f45f72eac76",
       "paint_slots": [],
       "marking_slots": [],
       "smoke_slots": [
@@ -3903,14 +3903,14 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "833042553af4de16225814483592262d98a51d30c2a91871b4363e94a7ae5aa4"
+      "slots_sha256": "498cfd3a5faf22f0ed65d9366949ef9e698a93afdcf7f4b2b5154e26051aa3ff"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "mega-stick-forward-sweep",
-      "model_manifest_sha256": "7a42e2799055b2f43ecb608aba8fdbeb8e515ceaa466585c8c8ea23fbf70d1af",
+      "model_manifest_sha256": "f01e23ede383d9c2ee7987c2129299633bc816a656255c761170779b6b948718",
       "paint_slots": [],
       "marking_slots": [],
       "smoke_slots": [
@@ -4156,14 +4156,14 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "09aa036ef68c1f038d7ec2e1f6b338f9801478b683bef19b68ad1a251d68db09"
+      "slots_sha256": "f412266b2691d8d8b50b7b1202ecdc7199640834e74293598f0ed1700de0f873"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "mega-stick-glider",
-      "model_manifest_sha256": "cb871945e4efcfddad3f0c36a4490a2ce95480bf8057ea72b51c680a1ba6697a",
+      "model_manifest_sha256": "1bcf8d0c32c61185c3fd3a14a868cb1762b22d187cbd4498ab9bca30d1c95524",
       "paint_slots": [],
       "marking_slots": [],
       "smoke_slots": [
@@ -4419,14 +4419,14 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "39c150d093a3efafa2f0681aae618ded6d54088d2bc0d164f54d2d5be3f5bd5d"
+      "slots_sha256": "4df01b44e682786550a32fdd83a5077c77fea7b0076366c5f1965da43a153116"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "mega-stick-low-wing",
-      "model_manifest_sha256": "01672b28e88e7544756f86c87ede4fa0c1e64f432089862ab08e7d69508ae3e8",
+      "model_manifest_sha256": "f2978649e0afd013189cb928c8d8579f91de657942e9a7b44d7948f1443a444f",
       "paint_slots": [],
       "marking_slots": [],
       "smoke_slots": [
@@ -4692,14 +4692,14 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "4a7b41681cd3b64b5f5a28f3d3c7c741bb81389124d5f95a39e1ba0df16658e0"
+      "slots_sha256": "aa9823a9c6b7fcfa8002d840573051a90f7899e898dad0c58b26c8414ed5d004"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "p51d-mustang-120",
-      "model_manifest_sha256": "1bd06c857f57386a7624e8dba0c6da3a96490eb7339f43cdc2e3727e4f5da527",
+      "model_manifest_sha256": "5a3e7df5aac3954293b3b39194be64999248ebdf65943957759bd34d66b4a3dc",
       "paint_slots": [
         {
           "id": "body",
@@ -5237,7 +5237,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "07c684a96737135733f9d53b9f2ae5dac44c950ed10474629a120751a8000efa"
+      "slots_sha256": "2901a15152dc4362b0c60ab7757d38cebb96bf3d9f9d0b0e1d5cecc12eb4a9d5"
     },
     {
       "format": "openrc-aircraft-customization-bindings",

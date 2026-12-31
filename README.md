@@ -1,44 +1,51 @@
 # OpenRC Simulator
 
-**The RC flying field on your computer.** Fly aerobats, warbirds and a turbine jet, race an FPV quad, hover a helicopter, steer a five-metre blimp or go bashing with a monster truck. Free, with [open-source code](#license), for Windows, Linux and macOS. Bring your own transmitter, or play with a gamepad or keyboard.
+**Your RC club, on your computer.** Roll an aerobat over the runway, race a boat across the lake, lift a floatplane off the water, chase gates with an FPV quad or go bashing with a monster truck. It’s free, with [open-source code](#license), for Windows, Linux and macOS. Play with a keyboard, a gamepad or your own transmitter.
 
-**[Download and fly](#download-and-fly)** · [First flight](#your-first-flight) · [Aircraft](#aircraft) · [Skins](#skins) · [FPV, blimp and trucks](#fpv-racing-and-rc-blimp) · [Places and weather](#landscapes) · [Player guide](docs/FIRST-LAUNCH.md) · [Website](https://bultodepapas.github.io/OpenRCsimulator/?utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=hero)
+[![Animation: the Manta 720 race boat turns across the Club lake with the low sun shining on the water behind it](docs/media/play-manta-lake.webp)](#download-and-fly)
 
-[![Animation: a red and white Extra 300 EP rolls above the Kamo river in Kyoto with the low sun behind the city](docs/media/flight-roll-kyoto.webp)](#download-and-fly)
+*The Manta 720 Nitro at full throttle on the Club lake, just before sunset.*
 
-*Rolling the 1.03 m Extra 300 EP over the river in Kyoto · Pontocho.*
+**[Download and play](#download-and-fly)** · [Your first flight](#your-first-flight) · [What to try](#what-to-try-next) · [Aircraft](#aircraft) · [Boats, cars and FPV](#more-to-drive-and-fly) · [Skins](#skins) · [Places and weather](#landscapes) · [Player guide](docs/FIRST-LAUNCH.md) · [Website](https://bultodepapas.github.io/OpenRCsimulator/?utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=hero)
 
-| | |
+## New in v0.9.0
+
+| Take off from water | Race on the lake |
 | --- | --- |
-| ![P-51D Mustang banking against a golden-hour sun](docs/media/flight-p51-golden-hour.webp)<br>**P-51D Mustang**, 2.82 m and 120 cc, at golden hour | ![Big Gasser 123 with a faceted diamond finish under dark storm clouds](docs/media/flight-big-gasser-storm.webp)<br>**Big Gasser 123** in its DIAMOND finish, in an electrical storm |
-| ![F4U Corsair in Navy blue climbing past the setting sun](docs/media/flight-corsair-golden-hour.webp)<br>**F4U Corsair**, with a big radial and folding wings | ![Mega Stick silhouetted over an orange valley at blue hour](docs/media/flight-mega-stick-blue-hour.webp)<br>**Mega Stick** in the last light of the day |
+| ![Animation: the Heron 110 floatplane planes across the lake, lifts off and climbs over the bank](docs/media/play-heron-takeoff.webp) | ![Animation: chasing the Manta 720 race boat past the buoys at sunset, with three white wakes behind it](docs/media/play-manta-buoy.webp) |
+| **Heron 110.** A 2.79 m floatplane with a gasoline, nitro or electric motor. Add power gently, wait for the floats to plane, then ease the stick back. | **Sprint 460 and Manta 720.** Find them in **Hangar → Boats**. **Space** arms, **W** is power, **A/D** steer and **T** starts a time trial. |
+| **Bring out the big jet** | **Throw it around** |
+| ![Animation: the A-10 Thunderbolt II banks hard over the field with its wheels up](docs/media/play-a10-turn.webp) | ![Animation: the red, white and blue Impulso XL rolls over Club field, showing its checkered underside](docs/media/play-impulso-rolls.webp) |
+| **A-10 Thunderbolt II.** 2.78 m, two turbines and about 28 kg with full tanks. **G** pulls the wheels up and **F** moves the flaps. | **Impulso XL.** A 1.50 m electric 3D aerobat. Start on Normal rates, then switch to Full when you’re ready. |
 
-Every aircraft picture on this page comes from the simulator or its models. The flight pictures use high graphics settings on an RTX 3090 and hide the on-screen display. [How they were made](docs/media/README.md#high-detail-flight-gallery)
+**Spin on the spot.** The Névé 360 Trail has a motor for each track. Release the throttle and hold **A** or **D**.
+
+![Animation: the red Névé 360 Trail spins in place on its two tracks and drives off across the grass](docs/media/play-neve-spin.webp)
+
+[Everything new in this version](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.9.0/docs/releases/v0.9.0.md)
 
 ## Download and fly
 
-**v0.8.1 · Early alpha · About 1.4–1.5 GB per platform.** On Windows, choose Setup or the ZIP. If you use a ZIP, extract all of it, keep the files together and launch the simulator. You don’t need to install Godot.
+**v0.9.0 · Early alpha · About 1.5 GB per platform.** On Windows, choose Setup or the ZIP. If you use a ZIP, extract all of it, keep the files together and launch the simulator. You don’t need to install Godot.
 
 | Platform | Download and launch |
 | --- | --- |
-| **Windows · x86_64** | [Download Setup](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows-setup&release=v0.8.1&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows_setup#download) · Install or update, with a Start menu shortcut.<br>[Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.8.1&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download) · Portable. Extract it and open `OpenRC Simulator.exe`. |
-| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.8.1&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download) · Run `openrc-simulator.x86_64`. |
-| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.8.1&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · [Install the complete folder and open the app](docs/FIRST-LAUNCH.md#install-on-macos). |
+| **Windows · x86_64** | [Download Setup](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows-setup&release=v0.9.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows_setup#download) · Install or update, with a Start menu shortcut.<br>[Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.9.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download) · Portable. Extract it and open `OpenRC Simulator.exe`. |
+| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.9.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download) · Run `openrc-simulator.x86_64`. |
+| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.9.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · [Install the complete folder and open the app](docs/FIRST-LAUNCH.md#install-on-macos). |
 
-[Direct downloads](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.8.1) · [First-launch help](docs/FIRST-LAUNCH.md) · [Latest release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest)
+[Direct downloads](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.9.0) · [First-launch help](docs/FIRST-LAUNCH.md) · [Latest release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest)
 
-**New in v0.8.1.** Practice hand launches, circle in a thermal or fly behind an AI tug with the Soaring Trainer. Invite up to three friends to fly the Ugly Stik at Club field. This release also updates helicopter landings and adds per-airplane rates and expo settings. [All changes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.8.1/docs/releases/v0.8.1.md)
-
-Flight models are experimental: they come from estimates and published data and have not been validated against real aircraft. [Tell us how your aircraft handles](#help-shape-the-flight-model) if you fly RC in real life.
+This is an early alpha. The handling comes from estimates and published data, not from measured models. If you fly RC in real life, [tell us how your model compares](#help-shape-the-flight-model).
 
 <details>
 <summary>Checksums, platform permissions and updating from v4.0.2</summary>
 
 Windows offers [Setup or a portable ZIP](docs/FIRST-LAUNCH.md#windows-setup-or-portable-zip) with the same game. Both are unsigned, and so are the other archives. The macOS app is ad-hoc signed and has not been notarized. See the first-launch guide for platform permissions.
 
-[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.8.1/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.8.1/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.8.1/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.8.1/docs/releases/v0.8.1.md)
+[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.9.0/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.9.0/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.9.0/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.9.0/docs/releases/v0.9.0.md)
 
-If you use v4.0.2, download v0.8.1 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
+If you use v4.0.2, download v0.9.0 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
 
 </details>
 
@@ -60,7 +67,7 @@ If you use v4.0.2, download v0.8.1 manually. The in-app update notice follows se
 | **Gamepad** | Mapped pads have a Mode 2 starting layout. Check the displayed bindings and remap buttons as needed. |
 | **Keyboard** | **← / →** roll, **↓ / ↑** pitch, **A / D** steer the rudder and **W / S** adjust throttle. Press **↓** to pull back. |
 
-[Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.8.1/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
+[Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.9.0/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
 
 ![The on-screen stick display, keyboard guide and wind indicator at Club field in low evening light](docs/media/v0614-controls.png)
 
@@ -73,11 +80,13 @@ If you use v4.0.2, download v0.8.1 manually. The in-app update notice follows se
 | Touch-and-goes | Choose **Club field** and **Start: runway**. Fly a circuit and line up with the grass strip again. |
 | Aerobatics | Take up the **Extra 300 EP** or the **Big Gasser 123**. Press **2** twice for a chase camera that banks with the airplane. |
 | Warbirds | Stop the **F4U Corsair** on the ground and press **O** to fold or spread its wings. Spread and lock them before takeoff. |
+| Water | Pick a boat in **Hangar → Boats**, or take off from the lake in the **Heron 110**. |
 | Short takeoffs | Load the **Turbo Lumber**, press **F** for flaps and see how little runway you need. |
-| Something different | Hand-launch the **MoonRunner X99** flying wing. |
+| Something different | Hand-launch the **MoonRunner X99** flying wing, or hang in a thermal with the **Soaring Trainer**. |
+| Flying with friends | [Invite up to three friends](services/multiplayer/PLAY.md) to fly the Ugly Stik at Club field. |
 | Racing against the clock | Pick the [ION R5](#fpv-racing-and-rc-blimp) and fly three laps through the gates. |
 | Taking things apart | Select the **Mega Stick** and open **Explore This Model** for an exploded view of its parts. |
-| Driving | [Take a monster truck](#other-experimental-activities) around the dirt circuit. |
+| Driving | [Take a monster truck](#more-to-drive-and-fly) around the dirt circuit, or spin the **Névé 360 Trail** on its tracks. |
 
 > **What is in your download?** The pictures and lists below follow current development, which can run ahead of the published build. The [release notes](https://github.com/bultodepapas/OpenRCsimulator/releases/latest) describe each build.
 
@@ -98,14 +107,23 @@ The **Ugly Stick** is the reference model, and every other aircraft is experimen
 | **[F4U-1D Corsair 1/4.5](docs/F4U-PLAN.md)** | 2.78 m · Moki S250 radial | Folding wings, flaps, retracts, tailhook and 13 paint schemes |
 | **[Vantage Jet](docs/AVANTI-S-PLAN.md)** | 2.00 m · JetCat P100-RX turbine | Turbine spool-up, flaps and retracts |
 | **[A-10 Thunderbolt II](research/a10-thunderbolt/README.md)** | 2.78 m · two JetCat P100-RX turbines | A heavy scale jet with four flap panels, retracts and 8 L of fuel |
+| **[Heron 110](docs/plans/floatplane.md#fly-the-prototype)** | 2.79 m · gasoline, nitro or electric | Takeoffs and landings on the Club lake |
 | **[Turbo Lumber Evolution](docs/TIMBER-INTEGRATION-PLAN.md)** | 1.55 m · 4S electric | Short takeoffs and landings |
 | **[Twin Porter RC](docs/plans/guaro3d-twin-porter.md)** | 1.60 m · 4S electric twin | Two propellers on a slim utility wing |
 | **[MoonRunner X99](docs/X8-PLAN.md)** | 2.12 m · 6S electric pusher | A flying wing with elevons and a simulated hand launch |
 
+[![Animation: a red and white Extra 300 EP rolls above the Kamo river in Kyoto with the low sun behind the city](docs/media/flight-roll-kyoto.webp)](#landscapes)
+
+*Rolling the 1.03 m Extra 300 EP over the river in Kyoto · Pontocho.*
+
 | | |
 | --- | --- |
+| ![P-51D Mustang banking against a golden-hour sun](docs/media/flight-p51-golden-hour.webp)<br>**P-51D Mustang**, 2.82 m and 120 cc, at golden hour | ![Big Gasser 123 with a faceted diamond finish under dark storm clouds](docs/media/flight-big-gasser-storm.webp)<br>**Big Gasser 123** in its DIAMOND finish, in an electrical storm |
+| ![F4U Corsair in Navy blue climbing past the setting sun](docs/media/flight-corsair-golden-hour.webp)<br>**F4U Corsair**, with a big radial and folding wings | ![Mega Stick silhouetted over an orange valley at blue hour](docs/media/flight-mega-stick-blue-hour.webp)<br>**Mega Stick** in the last light of the day |
 | ![Twin Porter RC above the clubhouse, pits and car park at Club field](docs/media/flight-twin-porter-club-field.webp)<br>**Twin Porter RC** passing the pits | ![MoonRunner X99 flying wing banking above the club buildings](docs/media/flight-moonrunner-club-field.webp)<br>**MoonRunner X99**, all wing |
 | ![Extra 300S standing on its wingtip, seen from below](docs/media/flight-extra-300s-knife-edge.webp)<br>**Extra 300S .60** on its wingtip | ![Yellow and black Ugly Stick flying toward the camera with the sun behind it](docs/media/flight-ugly-stick-sunset.webp)<br>**Ugly Stick** heading home at sunset |
+
+Every picture on this page comes from the simulator or its models, with the on-screen display hidden and high graphics settings. [How they were made](docs/media/README.md)
 
 <details>
 <summary>More studio views</summary>
@@ -137,9 +155,11 @@ The experimental **Aircraft Workshop** lets you customize paint, smoke and light
 
 [Workshop guide](docs/AIRCRAFT-WORKSHOP.md) · [Supported adjustments](docs/AIRCRAFT-WORKSHOP.md#supported-adjustments). The Workshop explores simulated setups. It does not certify a real build.
 
-## FPV racing and RC blimp
+## More to drive and fly
 
-Open **Home → Hangar**, select **ION R5** or **RC blimp**, then choose **Fly**. Both are experimental.
+<a id="fpv-racing-and-rc-blimp"></a>
+
+Open the **Hangar** on Home, pick one and go. All of these are experimental.
 
 | ION R5 · FPV racing quad | 5 m RC blimp · Tiburón Blanco |
 | --- | --- |
@@ -148,14 +168,14 @@ Open **Home → Hangar**, select **ION R5** or **RC blimp**, then choose **Fly**
 
 [ION R5 model](research/drone-racing/DR-29/ION_R5.md) · [Race courses and records](docs/plans/drone-racing.md) · [Blimp guide](docs/plans/rc-airship.md#15-bl-20-stock-blimp-launch-and-flight-audit)
 
-## Other experimental activities
+<a id="other-experimental-activities"></a>
 
 | Helicopter | Bisonte MT8 | MONSTER CAR 2 |
 | --- | --- | --- |
 | [![HX-700 helicopter model used by the X-Cell trainer](docs/media/studio-xcell-60-research.png)](docs/HELICOPTER.md) | [![Bisonte MT8 monster truck](docs/media/studio-mt8-bisonte.png)](research/rc-monster-truck/README.md) | [![MONSTER CAR 2 monster truck](docs/media/studio-monster-car-2.png)](research/rc-monster-truck/README.md) |
 | **[X-Cell .60 Trainer](docs/HELICOPTER.md).** Practice hovering from the pad or start in the air. It uses X-Cell .60 physics with an HX-700 body. | **[Electric 4WD](research/rc-monster-truck/README.md).** Jumps, a dirt circuit, the lake shore, and damage when it goes wrong. | **[Nitro 4WD](research/rc-monster-truck/README.md).** The loud one, with a fuel tank to watch. |
 
-The **Sendero 318** adds a 1:10 electric crawler for slow, technical driving. The Hangar also has the tracked **Névé 360 Trail**, a **Soaring Trainer** glider, the **Heron 110** floatplane and three RC boats on the Club lake.
+**Also in the Hangar:** the **[Sprint 460 and Manta 720](docs/plans/rc-speedboat.md)** boats for timed laps on the lake, the **[Névé 360 Trail](docs/plans/rc-tracked-groomer.md#rcv-53b-in-openrc)** on tracks, the **Sendero 318**, a 1:10 crawler for slow, technical driving, and the **Soaring Trainer** glider.
 
 ## Landscapes
 

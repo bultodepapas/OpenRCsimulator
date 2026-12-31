@@ -32,7 +32,7 @@ func _initialize() -> void:
 	var identity: Dictionary = _native.backend_identity()
 	if identity.get("backend") != "native" or int(identity.get("abi_version", 0)) != 1 \
 			or identity.get("backend_version") != "openrc-ground-vehicle-native-evaluate-v3" \
-			or identity.get("solver_version") != "openrc-ground-vehicle-dynamics-rk4-v8" \
+			or identity.get("solver_version") != "openrc-ground-vehicle-dynamics-rk4-v9" \
 			or str(identity.get("source_sha256", "")).length() != 64 \
 			or str(identity.get("toolchain_sha256", "")).length() != 64 \
 			or str(identity.get("binary_sha256", "")).length() != 64:
@@ -62,6 +62,7 @@ func _initialize() -> void:
 	_run_case("rest_no_energy", resting, model, VehicleDynamics.DEFAULT_CONTROLS, road, batch, false, true)
 	_run_randomized(resting, model, road, batch)
 	_run_brake_distribution(resting, model, road, batch)
+	_run_air_drag(resting, model, road, batch)
 	_run_f6_capped_stage(model)
 	_run_invalids(resting, model, batch)
 	_run_external_generalized_loads(resting, scenarios[1], model, road, batch)
@@ -363,6 +364,30 @@ func _run_brake_distribution(resting: PackedFloat64Array, model: Dictionary, roa
 		_checks += 1
 		if reference.get("ok", true) or native.get("ok", true):
 			_fail("invalid axle brake fraction accepted: " + str(fraction))
+
+
+func _run_air_drag(resting: PackedFloat64Array, model: Dictionary, road: Callable, batch: Callable) -> void:
+	var state := resting.duplicate()
+	state[3] = 20.0
+	state[4] = 3.0
+	state[5] = -4.0
+	for corner in 4:
+		state[21 + corner] = 200.0
+	for area in [0.0, 0.02, 0.5]:
+		var shaped := model.duplicate(true)
+		shaped.drag_area_m2 = area
+		_run_case("air_drag_" + str(area), state, shaped, VehicleDynamics.DEFAULT_CONTROLS, road, batch, true, true)
+	var bare := model.duplicate(true)
+	bare.erase("drag_area_m2")
+	_run_case("air_drag_absent", state, bare, VehicleDynamics.DEFAULT_CONTROLS, road, batch, true, true)
+	for area in [-0.01, NAN, INF, true, "0.1"]:
+		var invalid := model.duplicate(true)
+		invalid.drag_area_m2 = area
+		var reference: Dictionary = VehicleDynamics.telemetry(state, invalid, road, VehicleDynamics.DEFAULT_CONTROLS)
+		var native: Dictionary = _native.evaluate(state, invalid, VehicleDynamics.DEFAULT_CONTROLS, batch, true, true)
+		_checks += 1
+		if reference.get("ok", true) or native.get("ok", true):
+			_fail("invalid air drag area accepted: " + str(area))
 
 
 func _run_invalids(resting: PackedFloat64Array, model: Dictionary, batch: Callable) -> void:

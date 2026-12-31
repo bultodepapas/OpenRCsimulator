@@ -1,6 +1,6 @@
 # Fixed-wing fleet ledger (FWU-00/02)
 
-[`fleet_ledger.py`](fleet_ledger.py) compares the [aircraft data tree](../../app/data/aircraft/) with the [committed profile](fleet_profile.json). Each airplane path has its own entry, including [battery packs](../../app/data/aircraft/battery/), alternate propellers and synthetic fixtures. Rotorcraft are excluded. The [aircraft contract](../../docs/AIRCRAFT_CONTRACT.md#fixed-wing-fleet-baseline) defines the baseline. The [fleet inventory](../../docs/plans/fixed-wing-physics-unification.md#the-baseline) explains exceptions.
+[`fleet_ledger.py`](fleet_ledger.py) compares the [aircraft](../../app/data/aircraft/) and [floatplane](../../app/data/floatplanes/) data with the [committed profile](fleet_profile.json). Each airplane path has its own entry, including [battery packs](../../app/data/aircraft/battery/), alternate propellers and synthetic fixtures. Rotorcraft are excluded. The [aircraft contract](../../docs/AIRCRAFT_CONTRACT.md#fixed-wing-fleet-baseline) defines the baseline. The [fleet inventory](../../docs/plans/fixed-wing-physics-unification.md#the-baseline) explains exceptions.
 
 ```sh
 python3 research/fixed-wing-unification/fleet_ledger.py                      # Markdown tables (--json OUT also)
@@ -13,7 +13,7 @@ python3 research/fixed-wing-unification/fleet_ledger.py --write-profile research
 | Profile field | Meaning |
 | --- | --- |
 | `mechanisms` and `descriptive` | Tiers and applicability come from the script. Raw shaft, glow and consumption keys describe alternatives. FUEL checks tank and consumption or glow inputs. SPIN checks inertia and a motor or finite combustion drive. |
-| `aircraft` | Paths relative to the data root, with forward slashes and no `.json` suffix. A shared aircraft ID does not share waivers. |
+| `aircraft` | Paths relative to `app/data/aircraft/`, with forward slashes and no `.json` suffix. A floatplane path starts with `floatplanes/`. A shared aircraft ID does not share waivers. |
 | `present` | Authored inputs. Zero force tables, wash gains, slopes and areas do not satisfy the corresponding tier-0 checks. An explicit zero thrust angle is valid. |
 | `waivers` and `waiver_scope` | Missing mechanisms need a reviewed status and a specific reason. The scope identifies the installation and relevant propeller geometry. A tailless wake decision also records wing and elevon inputs. |
 
@@ -283,3 +283,7 @@ sha256sum "$out/sample/derivatives.csv" "$out/sample/strips.bin"
 ```
 
 [The sampler](fwu40/sample.gd) writes four rows per airplane and sideslip step in `derivatives.csv`. Its binary starts with two little-endian 32-bit words (magic `0x46575540`, strip count), then 37 binary64 values per strip. [The checker](fwu40/check.cpp) reconstructs the loads using [the C++ law](fwu40/strip.hpp) and rejects missing or extra bytes. Keep both outputs together in scratch.
+
+## Wing yaw in body axes (FWU-48)
+
+[`laws.gd`](fwu48/laws.gd) prints the roll and yaw derivatives of both flight laws in body and stability axes. [`roll_entry.gd`](fwu48/roll_entry.gd) flies an aileron step to both sides and prints yaw, sideslip and peak roll. Each file starts with its command. See the [rule and results](../../docs/research/fixed-wing-unification/FWU-48-wing-body-axes.md).

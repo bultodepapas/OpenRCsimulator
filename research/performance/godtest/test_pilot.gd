@@ -72,9 +72,10 @@ func _test_nitro_dirt_drive() -> void:
 			if not ok or pilot.done or not pilot.reason.is_empty():
 				break
 			ok = session.tick_once(pilot.car_controls(session.sim.tick))
+		# The straight line leaves the track over a mound. At 5 m/s the truck may scuff its nose there, not more.
 		_check(ok and pilot.done and pilot.brake_ticks > 0 and pilot.motion_ticks >= seconds * 240 \
 			and pilot.forward_m >= ActivityPilot.MIN_FORWARD_M and pilot.speed <= ActivityPilot.STOPPED_MPS \
-			and session.damage_visual_state().get("stage") == "intact",
+			and session.damage_visual_state().get("stage") in ["intact", "scuffed"],
 			"Nitro dirt drive and brake at %d seconds: %s" % [seconds, str(pilot.observe())])
 		session.free()
 
