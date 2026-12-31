@@ -70,6 +70,12 @@ class EditionTests(unittest.TestCase):
         command, _ = check_monado.flight_command(args, out)
         self.assertEqual(command[0], args.package)
         self.assertNotIn("--script", command)
+        self.assertIn("--vr-pilot", command)
+        args.edition = True
+        command, log = check_monado.flight_command(args, out)
+        self.assertEqual(log, out / "profile/OpenRC Simulator VR/logs/godot.log")
+        self.assertEqual(command, [args.package, "--audio-driver", "Dummy", "--display-driver", "x11",
+                                   "--resolution", "1920x1080"])
 
     def test_packed_flight_uses_default_graphics_and_an_external_probe(self):
         args = SimpleNamespace(pack=Path("Windows VR.exe"), edition=False, godot="editor", package=None)

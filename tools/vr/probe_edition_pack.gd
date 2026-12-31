@@ -1,4 +1,4 @@
-## Run the external flight test with the Linux or Windows editor and a Windows VR pack.
+## Run the external flight test with a desktop editor and a VR pack.
 extends "../../app/tests/probe_vr_runtime.gd"
 
 

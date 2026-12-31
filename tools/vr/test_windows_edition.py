@@ -58,6 +58,20 @@ class WindowsEditionTests(unittest.TestCase):
             self.assertTrue(project.getboolean("xr", "shaders/enabled"))
         self.assert_restored()
 
+    def test_linux_keeps_its_own_preset_and_uses_the_same_vr_profile(self):
+        original = ConfigParser(interpolation=None)
+        original.read(self.presets, encoding="utf-8")
+        desktop, = (s for s in original if original[s].get("name") == '"Linux"')
+        with edition.staged(self.app, linux=True):
+            cfg = ConfigParser(interpolation=None)
+            cfg.read(self.presets, encoding="utf-8")
+            self.assertEqual(cfg.sections(), ["preset.0", "preset.0.options"])
+            self.assertEqual(dict(cfg["preset.0.options"]), dict(original[desktop + ".options"]))
+            self.assertEqual(dict(cfg["preset.0"]), dict(original[desktop], name='"Linux VR Experimental"',
+                             custom_features='"openrc_vr_experimental"', script_export_mode="0", export_path='""'))
+            self.assertIn('config/custom_user_dir_name="OpenRC Simulator VR"', self.project.read_text())
+        self.assert_restored()
+
     def test_failed_export_also_restores_both_files(self):
         with self.assertRaisesRegex(RuntimeError, "simulated failure"):
             with edition.staged(self.app):

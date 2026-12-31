@@ -66,6 +66,26 @@ class PilotSourceTests(unittest.TestCase):
                     pilot_source.check_inputs(self.root, self.receipt, imported=True)
                 extra.unlink()
 
+    def test_linux_receipt_binds_linux_builder_and_rejects_windows_outputs(self):
+        from hashlib import sha1
+        script = "tools/vr/build_exit.sh"
+        (self.root / script).write_bytes(b"linux")
+        files = {name: data for name, data in FILES.items() if name != "tools/vr/windows_exit.py"}
+        files[script] = b"linux"
+        blobs = {name: [sha1(f"blob {len(data)}\0".encode() + data, usedforsecurity=False).hexdigest(), len(data)]
+                 for name, data in files.items()}
+        receipt = dict(self.receipt, inputs_sha256=pilot_source.inputs_digest(blobs))
+        pilot_source.check_inputs(self.root, receipt, linux=True)
+        with self.assertRaises(ValueError):
+            pilot_source.check_inputs(self.root, receipt)
+        library = self.root / "app/native/vr_exit/libopenrc_vr_exit.so"
+        library.parent.mkdir(parents=True)
+        library.touch()
+        pilot_source.check_inputs(self.root, receipt, imported=True, linux=True)
+        library.with_name("openrc_vr_exit.dll").touch()
+        with self.assertRaises(ValueError):
+            pilot_source.check_inputs(self.root, receipt, imported=True, linux=True)
+
     def test_only_missing_sidecars_can_be_generated_during_import(self):
         missing = pilot_source.check_inputs(self.root, self.receipt)
         self.assertEqual(missing, {"app/scenes/start.gd.uid"})

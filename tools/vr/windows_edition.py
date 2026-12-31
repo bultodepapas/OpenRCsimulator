@@ -1,4 +1,4 @@
-"""Build the Windows VR edition in an isolated, imported project copy."""
+"""Derive a desktop VR edition in an isolated, imported project copy."""
 
 from configparser import ConfigParser
 from contextlib import contextmanager
@@ -10,27 +10,32 @@ PRODUCT = "OpenRC Simulator VR"
 EXE = PRODUCT + ".exe"
 FEATURE = "openrc_vr_experimental"
 PRESET = "Windows VR Experimental"
+LINUX_PRESET = "Linux VR Experimental"
+LINUX_EXE = "openrc-simulator-vr.x86_64"
 
 
-def _preset(text: str) -> str:
+def _preset(text: str, *, linux=False) -> str:
     cfg = ConfigParser(interpolation=None, delimiters=("=",))
     cfg.optionxform = str
     cfg.read_string(text)
-    names = [s for s in cfg if cfg[s].get("name") == '"Windows"']
+    name = "Linux" if linux else "Windows"
+    platform = "Linux" if linux else "Windows Desktop"
+    names = [s for s in cfg if cfg[s].get("name") == f'"{name}"']
     if len(names) != 1:
-        raise ValueError("Expected one Windows export preset")
+        raise ValueError(f"Expected one {name} export preset")
     base = dict(cfg[names[0]])
     options = dict(cfg[names[0] + ".options"])
-    if (base["platform"] != '"Windows Desktop"' or base["custom_features"] != '""'
+    if (base["platform"] != f'"{platform}"' or base["custom_features"] != '""'
             or options["binary_format/architecture"] != '"x86_64"'
             or options["binary_format/embed_pck"] != "true"):
-        raise ValueError("Expected the standard embedded x86_64 Windows preset")
+        raise ValueError(f"Expected the standard embedded x86_64 {name} preset")
     # Godot MODE_SCRIPT_TEXT keeps the exact bytes hashed by FlightLog.
-    # The private debug export can then verify a matching source recording.
-    base.update(script_export_mode="0", name=f'"{PRESET}"', custom_features=f'"{FEATURE}"', export_path='""')
-    options.update({"application/product_name": f'"{PRODUCT}"',
-                    "application/file_description": f'"{PRODUCT} Experimental"',
-                    "debug/export_console_wrapper": "0"})
+    preset = LINUX_PRESET if linux else PRESET
+    base.update(script_export_mode="0", name=f'"{preset}"', custom_features=f'"{FEATURE}"', export_path='""')
+    if not linux:
+        options.update({"application/product_name": f'"{PRODUCT}"',
+                        "application/file_description": f'"{PRODUCT} Experimental"',
+                        "debug/export_console_wrapper": "0"})
     cfg.clear()
     cfg.read_dict({"preset.0": base, "preset.0.options": options})
     output = StringIO()
@@ -63,14 +68,14 @@ def _project(text: str) -> str:
 
 
 @contextmanager
-def staged(app: Path):
+def staged(app: Path, *, linux=False):
     """Derive the edition only for export. Leave the source trial and desktop presets intact."""
     if (app.resolve().parent / ".git").exists() or any((app / file).exists() for file in ("override.cfg", "project.binary")):
         raise ValueError("Use a private export copy without override.cfg or project.binary")
     project, presets = app / "project.godot", app / "export_presets.cfg"
     original, config = project.read_bytes(), presets.read_bytes()
     vr = _project(original.decode("utf-8"))
-    export = _preset(config.decode("utf-8"))
+    export = _preset(config.decode("utf-8"), linux=linux)
     try:
         project.write_bytes(vr.encode("utf-8"))
         presets.write_bytes(export.encode("utf-8"))

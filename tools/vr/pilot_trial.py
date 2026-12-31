@@ -58,7 +58,11 @@ def details(snapshot):
     views = snapshot.get("view_count")
     engine = version(snapshot.get("engine"), r"[0-9]{1,2}(?:\.[0-9]{1,2}){1,2}"
                      r"(?:-(?:beta|rc|dev)[0-9]{1,2})?(?: \(official\))?")
+    rate = snapshot.get("refresh_hz")
+    refresh = f"{rate:.2f} Hz" if type(rate) in (int, float) and 0 < rate <= 1000 else UNKNOWN
     return [
+        ("Platform", field("platform", ("Windows", "Linux"))),
+        ("Build commit", version(snapshot.get("build_commit"), r"[0-9a-f]{40}")),
         ("Runtime reported by OpenXR", runtime(system)),
         ("Reported runtime version", version(system.get("XRRuntimeVersion"))),
         ("Godot", f"{engine}, template {flag('template')}, debug {flag('debug')}"),
@@ -67,6 +71,7 @@ def details(snapshot):
         ("Flight backend", field("backend", ("native", "gdscript_reference"))),
         ("XR viewport and reference space", f"{flag('use_xr')}, {space}"),
         ("Views and per-eye render target", f"{views if type(views) is int and 0 < views <= 16 else UNKNOWN}, {pixels}"),
+        ("Headset refresh reported at readiness", refresh),
         ("XR and window focused at snapshot", f"{focus}, {flag('window_focused')}"),
     ]
 
@@ -113,6 +118,8 @@ def card(lines):
             counts[match[1], match[2]] += 1
         elif re.fullmatch(r"paused tick=[0-9]+", event):
             counts["paused"] += 1
+        elif re.fullmatch(r"menu_recalled tick=[0-9]+", event):
+            counts["menu_recalled"] += 1
         elif event == "tracking=engine_only position_flags=unavailable":
             tracking = "engine only, position flags unavailable"
         elif match := re.fullmatch(r"location tick=[0-9]+ flags=(-?[0-9]+)", event):
@@ -137,6 +144,7 @@ def card(lines):
         ("Recoveries", f"paused {counts['recovered', 'true']}, unpaused {counts['recovered', 'false']}"),
         ("Pause panels, resumes and restarts",
          f"{counts['paused']}, {counts['resumed', 'false']}, {counts['restarted', 'true']}"),
+        ("Menu recalls logged", str(counts["menu_recalled"])),
         ("Exit request result", request),
         ("Shutdown", shutdown),
     ]
@@ -176,6 +184,7 @@ Requested settings, hardware, timing and pilot observations remain unknown until
 - Date, clean build identity, OS, CPU, GPU and driver version ______
 - Requested runtime, renderer, driver, eye size and refresh (Hz) ______
 - Headset model, connection, runtime selection, actual refresh (Hz) and audio output ______
+- Physical headset or simulator ______  Wired, wireless or direct display ______
 - Transmitter model, connection, calibration and control profile ______
 - Aircraft, field, paint, scale, weather and scene settings ______
 - Measured station and runway references ______  Field estimates ______
@@ -205,6 +214,7 @@ Repeat from a cold launch with a separate card. Compare unaided VR with the matc
 - Timing source and interval, app CPU/GPU and compositor frame times (ms) ______
 - Missed submissions, dropped and synthesized frames, longest miss streak and visible hitches ______
 - Cold repeat, attitude readability at 100 m and pacing at the selected refresh ______
+- With the optional spotting inset, record any blocked view, distraction or change in reacquisition time ______
 - Failures, pilot comfort, willingness to fly again and owner evaluation ______
 """
 

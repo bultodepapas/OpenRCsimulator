@@ -95,7 +95,7 @@ def switch_windows(display, server, engine, log, env, timeout=300):
         xdotool("windowfocus", app if focused == "true" else mono)
 
 
-def drive_package(exe, display, server, engine, log, compositor, env):
+def drive_package(exe, display, server, engine, log, compositor, env, *, edition=False):
     """Use the visible app on our Xvfb display, without a test script or bridge."""
     xdotool = private_keyboard(display, server, env)
     deadline = time.monotonic() + 280
@@ -136,12 +136,16 @@ def drive_package(exe, display, server, engine, log, compositor, env):
 
     cue("ready tick=0")
     settle(3)
+    if edition:
+        key("End")
+        cue("menu_recalled tick=0")
     key("Return")
     cue("resumed tick=0 paused=false")
     settle(5)
     key("Escape")
     cue(r"paused tick=[1-9]\d*")
-    for count in (2, 3):  # Restart returns focus to Resume. Quit is last.
+    # Restart returns focus to Resume. Spotting inset sits between Restart and Quit.
+    for count in (2, 4):
         settle(2)
         for _ in range(count):
             key("Down")
@@ -227,8 +231,10 @@ def flight_command(args, out):
     else:
         command += ["--xr-mode", "on", "--rendering-method", "mobile", "--rendering-driver", "vulkan"]
         log = out / "profile/godot/app_userdata/OpenRC Simulator/logs/godot.log"
-    command += (["--", "--vr-pilot"] if args.package else
-                ["--script", probe, "--", "--vr-pilot", "--quick-flight", "--start=runway"])
+    if not args.package:
+        command += ["--script", probe, "--", "--vr-pilot", "--quick-flight", "--start=runway"]
+    elif not args.edition:
+        command += ["--", "--vr-pilot"]
     return command, log
 
 
@@ -313,7 +319,8 @@ def run_flight(args, out, runtime, env):
             wait_for(service, lambda: listening(runtime / "monado_comp_ipc"), out / "monado.log")
             if args.package:
                 with child(runner, out / "checked.log", env, signal.SIGINT) as engine:
-                    drive_package(args.package, display, server, engine, log, out / "monado.log", env)
+                    drive_package(args.package, display, server, engine, log, out / "monado.log", env,
+                                  edition=args.edition)
                     if engine.wait(timeout=45):
                         raise RuntimeError(f"Package failed. See {out}")
                 return
@@ -392,7 +399,7 @@ def verify(args, out, env):
     verify_replay(out / "replay/replay.json", recording, args.backend)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--godot", type=Path)
@@ -400,7 +407,7 @@ def main():
     project = parser.add_mutually_exclusive_group()
     project.add_argument("--pack", type=Path, help="Render and replay a trusted VR debug pack in the Linux editor")
     project.add_argument("--edition", action="store_true",
-                         help="Run the source flight under the separate VR preset in a private copy")
+                         help="Use VR edition defaults in a private source copy or a cold Linux VR executable")
     capture = parser.add_mutually_exclusive_group()
     capture.add_argument("--moving", action="store_true",
                          help="Capture a 100 m roll in the desktop camera and both eyes before the packed flight")
@@ -424,7 +431,7 @@ def main():
     parser.add_argument("--expect-space", choices=("stage", "local"), help="Reject a silent reference space fallback")
     parser.add_argument("--position-layer", type=Path, help="Explicit Linux test layer for inferred and lost position")
     parser.add_argument("--backend", choices=("gdscript_reference", "native"), required=True)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.msaa is not None and not args.silhouette:
         parser.error("--msaa requires --silhouette")
     if (args.compare_honeybee or args.silhouette) and not args.moving:
@@ -432,8 +439,8 @@ def main():
     if (args.visibility or args.moving or args.spotter or args.spotter_pass or args.time_spotter) and not args.pack:
         parser.error("Visibility tests require --godot and --pack")
     if args.package:
-        if args.edition or args.pack:
-            parser.error("--edition and --pack require --godot")
+        if args.pack:
+            parser.error("--pack requires --godot")
         args.package = args.package.resolve(strict=True)
         if args.digest or args.position_layer or not args.package.with_name("libopenrc_vr_exit.so").is_file():
             parser.error("--package needs its exit library and takes no flight digest or test layer")
@@ -471,7 +478,7 @@ def main():
     with inputs:
         if args.pack:
             args.digest = pack_baseline(args, out, env)
-        preset = windows_edition.staged(ROOT / "app") if args.edition else nullcontext()
+        preset = windows_edition.staged(ROOT / "app") if args.edition and not args.package else nullcontext()
         with preset, tempfile.TemporaryDirectory(prefix="vr-xr-") as folder:
             run_flight(args, out, Path(folder), env.copy())
         verify(args, out, env)
@@ -485,6 +492,7 @@ def main():
         (out / "timing.json").write_text(json.dumps(timing_summary(text), indent=2) + "\n")
     if not args.package:
         print(f"Matched {args.backend} and 1200 ticks. Focus, shutdown and exact replay passed. Evidence in {out}.")
+    return out
 
 
 if __name__ == "__main__":

@@ -50,6 +50,16 @@ class PilotTrialTests(unittest.TestCase):
         self.assertNotIn("passed", report.lower())
         self.assertNotIn("[x]", report.lower())
 
+    def test_device_comparison_uses_only_reported_values(self):
+        report = pilot_trial.card([diagnostics(platform="Linux", build_commit="a" * 40, refresh_hz=89.91),
+                                   "VR_PILOT menu_recalled tick=0"])
+        for text in ("Platform | Linux", "Build commit | " + "a" * 40, "89.91 Hz", "Menu recalls logged | 1"):
+            self.assertIn(text, report)
+        for invalid in (None, True, 0, -1, 1200, "90", float("nan"), ["private"]):
+            report = pilot_trial.card([diagnostics(platform="private", build_commit="private", refresh_hz=invalid)])
+            self.assertIn("refresh reported at readiness | unknown", report)
+            self.assertNotIn("private", report)
+
     def test_simulated_tracking_and_engine_only_are_distinct(self):
         report = pilot_trial.card([
             diagnostics(system={"XRRuntimeName": "Monado(XRT) by Collabora et al '25.0.0+dfsg-2'",

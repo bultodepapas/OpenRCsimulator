@@ -99,7 +99,7 @@ def main():
         with windows_edition.staged(app):
             paired = check("source", source, scripts / "record_edition.gd", markers=markers)
         if baseline(paired) != (backend, digest):
-            raise ValueError("Source flight differs from the Windows game data")
+            raise ValueError("Source flight differs from the VR game data")
         recording, = (out / "XDG_DATA_HOME").rglob("*.orfl")
         if (out / "XDG_DATA_HOME" / windows_edition.PRODUCT) not in recording.parents:
             raise ValueError("Recording escaped the VR edition profile")

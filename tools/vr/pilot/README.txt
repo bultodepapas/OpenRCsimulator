@@ -1,4 +1,4 @@
-OpenRC Simulator VR | Private Windows pilot trial
+OpenRC Simulator VR | Windows pilot trial
 Highly experimental. Headset behavior is unverified. Stop if uncomfortable.
 
 Extract the entire ZIP to a new writable local folder. Keep the files
@@ -23,7 +23,10 @@ the extracted folder and run "VR Setup.cmd" check.
    Check both eyes, scale, sound and menu access before taking off.
 4. Lower throttle and center the sticks. Use Up and Down to select Start
    flight, then Enter. The Ugly Stik starts on the Club Field runway.
-   Esc pauses. Recenter in Stage space or use system recenter in Local.
+   W adds throttle, Down pulls back and Right banks right. The optional
+   spotting inset hides itself when the plane approaches it in either eye.
+   Esc pauses. While paused, End brings the menu into view without moving
+   the station. Recenter in Stage space or use system recenter in Local.
    Restart flight returns to the runway. Choose Quit to close.
 
 Recovery
@@ -51,3 +54,6 @@ Record the build, headset, radio, timing and any failures. Compare direction
 and bank recognition at 50, 100 and 200 m with desktop flight. Note comfort
 and whether you would fly again. Repeat from a cold launch if comfortable.
 Review the card before sharing. Omit personal details and device IDs.
+Report the exact headset, runtime and PC connection, including SteamVR
+or other PC OpenXR setups. Each combination needs a separate trial.
+https://github.com/bultodepapas/OpenRCsimulator/issues

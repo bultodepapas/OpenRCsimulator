@@ -195,6 +195,17 @@ func _run() -> void:
 	check("tracked and centered at tick zero", pilot._ready_reported and not session.holds.has("vr_tracking")
 		and sim.tick == 0 and sim.paused and app.pause_menu.continue_button.has_focus())
 	check("no spotting viewport by default", flight._vr_spotter == null)
+	var initial_panel: Transform3D = app.pause_menu._panel.global_transform
+	view.set_simulated_pose(HEAD.rotated_local(Vector3.UP, PI / 2.0))
+	var looking_away: Transform3D = view.camera.global_transform
+	await ui.settle()
+	check("panel stays at the station until requested", app.pause_menu._panel.global_transform == initial_panel)
+	await ui.tap(KEY_END)
+	check("retrieve panel without recentering or starting", view.camera.global_transform == looking_away
+		and app.pause_menu._panel.global_transform.is_equal_approx(looking_away.translated_local(Vector3(0, 0, -1.65)))
+		and sim.paused and sim.tick == 0 and app.pause_menu.continue_button.has_focus())
+	view.set_simulated_pose(HEAD)
+	await ui.tap(KEY_END)
 	for i in 3:
 		await ui.tap(KEY_DOWN)
 	await ui.tap(KEY_ENTER)
@@ -233,6 +244,9 @@ func _run() -> void:
 	var leaned: Transform3D = view.camera.transform
 	app.pause_menu._recenter()
 	check("overlay cannot recenter", leaned != centered and view.camera.transform == leaned)
+	var held_panel: Transform3D = app.pause_menu._panel.global_transform
+	await ui.tap(KEY_END)
+	check("overlay cannot retrieve the menu", app.pause_menu._panel.global_transform == held_panel)
 	view.set_simulated_pose(HEAD)
 	pilot.state = OpenXRInterface.SESSION_STATE_FOCUSED
 	await ui.settle()

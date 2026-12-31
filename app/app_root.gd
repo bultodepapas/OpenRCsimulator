@@ -424,8 +424,10 @@ func _ready() -> void:
 			_vr_pilot = load("res://app_state/vr_pilot.gd").new()
 			var refusal: String = _vr_pilot.prepare(user_args)
 			if not refusal.is_empty():
-				var recovery := "Use VR Setup.cmd to configure controls." if OS.has_feature(BuildInfo.VR_VARIANT) \
-					else "Launch normally without XR for desktop flight."
+				var recovery := "Launch normally without XR for desktop flight."
+				if OS.has_feature(BuildInfo.VR_VARIANT):
+					recovery = "Use VR Setup.cmd to configure controls." if OS.has_feature("windows") \
+						else "Run ./openrc-vr.sh setup to configure controls."
 				printerr("VR_PILOT refused: ", refusal, " ", recovery)
 				_vr_pilot.free()
 				_vr_pilot = null

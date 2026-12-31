@@ -75,7 +75,7 @@ def windows_text(path):
     return path.read_text(encoding="ascii").replace("\n", "\r\n").encode("ascii")
 
 
-def extras(dependencies):
+def extras(dependencies, *, linux=False):
     files = {"pilot_trial.py": (HERE / "pilot_trial.py").read_bytes(),
              "PILOT-CARD.md": pilot_trial.blank_card().encode("utf-8")}
     for name, expected in NOTICES.items():
@@ -83,8 +83,12 @@ def extras(dependencies):
         if sha256(data).hexdigest() != expected:
             raise ValueError(f"Unexpected dependency notice {name}")
         files["engine-notices/" + name] = data
-    for name in ("VR Setup.cmd", "Experimental VR.cmd", "README.txt"):
-        files[name] = windows_text(HERE / "pilot" / name)
+    if linux:
+        for name in ("openrc-vr.sh", "README-Linux.txt"):
+            files[name] = (HERE / "pilot" / name).read_bytes()
+    else:
+        for name in ("VR Setup.cmd", "Experimental VR.cmd", "README.txt"):
+            files[name] = windows_text(HERE / "pilot" / name)
     return files
 
 
@@ -110,16 +114,25 @@ def simulator_addon(target: Path):
 def package(job, identity: Path, dependencies: Path, target: Path):
     pilot = json.loads((identity / pilot_source.RECEIPT).read_text(encoding="utf-8"))
     folder, expected, backend = approved_files(job, pilot)
+    return write_archive(identity, dependencies, target, pilot, folder, expected, backend)
+
+
+def write_archive(identity, dependencies, target, pilot, folder, binaries, backend, *, linux=False):
+    from tools.vr.windows_edition import LINUX_EXE
+
     notices = legal_notices.staged_files(identity / "legal")
     legal = legal_notices.validate_bundle(notices)
     source = pilot["source"]
     if (legal["source_commit"] != source["commit"]
             or legal["source_worktree_sha256"] != source["worktree_sha256"]):
         raise ValueError("Wrong source for pilot notices")
-    files = extras(dependencies)
+    files = extras(dependencies, linux=linux)
+    expected = binaries.copy()
     expected.update({name: sha256(data).hexdigest() for name, data in files.items()})
-    build = dict(format="openrc-vr-pilot-v2", warning=LABEL, platform="Windows x86_64 debug",
-                 product=PRODUCT, executable=EXE, user_data="%APPDATA%\\" + PRODUCT,
+    build = dict(format="openrc-vr-pilot-v2", warning=LABEL,
+                 platform="Linux x86_64 debug" if linux else "Windows x86_64 debug",
+                 product=PRODUCT, executable=LINUX_EXE if linux else EXE,
+                 user_data=("$XDG_DATA_HOME/" if linux else "%APPDATA%\\") + PRODUCT,
                  game=pilot_source.build_info(pilot), game_inputs_sha256=pilot["inputs_sha256"],
                  simulator_backend=backend, sha256=expected)
     info = (json.dumps(build, indent=2, sort_keys=True) + "\n").encode("utf-8")
@@ -127,10 +140,13 @@ def package(job, identity: Path, dependencies: Path, target: Path):
     with tempfile.TemporaryDirectory(dir=target.parent) as scratch:
         pending = Path(scratch) / "pilot.zip"
         with ZipFile(pending, "x", ZIP_DEFLATED, compresslevel=1) as archive:
-            for name in BINARIES:
+            for name in binaries:
                 archive.write(folder / name, name)
             for name, content in files.items():
-                archive.writestr(name, content)
+                if name == "openrc-vr.sh":
+                    archive.write(HERE / "pilot" / name, name)
+                else:
+                    archive.writestr(name, content)
             archive.writestr("BUILD.json", info)
             legal_notices.append_to_zip(archive, identity / "legal")
         with ZipFile(pending) as archive:

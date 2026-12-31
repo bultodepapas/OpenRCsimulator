@@ -57,7 +57,7 @@ func configure(app: Node, view: Node3D, session: Node) -> void:
 	_spotter_button = _choice(choices, "", _toggle_spotter)
 	_choice(choices, "Quit", app.quit_app)
 	var hint := _text(-0.384, 25, Color("bbcbdb"))
-	hint.text = "Up / Down    ·    Enter to select    ·    Esc to pause or resume"
+	hint.text = "Up / Down    ·    Enter to select    ·    Esc to pause or resume    ·    End to find menu"
 	if _app._vr_pilot._demo_look != null:
 		hint.position.y = -0.357
 		hint.text += "\nSimulator    ·    Right-drag to look    ·    Wheel to lean    ·    Home to reset"
@@ -91,6 +91,17 @@ func _text(y: float, size_px: int, color: Color) -> Label3D:
 
 func _ready() -> void:
 	place_after_tracking()
+
+
+func _input(event: InputEvent) -> void:
+	# Retrieve a panel left outside the view without moving the pilot station
+	# or triggering the selected action. Also works in runtime-owned Local space.
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_END \
+			and not event.is_command_or_control_pressed() and not event.alt_pressed and not event.shift_pressed:
+		get_viewport().set_input_as_handled()
+		if _app.pause_menu == self and _app._vr_pilot.can_operate():
+			place_after_tracking()
+			print("VR_PILOT menu_recalled tick=", _session.sim.tick)
 
 
 func _toggle_spotter() -> void:

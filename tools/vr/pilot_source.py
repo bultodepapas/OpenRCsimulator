@@ -1,4 +1,4 @@
-"""Freeze a clean X-PERC-9.3a game identity for a private Windows simulator attempt."""
+"""Freeze a clean X-PERC-9.3a game identity for one desktop simulator attempt."""
 
 from __future__ import annotations
 
@@ -14,8 +14,10 @@ from tools.vr.windows_edition import FEATURE
 
 RECEIPT = "pilot-source.json"
 BRIDGE = ("tools/vr/session_exit.cpp", "tools/vr/windows_exit.py")
+LINUX_BRIDGE = ("tools/vr/session_exit.cpp", "tools/vr/build_exit.sh")
 GENERATED = {"app/native/vr_exit/.gdignore", "app/native/vr_exit/openrc_vr_exit.dll",
              "app/native/vr_exit/LICENSE.godot-cpp.md", "app/native/vr_exit/vr_exit.gdextension"}
+LINUX_GENERATED = GENERATED - {"app/native/vr_exit/openrc_vr_exit.dll"} | {"app/native/vr_exit/libopenrc_vr_exit.so"}
 
 
 def inputs_digest(files):
@@ -24,8 +26,9 @@ def inputs_digest(files):
     return hashlib.sha256(data).hexdigest()
 
 
-def committed_inputs(root, commit):
-    tree = subprocess.check_output(["git", "-C", str(root), "ls-tree", "-rlz", commit, "--", "app", *BRIDGE])
+def committed_inputs(root, commit, *, linux=False):
+    bridge = LINUX_BRIDGE if linux else BRIDGE
+    tree = subprocess.check_output(["git", "-C", str(root), "ls-tree", "-rlz", commit, "--", "app", *bridge])
     files = {}
     for line in tree.decode().split("\0")[:-1]:
         fields, name = line.split("\t", 1)
@@ -33,12 +36,12 @@ def committed_inputs(root, commit):
         if kind != "blob" or mode not in {"100644", "100755"}:
             raise ValueError(f"Unexpected pilot source file {name}")
         files[name] = [blob, int(size)]
-    if not {"app/project.godot", *BRIDGE} <= files.keys():
+    if not {"app/project.godot", *bridge} <= files.keys():
         raise ValueError("Missing pilot project or bridge")
     return inputs_digest(files)
 
 
-def freeze(root, output):
+def freeze(root, output, *, linux=False):
     from tools.release import legal_notices, manifest
 
     def git(*args):
@@ -47,7 +50,7 @@ def freeze(root, output):
     env = dict(OPENRC_BUILD_COMMIT=git("rev-parse", "HEAD"), OPENRC_BUILD_DATE=git("show", "-s", "--format=%cI", "HEAD"),
                OPENRC_BUILD_DESCRIBE=git("describe", "--tags", "--always"), OPENRC_BUILD_DIRTY="0")
     source = manifest.source_identity(root, env)
-    receipt = {"source": source, "inputs_sha256": committed_inputs(root, source["commit"])}
+    receipt = {"source": source, "inputs_sha256": committed_inputs(root, source["commit"], linux=linux)}
     output.mkdir(parents=True, exist_ok=False)
     legal_notices.stage(root, output / "legal", source)
     if manifest.source_identity(root, env) != source:
@@ -65,17 +68,18 @@ def build_info(receipt):
                 commit_date=source["commit_date"], dirty=False, variant=FEATURE)
 
 
-def check_inputs(root: Path, receipt: dict, *, imported=False, missing_uids=()):
+def check_inputs(root: Path, receipt: dict, *, imported=False, missing_uids=(), linux=False):
     """Check the actual attempt, which has no Git history. Ignore only outputs of this run."""
     build_info(receipt)
     files = {}
-    paths = [root / name for name in BRIDGE]
+    generated = LINUX_GENERATED if linux else GENERATED
+    paths = [root / name for name in (LINUX_BRIDGE if linux else BRIDGE)]
     paths.extend((root / "app").rglob("*"))
     for path in paths:
         name = path.relative_to(root).as_posix()
         if path.is_symlink():
             raise ValueError(f"Unexpected link {name}")
-        if path.is_dir() or (imported and (name.startswith("app/.godot/") or name in GENERATED)):
+        if path.is_dir() or (imported and (name.startswith("app/.godot/") or name in generated)):
             continue
         # Like tools/graphics/native/product.py, allow the editor to assign a
         # UID only to a source that had no sidecar before this exact import.
@@ -97,6 +101,7 @@ def check_inputs(root: Path, receipt: dict, *, imported=False, missing_uids=()):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--linux", action="store_true", help="Bind the Linux bridge builder instead of Windows")
     parser.add_argument("output", type=Path, help="New directory outside the source checkout")
     args = parser.parse_args()
-    freeze(Path(__file__).resolve().parents[2], args.output.resolve())
+    freeze(Path(__file__).resolve().parents[2], args.output.resolve(), linux=args.linux)
