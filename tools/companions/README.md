@@ -71,7 +71,7 @@ Comparison receipts keep `orfl_sha256` as the uncompressed ORFL hash. Compressed
 
 The identity inspector hashes each tape before and after inspection and reports its path and hash; gzip entries must match their declared original hash. Each replay child also reports a source hash during startup. These checks do not lock files or prove that a concurrently modified file stayed unchanged throughout a child process.
 
-Use `--workspace-root D:/OpenRCsimulator-evidence/rebind` when the repository drive lacks space for the project copy. Each run creates its own directory there; `--keep` retains it for inspection.
+Use `--workspace-root D:/OpenRC/evidence/rebind` when the repository drive lacks space for the project copy. Each run creates its own directory there; `--keep` retains it for inspection.
 
 | Exit | Meaning |
 | --- | --- |

@@ -36,11 +36,11 @@ On the owner's Windows workstation, `C:` is kept free. It holds the system, inst
 
 | What | Where |
 | --- | --- |
-| Temporary files, copies, caches, scratch worktrees, exports, captures in progress | `F:`; `U:` when it is mounted; `D:` if neither has room |
-| Test-queue bulk: local attempt workspaces and snapshots, pool snapshots and archives | `F:\OpenRC\` through the queue's bulk roots ([test queue storage](../tools/testqueue/README.md#bulk-storage-off-c-tq-07-d4)) |
+| Temporary files, copies, caches, scratch worktrees, exports, captures in progress | `D:\OpenRC\`, for example `D:\OpenRC\scratch\` and `D:\OpenRC\cache\` |
+| Test-queue bulk, including workspaces, snapshots and archives | Configured [queue bulk roots](../tools/testqueue/README.md#bulk-storage-off-c-tq-07-d4) under `D:\OpenRC\` when using D |
 | Durable test-queue records | `C:\ProgramData\OpenRC\` (small; never move them to a disposable volume) |
 
-Set `TEMP`/`TMP` (and tool output options) to a directory on `F:` for long or large jobs, delete what you created when you finish, and never leave a cache on `C:` "for later". Use `C:` only when a tool cannot be pointed elsewhere, and say so. On other hosts, use available local scratch storage; ignored `tmp/` or `output/` are the repository defaults. Use a unique output directory for each run and retain accepted evidence with its owning track.
+Create `D:\OpenRC\` if missing. Keep every OpenRC file on that drive inside this directory, including restored tools and transfer archives. Point `TEMP`, `TMP` and tool output options at a dedicated subdirectory for the job. Clean up afterwards. Use `C:` only when a tool cannot be pointed elsewhere, and say so. On other hosts, use available local scratch storage. Ignored `tmp/` or `output/` are the repository defaults. Use a unique output directory for each run and retain accepted evidence with its owning track.
 
 Honor each tool's cache/output contract. `app/get-godot.sh` keeps its verified binaries in `.tools/`; changing generic temporary-directory variables does not relocate that cache. The [test queue](../tools/testqueue/README.md) owns its enrolled-host storage, and the [CI guide](../tools/ci/README.md) explains temporary space for artifact downloads. Do not relocate those paths as a side effect of setup.
 
