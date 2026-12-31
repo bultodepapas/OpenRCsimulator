@@ -50,9 +50,9 @@ void main() {
 			Edges e = inst == 0 ? edges[prim] : second_edges[prim];
 			vec3 a=to_world*e.a.xyz;
 			vec3 b=to_world*e.b.xyz;
-			vec3 n=normalize(cross(a,b));
+			vec3 n=normalize(pc.wrong_winding==0u ? cross(a,b) : cross(b,a));
 			float t = rayQueryGetIntersectionTEXT(q,true);
-			h.face=vec4(pc.wrong_winding==0u ? n : -n,t);
+			h.face=vec4(n,t);
 			vec3 p = origins[i].xyz + vec3(0,0,-t);
 			vec3 outward = n.z < 0.0 ? -n : n;
 			float bias = 8.0 * 1.1920928955078125e-7 * max(1.0,max(max(abs(p.x),abs(p.y)),abs(p.z)));
@@ -164,6 +164,8 @@ func _run() -> void:
 		var sample := _capture_normals(mode,format)
 		if sample.get("shared") != (mode != "mixed"):
 			_report.errors.append("%s unexpected sharing between edge buffers" % mode)
+		if mode == "indexed_unorm16":
+			await _mirrored_seam(objects[1], rise, format)
 		if mode == "unindexed_float" and sample.has("edge_rid"):
 			# Edit one position on the same mesh RID. Only triangle 1 uses this unindexed corner.
 			var new_rise := 0.74
@@ -199,6 +201,31 @@ func _run() -> void:
 			object.queue_free()
 		await _settle()
 	_finish()
+
+
+func _mirrored_seam(right: MeshInstance3D, rise: float, format: int) -> void:
+	# Join the two high edges. Avoid rays exactly on the tie between instances.
+	const INSET_M := 0.001
+	var seam := WIDTH - 1.2
+	right.transform = Transform3D(Basis.FLIP_X, Vector3(2.0 * seam, 0, 0))
+	_origins.clear()
+	_answers.clear()
+	for side in 2:
+		var sign_x := 1.0 if side == 0 else -1.0
+		# Reflecting X reverses winding. Derive each signed normal directly
+		# from the two slopes, independently of the renderer's edge stream.
+		var normal := Vector3(-rise / WIDTH, -sign_x * rise / HEIGHT, sign_x).normalized()
+		for fraction: float in [0.25, 0.75]:
+			var z := 0.11 + rise * (fraction - INSET_M / WIDTH)
+			_origins.append_array(PackedFloat32Array([seam - sign_x * INSET_M, -0.3 + HEIGHT * fraction, z + 1.0, 0.0]))
+			_answers.append({"material": "%016x" % _mats[side].get_rid().get_id(), "custom": COLORS[side],
+					"primitive": 2, "normal": normal})
+	_origins.append_array(PackedFloat32Array([-8.0, 0.0, 1.0, 0.0]))
+	await _settle()
+	var sample := _capture_normals("mirrored_seam", format)
+	sample.inset_m = INSET_M
+	if not sample.get("shared", false):
+		_report.errors.append("Expected both sides of the seam to use the same edge buffer")
 
 
 func _set_answers(transforms: Array[Transform3D], rises: Array, first_primitive: Array) -> void:

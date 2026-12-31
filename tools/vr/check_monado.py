@@ -259,10 +259,17 @@ def run_flight(args, out, runtime, env):
                         "VR_PROBE lean_eye=0 size=", "VR_PROBE lean_eye=1 size=",
                         "VR_PROBE focus_resumed tick=", "VR_PROBE completed 1200 ticks"])
     env.pop("OPENRC_VR_VISIBILITY", None)
+    env.pop("OPENRC_VR_PROBE_MSAA", None)
     timeout = 900 if args.moving else 300
     if args.moving:
-        env["OPENRC_VR_VISIBILITY"] = "honeybee" if args.compare_honeybee else "moving"
-        if args.compare_honeybee:
+        env["OPENRC_VR_VISIBILITY"] = "moving"
+        if args.silhouette:
+            env["OPENRC_VR_VISIBILITY"] = "silhouette"
+            markers.append("VR_PROBE silhouette factory")
+            if args.msaa is not None:
+                env["OPENRC_VR_PROBE_MSAA"] = args.msaa
+        elif args.compare_honeybee:
+            env["OPENRC_VR_VISIBILITY"] = "honeybee"
             markers.append("VR_PROBE paint pair=factory,honeybee")
         markers.append("VR_PROBE moving complete tick=0 frames=60")
     if args.visibility:
@@ -382,18 +389,25 @@ def main():
     capture = parser.add_mutually_exclusive_group()
     capture.add_argument("--moving", action="store_true",
                          help="Capture a 100 m roll in the desktop camera and both eyes before the packed flight")
-    parser.add_argument("--compare-honeybee", action="store_true",
-                        help="With --moving, also capture Honeybee at every factory pose")
     capture.add_argument("--visibility", action="store_true",
                         help="Capture the stock Ugly Stik at 50, 100 and 200 m before the packed flight")
+    comparison = parser.add_mutually_exclusive_group()
+    comparison.add_argument("--compare-honeybee", action="store_true",
+                            help="With --moving, also capture Honeybee at every factory pose")
+    comparison.add_argument("--silhouette", action="store_true",
+                            help="With --moving, isolate wing and tail contributions at each factory pose")
+    parser.add_argument("--msaa", choices=("2", "4", "8"),
+                        help="Change only the paused silhouette capture to this many MSAA samples")
     parser.add_argument("--wrapper", type=Path, default=Path("/usr/lib/x86_64-linux-gnu/libsocket_wrapper.so"))
     parser.add_argument("--digest")
     parser.add_argument("--expect-space", choices=("stage", "local"), help="Reject a silent reference space fallback")
     parser.add_argument("--position-layer", type=Path, help="Explicit Linux test layer for inferred and lost position")
     parser.add_argument("--backend", choices=("gdscript_reference", "native"), required=True)
     args = parser.parse_args()
-    if args.compare_honeybee and not args.moving:
-        parser.error("--compare-honeybee requires --moving")
+    if args.msaa is not None and not args.silhouette:
+        parser.error("--msaa requires --silhouette")
+    if (args.compare_honeybee or args.silhouette) and not args.moving:
+        parser.error("--compare-honeybee and --silhouette require --moving")
     if (args.visibility or args.moving) and not args.pack:
         parser.error("--visibility or --moving requires --godot and --pack")
     if args.package:

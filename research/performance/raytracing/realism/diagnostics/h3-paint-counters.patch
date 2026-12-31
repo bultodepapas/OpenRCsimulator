@@ -1,0 +1,112 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -6007,14 +6007,24 @@
+ 	RenderingDevice *rd = RD::get_singleton();
+ 	const bool textured = openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_TEXTURE;
+ 	const uint32_t header_bytes = OPENRC_RT_SPAN_BYTES + (textured ? OPENRC_RT_TEXTURE_BYTES + (openrc_rt.data_available ? OPENRC_RT_SURFACE_CAPACITY * sizeof(uint32_t) : 0) : 0);
+-	const uint32_t atlas_bytes = header_bytes + OPENRC_RT_EDGE_BUDGET;
++	// D.3 diagnostic only. Separate row counters from both the variable header
++	// (including terrain) and the fixed edge budget. Keep H1 rows unchanged.
++	static_assert(OPENRC_RT_SURFACE_CAPACITY == 4096);
++	const uint32_t counter_offset = 14 * OPENRC_RT_SURFACE_CAPACITY * sizeof(uint32_t);
++	const uint32_t edge_start = textured ? counter_offset + 8 * OPENRC_RT_SURFACE_CAPACITY * sizeof(uint32_t) : header_bytes;
++	const uint32_t atlas_bytes = edge_start + OPENRC_RT_EDGE_BUDGET;
++	Vector<uint32_t> counters;
++	if (textured) {
++		counters.resize(8 * engine.tlas_instances);
++		counters.fill(0);
++	}
+ 	if (engine.surface_table.is_null()) {
+ 		engine.surface_table = rd->storage_buffer_create(atlas_bytes);
+ 		if (engine.surface_table.is_null()) {
+ 			engine.surface_table_result = "allocation_failed";
+ 			return;
+ 		}
+-		engine.edge_cursor = header_bytes;
++		engine.edge_cursor = edge_start;
+ 	}
+ 
+ 	// Reuse immutable edge blocks across frames and instances. Compact only when
+@@ -6029,7 +6039,7 @@
+ 		for (auto &entry : engine.edge_streams) {
+ 			entry.value.atlas_word = 0;
+ 		}
+-		engine.edge_cursor = header_bytes;
++		engine.edge_cursor = edge_start;
+ 	}
+ 	engine.surface_colors.resize(engine.tlas_instances * (textured ? (openrc_rt.data_available ? 14 : 13) : 5));
+ 	RendererRD::TextureStorage *storage = RendererRD::TextureStorage::get_singleton();
+@@ -6129,6 +6139,10 @@
+ 							engine.map_count++;
+ 						} else {
+ 							engine.map_overflow++;
++							const Vector3 &origin = engine.instances[i].transform.origin;
++							const float xyz[] = { float(origin.x), float(origin.y), float(origin.z) };
++							counters.write[8 * i] = 1;
++							memcpy(counters.ptrw() + 8 * i + 1, xyz, sizeof(xyz));
+ 						}
+ 					}
+ 				}
+@@ -6196,7 +6210,8 @@
+ 		engine.lit_reflection_only += engine.instances[i].mask == OPENRC_RT_MASK_EMISSION_ONLY ? 1 : 0;
+ 		valid++;
+ 	}
+-	if (rd->buffer_update(engine.surface_table, 0, engine.surface_colors.size() * sizeof(uint32_t), engine.surface_colors.ptr()) != OK) {
++	if ((textured && rd->buffer_update(engine.surface_table, counter_offset, counters.size() * sizeof(uint32_t), counters.ptr()) != OK) ||
++			rd->buffer_update(engine.surface_table, 0, engine.surface_colors.size() * sizeof(uint32_t), engine.surface_colors.ptr()) != OK) {
+ 		engine.surface_table_result = "upload_failed";
+ 		return;
+ 	}
+@@ -6759,6 +6774,9 @@
+ 			// Bind and record the query in this render-thread callback. RD orders later slot reuse.
+ 			r_status["material_probe_tlas"] = pair.tlas;
+ 			r_status["material_probe_table"] = engine.material_table;
++			if ((ubo.debug_flags & OPENRC_RT_DEBUG_TEXTURE) && pair.generation == engine.update_serial && _openrc_rt_surface_table_count() == pair.rows) {
++				r_status["paint_probe_table"] = engine.surface_table;
++			}
+ 			if ((ubo.debug_flags & OPENRC_RT_DEBUG_EDGES) && pair.generation == engine.update_serial) {
+ 				Array edges;
+ 				Array attributes;
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -887,7 +887,7 @@
+ layout(set = 1, binding = 39) uniform accelerationStructureEXT openrc_rt_tlas;
+ 
+ #ifdef OPENRC_RT_SURFACE_TABLE
+-layout(set = 1, binding = 41, std430) readonly buffer OpenRCSurfaceTable {
++layout(set = 1, binding = 41, std430) buffer OpenRCSurfaceTable {
+ 	uint colors[];
+ } openrc_surface_table;
+ #ifdef OPENRC_RT_ALBEDO_MAP
+@@ -1869,6 +1869,9 @@
+ vec4 openrc_rt_hit_rgba(uint ordinal, uint primitive, vec2 bc, mat3 to_world, float travel, float spread, vec3 fallback, mat3 world_to_local, inout vec3 shading, vec3 face, vec3 view_dir, inout float rough_scale) {
+ 	uint material = 5u * openrc_rt.surface_table_count + 8u * ordinal;
+ 	uint info = openrc_surface_table.colors[material];
++	// Count executed lookups, including those which return packed color.
++	uint counter = 14u * 4096u + ordinal * 8u + 4u;
++	atomicAdd(openrc_surface_table.colors[counter], 1u);
+ 	if (info == 0u || info == 0x80000000u) { return vec4(fallback, 1.0); }
+ 	if ((info & 3u) == 0u) {
+ 		return vec4(openrc_rt_hit_tint(material), 1.0);
+@@ -1892,16 +1895,19 @@
+ 		bool clamped = (info & 8u) != 0u;
+ 		float depth = unpackHalf2x16(data).x;
+ 		if (depth != 0.0) {
++			atomicAdd(openrc_surface_table.colors[counter + 2u], 1u);
+ 			vec2 xy = openrc_rt_read_data(openrc_rt_hit_normal_map, clamped, coord, du, dv, scale, e0, e1, travel, spread).xy;
+ 			shading = openrc_rt_detail_normal(uv, bc, to_world, world_to_local, shading, face, view_dir, 2.0 * xy - 1.0, depth);
+ 		}
+ 		uint channel = data >> 16u;
+ 		if (channel != 0u) {
++			atomicAdd(openrc_surface_table.colors[counter + 3u], 1u);
+ 			vec4 value = openrc_rt_read_data(openrc_rt_hit_roughness_map, clamped, coord, du, dv, scale, e0, e1, travel, spread);
+ 			rough_scale = channel == 1u ? value.r : channel == 2u ? value.g : channel == 3u ? value.b :
+ 					(channel == 4u ? value.a : dot(value.rgb, vec3(1.0 / 3.0)));
+ 		}
+ #endif
++		atomicAdd(openrc_surface_table.colors[counter + 1u], 1u);
+ 		vec3 uvw = vec3(coord, float((info >> 2u) & 1u));
+ 		float lod = openrc_rt_map_lod(vec2(512.0), du, dv, scale, e0, e1, travel, spread);
+ 		vec4 tint = vec4(openrc_rt_hit_tint(material), 1.0);

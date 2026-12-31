@@ -25,8 +25,8 @@ func _exercise_motion(camera: Camera3D) -> bool:
 	if mode == "1":
 		if not await _visibility(camera):
 			return false
-	elif mode in ["moving", "honeybee"]:
-		if not await _moving(camera, mode == "honeybee"):
+	elif mode in ["moving", "honeybee", "silhouette"]:
+		if not await _moving(camera, mode):
 			return false
 	return await super._exercise_motion(camera)
 
@@ -87,7 +87,7 @@ func _capture_ranges(camera: Camera3D, mount: Node3D, poses: Array[Dictionary]) 
 
 ## CAM-22 inspection arc sampled at 30 Hz. Both cameras see the same stock
 ## model in the same paused world. Neither camera takes over the other view.
-func _moving(camera: Camera3D, compare_paint: bool) -> bool:
+func _moving(camera: Camera3D, mode: String) -> bool:
 	const Quality := preload("res://render/skin_quality.gd")
 	const Builder := preload("res://render/airplane.gd")
 	const Pilot := preload("res://render/pilot_camera.gd")
@@ -98,7 +98,35 @@ func _moving(camera: Camera3D, compare_paint: bool) -> bool:
 	if model == null:
 		return false
 	var models: Array[Node3D] = [model]
-	if compare_paint:
+	var prefixes := PackedStringArray([""])
+	if mode == "silhouette":
+		# Suppress one group per copy. Keep the other surfaces, camera and
+		# stock covering intact so the uncovered background can be measured.
+		var groups := {
+			"no-wing-": ["wing_frame_left", "wing_frame_right"],
+			"no-tail-": ["stab", "elevator_hinge", "fin", "ventral_fin", "rudder_hinge"],
+		}
+		for prefix: String in groups:
+			var copy := Builder.build(Builder.STIK_ID)
+			var visual: Node3D = copy.get("root")
+			if visual == null or copy.model_manifest_sha256 != factory.model_manifest_sha256:
+				if visual != null:
+					visual.free()
+				for previous in models:
+					previous.free()
+				return false
+			models.append(visual)
+			prefixes.append(prefix)
+			for path: String in groups[prefix]:
+				var part := visual.get_node_or_null(path) as Node3D
+				if part == null or not part.visible:
+					push_error("VR_PROBE unavailable silhouette part " + path)
+					for previous in models:
+						previous.free()
+					return false
+				part.hide()
+		print("VR_PROBE silhouette factory manifest=", factory.model_manifest_sha256, " groups=", JSON.stringify(groups))
+	elif mode == "honeybee":
 		# Use the delivered paint through the production builder. Never rebind the
 		# runway aircraft or allow two inspection models to draw at the same time.
 		var painted := Builder.build(Builder.STIK_ID, NAN, {}, "honeybee")
@@ -111,8 +139,21 @@ func _moving(camera: Camera3D, compare_paint: bool) -> bool:
 				alternate.free()
 			return false
 		models.append(alternate)
+		prefixes.append("honeybee-")
 		print("VR_PROBE paint pair=factory,honeybee tier=", Quality.level(), " manifest=", factory.model_manifest_sha256)
 	var checkpoint := var_to_bytes(_session.sim.checkpoint())
+	var original_msaa := root.msaa_3d
+	var requested := OS.get_environment("OPENRC_VR_PROBE_MSAA")
+	if mode == "silhouette":
+		var levels := {"2": Viewport.MSAA_2X, "4": Viewport.MSAA_4X, "8": Viewport.MSAA_8X}
+		if not requested.is_empty():
+			if not levels.has(requested):
+				for visual in models:
+					visual.free()
+				return false
+			root.msaa_3d = levels[requested]
+		print("VR_PROBE silhouette_msaa original=", 1 << original_msaa,
+			" requested=", requested if not requested.is_empty() else "default", " active=", 1 << root.msaa_3d)
 	var desktop := SubViewport.new()
 	desktop.size = Vector2i(1920, 1080)
 	desktop.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -125,10 +166,14 @@ func _moving(camera: Camera3D, compare_paint: bool) -> bool:
 		root.add_child(visual)
 	var panel: Node3D = _app.pause_menu._panel
 	panel.hide()
-	var passed := await _roll(camera, pilot, models)
+	var passed := await _roll(camera, pilot, models, prefixes)
 	for visual in models:
 		visual.free()
 	desktop.free()
+	if root.msaa_3d != original_msaa:
+		root.msaa_3d = original_msaa
+		for settle in 4:
+			await RenderingServer.frame_post_draw
 	panel.show()
 	if not passed or not _panel_aligned(camera) or var_to_bytes(_session.sim.checkpoint()) != checkpoint:
 		return false
@@ -136,7 +181,7 @@ func _moving(camera: Camera3D, compare_paint: bool) -> bool:
 	return true
 
 
-func _roll(camera: Camera3D, pilot: Camera3D, models: Array[Node3D]) -> bool:
+func _roll(camera: Camera3D, pilot: Camera3D, models: Array[Node3D], prefixes: PackedStringArray) -> bool:
 	const Frames := preload("res://render/frames.gd")
 	const Rig := preload("res://render/camera/camera_rig.gd")
 	const DesktopCrop := Rect2i(800, 444, 320, 192)
@@ -169,7 +214,7 @@ func _roll(camera: Camera3D, pilot: Camera3D, models: Array[Node3D]) -> bool:
 			return false
 		for index in models.size():
 			var model := models[index]
-			var prefix := "" if index == 0 else "honeybee-"
+			var prefix := prefixes[index]
 			model.global_transform = transform
 			model.show()
 			await RenderingServer.frame_post_draw

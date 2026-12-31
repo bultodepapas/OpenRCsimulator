@@ -391,7 +391,6 @@
 /app/assets/aircraft/guaro3d-twin-porter/*.import text eol=lf
 /app/data/ground/guaro3d_twin_porter/wheel_profiles.json text eol=lf
 /research/performance/raytracing/realism/a4-diffuse-filter.patch text eol=lf -whitespace
-/research/performance/raytracing/realism/ambient-quad.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/v1-buffer-copy.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h2b-attributes.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h3-albedo.patch text eol=lf -whitespace
@@ -424,6 +423,7 @@
 /research/performance/raytracing/realism/l6a-quad-azimuth.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/l6a-field-budget.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h3-hit-data.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/diagnostics/*.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/specialization/e1-vector-extract.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/transitions/n1-disc-transition.patch text eol=lf -whitespace
 # Unified diff context carries the original GDScript indentation.

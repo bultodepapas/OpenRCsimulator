@@ -25,7 +25,10 @@ table {border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td {padding:6px 14px;text-align:right;border-bottom:1px solid #344855;white-space:nowrap}
 th {color:#83e5cf}
 th:first-child,td:first-child {text-align:left}
-#summary {overflow:auto}
+#summary, #shapes {overflow:auto}
+canvas {display:block;max-width:100%;image-rendering:pixelated}
+.wing {color:#63e8ff}
+.tail {color:#ffbd59}
 footer {margin-top:24px;border-top:1px solid #344855;padding-top:12px}
 </style>
 <header>OPENRC SIMULATOR VR &nbsp; / &nbsp; PILOT STATION</header>
@@ -36,6 +39,10 @@ Follow the aircraft above the trees from left to right. The other plane stays pa
 <button id="play" disabled>Play</button>
 <button id="prev">Previous</button><button id="next">Next</button>
 <select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select>
+<select id="parts" hidden aria-label="Aircraft parts">
+<option value="">Intact aircraft</option><option value="no-wing-">Without wings</option>
+<option value="no-tail-">Without tail surfaces</option>
+</select>
 <button id="detail" aria-pressed="false">4× centred detail</button>
 <button id="hide" aria-pressed="false">Hide moving aircraft</button>
 <output id="status">Loading images…</output>
@@ -48,6 +55,18 @@ Follow the aircraft above the trees from left to right. The other plane stays pa
 </main>
 <p>Each crop shows 320 × 192 source pixels. The counts describe the aircraft even when hidden. The 4× view follows the centre for inspection only.
 Compare the level wings at frame 1 with the vertical wings at frame 16.</p>
+<section id="shapes" hidden>
+<h2>What disappears over the full roll?</h2>
+<p>Each dot represents a pixel lost from the aircraft silhouette when the indicated part is hidden.
+The maps follow the intact aircraft and show the central 64 × 64 pixels at 5×.
+Use the parts menu to inspect the original captures. The maps and counts stay fixed for each pose.</p>
+<table>
+<thead><tr><th>Camera</th><th>Part</th><th>Min pixels</th><th>Median</th><th>Max</th><th>Poses with 0</th><th>Poses with 1</th></tr></thead>
+<tbody></tbody>
+</table>
+<p>A pixel must differ by at least 8 levels in one RGB channel from both the field and the view without that part.
+The view without the part must match the field within that threshold. Surfaces that overlap the fuselage can contribute colour without adding to the silhouette.</p>
+</section>
 <section id="summary" hidden>
 <h2>All 60 poses</h2>
 <p>Changed pixels differ from the background by at least 8 levels in one colour channel.
@@ -71,11 +90,62 @@ const alternate = samples.filter(r => r.paint === "honeybee");
 if (alternate.length) paints.push(alternate);
 const get = id => document.getElementById(id);
 const cards = Array.from(document.querySelectorAll("article"));
+const maps = SILHOUETTE_MAPS;
+if (maps.length) {
+    document.querySelector("h1").textContent = "Wings and tail at 100 metres";
+    document.querySelector("header").textContent += "  /  " + ACTIVE_SAMPLES + " samples per pixel";
+    document.querySelector("header").insertAdjacentHTML("beforeend",
+        ' &nbsp; / &nbsp; <a href="orientation.html">Try 18 orientation questions</a>');
+    get("parts").hidden = get("shapes").hidden = false;
+    get("parts").onchange = () => show(index);
+    for (const card of cards) {
+        card.insertAdjacentHTML("beforeend", '<canvas width="64" height="64" style="width:320px" aria-label="Silhouette at 5×"></canvas><div class="counts"></div>');
+    }
+    const paired = MSAA_COMPARISON;
+    if (paired.length) {
+        const head = document.querySelector("#shapes thead tr");
+        for (const label of ["More", "Same", "Fewer"]) {
+            head.appendChild(document.createElement("th")).textContent = label;
+        }
+        get("shapes").querySelector("p").textContent +=
+            " The last three columns count poses where ACTIVE_SAMPLES× MSAA gave more, the same or fewer silhouette pixels than the DEFAULT_SAMPLES× default.";
+    }
+    for (const row of SILHOUETTE_SUMMARY) {
+        const tr = document.querySelector("#shapes tbody").insertRow();
+        const camera = {desktop: "Desktop", left: "Left eye", right: "Right eye"}[row.view];
+        for (const value of [camera, row.part, row.minimum, row.median, row.maximum, row.zero, row.one]) {
+            tr.insertCell().textContent = value;
+        }
+        const delta = paired.find(d => d.view === row.view && d.part === row.part);
+        if (delta) {
+            for (const count of [delta.more, delta.same, delta.fewer]) tr.insertCell().textContent = count;
+        }
+    }
+}
+
+function showMap(card, row, points) {
+    const ctx = card.querySelector("canvas").getContext("2d");
+    const [x, y] = row.center_px;
+    ctx.fillStyle = "#081319";
+    ctx.fillRect(0, 0, 64, 64);
+    for (const part of ["wing", "tail"]) {
+        ctx.fillStyle = part === "wing" ? "#63e8ff" : "#ffbd59";
+        for (const offset of points[part]) {
+            ctx.fillRect(offset % 320 - x + 32, Math.floor(offset / 320) - y + 32, 1, 1);
+        }
+    }
+    card.querySelector(".counts").innerHTML = '<span class="wing">Wing · ' + row.wing_silhouette_px +
+        ' px</span> &nbsp; <span class="tail">Tail · ' + row.tail_silhouette_px + ' px</span>';
+    if ("default_wing_silhouette_px" in row) {
+        card.querySelector(".counts").append(document.createElement("br"),
+            "DEFAULT_SAMPLES× default · Wing " + row.default_wing_silhouette_px + " px · Tail " + row.default_tail_silhouette_px + " px");
+    }
+}
 if (alternate.length) {
     document.querySelector("h1").textContent = "Factory vs Honeybee at 100 metres";
     get("summary").hidden = false;
     for (const row of PAIRED_COUNTS) {
-        const tr = document.querySelector("tbody").insertRow();
+        const tr = document.querySelector("#summary tbody").insertRow();
         const camera = {desktop: "Desktop", left: "Left eye", right: "Right eye"}[row.view];
         const metric = row.metric === "strong_px" ? "Strong" : "Changed";
         for (const value of [camera, metric, row.factory_median, row.honeybee_median, row.more, row.same, row.fewer]) {
@@ -89,10 +159,10 @@ if (alternate.length) {
 const images = new Map();
 let index = 0, playing = false, hidden = false, detail = false, last = 0, animation;
 
-function path(i, view, empty, paint) {
+function path(i, view, empty, paint, prefix = "") {
     const n = String(i).padStart(2, "0");
     const tag = view === 0 ? (empty ? "empty-" : "pilot-") + n : (empty ? "arc-before" : "arc-" + n);
-    return (paint && !empty ? "honeybee-" : "") + tag + "-CAPTURE_PID-" + (view === 2 ? 1 : 0) + ".png";
+    return (empty ? "" : paint ? "honeybee-" : prefix) + tag + "-CAPTURE_PID-" + (view === 2 ? 1 : 0) + ".png";
 }
 
 function show(i) {
@@ -102,7 +172,8 @@ function show(i) {
         paints.forEach((rows, p) => {
             const row = rows[3 * index + v];
             const element = card.querySelectorAll("img")[p];
-            element.src = path(index, v, hidden, p);
+            element.src = path(index, v, hidden, p, get("parts").value);
+            if (maps.length) showMap(card, row, maps[3 * index + v]);
             const [x, y] = row.center_px;
             element.style.transform = detail ? "scale(4) translate(" + (50 - 100*x/320) + "%," + (50 - 100*y/192) + "%)" : "";
             const label = alternate.length ? (p ? "Honeybee" : "Factory") : "";
@@ -155,6 +226,7 @@ document.addEventListener("visibilitychange", pause);
 for (let i = 0; i < 60; i++) {
     for (let v = 0; v < 3; v++) {
         const files = [path(i, v, true, 0), ...paints.map((_, p) => path(i, v, false, p))];
+        if (maps.length) files.push(path(i, v, false, 0, "no-wing-"), path(i, v, false, 0, "no-tail-"));
         for (const file of files) {
             if (images.has(file)) continue;
             const img = new Image();

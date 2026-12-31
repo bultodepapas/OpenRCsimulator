@@ -4,6 +4,7 @@ extends "h1_material_identity_probe.gd"
 const ENABLE := 8
 const FAIL_UPLOAD := 16
 const FAIL_BUILD := 32
+const CAPACITY := 4096 # OPENRC_RT_SURFACE_CAPACITY
 const SAMPLE_RAYS := 5
 const RESULT_BYTES := 32
 const MOTION_FRAMES := 6
@@ -91,7 +92,7 @@ func _run() -> void:
 	for i in 3:
 		_sample("upload_%d" % i, "upload_failed", 0, 0, COLORS[0], ENABLE if i == 2 else -1)
 		await process_frame
-	await _settle()
+	# Inspect the first draw after the failed write, before another update can mask it.
 	_sample("upload_recovered", "ready", 2, 1, COLORS[2], ENABLE | FAIL_BUILD)
 	_moving.position.x = 4
 	_moving.material_override = _mats[0]
@@ -100,8 +101,9 @@ func _run() -> void:
 	for i in 3:
 		_sample("build_%d" % i, "build_failed", 2, 1, COLORS[2], ENABLE if i == 2 else -1)
 		await process_frame
-	await _settle()
 	_sample("build_recovered", "ready", 4, 0, COLORS[4])
+	await _capacity_boundary()
+
 	# Each dispatch should see a different packed colour and position, including slot reuse.
 	for frame in MOTION_FRAMES:
 		var x := 2 if frame % 2 == 0 else 4
@@ -150,6 +152,38 @@ func _run() -> void:
 	RenderingServer.force_sync()
 	_check_results()
 	_finish()
+
+
+func _capacity_boundary() -> void:
+	# Two marked instances plus one surface per batch item. Keep the filler
+	# away from the five measured rays and reuse a resident BLAS.
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = _retirable
+	batch.instance_count = CAPACITY - 2
+	for i in batch.instance_count:
+		batch.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(20 + i % 64, i / 64.0, 0)))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = batch
+	root.add_child(node)
+	_mark(node, 2)
+	# Resizing a MultiMesh or changing its material dirties its surfaces.
+	# Warm the replacement first, then change only the caster membership.
+	var replacement := MeshInstance3D.new()
+	replacement.mesh = _retirable
+	replacement.material_override = _mats[1]
+	root.add_child(replacement)
+	await _settle()
+	_sample("at_capacity", "ready", 4, 0, COLORS[4])
+	_mark(replacement, 2)
+	await process_frame
+	_sample("overflow", "capacity_exceeded", -1, -1, 0)
+	RenderingServer.call(&"instance_set_openrc_rt_caster", _moving.get_instance(), false)
+	await process_frame
+	_sample("capacity_recovered", "ready", 0, 1, COLORS[2])
+	replacement.free()
+	node.free()
+	RenderingServer.call(&"instance_set_openrc_rt_caster", _moving.get_instance(), true)
 
 
 func _switch_world(scenario: RID, original: RID) -> void:
@@ -229,7 +263,8 @@ func _on_sample(ticket: int, next_flags: int) -> void:
 	var status: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
 	var tlas: RID = status.get("material_probe_tlas", RID())
 	var table: RID = status.get("material_probe_table", RID())
-	var shot := {"ticket": ticket, "attempt": int(status.get("material_probe_attempt", -1)),
+	var shot := {"ticket": ticket, "tlas_instances": int(status.get("tlas_instances", -1)),
+			"attempt": int(status.get("material_probe_attempt", -1)),
 			"generation": int(status.get("material_probe_generation", -1)), "count": int(status.get("material_probe_count", -1)),
 			"result": str(status.get("material_probe_result", "unknown")),
 			"has_tlas": tlas.is_valid(), "has_table": table.is_valid(), "debug_flags": int(status.get("debug_flags", 0))}
@@ -245,7 +280,7 @@ func _on_sample(ticket: int, next_flags: int) -> void:
 		shot.error = "Renderer does not advertise transactional publication"
 		call_deferred("_deliver", shot, PackedByteArray())
 		return
-	if not tlas.is_valid() or not table.is_valid() or shot.count <= 0 or shot.count > 4096:
+	if not tlas.is_valid() or not table.is_valid() or shot.count <= 0 or shot.count > CAPACITY:
 		call_deferred("_deliver", shot, PackedByteArray())
 		return
 	var output := _rd.storage_buffer_create(SAMPLE_RAYS * RESULT_BYTES)
@@ -329,19 +364,26 @@ func _check_results() -> void:
 				"moving_color": request.color, "anchor_x": 1, "anchor_material": "%016x" % _mats[2].get_rid().get_id()}
 		_report.captures.append(shot)
 		var consecutive := str(request.label).begins_with("motion_") or str(request.label) in [
-				"upload_1", "upload_2", "build_1", "build_2", "retired_1", "retired_2"]
+				"upload_1", "upload_2", "upload_recovered", "build_1", "build_2", "build_recovered",
+				"overflow", "capacity_recovered", "retired_1", "retired_2"]
 		var ok: bool = not shot.has("error") and shot.attempt > last_attempt and (not consecutive or shot.attempt == last_attempt + 1)
 		last_attempt = shot.attempt
-		if request.result == "empty":
-			ok = ok and shot.result == "empty" and shot.generation == 0 and shot.count == 0 \
+		if request.result in ["empty", "capacity_exceeded"]:
+			var instances := CAPACITY + 1 if request.result == "capacity_exceeded" else 0
+			ok = ok and shot.result == request.result and shot.tlas_instances == instances \
+					and shot.generation == 0 and shot.count == 0 \
 					and not shot.has_tlas and not shot.has_table and shot.samples.is_empty()
 		elif request.result == "absent":
 			ok = ok and (int(shot.debug_flags) & FAIL_BUILD) != 0 and shot.generation == 0 and shot.count == 0 \
 					and not shot.has_tlas and not shot.has_table and shot.samples.is_empty()
 		else:
 			var ready: bool = request.result == "ready"
+			var rows := 2 if request.x >= 0 else 1
+			if request.label in ["at_capacity", "capacity_recovered"]:
+				rows = CAPACITY
+				ok = ok and shot.tlas_instances == rows
 			ok = ok and shot.result == request.result and shot.has_tlas and shot.has_table and shot.samples.size() == SAMPLE_RAYS \
-					and shot.count == (2 if request.x >= 0 else 1) and shot.generation > 0
+					and shot.count == rows and shot.generation > 0
 			if ready:
 				ok = ok and shot.generation == shot.attempt and shot.generation > last_generation
 				last_generation = shot.generation

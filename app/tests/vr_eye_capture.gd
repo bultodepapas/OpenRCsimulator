@@ -31,6 +31,7 @@ void main() {
 """
 
 var _views := 2
+var _expected_samples := 0
 var _crop := Rect2i()
 var _sent := false
 var _tag := "vr"
@@ -49,6 +50,8 @@ static func capture(camera: Camera3D, tag := "vr", crop := Rect2i(), mono := fal
 		return false
 	var probe := preload("vr_eye_capture.gd").new()
 	probe._tag = tag
+	if OS.get_environment("OPENRC_VR_VISIBILITY") == "silhouette":
+		probe._expected_samples = 1 << camera.get_viewport().msaa_3d
 	probe._views = 1 if mono else 2
 	probe._crop = crop
 	var compositor := Compositor.new()
@@ -71,6 +74,12 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	if buffers == null or buffers.get_view_count() != _views:
 		return
 	var rd := RenderingServer.get_rendering_device()
+	# Inspect the multisampled target before reading the resolved preview.
+	if _expected_samples > 0:
+		var target := buffers.get_color_texture(buffers.get_msaa_3d() != RenderingServer.VIEWPORT_MSAA_DISABLED)
+		if not target.is_valid() or (1 << rd.texture_get_format(target).samples) != _expected_samples:
+			push_error("VR_PROBE colour target sample count differs from the viewport")
+			return
 	var color := buffers.get_color_layer(0) if _views == 1 else buffers.get_color_texture()
 	var format := rd.texture_get_format(color)
 	var size := Vector2i(format.width, format.height)
@@ -136,6 +145,8 @@ func _save(bytes: PackedByteArray, size: Vector2i) -> void:
 			return
 		print("VR_PROBE ", "" if _tag == "vr" else _tag + "_", "eye=", view, " size=", size,
 			" file=", ProjectSettings.globalize_path(path))
+	if _expected_samples > 0:
+		print("VR_PROBE target tag=", _tag, " samples=", _expected_samples)
 	_ok = true
 
 

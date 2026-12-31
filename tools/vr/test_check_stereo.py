@@ -106,25 +106,35 @@ class StereoTests(unittest.TestCase):
                 check_visibility.verify(self.folder)
             path.write_bytes(saved)
 
-    def moving(self, paired=False):
+    def moving(self, paired=False, silhouette=False):
         log = self.capture()
         xr, _ = check_stereo.diagnostics(log)
         with log.open("a") as output:
+            if silhouette:
+                print("VR_PROBE silhouette_msaa original=4 requested=8 active=8", file=output)
+                print("VR_PROBE target tag=vr samples=4", file=output)
+                print("VR_PROBE target tag=lean samples=4", file=output)
+                print("VR_PROBE silhouette factory manifest=" + "b" * 64 +
+                      " groups=" + json.dumps(check_moving.GROUPS), file=output)
             if paired:
                 print("VR_PROBE paint pair=factory,honeybee tier=low manifest=" + "c" * 64, file=output)
             print("VR_PROBE roll origin=(0, 80) desktop=(1920, 1080) span=1.5", file=output)
 
             def crop(tag, eye, center=None, index=0):
-                desktop = tag.removeprefix("honeybee-").startswith(("empty-", "pilot-"))
+                desktop = "pilot-" in tag or tag.startswith("empty-")
                 size = (1920, 1080) if desktop else (320, 352)
                 image = Image.new("RGB", (320, 192), (180, 190, 210 - eye))
                 if center:
                     x, y = center
                     color = (120 + index, 170, 210) if tag.startswith("honeybee-") else (index, 20, 40)
-                    image.paste(color, (x - 2, y - 1, x + 3, y + 1))
+                    left = x if tag.startswith("no-wing-") else x - 2
+                    right = x + 2 if tag.startswith("no-tail-") and index else x + 3
+                    image.paste(color, (left, y - 1, right, y + 1))
                 path = self.profile / f"{tag}-123-{eye}.png"
                 image.save(path)
                 print(f"VR_PROBE {tag}_eye={eye} size={size} file={path}", file=output)
+                if silhouette and eye == 0:
+                    print(f"VR_PROBE target tag={tag} samples=8", file=output)
 
             for eye in range(2):
                 crop("arc-before", eye)
@@ -132,17 +142,110 @@ class StereoTests(unittest.TestCase):
             for i in range(60):
                 crop(f"empty-{i:02}", 0)
                 crop(f"pilot-{i:02}", 0, (160, 96), i)
+                if silhouette:
+                    for prefix in check_moving.GROUPS:
+                        crop(f"{prefix}pilot-{i:02}", 0, (160, 96), i)
                 if paired:
                     crop(f"honeybee-pilot-{i:02}", 0, (160, 96), i)
                 for eye in range(2):
                     pose = dict(azimuth=3 + 12 * i / 59, elevation=2.3)
                     x, y = check_visibility.project(xr, eye, pose, 100)
                     crop(f"arc-{i:02}", eye, (x, y - 80), i)
+                    if silhouette:
+                        for prefix in check_moving.GROUPS:
+                            crop(f"{prefix}arc-{i:02}", eye, (x, y - 80), i)
                     if paired:
                         crop(f"honeybee-arc-{i:02}", eye, (x, y - 80), i)
                 print(f"VR_PROBE roll frame={i} range=100 fov=30.21915", file=output)
             print("VR_PROBE moving complete tick=0 frames=60", file=output)
         return log
+
+    def test_silhouette_measures_lost_area_in_each_eye(self):
+        log = self.moving(silhouette=True)
+        result = check_moving.verify(self.folder)
+        self.assertEqual((len(result["sources"]), len(result["samples"])), (604, 180))
+        self.assertEqual(len(result["silhouette_summary"]), 6)
+        self.assertEqual(result["msaa"], dict(original=4, requested="8", active=8))
+        for summary in result["silhouette_summary"]:
+            expected = (4, 0) if summary["part"] == "wing" else (2, 1)
+            self.assertEqual((summary["median"], summary["zero"]), expected)
+        for row in result["samples"]:
+            self.assertEqual(row["tail_silhouette_px"], 2 if row["frame"] else 0)
+            self.assertEqual(row["wing_silhouette_px"], 4)
+        self.assertEqual(result["silhouette_maps"][0]["wing"], [95*320+158, 95*320+159, 96*320+158, 96*320+159])
+        out = self.folder / "viewer"
+        check_moving.write_report(self.folder, out, result)
+        self.assertEqual(len(list(out.glob("*.png"))), 604)
+        self.assertNotIn("SILHOUETTE_", (out / "index.html").read_text(encoding="utf-8"))
+        exercise = (out / "orientation.html").read_text(encoding="utf-8")
+        cases = json.loads(exercise.split("const cases = ")[1].split(";")[0])
+        self.assertEqual(len(cases), 18)
+        for view in check_moving.VIEWS:
+            group = [c for c in cases if c["view"] == view]
+            self.assertEqual([c["bank"] for c in group], [0, 6, 174, 180, 186, 354])
+            self.assertEqual([c["answer"] for c in group], ["upright"] * 2 + ["inverted"] * 3 + ["upright"])
+            for case in group:
+                self.assertIn(case["image"], result["sources"])
+                self.assertTrue(case["image"].startswith("pilot-" if view == "desktop" else "arc-"))
+                self.assertTrue(case["image"].endswith("-1.png" if view == "right" else "-0.png"))
+        text = log.read_text()
+        for original, wrong in (("tag=lean samples=4", "tag=lean samples=8"),
+                                ("tag=arc-42 samples=8", "tag=arc-42 samples=4"),
+                                ("requested=8", "requested=default")):
+            log.write_text(text.replace(original, wrong))
+            with self.assertRaisesRegex(ValueError, "MSAA|sample counts"):
+                check_moving.verify(self.folder)
+        log.write_text(text.replace("wing_frame_left", "wrong-part"))
+        with self.assertRaisesRegex(ValueError, "wing and tail"):
+            check_moving.verify(self.folder)
+        log.write_text(text.replace("no-tail-arc-00_eye=1", "discarded"))
+        with self.assertRaisesRegex(ValueError, "Missing or duplicated"):
+            check_moving.verify(self.folder)
+
+    def test_msaa_comparison_requires_matching_pack_and_cameras(self):
+        log = self.moving(silhouette=True)
+        baseline = self.folder
+        log.write_text(log.read_text().replace("requested=8 active=8", "requested=default active=4")
+                       .replace("samples=8", "samples=4"))
+        trial_log = self.moving(silhouette=True)
+        for folder in (baseline, self.folder):
+            (folder / "inputs.json").write_text(json.dumps({"pack": "f" * 64}))
+        path = self.profile / "no-wing-pilot-00-123-0.png"
+        with Image.open(path) as omitted:
+            omitted.putpixel((160, 95), (180, 190, 210))
+            omitted.save(path)
+        trial = check_moving.verify(self.folder, baseline)
+        self.assertEqual([r["same"] for r in trial["msaa_comparison"]], [59] + [60] * 5)
+        self.assertEqual(trial["msaa_comparison"][0]["more"], 1)
+        self.assertEqual(trial["samples"][0]["default_wing_silhouette_px"], 4)
+        self.assertEqual(trial["samples"][0]["wing_silhouette_px"], 5)
+        original = check_moving.verify(baseline)
+        with self.assertRaisesRegex(ValueError, "different MSAA"):
+            check_moving.compare_msaa(baseline, original, baseline, original)
+        trial_log.write_text(trial_log.read_text().replace("0.064", "0.065"))
+        with self.assertRaisesRegex(ValueError, "camera settings"):
+            check_moving.compare_msaa(baseline, original, self.folder, trial)
+        trial_log.write_text(trial_log.read_text().replace("0.065", "0.064"))
+        (self.folder / "inputs.json").write_text(json.dumps({"pack": "a" * 64}))
+        with self.assertRaisesRegex(ValueError, "input files"):
+            check_moving.compare_msaa(baseline, original, self.folder, trial)
+
+    def test_part_occlusion_is_not_silhouette_and_camera_drift_fails(self):
+        background = Image.new("RGB", (96, 96))
+        full = background.copy()
+        full.paste((10, 0, 0), (46, 48, 50, 49))
+        hidden = full.copy()
+        hidden.putpixel((46, 48), (0, 0, 0))  # exposed background
+        hidden.putpixel((47, 48), (0, 0, 16))  # fuselage still present
+        hidden.putpixel((48, 48), (7, 0, 0))  # below-threshold change
+        result, indices = check_moving.component(background, full, hidden, (48, 48))
+        self.assertEqual(result, dict(silhouette_px=1, changed_px=2))
+        self.assertEqual(indices, [96 * 48 + 46])
+        hidden.putpixel((0, 0), (8, 0, 0))
+        with self.assertRaisesRegex(ValueError, "outside"):
+            check_moving.component(background, full, hidden, (48, 48))
+        with self.assertRaisesRegex(ValueError, "entire aircraft"):
+            check_moving.component(background, full, background, (48, 48))
 
     def test_factory_and_honeybee_share_controls_and_preserve_paint_identity(self):
         log = self.moving(paired=True)

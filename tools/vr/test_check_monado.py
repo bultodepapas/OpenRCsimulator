@@ -25,6 +25,21 @@ class EditionTests(unittest.TestCase):
             check_monado.main()
         self.assertEqual(error.exception.code, 2)
 
+    def test_msaa_is_limited_to_silhouette_capture(self):
+        args = ["check_monado", "--godot", "godot", "--pack", "private.exe", "--moving",
+                "--msaa", "8", "--backend", "gdscript_reference"]
+        with patch("sys.argv", args), patch("sys.stderr"), self.assertRaises(SystemExit) as error:
+            check_monado.main()
+        self.assertEqual(error.exception.code, 2)
+
+    def test_silhouette_requires_its_own_moving_capture(self):
+        for extra in ([], ["--moving", "--compare-honeybee"]):
+            args = ["check_monado", "--godot", "godot", "--pack", "private.exe", "--silhouette",
+                    "--backend", "gdscript_reference", *extra]
+            with patch("sys.argv", args), patch("sys.stderr"), self.assertRaises(SystemExit) as error:
+                check_monado.main()
+            self.assertEqual(error.exception.code, 2)
+
     def test_moving_needs_the_pack_and_a_separate_run(self):
         for extra in ([], ["--visibility", "--pack", "private.exe"]):
             args = ["check_monado", "--godot", "godot", "--moving", "--backend", "gdscript_reference", *extra]

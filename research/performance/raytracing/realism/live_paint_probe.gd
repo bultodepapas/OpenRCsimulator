@@ -12,7 +12,7 @@ class Flight extends "res://main.gd":
 		printerr("D.3: ", message)
 		get_tree().quit(2)
 
-	func _snapshot(folder: String, label: String, report: Dictionary) -> bool:
+	func _snapshot(folder: String, label: String, report: Dictionary, expect_layer := true) -> bool:
 		for draw in 12:
 			await RenderingServer.frame_post_draw
 		var flight := _ray_tracing_status()
@@ -21,7 +21,7 @@ class Flight extends "res://main.gd":
 		if flight.state != "ACTIVE" or not flight.engine_owns_casters or not flight.owns_aircraft \
 				or receipt.get("effective_quality") != "maximum" or receipt.get("effective_mode") != "full" \
 				or not receipt.get("paint_layer_bound", false) or not engine.get("active", false) \
-				or engine.debug_flags != RayTracingSession.COMBINED or engine.get("baked_albedo_instances", 0) <= 0 \
+				or engine.debug_flags != RayTracingSession.COMBINED or (engine.get("baked_albedo_instances", 0) > 0) != expect_layer \
 				or engine.material_probe_generation != engine.material_probe_attempt or engine.pending_builds != 0:
 			_fail("No current saved Maximum paint publication at " + label + " " + str(receipt))
 			return false
@@ -39,7 +39,7 @@ class Flight extends "res://main.gd":
 			"pose": var_to_bytes([_camera.global_transform, _camera.fov, _airplane.root.global_transform,
 				_sun.global_transform, _sun.light_energy, _env.tonemap_exposure]).hex_encode()}
 		for key in ["baked_albedo_instances", "albedo_overflow_instances", "normal_map_instances", "roughness_map_instances",
-				"material_probe_generation", "lit_instances", "tlas_instances", "debug_flags"]:
+				"material_probe_generation", "resident_albedos", "ambient_samples", "specular_samples", "frame_index", "lit_instances", "tlas_instances", "debug_flags"]:
 			row[key] = engine[key]
 		report.frames[label] = row
 		return true
@@ -102,8 +102,12 @@ class Flight extends "res://main.gd":
 		get_tree().quit(0 if report.stable and report.visible_change else 1)
 
 
+func _new_flight() -> Flight:
+	return Flight.new()
+
+
 func _initialize() -> void:
-	var flight := Flight.new()
+	var flight := _new_flight()
 	var args := flight._user_args()
 	var out := str(args.get("out", ""))
 	flight.display_file = out.get_base_dir().path_join("settings.cfg.display")

@@ -147,6 +147,28 @@ The [probe](probe_edition_pack.gd) builds two inspection models through the norm
 
 The JSON and CSV give 360 measurements across both paints, three views and 60 poses. The checker rejects missing or repeated images and changes outside the measurement window. The report counts pixels with an absolute difference of at least 8 levels in any RGB channel and repeats the count at the [stricter 64-level threshold](../../research/performance/README.md#1080p-stik-roll). Read the paired totals per view. A change in pixel counts alone cannot justify a new default paint.
 
+### Measure wing and tail silhouettes
+
+Append `--moving --silhouette` to the [Linux pack command](#render-the-windows-game-data-on-linux). Leave the factory paint and original anti-aliasing active. After the run, use the [moving checker](#compare-a-moving-aircraft-with-desktop-auto-zoom) with `--report`. Open `index.html` and switch between the intact aircraft, **Without wings** and **Without tail surfaces**. The maps show the same pose at 5× magnification. The 4× inspection button only affects the source images.
+
+At each pose the [external probe](probe_edition_pack.gd) draws three copies in turn, using the same model manifest and transform. One copy hides both wing frames, including ailerons. Another hides the horizontal stabiliser, elevator hinge, fin, ventral fin and rudder hinge. The fuselage and tail skid remain. The parked aircraft and the flight state stay untouched.
+
+The [checker](check_moving.py) uses the same difference threshold of 8 levels in any 8-bit RGB channel for three comparisons within a 64 × 64 window. For each part, `changed_px` counts differences between the intact and omitted views. Of those pixels, `silhouette_px` counts only those where the intact image differs from the background and the omitted image matches it below the threshold. This excludes changes that reveal another aircraft surface. A zero is a valid observation at a particular angle. The checker rejects a group that never changes the image anywhere in a camera’s roll. The camera summaries give the minimum, median and maximum silhouette counts and the number of poses with zero or one pixel.
+
+To isolate multisample anti-aliasing, repeat the silhouette run with the same pack and add `--msaa 2`, `--msaa 4` or `--msaa 8`. Use a different report directory. The override applies to both cameras during inspection. The [capture helper](../../app/tests/vr_eye_capture.gd) checks the colour buffer sample count on every readback, including the initial menu and the lean after restoration. Compare the same frames, cameras and backgrounds. A difference in image coverage alone says nothing about frame pacing or pilot recognition.
+
+Pass both raw capture directories to the checker to count poses with more, equal or fewer silhouette pixels for each part and camera. It verifies both runs and requires matching input hashes, XR diagnostics, model manifest and camera logs. The paired counts are also saved in `measurements.json`.
+
+```sh
+python3 -m tools.vr.check_moving /path/to/msaa-run --baseline /path/to/default-run --report /path/to/new-msaa-comparison
+```
+
+#### Practise upright and inverted recognition
+
+Open `orientation.html` directly before studying the roll. Select **Show aircraft** for each still and choose **Upright**, **Inverted** or **Unsure**. The page shuffles 18 intact views, centres each on the aircraft and hides the camera labels and answers until the end. Use **Save answers and times** to keep a local CSV before leaving the page. Nothing is uploaded.
+
+Each camera contributes the same six poses, at level and inverted flight and 6° to either side. The 128 × 128 crops use one CSS pixel per source pixel. The desktop zoom, changing scenery and repeated poses can give clues. Browser timing includes display and input delays. Use this exercise for practice only. Keep the blinded moving clips, target display and headset trials separate.
+
 ### Measure a saved stereo pair
 
 Use Python with Pillow for the [offline checker](check_stereo.py) and the managed Windows worker. Keep the source probe's log and `profile` together. The Linux example requires the second pair during the lean. The Windows example checks the initial pair.

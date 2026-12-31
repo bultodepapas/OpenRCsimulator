@@ -7,7 +7,7 @@ extends "../r0b_hit_color_probe.gd"
 const PACKED := 2 | 8 | 64 # Disable quad pooling, keep the H1 publication and H2a streams.
 const LIT := PACKED | 128
 const DIRECT := LIT | 256
-const ARMS := ["off", "packed", "occluded", "lit", "direct", "sky", "zero_direct", "emitter", "coat", "masked", "half_shadow"]
+const ARMS := ["off", "packed", "occluded", "lit", "direct", "sky", "zero_direct", "emitter", "coat", "masked", "half_shadow", "fixed_face"]
 const TARGETS := ["red_reflection", "white_reflection"]
 
 
@@ -174,6 +174,11 @@ func _begin_mode(mode: String) -> void:
 	_sun.shadow_opacity = 0.5 if arm == "half_shadow" else 1.0
 	_sun.light_cull_mask = 1 if arm == "masked" else 0xfffff
 	_red.layers = 4 if arm == "masked" else 1
+	# Keep the camera-facing colour constant while the hidden blocker moves.
+	# The secondary query still shades the packed red albedo at the hit.
+	if arm == "fixed_face" or mode == "repeat_lit":
+		var material := _red.material_override as StandardMaterial3D
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if arm == "fixed_face" else BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	_camera.cull_mask = 1 | 4
 	_polished.clearcoat_enabled = arm == "coat"
 	_polished.clearcoat = 0.5
@@ -183,7 +188,7 @@ func _begin_mode(mode: String) -> void:
 	_flags = LIT
 	if arm == "packed":
 		_flags = PACKED
-	elif arm in ["direct", "zero_direct", "masked", "half_shadow"]:
+	elif arm in ["direct", "zero_direct", "masked", "half_shadow", "fixed_face"]:
 		_flags = DIRECT
 	RenderingServer.call(&"openrc_rt_set_debug_flags", _flags)
 
@@ -261,6 +266,12 @@ func _checks() -> Dictionary:
 	var full_delta := _red_linear("lit") - _red_linear("blocked_lit")
 	checks.direct_extinguished = {"ok": direct > 0.002 and absf(hidden) <= 0.01 * direct,
 			"direct": direct, "blocked": hidden}
+	checks.fixed_source = _stable_rgb("fixed_face", "blocked_fixed_face", "red_face")
+	var fixed := _red_linear("fixed_face") - _red_linear("occluded")
+	var blocked_fixed := _red_linear("blocked_fixed_face") - _red_linear("blocked_occluded")
+	checks.fixed_source_shadow = {"ok": _rgb("fixed_face", "red_face").x > 0.1
+			and absf(fixed - direct) <= 0.01 * direct and absf(blocked_fixed) <= 0.01 * direct,
+			"direct": fixed, "blocked": blocked_fixed}
 	checks.single_direct_term = {"ok": absf(full_delta - direct) <= 0.01 * direct,
 			"full_delta": full_delta, "direct": direct}
 	# Calibrate the receiver with known emitted radiance. Godot scales the directional

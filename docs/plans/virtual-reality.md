@@ -10,7 +10,7 @@
 
 **X-PERC-9.3c · Headset-free visibility check.** In the [static stereo comparison](../research/virtual-reality/2026-12-29-interactive.md#aircraft-visibility-at-three-distances), the stock aircraft measured 9–11 pixels wide at 100 m. At 200 m, two low banked views changed only two pixels each in the left eye. The [two-second roll at 100 m](../research/virtual-reality/2026-12-29-interactive.md#matched-desktop-and-stereo-roll-at-100-m) measured 25–27 pixels across with desktop auto-zoom and 9–11 in each simulated eye. Keep the blinded orientation trial, headset comfort and physical controls open.
 
-**X-PERC-9.4c · First finish comparison.** The [Honeybee test](../research/virtual-reality/2026-12-29-interactive.md#factory-and-honeybee-paint-at-100-m) improved desktop contrast at every pose. Both paints had a median of 10 high-contrast pixels per simulated eye. Keep factory paint as the control. Next, inspect how well the wing and tail shapes survive the roll, then vary anti-aliasing separately. Repeat the same poses and compare both eyes before adding visual aids.
+**X-PERC-9.4c · Aircraft visibility at 100 m.** The [Honeybee test](../research/virtual-reality/2026-12-29-interactive.md#factory-and-honeybee-paint-at-100-m) improved desktop contrast at every pose. Both paints had a median of 10 high-contrast pixels per simulated eye. The [factory silhouette test](../research/virtual-reality/2026-12-29-interactive.md#wing-and-tail-silhouettes-at-100-m) found a near-inverted pose where the wings added no outline pixels in either eye at 4× MSAA. The tail contributed in every pose. Next, repeat the same poses at 8× MSAA and compare both eyes before adding visual aids.
 
 ## Try the pilot station
 

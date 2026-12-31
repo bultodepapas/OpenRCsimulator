@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenRC Simulator VR · Orientation practice</title>
+<style>
+body {margin:5vh auto;max-width:42rem;padding:0 16px;background:#0c1921;color:#f5f7f8;font:16px/1.5 system-ui}
+header,a {color:#83e5cf}
+h1 {font-size:clamp(1.5rem,5vw,2.3rem)}
+figure {display:grid;place-items:center;margin:20px 0;background:#172b38;height:220px;border-radius:10px}
+canvas {image-rendering:pixelated}
+button {padding:10px 14px;font:inherit;color:#0c1921;background:#83e5cf;border:0;border-radius:6px;cursor:pointer}
+button:disabled {opacity:.45}
+fieldset {margin:0;padding:0;border:0}
+table {width:100%;text-align:left;font-variant-numeric:tabular-nums}
+td,th {padding:6px 0;border-bottom:1px solid #344855}
+</style>
+<header>OPENRC SIMULATOR VR &nbsp; / &nbsp; 100 METRES</header>
+<h1>Is the aircraft upright or inverted?</h1>
+<section id="practice">
+<p>Look at the centre of the image. Choose <strong>Unsure</strong> if you cannot tell.
+These 18 stills mix the desktop camera and two simulated eyes. Answers and camera labels stay hidden until the end.</p>
+<p>Keep browser zoom and the window size fixed. Each source pixel uses one CSS pixel.
+This page keeps your answers and approximate response times in memory until you leave.</p>
+<output id="status">Loading images…</output>
+<figure><canvas width="128" height="128" aria-label="Aircraft against the field at 100 metres"></canvas></figure>
+<button id="reveal" disabled>Show aircraft</button>
+<fieldset id="answers" hidden>
+<button value="upright">Upright</button>
+<button value="inverted">Inverted</button>
+<button value="unsure">Unsure</button>
+</fieldset>
+</section>
+<section id="results" hidden>
+<h2>Practice results · ACTIVE_SAMPLES samples per pixel</h2>
+<table>
+<thead><tr><th>Camera</th><th>Correct</th><th>Wrong</th><th>Unsure</th></tr></thead>
+<tbody></tbody>
+</table>
+<p>Each camera showed the same six poses. Repeated scenery can give clues. These scores describe this screen exercise only. Headset recognition still needs a pilot trial.</p>
+<a id="download" download="orientation.csv">Save answers and times</a> · <a href="index.html">Inspect the full roll</a>
+</section>
+<script>
+const cases = TRIAL_CASES;
+for (let i = cases.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cases[i], cases[j]] = [cases[j], cases[i]];
+}
+const get = id => document.getElementById(id);
+const context = document.querySelector("canvas").getContext("2d");
+const reveal = get("reveal"), answers = get("answers");
+const responses = [];
+let start;
+function ready() {
+    get("status").textContent = "Question " + (responses.length + 1) + " of " + cases.length;
+    reveal.hidden = false;
+    reveal.disabled = false;
+}
+Promise.all(cases.map(item => {
+    item.source = new Image();
+    item.source.src = item.image;
+    return item.source.decode();
+})).then(ready).catch(() => {get("status").textContent = "Missing image. Keep the report directory together."});
+reveal.onclick = () => {
+    reveal.hidden = true;
+    const {source, center: [x, y]} = cases[responses.length];
+    requestAnimationFrame(() => {
+        context.drawImage(source, x - 64, y - 64, 128, 128, 0, 0, 128, 128);
+        start = performance.now();
+        answers.hidden = false;
+    });
+};
+answers.onclick = event => {
+    if (answers.hidden || !event.target.value) return;
+    const item = cases[responses.length];
+    responses.push({...item, choice:event.target.value, ms:Math.round(performance.now() - start)});
+    answers.hidden = true;
+    context.clearRect(0, 0, 128, 128);
+    if (responses.length < cases.length) return ready();
+    get("practice").hidden = true;
+    get("results").hidden = false;
+    for (const [view, name] of Object.entries({desktop:"Desktop", left:"Left eye", right:"Right eye"})) {
+        const rows = responses.filter(r => r.view === view);
+        const correct = rows.filter(r => r.answer === r.choice).length;
+        const unsure = rows.filter(r => r.choice === "unsure").length;
+        const tr = document.querySelector("tbody").insertRow();
+        for (const value of [name, correct, rows.length - correct - unsure, unsure]) tr.insertCell().textContent = value;
+    }
+    const csv = ["question,msaa,view,image,bank_deg,answer,choice,response_ms"];
+    responses.forEach((r,i) => csv.push([i+1, ACTIVE_SAMPLES, r.view, r.image, r.bank, r.answer, r.choice, r.ms].join(",")));
+    get("download").href = URL.createObjectURL(new Blob([csv.join("\n") + "\n"], {type:"text/csv"}));
+};
+</script>
+</html>
