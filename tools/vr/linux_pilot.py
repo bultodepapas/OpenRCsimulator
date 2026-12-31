@@ -75,7 +75,7 @@ def qualify(editor, output, wrapper, receipt, backend, digest):
     exe = output / LINUX_EXE
     expected = binaries(output)
     subprocess.run([sys.executable, "-m", "tools.vr.flight_match", "--godot", editor,
-                    "--source", ROOT, "--pack", exe, "--replay-pack"], check=True)
+                    "--source", ROOT, "--pack", exe, "--replay-pack", "--replay-linux"], check=True)
     common = ["--wrapper", str(wrapper), "--backend", backend, "--expect-space", "stage"]
     flight = check_monado.main([*common, "--godot", str(editor), "--pack", str(exe), "--digest", digest])
     stereo = check_stereo.verify(flight, lean=True)

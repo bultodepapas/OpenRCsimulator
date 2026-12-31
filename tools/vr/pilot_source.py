@@ -26,19 +26,48 @@ def inputs_digest(files):
     return hashlib.sha256(data).hexdigest()
 
 
-def committed_inputs(root, commit, *, linux=False):
-    bridge = LINUX_BRIDGE if linux else BRIDGE
-    tree = subprocess.check_output(["git", "-C", str(root), "ls-tree", "-rlz", commit, "--", "app", *bridge])
-    files = {}
+def tracked(root, commit, *paths):
+    tree = subprocess.check_output(["git", "-C", str(root), "ls-tree", "-rlz", commit, "--", *paths])
     for line in tree.decode().split("\0")[:-1]:
         fields, name = line.split("\t", 1)
         mode, kind, blob, size = fields.split()
-        if kind != "blob" or mode not in {"100644", "100755"}:
+        if (kind != "blob" or mode not in {"100644", "100755"} or "\\" in name or ":" in name
+                or name.startswith("/") or ".." in name.split("/")):
             raise ValueError(f"Unexpected pilot source file {name}")
-        files[name] = [blob, int(size)]
+        yield name, mode, blob, int(size)
+
+
+def committed_inputs(root, commit, *, linux=False):
+    bridge = LINUX_BRIDGE if linux else BRIDGE
+    files = {name: [blob, size] for name, _, blob, size in tracked(root, commit, "app", *bridge)}
     if not {"app/project.godot", *bridge} <= files.keys():
         raise ValueError("Missing pilot project or bridge")
     return inputs_digest(files)
+
+
+def stage(root, receipt, target, *, linux=False):
+    """Materialize exact Git blobs without applying checkout filters or eol=crlf."""
+    commit = build_info(receipt)["commit"]
+    target.mkdir(parents=True, exist_ok=False)
+    with subprocess.Popen(["git", "-C", str(root), "cat-file", "--batch"],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as git:
+        for name, mode, blob, size in tracked(root, commit, "app", "assets/aircraft", "tools"):
+            git.stdin.write((blob + "\n").encode("ascii"))
+            git.stdin.flush()
+            if git.stdout.readline() != f"{blob} blob {size}\n".encode("ascii"):
+                raise ValueError(f"Missing source blob for {name}")
+            dest = target / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            data = git.stdout.read(size)
+            if len(data) != size or git.stdout.read(1) != b"\n":
+                raise ValueError(f"Incomplete source blob for {name}")
+            with dest.open("xb") as output:
+                output.write(data)
+            if mode == "100755":
+                dest.chmod(0o755)
+    if git.returncode:
+        raise ValueError("Git could not stage the pilot inputs")
+    check_inputs(target, receipt, linux=linux)
 
 
 def freeze(root, output, *, linux=False):
@@ -102,6 +131,10 @@ def check_inputs(root: Path, receipt: dict, *, imported=False, missing_uids=(), 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--linux", action="store_true", help="Bind the Linux bridge builder instead of Windows")
+    parser.add_argument("--stage", type=Path, help="Also write exact project, aircraft and tooling blobs to a new directory")
     parser.add_argument("output", type=Path, help="New directory outside the source checkout")
     args = parser.parse_args()
-    freeze(Path(__file__).resolve().parents[2], args.output.resolve(), linux=args.linux)
+    checkout = Path(__file__).resolve().parents[2]
+    freeze(checkout, args.output.resolve(), linux=args.linux)
+    if args.stage:
+        stage(checkout, json.loads((args.output / RECEIPT).read_bytes()), args.stage.resolve(), linux=args.linux)

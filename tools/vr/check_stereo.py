@@ -32,7 +32,11 @@ def panel_edges(image, xr, eye, label, shift=0.0):
                                      band.crop((1, 0, width, band.height)))
     pixels = gradient.load()
     strength = [median(sum(pixels[x, y]) for y in range(band.height)) for x in range(width - 1)]
-    mid = width // 2
+    # Wide asymmetric projections can put both edges on one side of the
+    # texture midpoint. Split at the projected panel centre in this eye.
+    mid = round(sum(expected) / 2)
+    if not 0 < expected[0] < mid < expected[1] < width:
+        raise ValueError(f"Clipped or reversed panel in {label}")
     found = [max(side, key=strength.__getitem__) for side in (range(mid), range(mid, width - 1))]
     # The gradient index is the pixel just before a rasterized edge.
     if not all(abs(x - target) < 2 and strength[x] > 0 for x, target in zip(found, expected)):

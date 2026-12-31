@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -47,6 +48,31 @@ class PilotSourceTests(unittest.TestCase):
         moved.unlink()
         with self.assertRaises(ValueError):
             pilot_source.check_inputs(self.root, self.receipt)
+
+    def test_stage_reads_committed_bytes_despite_checkout_conversions(self):
+        def git(*args):
+            return subprocess.check_output(["git", "-C", str(self.root), *args])
+
+        (self.root / ".gitattributes").write_bytes(b"*.json text eol=crlf\n")
+        plane = self.root / "app/data/aircraft/plane.json"
+        plane.parent.mkdir(parents=True)
+        plane.write_bytes(b"{}\r\n")
+        binding = self.root / "assets/aircraft/model-bindings.json"
+        binding.parent.mkdir(parents=True)
+        binding.write_bytes(b"[]\r\n")
+        git("init", "-q")
+        git("add", ".")
+        tree = git("write-tree").decode().strip()
+        receipt = dict(source=dict(self.source, commit=tree), inputs_sha256=pilot_source.committed_inputs(self.root, tree))
+        plane.write_bytes(b"uncommitted edit")
+        target = self.root / "staging"
+        pilot_source.stage(self.root, receipt, target)
+        self.assertEqual((target / plane.relative_to(self.root)).read_bytes(), b"{}\n")
+        self.assertEqual((target / binding.relative_to(self.root)).read_bytes(), b"[]\n")
+        self.assertEqual(plane.read_bytes(), b"uncommitted edit")
+        self.assertFalse((target / ".git").exists())
+        with self.assertRaises(FileExistsError):
+            pilot_source.stage(self.root, receipt, target)
 
     def test_only_expected_generated_files_are_allowed_after_import(self):
         for name in ("app/.godot/imported/demo.ctex", "app/native/vr_exit/.gdignore",

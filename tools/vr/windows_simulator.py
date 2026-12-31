@@ -174,19 +174,48 @@ def _scene_env(profile: Path) -> dict:
     return env
 
 
-def _simulator(folder: Path, eye_size=EYE_SIZE) -> None:
+# Horizontal angles for each eye in OpenXR Simulator 1.7.1, kHeadsetSpecs.
+# These are simulator inputs. No physical headset measurements are implied.
+PROFILES = {
+    "quest3": (64, (-54, 40), (-40, 54)),
+    "quest2": (64, (-52, 45), (-45, 52)),
+    "index": (63, (-54, 42.98), (-42.95, 54.06)),
+    "pico4": (64, (-52, 52), (-52, 52)),
+    "psvr2": (64, (-61.5, 43.45), (-43.45, 61.5)),
+}
+
+
+def _simulator(folder: Path, eye_size=EYE_SIZE, *, profile="quest3") -> None:
     folder.mkdir(parents=True)
     common.write_json(folder / "settings.json", {
-        "headset_profile": "quest3", "ipd_mm": 64, "render_width": eye_size[0], "render_height": eye_size[1],
+        "headset_profile": profile, "ipd_mm": PROFILES[profile][0],
+        "render_width": eye_size[0], "render_height": eye_size[1],
     })
 
 
-def _cold(exe: Path, out: Path, env: dict, *, check_spotter=False) -> dict:
+def _cold(exe: Path, out: Path, env: dict, *, check_spotter=False, profile="quest3") -> dict:
     from .windows_cold import drive
     cold = out / "cold"
     private = cold / COLD_SIMULATOR
-    _simulator(private)
+    _simulator(private, profile=profile)
     return drive(exe, cold, dict(env, SIMXR_DATA_DIR=str(private)), check_spotter=check_spotter)
+
+
+def _verify_profile(profile: str, xr: dict) -> dict:
+    """Refuse a silent fallback to default optics even if both images look plausible."""
+    ipd, left, right = PROFILES[profile]
+    measured = xr["eye_separation_m"] * 1000
+    matrices = xr["projections"]["args"]
+    if len(matrices) != 2 or not math.isclose(measured, ipd, abs_tol=0.05):
+        raise ValueError(f"Unexpected eye separation or view count for {profile}")
+    angles = []
+    for matrix, expected in zip(matrices, (left, right)):
+        p = matrix["args"]
+        actual = [math.degrees(math.atan2(p[8] + side, p[0])) for side in (-1, 1)]
+        if not all(math.isclose(a, b, abs_tol=0.05) for a, b in zip(actual, expected)):
+            raise ValueError(f"Unexpected horizontal projection for {profile}: {actual}")
+        angles.append(actual)
+    return dict(ipd_mm=measured, horizontal_degrees=angles)
 
 
 def _check_eyes(out: Path, evidence: dict) -> None:
@@ -259,11 +288,30 @@ def run_candidate(directory: Path) -> dict:
     if not isinstance(check_spotter, bool):
         raise ValueError("Expected a boolean check_spotter option")
     export = _cold(exe, out, env, check_spotter=check_spotter)
-    if windows_candidate.verify(ROOT, kits) != (exe, identity, pins):
-        raise ValueError("The VR candidate changed during the trial")
     result = dict(partition="vr-cold", runtime_sha256=SHA256, binaries=pins,
                   export=export, failed=[] if export["arrival"]["aligned"] else ["start panel"])
     _check_eyes(out, result)
+    profiles = ROOT / "tools/vr/pilot-profiles.json"
+    if profiles.is_file():
+        requested = json.loads(profiles.read_bytes())
+        if (not isinstance(requested, list) or not requested
+                or any(not isinstance(s, str) or s not in PROFILES or s == "quest3" for s in requested)
+                or len(set(requested)) != len(requested)):
+            raise ValueError("Expected distinct additional simulator profiles")
+        result["profiles"] = {}
+        for name in ["quest3", *requested]:
+            trial = out if name == "quest3" else out / name
+            run = export if trial == out else _cold(exe, trial, env, profile=name)
+            if trial != out:
+                failures = []
+                _check_eyes(trial, dict(export=run, failed=failures))
+                result["failed"].extend(f"{name} {error}" for error in failures)
+                if not run["arrival"]["aligned"] or run["backend"] != export["backend"]:
+                    result["failed"].append(f"{name} panel or backend")
+            xr, _ = check_stereo.diagnostics(Path(run["log"]))
+            result["profiles"][name] = dict(optics=_verify_profile(name, xr), export=run)
+    if windows_candidate.verify(ROOT, kits) != (exe, identity, pins):
+        raise ValueError("The VR candidate changed during the trial")
     if comparison is not None:
         result["silhouette"] = comparison
     if timing is not None:

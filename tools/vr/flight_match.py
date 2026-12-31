@@ -59,6 +59,8 @@ def main():
     parser.add_argument("--source", required=True, type=Path, help="Private imported source root for that build")
     parser.add_argument("--replay-pack", action="store_true",
                         help="Also run the embedded flight-log reader in newer VR debug packs")
+    parser.add_argument("--replay-linux", action="store_true",
+                        help="Also run the trusted Linux x86-64 executable directly and compare its CSV")
     args = parser.parse_args()
     if sys.platform != "linux":
         parser.error("Use Linux for the isolated XDG profiles")
@@ -107,16 +109,22 @@ def main():
         check("replay", source, flight_log.GODOT_SCRIPT,
               ["--", f"--log={recording}", f"--csv={out / 'flight.csv'}", f"--report={report}", "--replay"])
         replay = verify_replay(report, recording, backend)
+        readers = []
         if args.replay_pack:
-            dest = out / "pack-replay"
+            readers.append(("pack-replay", [engine, "--main-pack", str(pack)]))
+        if args.replay_linux:
+            if pack.name != windows_edition.LINUX_EXE or not os.access(pack, os.X_OK):
+                parser.error("Expected an executable Linux VR edition")
+            readers.append(("linux-replay", [str(pack)]))
+        for label, reader in readers:
+            dest = out / label
             dest.mkdir()
-            # Run the pack's real startup route. No external script or XR runtime.
-            cmd = [engine, "--main-pack", str(pack), *replay_args(recording, dest)]
-            checked = run_checked(cmd, out / "checks", timeout=180, label="pack-replay", required=[REPLAY_MARKER])
+            cmd = [*reader, *replay_args(recording, dest)]
+            checked = run_checked(cmd, out / "checks", timeout=180, label=label, required=[REPLAY_MARKER])
             if not checked["complete"] or not checked["ok"]:
-                raise RuntimeError(f"Failed embedded replay. See {checked['log']}")
+                raise RuntimeError(f"Failed {label}. See {checked['log']}")
             verify_export_replay(dest, recording, replay)
-            print("Embedded VR reader matched the source replay CSV.")
+            print(f"{label} matched the source replay CSV.")
         print(f"Matched {backend} digest {digest} and {replay['rows']} exact source replay rows.")
 
 
