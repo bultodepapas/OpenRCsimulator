@@ -82,6 +82,9 @@ var _neutral_release_pending := false
 var _focus_rearm_pending := false
 var _profile_ready := false
 var _profile_snapshot: Dictionary = {}
+## The flight-action bindings of _bindings_profile, resolved when first needed.
+var _bindings: Dictionary = {}
+var _bindings_profile: Dictionary = {}
 var _verified_gamepad_poll_used := false
 
 
@@ -224,7 +227,9 @@ func is_rate_throttle() -> bool:
 
 ## Ordinary menus keep the connection's axis evidence and virtual throttle.
 ## Focus recovery requires new axis events independently of preserving throttle.
-func require_neutral(preserve_throttle: bool = true, fresh_samples: bool = false) -> void:
+## An airplane radio must then stay LOW until flight resumes (hold_low). A helicopter releases it: LOW proves the stick
+## is live, and the pilot raises it to the held collective before Continue (docs/HELICOPTER.md).
+func require_neutral(preserve_throttle: bool = true, fresh_samples: bool = false, hold_low: bool = true) -> void:
 	_neutral_elapsed = 0.0
 	_neutral_release_pending = bool(profile.get("require_release", true)) and not _pressed_buttons.is_empty()
 	if is_gamepad():
@@ -238,7 +243,7 @@ func require_neutral(preserve_throttle: bool = true, fresh_samples: bool = false
 		# asks for fresh low-throttle evidence but not centered-stick dwell.
 		armed = false
 		_throttle_low_seen = false
-		_focus_rearm_pending = fresh_samples and preserve_throttle
+		_focus_rearm_pending = fresh_samples and preserve_throttle and hold_low
 	if not preserve_throttle or fresh_samples:
 		_seen.clear()
 		axes.fill(0.0)
@@ -255,8 +260,43 @@ func set_rate_throttle_for_start(position: float) -> bool:
 	return true
 
 
+## D6-GP-10: whether this flight action is on a switch whose position means on or off (ControllerActions.is_switch).
+func has_switch(action: String) -> bool:
+	return connected and ControllerActions.is_switch(str(profile.get("kind", "")), _action_binding(action))
+
+
+## Where that switch stands: 1 on, 0 off, -1 unknown. Polling goes on while the flight is paused, so a switch moved under
+## a menu is seen too. An axis is unknown until it first moves after connection (godot#105676).
+func switch_position(action: String, was_on := false) -> int:
+	if not input_error.is_empty() or not profile_error.is_empty() or not has_switch(action): return -1
+	var binding := _action_binding(action)
+	if binding.type == "button": return int(_pressed_buttons.has(int(binding.button)))
+	var axis := int(binding.axis)
+	if axis >= AXES or (axes[axis] == 0.0 and not _seen.has(axis)): return -1
+	return int(ControllerActions.axis_is_on(axes[axis], binding, was_on))
+
+
+## Whether that switch is on; while its position is unknown, `was_on`.
+func switch_on(action: String, was_on := false) -> bool:
+	var position := switch_position(action, was_on)
+	return position == 1 or (position == -1 and was_on and has_switch(action))
+
+
+func _action_binding(action: String) -> Dictionary:
+	if is_gamepad() or not _profile_ready: return {}
+	if not is_same(_bindings_profile, _profile_snapshot):
+		_bindings_profile = _profile_snapshot
+		_bindings = ControllerActions.effective_bindings(_profile_snapshot, ControllerActions.HELICOPTER_CAPABILITIES)
+	return _bindings.get(action, {})
+
+
 func has_axis_sample(axis: int) -> bool:
 	return connected and axis >= 0 and axis < AXES and _seen.has(axis)
+
+
+## False while a connected radio's throttle has not moved: its real position is then unknown (godot#105676).
+func throttle_reported() -> bool:
+	return has_axis_sample(_throttle_axis())
 
 
 func on_motion(id: int, axis: int, value: float) -> void:

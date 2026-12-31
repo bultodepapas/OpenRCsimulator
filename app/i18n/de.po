@@ -3478,6 +3478,9 @@ msgstr ""
 " warte, bis alles neutral ist. Zum Fortfahren ist eine ausdrückliche Aktion "
 "erforderlich."
 
+msgid "Waiting for the radio's throttle. Raise it a little, then lower it fully to arm."
+msgstr "Warte auf die Gasstellung des Senders. Gib etwas Gas und nimm es dann ganz zurück, um scharfzuschalten."
+
 msgid ""
 "Lower the throttle to arm. If the mapping is wrong, open Controls and "
 "calibrate the selected radio."
@@ -14276,6 +14279,22 @@ msgstr "Dual Rates: normal / Sport / voll"
 
 msgid "Simulated by OpenRC"
 msgstr "Von OpenRC simuliert"
+
+msgid "Throttle cut is on. Move its switch to OFF to use the engine."
+msgstr "Die Motorabschaltung ist aktiv. Stelle ihren Schalter auf OFF, um den Motor zu nutzen."
+
+msgid "Rotor hold is on. Move its switch to OFF before continuing."
+msgstr "Der Rotor-Haltemodus ist aktiv. Stelle seinen Schalter auf OFF, bevor du fortfährst."
+
+msgid "The motor arm switch is off. Move it to ON before continuing."
+msgstr "Der Schalter zum Scharfschalten des Motors steht auf OFF. Stelle ihn auf ON, bevor du fortfährst."
+
+#, c-format
+msgid "Mode changes pitch %.1f to %.1f deg. Flip the mode switch back and forth once to apply."
+msgstr "Der Modus ändert den Pitch von %.1f auf %.1f Grad. Schalte den Modusschalter einmal zurück und wieder um, um ihn zu übernehmen."
+
+msgid "This control follows the radio's switch."
+msgstr "Diese Funktion folgt dem Schalter des Senders."
 
 msgid "Dual rates follow the radio's rate switch."
 msgstr "Die Dual Rates folgen dem Rate-Schalter des Senders."

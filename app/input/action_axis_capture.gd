@@ -23,6 +23,11 @@ func begin(axes: PackedFloat64Array, reserved: Array) -> bool:
 	returning = false
 	return true
 
+## The real OFF position of an axis that had not reported yet when the capture began (it read 0.0).
+func set_rest(axis: int, value: float) -> void:
+	if axis >= 0 and axis < _off.size() and is_finite(value) and absf(value) <= 1.0:
+		_off[axis] = value
+
 func sample(axes: PackedFloat64Array, delta: float) -> Dictionary:
 	if _off.is_empty() or not _valid_axes(axes) or not is_finite(delta) or delta < 0.0 or delta > 1.0:
 		return {error = "Invalid or interrupted switch capture. The binding is unchanged."}

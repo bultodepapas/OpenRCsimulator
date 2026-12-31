@@ -79,12 +79,52 @@ func _run() -> void:
 	await _sparse_identity("guid_only", {"id": RADIO_A, "name": "GUID-only transmitter", "kind": "radio", "guid": "sparse-guid"})
 	await _sparse_identity("name_only", {"id": RADIO_A, "name": "Name-only transmitter", "kind": "radio"})
 	await _sparse_identity("ambiguous_name", {"id": RADIO_A, "name": "Indistinguishable transmitter", "kind": "radio"}, true)
+	await _firmware_update()
 	for path: String in paths:
 		for suffix: String in ["", ".tmp", ".rollback", ".legacy"]:
 			var target := path + suffix
 			if FileAccess.file_exists(target): DirAccess.remove_absolute(ProjectSettings.globalize_path(target))
 	print("Radio menu setup: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+## D6-GP-08: after a firmware update the radio's saved profile opens, changes and saves without verifying again.
+func _firmware_update() -> void:
+	const OLD := "0300abcd09120000544f000011020000"
+	var path := _path("firmware")
+	var updated := _device(RADIO_A, "")
+	updated.guid = OLD.left(24) + "1202" + OLD.right(4)
+	var service := Service.new()
+	service.store = Store.new(path, path + ".legacy")
+	service.enumerate_devices = func() -> Array: return [updated]
+	service.allow_automatic_selection = func() -> bool: return true
+	var saved := Profile.defaults("radio", "radio_custom")
+	saved.name = "Before the update"
+	for action: Array in [["accept", 10], ["back", 12], ["pause", 11]]: saved.actions[action[0]] = {"type": "button", "button": action[1]}
+	saved.association = {"guid": OLD, "vendor_id": 1209, "product_id": 490}
+	saved = Menu.verified_profile(saved)
+	check("profile saved before the update", service.store.save_profile_with_ui_preference(saved, {"mode": "profile", "profile_id": saved.profile_id}).ok)
+	service.refresh()
+	check("the updated radio starts with both roles", service.registry.selected_device_id("flight") == RADIO_A and service.registry.selected_device_id("ui") == RADIO_A)
+	var screen := Setup.new()
+	screen.configure(service.registry, service.store, RADIO_A, RADIO_A)
+	screen.save_and_apply = service.save_settings_from_setup
+	screen.axis_preview_provider = func(_id: int, _axis: int) -> float: return 0.0
+	root.add_child(screen)
+	await process_frame
+	screen.set_process(false)
+	check("its saved profile opens verified", screen.current_profile().profile_id == saved.profile_id and Menu.is_verified(screen.current_profile()))
+	check("the saved profile can be selected again", screen.load_selected_profile(saved.profile_id) and Menu.is_verified(screen._profile_candidate()))
+	screen.profile_name_edit.text = "After the update"
+	screen._invalidate_menu_evidence()
+	check("reviewing keeps the menu controls", Menu.is_verified(screen.current_profile()) and screen.selected_ui_device_id() == RADIO_A)
+	check("it saves for the updated radio", screen._save_profile(false), screen.status_label.text if "status_label" in screen else "")
+	var stored: Dictionary = service.store.load_all().profiles[0]
+	check("with its new description, name and menu controls", stored.association.guid == updated.guid and stored.name == "After the update" \
+		and Menu.is_verified(stored) and service.registry.selected_device_id("ui") == RADIO_A, str(stored.association))
+	screen.free()
+	service.free()
+	await process_frame
 
 
 func _sample_twice(modal: Verify) -> void:

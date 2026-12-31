@@ -7,6 +7,7 @@ const RcInput := preload("res://input/rc_input.gd")
 const Calibration := preload("res://input/rc_calibration.gd")
 const JetiRadio := preload("res://input/jeti_radio.gd")
 const EdgeTxRadio := preload("res://input/edgetx_radio.gd")
+const SimAdapter := preload("res://input/sim_adapter.gd")
 const RadioMenu := preload("res://input/radio_menu.gd")
 
 signal flight_selection_changed
@@ -85,7 +86,7 @@ func refresh() -> void:
 			and _ui_check_key(selected_ui) == _ui_verified_key:
 		_refreshing = false
 		return
-	var held: Dictionary = store.acquire_write() if store.has_method("acquire_write") else {"ok": true}
+	var held: Dictionary = _claim_read()
 	if not held.ok:
 		_refreshing = false
 		_ui_verified_key = ""
@@ -98,7 +99,18 @@ func refresh() -> void:
 	# Still under the lease: whichever device now drives menus passed an eligibility check on these inputs.
 	var verified_ui: int = registry.selected_device_id("ui")
 	_ui_verified_key = _ui_check_key(verified_ui) if verified_ui >= 0 else ""
-	if store.has_method("release_write"): store.release_write()
+	_release_read()
+
+
+## Reading needs the lease only while its owner may still be writing (Store.acquire_read).
+func _claim_read() -> Dictionary:
+	if store.has_method("acquire_read"): return store.acquire_read()
+	return store.acquire_write() if store.has_method("acquire_write") else {"ok": true}
+
+
+func _release_read() -> void:
+	if store.has_method("release_read"): store.release_read()
+	elif store.has_method("release_write"): store.release_write()
 
 
 ## Everything a menu-eligibility verdict reads, without the lease: the device and its connection
@@ -119,10 +131,10 @@ func _ui_check_key(id: int) -> String:
 ## Selection is automatic only before flight. It never writes profiles or arms controls.
 func _apply_automatic_defaults() -> void:
 	if not _defaults_pending or is_instance_valid(session): return
-	var held: Dictionary = store.acquire_write() if store.has_method("acquire_write") else {"ok": true}
+	var held: Dictionary = _claim_read()
 	if not held.ok: return
 	_apply_automatic_defaults_locked()
-	if store.has_method("release_write"): store.release_write()
+	_release_read()
 
 
 func _apply_automatic_defaults_locked() -> void:
@@ -144,8 +156,8 @@ func _apply_automatic_defaults_locked() -> void:
 			var priority := 3
 			if not matching_profile.is_empty():
 				priority = 0
-			elif info.get("kind", "") == "radio":
-				priority = 1
+			elif info.get("kind", "") == "radio" and not SimAdapter.matches(info):
+				priority = 1 # An adapter often stays plugged in: until calibrated it does not displace a ready gamepad.
 			elif bool(info.get("known", false)) and info.get("kind", "") == "gamepad":
 				priority = 2
 			if priority < best_priority:
@@ -197,15 +209,19 @@ static func observed_devices() -> Array:
 		var info := Input.get_joy_info(id)
 		info.merge({"id": id, "name": Input.get_joy_name(id), "guid": Input.get_joy_guid(id),
 			"known": Input.is_joy_known(id), "platform": OS.get_name(), "backend": "SDL3"}, true)
-		if JetiRadio.matches(info):
-			info["kind"] = "radio"
-		elif JetiRadio.has_jeti_identity_claim(info):
-			info["kind"] = "joystick"
-		elif RcInput.looks_like_radio(str(info.name)) or EdgeTxRadio.classifies_as_radio(info):
-			# D6-ETX-01: every EdgeTX maker by the USB pair, unless SDL already reports a known gamepad.
-			info["kind"] = "radio"
+		var kind := identified_kind(info)
+		if not kind.is_empty(): info["kind"] = kind
 		devices.append(info)
 	return devices
+
+
+## The role an identity alone establishes, or "" to leave it to the registry (gamepad when SDL knows it, else joystick).
+static func identified_kind(info: Dictionary) -> String:
+	if JetiRadio.matches(info): return "radio"
+	if JetiRadio.has_jeti_identity_claim(info): return "joystick"
+	# D6-ETX-01: every EdgeTX maker by the USB pair, unless SDL already reports a known gamepad.
+	if RcInput.looks_like_radio(str(info.get("name", ""))) or EdgeTxRadio.classifies_as_radio(info): return "radio"
+	return "radio" if SimAdapter.matches(info) else ""
 
 
 func attach_session(target: Node, initial_start := true) -> void:
@@ -273,10 +289,10 @@ func select_devices(flight_id: int, ui_id: int) -> bool:
 
 
 func is_ui_gamepad(id: int) -> bool:
-	var held: Dictionary = store.acquire_write() if store.has_method("acquire_write") else {"ok": true}
+	var held: Dictionary = _claim_read()
 	if not held.ok: return false
 	var eligible := _is_ui_gamepad_locked(id)
-	if store.has_method("release_write"): store.release_write()
+	_release_read()
 	return eligible
 
 
@@ -294,10 +310,10 @@ func _is_ui_gamepad_locked(id: int) -> bool:
 
 
 func is_ui_device(id: int) -> bool:
-	var held: Dictionary = store.acquire_write() if store.has_method("acquire_write") else {"ok": true}
+	var held: Dictionary = _claim_read()
 	if not held.ok: return false
 	var eligible := _is_ui_device_locked(id)
-	if store.has_method("release_write"): store.release_write()
+	_release_read()
 	return eligible
 
 
@@ -332,10 +348,10 @@ func profile_for_device(id: int) -> Dictionary:
 		return session.radio.profile.duplicate(true)
 	if _profile_misses.has(key): return {}
 	# Cached hits and misses require no filesystem lock in the input hot path.
-	var lease: Dictionary = store.acquire_write() if store.has_method("acquire_write") else {"ok": true}
+	var lease: Dictionary = _claim_read()
 	if not lease.ok: return {}
 	var result := _resolve_stored_profile_locked(id, info, key)
-	if store.has_method("release_write"): store.release_write()
+	_release_read()
 	return result
 
 
@@ -649,20 +665,18 @@ func _ui_selection_eligible_for_setup(ui_id: int, flight_id: int, candidate: Dic
 	explicit_radio = explicit_radio or saved_ui.get("kind", "") == "radio"
 	if not radio_hint and not explicit_radio and bool(info.get("known", false)) and info.get("kind", "") == "gamepad":
 		return true
-	var matching_profiles: Array[Dictionary] = []
-	var candidate_was_saved_for_ui := false
-	for saved_profile in previous_store.get("profiles", []):
-		if str(saved_profile.get("profile_id", "")) == str(candidate.get("profile_id", "")):
-			candidate_was_saved_for_ui = store._association_matches(info, saved_profile.get("association", {}))
-			continue
-		if store._association_matches(info, saved_profile.get("association", {})):
-			matching_profiles.append(saved_profile)
-	var candidate_can_declare_ui := ui_id == flight_id or candidate_was_saved_for_ui
-	if candidate_can_declare_ui and store._association_matches(info, candidate.get("association", {})):
-		matching_profiles.append(candidate)
-	if matching_profiles.size() != 1:
+	var profiles: Array[Dictionary] = []
+	var candidate_can_declare_ui := ui_id == flight_id
+	for stored: Dictionary in previous_store.get("profiles", []):
+		if str(stored.get("profile_id", "")) != str(candidate.get("profile_id", "")):
+			profiles.append(stored)
+		elif store.association_matches_device(info, stored.get("association", {})):
+			candidate_can_declare_ui = true # It was already saved for this menu controller.
+	if candidate_can_declare_ui:
+		profiles.append(candidate)
+	var saved_profile: Dictionary = Store.preferred_profile(store.matching_profiles(info, profiles)) # The one that will load.
+	if saved_profile.is_empty():
 		return false
-	var saved_profile: Dictionary = matching_profiles[0]
 	var eligible_kind: bool = RadioMenu.is_verified(saved_profile) or (not radio_hint and saved_profile.get("kind", "") == "gamepad")
 	if not eligible_kind or not bool(saved_profile.get("configured", false)) or not Profile.validate(saved_profile).ok:
 		return false
@@ -670,7 +684,7 @@ func _ui_selection_eligible_for_setup(ui_id: int, flight_id: int, candidate: Dic
 	# target itself. Existing separately saved menu pads remain eligible as usual.
 	if ui_id == flight_id and saved_profile.get("profile_id", "") != candidate.get("profile_id", ""):
 		return false
-	return _association_is_unambiguous(saved_profile.get("association", {}))
+	return store.association_is_unambiguous(info, saved_profile.get("association", {}), registry.get_devices())
 
 
 func _ui_preference_for_setup(ui_id: int, flight_id: int, candidate: Dictionary) -> Dictionary:
@@ -679,14 +693,6 @@ func _ui_preference_for_setup(ui_id: int, flight_id: int, candidate: Dictionary)
 	var matched: Dictionary = store.match_profile(registry.device_for_id(ui_id), registry.get_devices())
 	if not matched.is_empty(): return {"mode": "profile", "profile_id": str(matched.profile_id)}
 	return {} # An unsaved mapped gamepad retains the existing automatic-startup policy.
-
-
-func _association_is_unambiguous(association: Dictionary) -> bool:
-	var matches := 0
-	for device in registry.get_devices():
-		if bool(device.get("connected", false)) and store._association_matches(device, association):
-			matches += 1
-	return matches == 1
 
 
 func _save_and_apply(profile: Dictionary, id: int) -> Dictionary:
@@ -722,7 +728,7 @@ func _save_and_apply_locked(profile: Dictionary, id: int) -> Dictionary:
 
 
 func _associate_profile_with_device(profile: Dictionary, id: int, info: Dictionary) -> void:
-	profile["association"] = {
+	var association := {
 		"legacy_device_key": RcInput.key_for(id, info),
 		"guid": str(info.get("guid", "")),
 		"vendor_id": int(info.get("vendor_id", 0)),
@@ -730,4 +736,5 @@ func _associate_profile_with_device(profile: Dictionary, id: int, info: Dictiona
 	}
 	var serial_number: Variant = info.get("serial_number", "")
 	if typeof(serial_number) == TYPE_STRING and not serial_number.is_empty():
-		profile.association["serial_number"] = serial_number
+		association["serial_number"] = serial_number
+	RadioMenu.reassociate(profile, association, store.association_matches_device(info, profile.get("association", {})))

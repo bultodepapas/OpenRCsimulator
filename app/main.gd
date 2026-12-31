@@ -35,6 +35,7 @@ const CameraRig := preload("res://render/camera/camera_rig.gd")
 const FpvStockMounts := preload("res://render/camera/fpv_stock_mounts.gd")
 const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const Magnifier := preload("res://render/camera/magnifier.gd")
+const VrSpotter := preload("res://render/camera/vr_spotter.gd")
 const CameraCollision := preload("res://render/camera/camera_collision.gd")
 const GroundTerrain := preload("res://physics/ground_terrain.gd")
 const Commands := preload("res://input/commands.gd")
@@ -478,6 +479,7 @@ var _camera: Camera3D
 var _rig: CameraRig
 ## CAM-18: the magnifier inset (off unless the player chose it).
 var _magnifier: Magnifier
+var _vr_spotter: VrSpotter
 ## VQ-RT-S1/F4: this flight's ray tracing: request routes, admission, crash latch, controller and status
 ## (render/ray_tracing/flight_session.gd, shared by every vehicle family). The three names below are its state.
 var _ray_tracing_session := RayTracingSession.new()
@@ -4476,6 +4478,22 @@ func _present_aircraft_root(pose: Dictionary, held_stik: bool) -> void:
 		_held_root_transform = model.transform
 
 
+func set_vr_spotter(enabled: bool) -> void:
+	if vr_view == null or enabled == (_vr_spotter != null):
+		return
+	if enabled:
+		_vr_spotter = VrSpotter.new(vr_view.global_transform, _sun)
+		vr_view.add_child(_vr_spotter)
+	else:
+		_vr_spotter.free()
+		_vr_spotter = null
+
+
+func suspend_vr_spotter() -> void:
+	if _vr_spotter != null and _vr_spotter.shown:
+		_vr_spotter.update(_camera, _airplane.root.global_position, _extent.x, _airplane.root, false)
+
+
 func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, live_frame := false) -> void:
 	_last_render_pose = pose
 	# The director copies the final live pose before hiding the original.
@@ -4519,6 +4537,9 @@ func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, live_frame
 		_magnifier.update(_camera, pose.pos, _extent.x, _airplane.root, _rig.shown_view() == "pilot" and is_nan(_look.x)
 			and _airplane.root.visible and (session == null or session.crash.is_empty()))
 		_hold_ray_tracing_for_magnifier(_magnifier.shown)
+	elif _vr_spotter != null:
+		_vr_spotter.update(_camera, pose.pos, _extent.x, _airplane.root,
+			not session.sim.paused and session.crash.is_empty() and _airplane.root.visible)
 	_update_aircraft_shadow(pose, snapshot_lighting)
 
 

@@ -1,0 +1,12 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -7275,7 +7275,7 @@
+ 				if (openrc_rt.terrain_edges && textured && !prefer_cards) {
+ 					const bool terrain = emission_only && !engine.caster_textures[engine.caster_textures.size() - 1].terrain.is_empty();
+ 					if (!terrain) {
+-						limit -= 1024 * 1024;
++						limit -= 512 * 1024;
+ 					}
+ 				}
+ 				if (engine.edge_pipeline.is_valid() && edge_builds < OPENRC_RT_ENGINE_MAX_BLAS_BUILDS_PER_FRAME &&

@@ -23,6 +23,7 @@ var _profiles_path: String = "user://rc_calibration.cfg"
 var _reserved_axes: Array = []
 var _axis_values := PackedFloat64Array()
 var _off_axes := PackedFloat64Array()
+var _silent_axes := {} # raw axes that had not reported yet: their first event carries the resting value (godot#105676)
 var _candidates: Dictionary = {}
 var _chosen: Dictionary = {}
 var _button_release_seen: bool = false
@@ -72,6 +73,10 @@ func begin(id: int, profile: Dictionary, key: String = "", profiles_path: String
 	for axis in AXES:
 		_axis_values[axis] = baseline_axes[axis] if baseline_axes.size() == AXES else Input.get_joy_axis(device_id, axis)
 	_off_axes = _axis_values.duplicate()
+	_silent_axes.clear()
+	if not Input.is_joy_known(device_id):
+		for axis in AXES:
+			if _axis_values[axis] == 0.0: _silent_axes[axis] = true
 	_candidates.clear()
 	_chosen.clear()
 	_button_release_seen = false
@@ -190,6 +195,9 @@ func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event is InputEventJoypadMotion:
+		if event.device == device_id and _silent_axes.has(event.axis) and is_finite(event.axis_value) and event.axis_value != 0.0:
+			_silent_axes.erase(event.axis)
+			_off_axes[event.axis] = clampf(event.axis_value, -1.0, 1.0)
 		sample_axis(event.device, event.axis, event.axis_value)
 		if event.device == device_id:
 			get_viewport().set_input_as_handled()

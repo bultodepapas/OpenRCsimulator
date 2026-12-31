@@ -147,6 +147,42 @@ The [probe](probe_edition_pack.gd) builds two inspection models through the norm
 
 The JSON and CSV give 360 measurements across both paints, three views and 60 poses. The checker rejects missing or repeated images and changes outside the measurement window. The report counts pixels with an absolute difference of at least 8 levels in any RGB channel and repeats the count at the [stricter 64-level threshold](../../research/performance/README.md#1080p-stik-roll). Read the paired totals per view. A change in pixel counts alone cannot justify a new default paint.
 
+### Check the VR spotting inset
+
+In the source build or private Windows snapshot `1ac190156038`, choose **Spotting inset** from the VR start or pause panel and press Enter. Select **Start flight** or **Resume**. The screen sits below and to the right of the initial forward direction. It stays at the pilot station while the head moves. Pause to turn it off. The choice lasts only for this flight session. The screen hides automatically if the aircraft approaches it in either eye and returns after both eyes clear it. The older `713cfb3c4b15` screen stays visible throughout flight and may block the aircraft. The `03f8cf75ff3d` build predates this menu option.
+
+Run [test_vr_session.gd](../../app/tests/test_vr_session.gd) for the actual focus chain and [test_vr_spotter.gd](../../app/tests/test_vr_spotter.gd) for the matched 1,200-tick flight with the inset open. Both are [checked scripts](../../docs/tools/shared.md#one-godot-script). For rendered evidence, add `--spotter` to the [Linux pack command](#render-the-windows-game-data-on-linux) and include [vr_spotter.gd](../../app/render/camera/vr_spotter.gd) and [magnifier.gd](../../app/render/camera/magnifier.gd) in the test checkout. The external probe loads these two files alongside the pinned game data. This permits a controlled comparison before a new executable is built.
+
+```sh
+python3 -m tools.vr.check_spotter /path/to/vr-check-XXXXXXXX --report /path/to/new-spotter-report
+```
+
+Open `orientation.html` first. The 24 randomised questions mix six bank angles, two eyes and two views. Select **Upright**, **Inverted** or **Unsure**. The results separate the field from the inset and offer a CSV download. Each 128 × 128 crop keeps the original pixels. The centred crops remove the need to locate the aircraft or switch views.
+
+Open `index.html` for all eight angles, including the two vertical poses excluded from scoring. Toggle the inset to compare the same pose. Each eye links to its full capture. The checker compares the aircraft with an empty field and the inset with an empty screen. It requires a larger image in each inset and checks the original aircraft region with the [same pixel threshold](#measure-wing-and-tail-silhouettes). A human still needs to judge recognition and comfort.
+
+#### Check a turn and a close pass
+
+The [original screen can hide the aircraft](../../docs/research/virtual-reality/2026-12-29-interactive.md#turn-and-close-pass-with-the-packaged-inset). The [current inset](../../app/render/camera/vr_spotter.gd) checks the aircraft bounds from both eyes. It hides at a 15 mm margin around the physical screen and returns only after both eyes clear a 60 mm margin. These are experimental settings. The camera and station stay fixed.
+
+For a build **with the inset included**, use `--spotter-pass` instead of `--spotter` in the [Linux pack command](#render-the-windows-game-data-on-linux). It uses the packed start menu and display code. The head stays still while the probe moves a stock visual model through 13 poses on a banked turn and 21 along a close pass. Each path runs with the inset off and on. The simulation stays at tick zero. After the captures the probe checks the inset during the live 1,200-tick flight and at pause.
+
+```sh
+python3 -m tools.vr.check_spotter_pass /path/to/vr-check-XXXXXXXX > pass.json
+```
+
+Only pass `--legacy` for historical captures that lack all visibility markers. For each eye, `covered_px` counts the detected aircraft pixels that would fall behind an always-visible screen. `blocked_px` counts those actually obstructed with the recorded `shown` state. The checker requires zero obstruction, a visible screen throughout the turn and one continuous hidden interval inside the close pass. While hidden, draw calls must match the off control, and both the aircraft region and the former screen region must match within the eight-level image threshold. The [headless test](../../app/tests/test_vr_spotter.gd) also alternates positions near both edges to detect repeated switching.
+
+Read `first_overlap`, `last_overlap` and `first_clear` as zero-based sample indices within the close pass, separately for each eye. The checker projects the actual screen corners over the unaided aircraft mask. It allows two pixels at the screen edge when checking for unexpected changes. The pass is a visibility stress test at 8 m forward depth, 1.45 m below the eye. It establishes no safe flying distance or pilot response time. Compare draw calls and primitives before capture. Use an [exclusive benchmark turn](../../docs/tools/test-hosts.md#benchmark-turns) for frame timing.
+
+#### Measure spotting inset frame intervals
+
+Use an [exclusive host](../../docs/tools/test-hosts.md#benchmark-turns) with the packed VR game. On Linux, replace `--spotter-pass` with `--time-spotter` and include [spotter_timing.py](spotter_timing.py) in the test checkout. Read `timing.json` in the new run directory. On Windows use the [managed simulator](#managed-windows-simulator).
+
+The editor holds the head still with the simulation paused. Six blocks run in order from off to visible to hidden, then back in reverse. The off and visible blocks use the same aircraft pose. The hidden blocks put the aircraft across the screen. Each block discards 30 frames and records 90 intervals between consecutive post-draw callbacks without capturing images.
+
+The summary reports the median and 95th percentile in microseconds across 180 intervals per state, plus draw calls and primitives from each block. The engine log retains the individual intervals. They include simulator pacing and CPU work. They cannot isolate GPU cost or establish headset refresh or comfort.
+
 ### Measure wing and tail silhouettes
 
 Append `--moving --silhouette` to the [Linux pack command](#render-the-windows-game-data-on-linux). Leave the factory paint and original anti-aliasing active. After the run, use the [moving checker](#compare-a-moving-aircraft-with-desktop-auto-zoom) with `--report`. Open `index.html` and switch between the intact aircraft, **Without wings** and **Without tail surfaces**. The maps show the same pose at 5× magnification. The 4× inspection button only affects the source images.
@@ -157,17 +193,28 @@ The [checker](check_moving.py) uses the same difference threshold of 8 levels in
 
 To isolate multisample anti-aliasing, repeat the silhouette run with the same pack and add `--msaa 2`, `--msaa 4` or `--msaa 8`. Use a different report directory. The override applies to both cameras during inspection. The [capture helper](../../app/tests/vr_eye_capture.gd) checks the colour buffer sample count on every readback, including the initial menu and the lean after restoration. Compare the same frames, cameras and backgrounds. A difference in image coverage alone says nothing about frame pacing or pilot recognition.
 
-Pass both raw capture directories to the checker to count poses with more, equal or fewer silhouette pixels for each part and camera. It verifies both runs and requires matching input hashes, XR diagnostics, model manifest and camera logs. The paired counts are also saved in `measurements.json`.
+Pass both raw capture directories to the checker to count poses with more, equal or fewer silhouette pixels for each part and camera. It verifies both runs and requires matching input hashes, XR diagnostics, model manifest and camera logs. The paired counts are also saved in `measurements.json`. Keep the `default/` subdirectory with the report. Use **View 4× MSAA** to inspect the original images and **View MSAA trial** to return. The viewer remembers the pose, hidden parts and magnification.
 
 ```sh
 python3 -m tools.vr.check_moving /path/to/msaa-run --baseline /path/to/default-run --report /path/to/new-msaa-comparison
 ```
 
+#### Compare the same roll on Windows
+
+Use the [development cross-export](#check-an-existing-windows-pilot-build) with both `"compare_replay": true` and `"compare_msaa": true` in the development record. Include the external GDScript files listed in [windows_silhouette.py](windows_silhouette.py) at their repository paths. The editor loads the pinned pack and exit DLL. It captures the default 4× run and an 8× trial in separate profiles during one exclusive Windows job. The OpenXR Simulator uses its Quest 3 profile at 1,344 × 1,512 pixels per eye. Each crop follows the optical centre of its own eye. The two runs must match each other on Windows. Compare other runtimes separately.
+
+Require `evidence.silhouette` in the passing verdict and confirmed cleanup. To inspect the result offline, preserve the two capture directories with their original names, profiles, logs and `inputs.json` files. From the collected `vr-cold` directory, use `roll-8x` as the MSAA run and `roll-default` as the baseline in the command above. The short cold launch remains a separate check at 640 × 704 per eye.
+
 #### Practise upright and inverted recognition
 
-Open `orientation.html` directly before studying the roll. Select **Show aircraft** for each still and choose **Upright**, **Inverted** or **Unsure**. The page shuffles 18 intact views, centres each on the aircraft and hides the camera labels and answers until the end. Use **Save answers and times** to keep a local CSV before leaving the page. Nothing is uploaded.
+Start with a freshly generated silhouette report. Open one of these pages directly before studying the full roll. Keep browser zoom and window size fixed.
 
-Each camera contributes the same six poses, at level and inverted flight and 6° to either side. The 128 × 128 crops use one CSS pixel per source pixel. The desktop zoom, changing scenery and repeated poses can give clues. Browser timing includes display and input delays. Use this exercise for practice only. Keep the blinded moving clips, target display and headset trials separate.
+- **Moving clips** (`motion.html`). Select **Play clip** and watch the centre for a third of a second. After the image clears, judge the **last pose**. Each camera contributes six consecutive ten-frame segments of the roll. The 128 × 128 window stays fixed around the fifth frame’s projected centre, preserving movement within each clip. The page asks for a retry if playback skips a pose or the page loses focus before the answer.
+- **Stills** (`orientation.html`). Select **Show aircraft**. The centred image stays visible while you answer. Each camera contributes the same six poses, at level and inverted flight and 6° to either side.
+
+Choose **Upright**, **Inverted** or **Unsure**. Both pages shuffle 18 questions and hide camera labels and answers until the end. Select **Review your answers** to check individual poses. Use **Save answers and times** before leaving to keep a local CSV. Nothing is uploaded.
+
+The CSV records the image used for scoring and the time from showing the answer buttons to the response. For clips it also records the first image, elapsed playback time and interruptions. Keep retries separate when comparing results. Each source pixel uses one CSS pixel. Desktop zoom and repeated scenery can give clues. Use these exercises for screen practice only. Browser timing cannot establish headset pacing or pilot reaction time.
 
 ### Measure a saved stereo pair
 
@@ -270,7 +317,7 @@ After at least 24 ticks of flight, the cold test requests [visible without XR fo
 
 ### Check an existing Windows pilot build
 
-Use `vr-cold` for a private debug export built on another host. It checks the exact executable and companion files with a fresh profile. It skips source import, the 1,200-tick comparison, replay and export. Use the [full simulator job](#managed-windows-simulator) for those checks and for the managed ZIP packager.
+Use `vr-cold` for a private debug export built on another host. It checks the exact executable and companion files with a fresh profile. By default it skips the 1,200-tick comparison and replay. Use the [full simulator job](#managed-windows-simulator) for independent source import, export and managed ZIP packaging.
 
 1. Verify the private archive against its independently recorded SHA-256. Use the original trusted [source receipt](pilot_source.py). Check that `BUILD.json` matches the receipt's commit and `inputs_sha256` (called `game_inputs_sha256` in the archive).
 2. In the private staging checkout, put the trusted receipt at `tools/vr/pilot-source.json`. Save just the `OpenRC Simulator VR.exe`, `openrc_vr_exit.dll` and `LICENSE.godot-cpp.md` entries from the `sha256` object of `BUILD.json` as a JSON object in `tools/vr/pilot-binaries.json`. Include both files in the queue snapshot. Keep the original receipt separate.
@@ -284,7 +331,13 @@ python tools/testqueue/entry.py suite
 
 The [validator](windows_candidate.py) checks the hashes, x64 binaries, embedded game identity, DLL pin and license before and after the trial. Look for `partition=vr-cold` in the verdict and `vr-cold/cold/` in the attempt. Require a complete pass, confirmed cleanup and the three stereo captures. Keep this result separate from physical headset testing.
 
-For a **development cross-export**, use the same three independently verified pins and kit layout. Replace the clean pilot receipt with the exact source inventory `tools/vr/edition.json` and a `tools/vr/vr-development.json` record. The record has three fields. Set `format` to `openrc-vr-development-v1`, `snapshot_sha256` to the lowercase SHA-256 of the inventory bytes, and `sha256` to the same three entries as `pilot-binaries.json`. The executable must identify itself as a dirty VR build. The validator rejects mixed receipts. The verdict records `development` and cannot authorize pilot packaging.
+For a **development cross-export**, use the same three independently verified pins and kit layout. Replace the clean pilot receipt with the exact source inventory `tools/vr/edition.json` and a `tools/vr/vr-development.json` record. Set `format` to `openrc-vr-development-v1`, `snapshot_sha256` to the lowercase SHA-256 of the inventory bytes, and `sha256` to the same three entries as `pilot-binaries.json`. The executable must identify itself as a dirty VR build. The validator rejects mixed receipts. The verdict records `development` and cannot authorize pilot packaging.
+
+For a private build that retains the raw solver scripts, optionally add `"compare_replay": true` to the development record. Stage [record_edition.gd](record_edition.gd) and [test_vr_flight.gd](../../app/tests/test_vr_flight.gd) at their repository paths. The Windows editor loads the executable's embedded data with `--main-pack`, checks matching desktop and simulated VR takeoffs and records one flight. The editor and executable must replay all 1,201 rows with the same solver and identical CSV bytes before the cold launch. Check `evidence.replay`, `vr-cold/editor-replay/` and `vr-cold/export-replay/`. Both readers use the same embedded game data, so the independent source check still applies.
+
+For a development build with the spotting inset, add `"check_spotter": true` alongside `"compare_replay": true`. The [cold test](windows_cold.py) uses keyboard navigation to enable the inset before starting. It checks the display and viewport through focus loss and resume, then disables the inset while paused. Inspect `screenshot.spotter.bmp` with the other submitted projections. Omit the flag for older builds.
+
+For [frame timing](#measure-spotting-inset-frame-intervals), add `"time_spotter": true` with `"compare_replay": true` and omit `compare_msaa`. Include the five files listed in `SCRIPTS` in [windows_silhouette.py](windows_silhouette.py) at their original paths. Use an exclusive Windows job. Read `evidence.spotter_timing.modes` in the verdict and inspect `vr-cold/spotter-timing/` for the inputs and raw intervals. The ordinary cold launch runs separately afterward.
 
 ### Local Windows demo
 

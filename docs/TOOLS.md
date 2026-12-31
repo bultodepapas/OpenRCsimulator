@@ -105,6 +105,8 @@ When weather cannot survive the engine's numeric text round trip exactly, schema
 
 If settings remain unavailable after a crash, close **all OpenRC instances** first. Locate the settings path printed in the startup log (Godot's `user://` directory). Preserve the settings file and any `.openrc-previous` copy. Remove only the `pid` file inside that settings file's `.openrc-lock` directory and then the empty lock directory; restart to let validated backup recovery run. Never remove a live instance's lock, recursively delete the settings folder, or edit the backup to force acceptance. A malformed/unrecoverable backup remains protected for inspection. This is bounded process-interruption recovery, not a claim of storage power-loss durability.
 
+Controller profiles use the same kind of lock, `controller_profiles.cfg.openrc-lock`. After 30 seconds it no longer blocks reading, so controllers keep working, but profiles cannot be saved until it is cleared in the same way. Its file is called `owner`.
+
 ## Radio diagnostics
 
 | Task | Command / reference |

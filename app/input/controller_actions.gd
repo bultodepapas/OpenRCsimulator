@@ -457,14 +457,25 @@ static func matches_binding(binding: Dictionary, event: InputEvent, selected_dev
 			var motion := event as InputEventJoypadMotion
 			if not is_finite(motion.axis_value):
 				return false
-			if motion.axis != int(binding.get("axis", -1)): return false
-			var threshold := float(binding.get("threshold", 0.65))
-			if previously_active:
-				threshold = maxf(threshold * 0.5, threshold - 0.15)
-			var amount := SmokeAux.axis_amount(motion.axis_value, binding) if binding.has("off") \
-				else motion.axis_value * float(binding.get("sign", binding.get("direction", 0)))
-			return amount >= threshold
+			return motion.axis == int(binding.get("axis", -1)) and axis_is_on(motion.axis_value, binding, previously_active)
 	return false
+
+
+## Whether an axis at `value` activates its binding; once active it stays so a little below the threshold.
+static func axis_is_on(value: float, binding: Dictionary, previously_active := false) -> bool:
+	var threshold := float(binding.get("threshold", 0.65))
+	if previously_active:
+		threshold = maxf(threshold * 0.5, threshold - 0.15)
+	var amount := SmokeAux.axis_amount(value, binding) if binding.has("off") \
+		else value * float(binding.get("sign", binding.get("direction", 0)))
+	return amount >= threshold
+
+
+## D6-GP-10: a radio channel is a switch that stays where the pilot leaves it, and so is an axis of a plain joystick.
+## Buttons of a gamepad or joystick and keys spring back, so an on/off function toggles at each press instead.
+static func is_switch(kind: String, binding: Dictionary) -> bool:
+	var type := str(binding.get("type", ""))
+	return (kind == "radio" and type == "button") or (kind in ["radio", "joystick"] and type == "axis")
 
 
 ## Scalar flight-routing query; equals `action_definition(action_id).get("context", "menu") in ["flight", "both"]`

@@ -564,7 +564,7 @@ func _update_hud(s: PackedFloat64Array,wreck_active: bool) -> void:
   text+="\n"
  if not session.radio.connected: text+=tr("R: restart · P: pause/resume · C: camera · Esc: menu")+"\n"
  text+=tr("TRAINER") if session.trainer_enabled else tr("DIRECT CYCLIC")
- if _fireworks!=null and session.sim.time()>=_note_until: _note=""
+ if session.sim.time()>=_note_until: _note=""
  text+="\n"+(tr(session.pause_reason) if not session.pause_reason.is_empty() else _note)
  if not session.crash.is_empty():
   text+="\n"+str(session.crash.component).replace("_"," ")+" · %.1f m/s · "%float(session.crash.normal_speed_mps)
@@ -805,6 +805,7 @@ static func controller_help(profile: Dictionary, info: Dictionary, capabilities:
 func controller_action(action: String) -> bool:
  if session==null: return false
  if _accident_report!=null and _accident_report.controller_action(action): return true
+ if session.follows_switch(action): return true # D6-GP-10: the session reads its position; an edge must not toggle it too
  match action:
   "toy_bomb","toy_rocket":
    if not controller_capabilities().get(action,false): return false
@@ -835,6 +836,12 @@ func controller_action(action: String) -> bool:
    else: pause_requested.emit()
   _: return false
  return true
+
+func _key_action(action: String) -> void:
+ if session!=null and session.follows_switch(action):
+  _note=tr("This control follows the radio's switch.")
+  _note_until=session.sim.time()+1.6
+ else: controller_action(action)
 
 func _unhandled_input(event: InputEvent) -> void:
  if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
@@ -876,10 +883,10 @@ func _unhandled_input(event: InputEvent) -> void:
    KEY_MINUS: _rig.zoom(-1)
    KEY_BACKSPACE: _rig.reset_view()
    KEY_Z: _rig.toggle_auto_zoom()
-   KEY_G: controller_action("helicopter_trainer")
-   KEY_H: session.set_drive_hold(not session.zero_drive_hold)
-   KEY_B: session.toggle_motor_arm()
-   KEY_I: controller_action("helicopter_mode")
+   KEY_G: _key_action("helicopter_trainer")
+   KEY_H: _key_action("helicopter_hold")
+   KEY_B: _key_action("helicopter_arm")
+   KEY_I: _key_action("helicopter_mode")
    KEY_L: _cycle_night_lights()
    KEY_K: session.start_calibration()
    KEY_ENTER,KEY_KP_ENTER:

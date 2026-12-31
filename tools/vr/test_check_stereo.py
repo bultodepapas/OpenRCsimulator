@@ -11,7 +11,7 @@ try:
 except ImportError:
     Image = None
 else:
-    from tools.vr import check_moving, check_stereo, check_visibility
+    from tools.vr import check_moving, check_spotter, check_stereo, check_visibility
     from tools.vr.check_stereo import verify, verify_cold
 
 
@@ -54,6 +54,48 @@ class StereoTests(unittest.TestCase):
             (self.profile / f"lean-123-{eye}.png").write_bytes((self.profile / f"vr-123-{eye}.png").read_bytes())
         with self.assertRaises(ValueError):
             verify(self.folder, lean=True)
+
+    def test_spotting_screen_requires_both_eyes_and_preserves_the_original(self):
+        log = self.capture()
+        xr, _ = check_stereo.diagnostics(log)
+        with log.open("a") as output:
+            for eye in range(2):
+                x, y = check_visibility.project(xr, eye, dict(azimuth=9, elevation=2.3), 100)
+                sx, sy = check_spotter.screen_center(xr, eye)
+                for mode in ("on", "off"):
+                    for i, bank in enumerate(["empty", *check_spotter.BANKS]):
+                        img = Image.new("RGB", (320, 352), (120, 160, 220))
+                        if mode == "on":
+                            img.paste((40, 80, 100), (sx - 14, sy - 14, sx + 14, sy + 14))
+                            if i:
+                                box = (sx - i, sy - 2, sx + i + 4, sy + 2)
+                                if bank in (90, 270):
+                                    box = (sx - 2, sy - i, sx + 2, sy + i + 4)
+                                img.paste((200, 40, 30), box)
+                        if i:
+                            img.paste((200, 40, 30), (x - 1, y - 1, x + 1, y + 1))
+                        tag = f"spot-{mode}-{bank}"
+                        path = self.profile / f"{tag}-123-{eye}.png"
+                        img.save(path)
+                        print(f"VR_PROBE {tag}_eye={eye} size=(320, 352) file={path}", file=output)
+            print("VR_PROBE spotter complete tick=0 banks=" + json.dumps(check_spotter.BANKS), file=output)
+        result = check_spotter.verify(self.folder)
+        self.assertEqual(len(result["samples"]), 16)
+        self.assertEqual(result["samples"][0]["inset"]["width_px"], 6)
+        self.assertEqual(result["samples"][0]["unaided"]["width_px"], 2)
+        cases = check_spotter.practice_cases(result)
+        self.assertEqual(len({case["image"] for case in cases}), 24)
+        self.assertEqual(sum(case["answer"] == "inverted" for case in cases), 12)
+        self.assertFalse(any(case["bank"] in (90, 270) for case in cases))
+        right = self.profile / "spot-on-6-123-1.png"
+        right.write_bytes((self.profile / "spot-on-0-123-1.png").read_bytes())
+        with self.assertRaisesRegex(ValueError, "Repeated inset"):
+            check_spotter.verify(self.folder)
+        with Image.open(right) as image:
+            image.putpixel((x, y), (0, 0, 0))
+            image.save(right)
+        with self.assertRaisesRegex(ValueError, "main aircraft"):
+            check_spotter.verify(self.folder)
 
     def visibility(self):
         log = self.capture()
@@ -106,7 +148,7 @@ class StereoTests(unittest.TestCase):
                 check_visibility.verify(self.folder)
             path.write_bytes(saved)
 
-    def moving(self, paired=False, silhouette=False):
+    def moving(self, paired=False, silhouette=False, right_y=80):
         log = self.capture()
         xr, _ = check_stereo.diagnostics(log)
         with log.open("a") as output:
@@ -119,6 +161,8 @@ class StereoTests(unittest.TestCase):
             if paired:
                 print("VR_PROBE paint pair=factory,honeybee tier=low manifest=" + "c" * 64, file=output)
             print("VR_PROBE roll origin=(0, 80) desktop=(1920, 1080) span=1.5", file=output)
+            if right_y != 80:
+                print(f"VR_PROBE roll right_origin=(0, {right_y})", file=output)
 
             def crop(tag, eye, center=None, index=0):
                 desktop = "pilot-" in tag or tag.startswith("empty-")
@@ -150,7 +194,7 @@ class StereoTests(unittest.TestCase):
                 for eye in range(2):
                     pose = dict(azimuth=3 + 12 * i / 59, elevation=2.3)
                     x, y = check_visibility.project(xr, eye, pose, 100)
-                    crop(f"arc-{i:02}", eye, (x, y - 80), i)
+                    crop(f"arc-{i:02}", eye, (x, y - (right_y if eye else 80)), i)
                     if silhouette:
                         for prefix in check_moving.GROUPS:
                             crop(f"{prefix}arc-{i:02}", eye, (x, y - 80), i)
@@ -159,6 +203,17 @@ class StereoTests(unittest.TestCase):
                 print(f"VR_PROBE roll frame={i} range=100 fov=30.21915", file=output)
             print("VR_PROBE moving complete tick=0 frames=60", file=output)
         return log
+
+    def test_asymmetric_eye_crops_survive_windows_transfer(self):
+        log = self.moving(right_y=36)
+        text = log.read_text().replace(str(self.profile) + "/", "C:\\profile\\")
+        log.write_text(text)
+        result = check_moving.verify(self.folder)
+        self.assertEqual((result["eye_origin"], result["right_eye_origin"]), ((0, 80), (0, 36)))
+        for invalid in ("(0, 161)", "(-1, 36)", "(0, 36)\nVR_PROBE roll right_origin=(0, 36)"):
+            log.write_text(text.replace("right_origin=(0, 36)", f"right_origin={invalid}"))
+            with self.assertRaisesRegex(ValueError, "eye crop"):
+                check_moving.verify(self.folder)
 
     def test_silhouette_measures_lost_area_in_each_eye(self):
         log = self.moving(silhouette=True)
@@ -188,6 +243,22 @@ class StereoTests(unittest.TestCase):
                 self.assertIn(case["image"], result["sources"])
                 self.assertTrue(case["image"].startswith("pilot-" if view == "desktop" else "arc-"))
                 self.assertTrue(case["image"].endswith("-1.png" if view == "right" else "-0.png"))
+        motion = (out / "motion.html").read_text(encoding="utf-8")
+        clips = json.loads(motion.split("const cases = ")[1].split(";")[0])
+        self.assertEqual(len(clips), 18)
+        for view in check_moving.VIEWS:
+            group = [c for c in clips if c["view"] == view]
+            self.assertEqual([c["bank"] for c in group], [54, 114, 174, 234, 294, 354])
+            self.assertEqual([c["answer"] for c in group], ["upright"] + ["inverted"] * 3 + ["upright"] * 2)
+            rows = [r for r in result["samples"] if r["view"] == view]
+            for i, clip in enumerate(group):
+                self.assertEqual(len(clip["frames"]), 10)
+                self.assertEqual(clip["image"], clip["frames"][-1])
+                self.assertEqual(clip["center"], list(rows[10 * i + 4]["center_px"]))
+                for j, name in enumerate(clip["frames"]):
+                    self.assertIn(name, result["sources"])
+                    self.assertEqual(name, "{}-{:02}-123-{}.png".format(
+                        "pilot" if view == "desktop" else "arc", 10 * i + j, int(view == "right")))
         text = log.read_text()
         for original, wrong in (("tag=lean samples=4", "tag=lean samples=8"),
                                 ("tag=arc-42 samples=8", "tag=arc-42 samples=4"),
@@ -214,7 +285,11 @@ class StereoTests(unittest.TestCase):
         with Image.open(path) as omitted:
             omitted.putpixel((160, 95), (180, 190, 210))
             omitted.save(path)
-        trial = check_moving.verify(self.folder, baseline)
+        report = self.folder / "comparison"
+        trial = check_moving.verify(self.folder, baseline, report=report)
+        for folder in (report, report / "default"):
+            self.assertIn("if (true)", (folder / "index.html").read_text(encoding="utf-8"))
+        self.assertNotEqual((report / path.name).read_bytes(), (report / "default" / path.name).read_bytes())
         self.assertEqual([r["same"] for r in trial["msaa_comparison"]], [59] + [60] * 5)
         self.assertEqual(trial["msaa_comparison"][0]["more"], 1)
         self.assertEqual(trial["samples"][0]["default_wing_silhouette_px"], 4)
@@ -366,6 +441,25 @@ class StereoTests(unittest.TestCase):
         self.assertNotIn("arrival", verify_cold(self.folder))
         with self.assertRaises(ValueError):
             verify_cold(self.folder, captures=captures)
+
+    def test_inset_projection_must_follow_turn_in_both_eyes(self):
+        sim, captures, _, turn = self.cold_capture()
+        status = json.loads((sim / "screenshot_status.turn.json").read_text())
+        status.update(capture_id="spotter", requestFrame=4, capturedFrame=4)
+        status["geometry"]["frame_id"] = 4
+        (sim / "screenshot_status.spotter.json").write_text(json.dumps(status))
+        path = sim / "screenshot.spotter.bmp"
+        record = dict(capture="spotter", frame=4)
+        captures.append(record)
+        turn.putpixel((0, 0), (2, 3, 4))
+        turn.save(path)
+        record["sha256"] = sha256(path.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError, "Stale right eye"):
+            verify_cold(self.folder, captures=captures)
+        turn.putpixel((320, 0), (2, 3, 4))
+        turn.save(path)
+        record["sha256"] = sha256(path.read_bytes()).hexdigest()
+        verify_cold(self.folder, captures=captures)
 
     def test_export_eyes_and_turn_belong_to_one_session(self):
         sim, captures, _, _ = self.cold_capture()

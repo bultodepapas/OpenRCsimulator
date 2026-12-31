@@ -75,6 +75,7 @@ func _run() -> void:
 	profile.actions["accept"] = {"type": "button", "button": 10}
 	profile.actions["back"] = {"type": "button", "button": 11}
 	profile.actions["pause"] = {"type": "button", "button": 12}
+	profile.actions["throttle_cut"] = {"type": "axis", "axis": 9, "sign": 1, "threshold": 0.65}
 	profile = Menu.verified_profile(profile)
 	var saved: Dictionary = app.controllers.save_settings_from_setup(profile, DEVICE, DEVICE)
 	check("verified radio commits both selected roles", saved.ok and UiInput.selected_radio_id() == DEVICE)
@@ -262,6 +263,18 @@ func _flight_journey() -> void:
 	check("radio Back returns Settings to Pause", app.screens.is_top("pause"))
 	await click(11)
 	check("next deliberate Back resumes flight", app.screens.top() == null and not session.sim.paused)
+	# D6-GP-10: the throttle cut follows its switch through Pause.
+	await click(12)
+	axes[9] = 1.0
+	await axis(9, 1.0)
+	session._physics_process(1.0 / 240.0)
+	check("Pause says that the cut is on", "Throttle cut is on" in app.pause_menu.status_text(session))
+	await click(11)
+	await axis(0, 0.0)
+	check("the flight continues with the engine cut", not session.sim.paused and session.controller_cut_held)
+	axes[9] = -1.0
+	await axis(9, -1.0)
+	check("the switch releases it", not session.controller_cut_held)
 	# Show a bounded software assessment through the production accident UI;
 	# this verifies menu routing, not a simulated impact or damage model.
 	app.flight._accident_report.show_assessment({"outcome": "repairable", "coverage_complete": false}, true)

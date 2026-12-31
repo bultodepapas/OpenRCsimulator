@@ -2950,7 +2950,8 @@ func _finish_controller_launch(target: Node) -> void:
 		return # a newer route or an explicit pause takes precedence over this deferred launch
 	if not Catalog.is_rotorcraft(str(flight.get("aircraft_id"))):
 		target._poll_controller(false) # readiness only: leave staged launch throttle untouched
-		if target.can_resume() and _radio_menu_flight_centered():
+		# D6-GP-10: with the radio's throttle cut on, Pause says why the engine would not run.
+		if target.can_resume() and _radio_menu_flight_centered() and target.switch_warning().is_empty():
 			HeldKeys.mask(target, _keyboard_reader)
 			target.resume()
 			return
@@ -3943,7 +3944,8 @@ func _sync_controller_generic_actions(require_off := false) -> void:
 		var first_raw_device: bool = previous == null and kind in ["radio", "joystick"]
 		if previous == null or changed:
 			_controller_action_identities[action_id] = {device = id, generation = generation, binding = binding.duplicate(true)}
-		if (changed or require_off or first_raw_device) and id >= 0 and binding.get("type", "unbound") in ["button", "axis"]:
+		if (changed or require_off or first_raw_device) and id >= 0 and binding.get("type", "unbound") in ["button", "axis"] \
+				and not (action_id == "throttle_cut" and _cut_is_switch()):
 			_controller_action_require_off["%d:%s" % [id, action_id]] = binding.duplicate(true)
 
 
@@ -4039,7 +4041,8 @@ func _controller_edge_transition(event: InputEvent, action: String, id: int, bin
 
 
 func _release_controller_holds() -> void:
-	if controllers != null:
+	var cut_is_switch := _cut_is_switch()
+	if controllers != null and not cut_is_switch:
 		var id: int = controllers.registry.selected_device_id("flight")
 		var bindings := _controller_bindings(id, true)
 		for action_id: String in bindings:
@@ -4047,8 +4050,16 @@ func _release_controller_holds() -> void:
 			if ControllerActions.action_definition(action_id).get("mode", "press") == "hold" \
 				and _controller_action_edges.get(source, PackedStringArray()).has(action_id):
 				_controller_action_require_off["%d:%s" % [id, action_id]] = bindings[action_id].duplicate(true)
-	if flight != null and flight.session != null and flight.session.has_method("set_controller_cut"):
+	if flight != null and flight.session != null and flight.session.has_method("set_controller_cut") and not cut_is_switch:
 		flight.session.set_controller_cut(false)
+
+
+## D6-GP-10: a radio's cut switch stays where the pilot leaves it. Only its own movement changes the cut in flight, and
+## the session reads its position again when a flight continues. A cut button needs a new press after a menu instead.
+func _cut_is_switch() -> bool:
+	if controllers == null: return false
+	var id: int = controllers.registry.selected_device_id("flight")
+	return ControllerActions.is_switch(str(_controller_profile(id).get("kind", "")), _controller_bindings(id, true).get("throttle_cut", {}))
 
 
 static func _controller_binding_source(binding: Dictionary, id: int) -> String:
@@ -4155,10 +4166,17 @@ func _route_controller_event(event: InputEvent) -> void:
 	var calibrating: bool = flight != null and flight.session != null and flight.session.calibration != null
 	var accident_menu: bool = not in_menu and flight != null and flight.has_method("accident_menu_active") and flight.accident_menu_active()
 	var menu_context := in_menu or calibrating or accident_menu
+	var cut_is_switch := _cut_is_switch()
+	if cut_is_switch and not _exit_request_active and flight != null and flight.session != null \
+			and flight.session.has_method("set_controller_cut") and not flight.session.sim.paused:
+		# D6-GP-10: also under a crash report opened in flight. A paused flight reads the switch when it continues.
+		var switch_id: int = controllers.registry.selected_device_id("flight")
+		if source == _controller_binding_source(_controller_bindings(switch_id, true).throttle_cut, switch_id):
+			flight.session.set_controller_cut(observed.has("throttle_cut"))
 	if menu_context:
 		_release_controller_holds()
 		var flight_id: int = controllers.registry.selected_device_id("flight")
-		var flight_bindings := _controller_bindings(flight_id, true)
+		var flight_bindings: Dictionary = _controller_bindings(flight_id, true) if not cut_is_switch else {}
 		for action_id: String in observed:
 			if ControllerActions.action_definition(action_id).get("mode", "press") == "hold" and flight_bindings.has(action_id):
 				_controller_action_require_off["%d:%s" % [flight_id, action_id]] = flight_bindings[action_id].duplicate(true)
@@ -4168,7 +4186,7 @@ func _route_controller_event(event: InputEvent) -> void:
 	if _exit_request_active:
 		_release_controller_holds()
 		return # decision dialogs own input; observe edges without dispatching flight/menu actions
-	if flight != null and flight.session != null and flight.session.has_method("set_controller_cut"):
+	if not cut_is_switch and flight != null and flight.session != null and flight.session.has_method("set_controller_cut"):
 		var held := false
 		if not menu_context and not _controller_action_require_off.has("%d:throttle_cut" % id):
 			var cut_binding: Dictionary = _controller_bindings(id, true).get("throttle_cut", {})
@@ -6393,6 +6411,10 @@ func continue_flight() -> void:
 	if controllers != null and (session._controller_lost or (session.radio.connected and not session.radio.armed)):
 		pause_menu.set_note(pause_menu.status_text(flight.session))
 		pause_menu.focus_controller_recovery()
+		_menu_feedback(&"reject")
+		return
+	if Catalog.is_rotorcraft(str(flight.get("aircraft_id"))) and not session.switch_warning().is_empty():
+		pause_menu.set_note(session.switch_warning())
 		_menu_feedback(&"reject")
 		return
 	# UI-31 (UI-30 PS-4): closing Pause while another hold remains would leave a frozen flight without a menu.

@@ -210,9 +210,9 @@ Profiles are saved in `user://controller_profiles.cfg`; the choice of flight dev
 
 ### Radio setup
 
-1. Connect the radio by USB in joystick (HID) mode, with RF off if its manual requires it. On EdgeTX, choose **USB Joystick (Classic)**.
+1. Connect the radio by USB in joystick (HID) mode, with RF off if its manual requires it. On EdgeTX, choose **USB Joystick (Classic)**. On Linux, Classic hides CH7, CH8 and some switches: choose **Advanced**, with **Joystick** as the interface.
 2. Open **Home → Radio & controls** and select the radio. If it appears as an unknown joystick, choose **Radio transmitter · custom** in Profile first.
-3. Choose **Calibrate selected radio** and follow the pictures. Hold each position still before pressing **Next**, and keep the other sticks still.
+3. Choose **Calibrate selected radio** and follow the pictures. Hold each position still before pressing **Next**, and keep the other sticks still. If a position is refused, you may be asked to centre the sticks and lower the throttle again before continuing.
 4. At the end, move the throttle to full and back to low. When the value goes from 0% to 100% and back, choose **Use calibration**, then **Save**.
 5. To arm, move the throttle away from low and back to low.
 
@@ -228,9 +228,19 @@ In flight, **K** or **Pause → Radio & controls** opens the same wizard. Unplug
 | CH9 | SH (momentary) | Restart |
 | CH10 | SE | Smoke |
 
-Keep throttle cut on the radio. If OpenRC simulates the rates, use 100% weights and no expo or dual rates on the radio. The same profile flies the FPV quad, with CH5 to arm and CH6 for the flight mode. [Layout details](plans/edgetx-airplane-controls.md)
+Keep throttle cut on the radio, or assign it to a switch in OpenRC: the engine then stays cut for as long as the switch is on, also after Pause. If OpenRC simulates the rates, use 100% weights and no expo or dual rates on the radio. The same profile flies the FPV quad, with CH5 to arm and CH6 for the flight mode. [Layout details](plans/edgetx-airplane-controls.md)
 
 **JETI DC/DS.** Choose the **JETI Mode 2** preset. Assign the switches in Extra channels; no button map is assumed. [JETI status](plans/jeti-support.md)
+
+**Old simulator dongles.** PhoenixRC, KMODEL, Reflex, Spektrum, AeroSIM and similar adapters are set up like a radio. Calibrate them even if another simulator already did.
+
+- **It appears as an unknown joystick:** choose **Radio transmitter · custom** in Profile, then calibrate.
+- **It appears twice:** choose the one whose values move in Controller settings.
+- **It has no buttons:** use the keyboard for Pause and menus.
+- **A PhoenixRC dongle does not appear on Linux:** it needs the `hid-pxrc` driver (Linux 6.1 or later) and a recent systemd.
+- **You use an audio or PPM cable through vJoy on Windows:** put aileron, elevator, throttle and rudder on X, Y, Rx and Ry. The other vJoy axes do not reach the game.
+
+**The controller appears twice or behaves strangely.** Turn off Steam Input for OpenRC. With DS4Windows, hide the original controller. Unplug other joysticks while you calibrate. [Devices studied and known limits](research/controller-support-2026-12-31/README.md#compatibility-matrix)
 
 **The radio does not appear on macOS.** Check that the cable carries data and that the radio is in joystick mode, not storage. **System Information → USB** should list it. If macOS sees it and OpenRC does not, capture a [radio detection report](TOOLS.md#radio-diagnostics).
 

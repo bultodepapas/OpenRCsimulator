@@ -174,9 +174,12 @@ PACK_HELPERS = (
 
 
 @contextmanager
-def pack_inputs(pack, out):
+def pack_inputs(pack, out, *, spotter=False):
     """Pin both the game and the external tests, including the Linux bridge."""
     files = {name: ROOT / name for name in PACK_HELPERS}
+    if spotter:
+        for name in ("app/render/camera/vr_spotter.gd", "app/render/camera/magnifier.gd"):
+            files[name] = ROOT / name
     files["pack"] = pack
     before = {key: snapshots._file_stat(path) for key, path in files.items()}
     pins = {key: snapshots._read_hash(path, before[key]) for key, path in files.items()}
@@ -242,7 +245,9 @@ def run_flight(args, out, runtime, env):
                SOCKET_WRAPPER_DIR=str(sockets), LD_PRELOAD=str(args.wrapper.resolve(strict=True)),
                XRT_COMPOSITOR_FORCE_XCB="1")
     if not args.package:
-        env.update(OPENRC_VR_CAPTURE_EYES="1", OPENRC_VR_CAPTURE_LEAN="1", OPENRC_VR_MOTION="1", OPENRC_VR_FOCUS="1")
+        env.update(OPENRC_VR_MOTION="1", OPENRC_VR_FOCUS="1")
+        if not args.time_spotter:
+            env.update(OPENRC_VR_CAPTURE_EYES="1", OPENRC_VR_CAPTURE_LEAN="1")
     subprocess.run([sys.executable, MOTION, "--check"], env=env, check=True)
     subprocess.run(["xauth", "-q"], input=f"add :{display} MIT-MAGIC-COOKIE-1 {secrets.token_hex(16)}\n",
                    env=env, text=True, check=True)
@@ -255,12 +260,22 @@ def run_flight(args, out, runtime, env):
     if args.package:
         markers.extend(["VR_PILOT resumed tick=0 paused=false", "VR_PILOT restarted tick=0 paused=true"])
     else:
-        markers.extend(["VR_PROBE eye=0 size=", "VR_PROBE eye=1 size=",
-                        "VR_PROBE lean_eye=0 size=", "VR_PROBE lean_eye=1 size=",
-                        "VR_PROBE focus_resumed tick=", "VR_PROBE completed 1200 ticks"])
+        markers.extend(["VR_PROBE focus_resumed tick=", "VR_PROBE completed 1200 ticks"])
+        if not args.time_spotter:
+            markers.extend(["VR_PROBE eye=0 size=", "VR_PROBE eye=1 size=",
+                            "VR_PROBE lean_eye=0 size=", "VR_PROBE lean_eye=1 size="])
     env.pop("OPENRC_VR_VISIBILITY", None)
     env.pop("OPENRC_VR_PROBE_MSAA", None)
-    timeout = 900 if args.moving else 300
+    timeout = 900 if args.moving or args.spotter or args.spotter_pass or args.time_spotter else 300
+    if args.time_spotter:
+        env["OPENRC_VR_VISIBILITY"] = "spotter-timing"
+        markers.extend(["VR_PROBE timing ", "VR_PROBE pass complete tick=0"])
+    if args.spotter_pass:
+        env["OPENRC_VR_VISIBILITY"] = "spotter-pass"
+        markers.extend(["VR_PROBE pass complete tick=0", "VR_PROBE pass flight suspended tick=1200"])
+    if args.spotter:
+        env["OPENRC_VR_VISIBILITY"] = "spotter"
+        markers.append("VR_PROBE spotter complete tick=0")
     if args.moving:
         env["OPENRC_VR_VISIBILITY"] = "moving"
         if args.silhouette:
@@ -391,6 +406,12 @@ def main():
                          help="Capture a 100 m roll in the desktop camera and both eyes before the packed flight")
     capture.add_argument("--visibility", action="store_true",
                         help="Capture the stock Ugly Stik at 50, 100 and 200 m before the packed flight")
+    capture.add_argument("--time-spotter", action="store_true",
+                         help="Measure the packed screen on an exclusive host without eye captures")
+    capture.add_argument("--spotter-pass", action="store_true",
+                         help="Check the packed spotting screen through a banked turn and low pass")
+    capture.add_argument("--spotter", action="store_true",
+                         help="Compare the VR spotting screen on and off at 100 m before the packed flight")
     comparison = parser.add_mutually_exclusive_group()
     comparison.add_argument("--compare-honeybee", action="store_true",
                             help="With --moving, also capture Honeybee at every factory pose")
@@ -408,8 +429,8 @@ def main():
         parser.error("--msaa requires --silhouette")
     if (args.compare_honeybee or args.silhouette) and not args.moving:
         parser.error("--compare-honeybee and --silhouette require --moving")
-    if (args.visibility or args.moving) and not args.pack:
-        parser.error("--visibility or --moving requires --godot and --pack")
+    if (args.visibility or args.moving or args.spotter or args.spotter_pass or args.time_spotter) and not args.pack:
+        parser.error("Visibility tests require --godot and --pack")
     if args.package:
         if args.edition or args.pack:
             parser.error("--edition and --pack require --godot")
@@ -446,7 +467,7 @@ def main():
                       ("XDG_CONFIG_HOME", "config")):
         (out / name).mkdir(mode=0o700)
         env[key] = str(out / name)
-    inputs = pack_inputs(args.pack, out) if args.pack else nullcontext()
+    inputs = pack_inputs(args.pack, out, spotter=args.spotter) if args.pack else nullcontext()
     with inputs:
         if args.pack:
             args.digest = pack_baseline(args, out, env)
@@ -454,8 +475,16 @@ def main():
         with preset, tempfile.TemporaryDirectory(prefix="vr-xr-") as folder:
             run_flight(args, out, Path(folder), env.copy())
         verify(args, out, env)
+    if args.time_spotter:
+        from tools.vr.spotter_timing import timing_summary
+
+        engine, = (out / "check").glob("*/engine.log")
+        text = engine.read_text(errors="replace")
+        if re.search(r"^VR_PROBE (?:.*_)?eye=", text, re.M) or any((out / "profile").rglob("*.png")):
+            raise ValueError("Unexpected readback during spotter timing")
+        (out / "timing.json").write_text(json.dumps(timing_summary(text), indent=2) + "\n")
     if not args.package:
-        print(f"Matched {args.backend} and 1200 ticks. Focus, shutdown and exact replay passed. Inspect eyes in {out}.")
+        print(f"Matched {args.backend} and 1200 ticks. Focus, shutdown and exact replay passed. Evidence in {out}.")
 
 
 if __name__ == "__main__":

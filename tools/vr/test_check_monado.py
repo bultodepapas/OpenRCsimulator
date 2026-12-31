@@ -18,6 +18,13 @@ VR_PROBE position_resumed=L held=84 tick=85
 
 
 class EditionTests(unittest.TestCase):
+    def test_timing_requires_pack_and_excludes_capture(self):
+        for flags in ([], ["--pack", "kit.exe", "--spotter-pass"]):
+            args = ["check_monado", "--godot", "godot", "--time-spotter", "--backend", "gdscript_reference", *flags]
+            with patch("sys.argv", args), patch("sys.stderr"), self.assertRaises(SystemExit) as error:
+                check_monado.main()
+            self.assertEqual(error.exception.code, 2)
+
     def test_honeybee_requires_moving_capture(self):
         args = ["check_monado", "--godot", "godot", "--pack", "private.exe",
                 "--compare-honeybee", "--backend", "gdscript_reference"]
@@ -95,6 +102,13 @@ class EditionTests(unittest.TestCase):
             with check_monado.pack_inputs(pack, out):
                 pass
             self.assertEqual(set(json.loads(receipt.read_text())), {"pack", *check_monado.PACK_HELPERS})
+            camera = out / "app/render/camera"
+            camera.mkdir(parents=True)
+            for script in ("magnifier.gd", "vr_spotter.gd"):
+                (camera / script).write_bytes(b"fixture")
+            with self.assertRaisesRegex(ValueError, "changed"):
+                with check_monado.pack_inputs(pack, out, spotter=True):
+                    (camera / "vr_spotter.gd").write_bytes(b"edited")
 
     def test_pack_baseline_requires_a_clean_pair_from_the_selected_backend(self):
         with tempfile.TemporaryDirectory() as tmp:

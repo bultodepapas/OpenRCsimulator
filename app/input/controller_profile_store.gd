@@ -3,6 +3,7 @@ extends RefCounted
 
 const ControllerActions := preload("res://input/controller_actions.gd")
 const ControllerProfile := preload("res://input/controller_profile.gd")
+const EdgeTxRadio := preload("res://input/edgetx_radio.gd")
 const RcCalibration := preload("res://input/rc_calibration.gd")
 const SmokeAux := preload("res://input/smoke_aux.gd")
 
@@ -23,8 +24,12 @@ var legacy_path: String
 var revision := 0
 ## FAT/exFAT round modification times to 2 s; Godot reports whole seconds.
 const HOT_FILE_SECONDS := 3.0
+## A lease lasts milliseconds. A lock this old belongs to an owner that crashed or is suspended, so the files are at
+## rest and can be read. It is still never removed: saving stays refused until the player clears it.
+const ABANDONED_LOCK_SECONDS := 30.0
 var unix_now: Callable = func() -> float: return Time.get_unix_time_from_system()
 var _write_depth := 0
+var _read_depth := 0 # nested reads past an abandoned lock, without a lease
 var _owned_lock := ""
 var _lock_token := ""
 
@@ -94,6 +99,31 @@ func release_write() -> void:
 	_lock_token = ""
 
 
+## Claims the lease to read. Past an abandoned lock it grants the read alone: without this, one crash while saving
+## left every controller, even a standard gamepad, without a profile or an automatic selection on each later launch.
+func acquire_read() -> Dictionary:
+	if _read_depth == 0:
+		var claim := acquire_write()
+		if claim.ok or _write_depth > 0 or not _lock_is_abandoned():
+			return claim
+	_read_depth += 1
+	return {"ok": true, "error": "", "read_only": true}
+
+
+func release_read() -> void:
+	if _read_depth > 0:
+		_read_depth -= 1
+	else:
+		release_write()
+
+
+func _lock_is_abandoned() -> bool:
+	var lock := ProjectSettings.globalize_path(path).simplify_path() + LOCK_SUFFIX
+	var owner_path := lock.path_join(LOCK_OWNER)
+	var claimed: int = FileAccess.get_modified_time(owner_path if FileAccess.file_exists(owner_path) else lock)
+	return claimed > 0 and float(unix_now.call()) - float(claimed) >= ABANDONED_LOCK_SECONDS
+
+
 ## Lock-free fingerprint of what load_all() reads: the primary and rollback files' existence and modification
 ## second (stat only: an open handle could make another process's rename fail on Windows), plus this
 ## instance's commit count. A file modified within HOT_FILE_SECONDS gets a one-off nonce, so no caller can
@@ -116,11 +146,11 @@ func storage_signature() -> String:
 
 ## Loads all profiles as candidates. A bad version or bad member rejects the file as a whole.
 func load_all() -> Dictionary:
-	var claim := acquire_write()
+	var claim := acquire_read()
 	if not claim.ok:
 		return {"ok": false, "profiles": [], "errors": [claim.error]}
 	var result := _load_all_locked()
-	release_write()
+	release_read()
 	return result
 
 
@@ -176,14 +206,17 @@ func _save_profile_locked(candidate: Variant, preference: Variant = null) -> Dic
 	for action_id in ControllerActions.TOY_ACTIONS:
 		if saved_profile.get("actions", {}).get(action_id, {}).get("type", "") == "unbound":
 			saved_profile.actions.erase(action_id)
-	var found := false
+	# Among profiles for one controller the last saved loads by itself (match_profile), so it goes after the others.
+	var place := profiles.size()
 	for index in profiles.size():
 		if profiles[index].profile_id == saved_profile.profile_id:
-			profiles[index] = saved_profile
-			found = true
+			place = index
 			break
-	if not found:
-		profiles.append(saved_profile)
+	if place < profiles.size():
+		profiles.remove_at(place)
+		for index in range(place, profiles.size()):
+			if _same_controller(saved_profile.get("association", {}), profiles[index].get("association", {})): place = index + 1
+	profiles.insert(place, saved_profile)
 	var ui_preference: Dictionary = loaded.get("ui_preference", {}) if preference == null else preference
 	var transaction := _write_transaction(profiles, bool(loaded.get("recovered_from_backup", false)), ui_preference)
 	if not transaction.ok:
@@ -306,57 +339,80 @@ static func legacy_identity_is_unique_for_ids(id: int, info: Dictionary, ids: Ar
 ## Returns saved profiles whose recorded identity evidence matches this observed device.
 func profiles_for_device(info: Dictionary) -> Array[Dictionary]:
 	var loaded := load_all()
-	if not loaded.ok:
-		return []
+	return matching_profiles(info, loaded.profiles) if loaded.ok else []
+
+
+## The same choice among `profiles`: those recorded for exactly this device, or else for another version of it.
+func matching_profiles(info: Dictionary, profiles: Array) -> Array[Dictionary]:
 	var matches: Array[Dictionary] = []
-	for profile in loaded.profiles:
-		var association: Dictionary = profile.get("association", {})
-		if _association_matches(info, association):
+	for profile: Dictionary in profiles:
+		if _association_matches(info, profile.get("association", {})):
+			matches.append(profile.duplicate(true))
+	if not matches.is_empty():
+		return matches
+	# No exact profile: on Linux and macOS a firmware update alone changes the GUID of the same controller.
+	for profile: Dictionary in profiles:
+		if _same_device_other_version(info, profile.get("association", {})):
 			matches.append(profile.duplicate(true))
 	return matches
 
 
-## Returns one unambiguous association suggestion or {}. It never selects a flight/UI device.
+## Which of a controller's matching profiles loads: the last saved, and one that names its serial number before one
+## that could also belong to another controller of the same model.
+static func preferred_profile(matches: Array) -> Dictionary:
+	for index in range(matches.size() - 1, -1, -1):
+		if not _serial(matches[index].get("association", {})).is_empty():
+			return matches[index]
+	return {} if matches.is_empty() else matches[-1]
+
+
+## True when a saved association describes this device, perhaps with another USB release number.
+func association_matches_device(info: Dictionary, association: Dictionary) -> bool:
+	return _association_matches(info, association) or _same_device_other_version(info, association)
+
+
+## False when connected twins could both claim the association. When `info` matched only as another version, every
+## connected version of that controller counts.
+func association_is_unambiguous(info: Dictionary, association: Dictionary, connected_devices: Array) -> bool:
+	var exact := _association_matches(info, association)
+	var count := 0
+	for device: Variant in connected_devices:
+		if typeof(device) == TYPE_DICTIONARY and bool(device.get("connected", false)) \
+				and (_association_matches(device, association) or (not exact and _same_device_other_version(device, association))):
+			count += 1
+	return count == 1
+
+
+## The same controller with another USB release number. SDL packs bus, name checksum, vendor, product, release number
+## and driver into the GUID; only the release number (hex digits 24-27) may differ, so the backend and therefore the
+## axis order are the ones that were calibrated. A serial number, when stored, still has to match exactly.
+static func _same_device_other_version(info: Dictionary, association: Dictionary) -> bool:
+	if not _serial(association).is_empty():
+		return false
+	var stored := str(association.get("guid", "")).to_lower()
+	var observed := str(info.get("guid", "")).to_lower()
+	if stored.length() != 32 or observed.length() != 32 or not stored.is_valid_hex_number() or not observed.is_valid_hex_number():
+		return false
+	if _metadata_int(association.get("vendor_id", 0)) <= 0 or _metadata_int(association.get("product_id", 0)) <= 0 \
+			or _metadata_int(association.vendor_id) != _metadata_int(info.get("vendor_id", 0)) \
+			or _metadata_int(association.product_id) != _metadata_int(info.get("product_id", 0)):
+		return false
+	return stored.left(24) == observed.left(24) and stored.right(4) == observed.right(4)
+
+
+func _same_controller(association: Dictionary, other: Dictionary) -> bool:
+	var info := association.duplicate()
+	info["device_key"] = str(association.get("legacy_device_key", ""))
+	return association_matches_device(info, other)
+
+
+## Returns the profile last saved for this controller, or {} when connected twins make the controller itself
+## ambiguous. It never selects a flight/UI device.
 func match_profile(info: Dictionary, connected_devices: Array = []) -> Dictionary:
-	if connected_devices.is_empty():
+	var matched := preferred_profile(profiles_for_device(info)) if not connected_devices.is_empty() else {}
+	if matched.is_empty() or not association_is_unambiguous(info, matched.get("association", {}), connected_devices):
 		return {}
-	var matches := profiles_for_device(info)
-	if matches.size() != 1:
-		return {}
-	var association: Dictionary = matches[0].get("association", {})
-	if association.has("serial_number") and not str(association.serial_number).is_empty():
-		var serial_matches := 0
-		for device in connected_devices:
-			if typeof(device) != TYPE_DICTIONARY or not bool(device.get("connected", false)):
-				continue
-			if str(device.get("serial_number", "")) != str(association.serial_number):
-				continue
-			if association.has("vendor_id") and _metadata_int(device.get("vendor_id", 0)) != _metadata_int(association.vendor_id):
-				continue
-			if association.has("product_id") and _metadata_int(device.get("product_id", 0)) != _metadata_int(association.product_id):
-				continue
-			serial_matches += 1
-		if serial_matches != 1:
-			return {}
-		return matches[0]
-	var association_guid: String = str(association.get("guid", ""))
-	var association_vendor: int = _metadata_int(association.get("vendor_id", 0))
-	var association_product: int = _metadata_int(association.get("product_id", 0))
-	var identity_matches := 0
-	if not association_guid.is_empty() and association_vendor > 0 and association_product > 0:
-		for device in connected_devices:
-			if typeof(device) != TYPE_DICTIONARY or not bool(device.get("connected", false)):
-				continue
-			if str(device.get("guid", "")) == association_guid and _metadata_int(device.get("vendor_id", 0)) == association_vendor and _metadata_int(device.get("product_id", 0)) == association_product:
-				identity_matches += 1
-		return matches[0] if identity_matches == 1 else {}
-	var legacy_key := str(association.get("legacy_device_key", ""))
-	if legacy_key.is_empty():
-		return {}
-	for device in connected_devices:
-		if typeof(device) == TYPE_DICTIONARY and bool(device.get("connected", false)) and _legacy_key(device) == legacy_key:
-			identity_matches += 1
-	return matches[0] if identity_matches == 1 else {}
+	return matched
 
 
 func _read_file(target_path: String) -> Dictionary:
@@ -506,8 +562,8 @@ func _write_transaction(candidate_profiles: Array, recovered_from_backup := fals
 func _association_matches(info: Dictionary, association: Dictionary) -> bool:
 	if association.is_empty():
 		return false
-	var stored_serial := str(association.get("serial_number", ""))
-	var observed_serial := str(info.get("serial_number", ""))
+	var stored_serial := _serial(association)
+	var observed_serial := _serial(info)
 	var stored_guid := str(association.get("guid", ""))
 	var observed_guid := str(info.get("guid", ""))
 	var stored_vendor := _metadata_int(association.get("vendor_id", 0))
@@ -528,6 +584,10 @@ func _association_matches(info: Dictionary, association: Dictionary) -> bool:
 		var legacy_key: String = str(association.legacy_device_key)
 		return not legacy_key.is_empty() and _legacy_key(info) == legacy_key
 	return false
+
+
+static func _serial(identity: Dictionary) -> String:
+	return EdgeTxRadio.unique_serial(str(identity.get("serial_number", "")))
 
 
 static func _legacy_key(info: Dictionary) -> String:

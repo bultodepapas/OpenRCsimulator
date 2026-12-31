@@ -84,6 +84,15 @@ static func verified_profile(profile: Dictionary) -> Dictionary:
 	return result
 
 
+## Records how the connected controller describes itself now. When the caller has checked that it is the controller the
+## profile was saved for, a new firmware version changes the description but not the axes and controls that were
+## verified, so that evidence stays valid. It never passes to another controller.
+static func reassociate(profile: Dictionary, association: Dictionary, same_controller: bool) -> void:
+	var verified := same_controller and is_verified(profile)
+	profile["association"] = association
+	if verified: profile["ui_navigation"] = verified_profile(profile).get("ui_navigation", profile.ui_navigation)
+
+
 static func verification(profile: Dictionary) -> RefCounted:
 	return Verification.new(profile, _candidate_errors, normalized, axis_action_active, mapping_fingerprint, action_fingerprint)
 

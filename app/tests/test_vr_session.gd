@@ -194,6 +194,14 @@ func _run() -> void:
 			view.camera.global_transform.translated_local(Vector3(0, 0, -1.65))))
 	check("tracked and centered at tick zero", pilot._ready_reported and not session.holds.has("vr_tracking")
 		and sim.tick == 0 and sim.paused and app.pause_menu.continue_button.has_focus())
+	check("no spotting viewport by default", flight._vr_spotter == null)
+	for i in 3:
+		await ui.tap(KEY_DOWN)
+	await ui.tap(KEY_ENTER)
+	check("spotter selected without resuming", app.pause_menu._spotter_button.has_focus()
+		and app.pause_menu._spotter_button.text.ends_with("On") and flight._vr_spotter != null
+		and not flight._vr_spotter.shown and sim.paused and sim.tick == 0)
+	app.pause_menu.continue_button.grab_focus()
 	await ui.tap(KEY_ENTER)
 	check("missing throttle evidence blocks start", sim.paused and app.pause_menu != null and session.holds.has("vr_start"))
 	_arm(session)
@@ -208,11 +216,16 @@ func _run() -> void:
 	session.release("test")
 	await ui.tap(KEY_ENTER)
 	check("start through the actual menu", app.pause_menu == null and not sim.paused and session.holds.is_empty())
+	check("spotter visible in flight", flight._vr_spotter.shown and flight._vr_spotter.screen.is_visible_in_tree())
 	pilot.state = OpenXRInterface.SESSION_STATE_VISIBLE
 	pilot._focus_lost()
 	var tick: int = sim.tick
 	await ui.settle()
 	check("XR focus loss pauses and clears stale input", sim.paused and sim.tick == tick and not session.radio.armed)
+	check("focus hold suspends the spotter", not flight._vr_spotter.shown
+		and flight._vr_spotter._viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+	app.pause_menu._spotter_button.pressed.emit()
+	check("cannot change spotter while unfocused", flight._vr_spotter != null)
 	_arm(session)
 	app.focused = false
 	var centered: Transform3D = view.camera.transform
@@ -317,8 +330,13 @@ func _run() -> void:
 	check("world panel marks Restart instead of Resume", menu.restart_button.has_focus()
 		and menu._rows[2].text == "›  Restart flight  ‹" and menu._rows[0].text == "Resume")
 	await ui.tap(KEY_DOWN)
-	check("world panel follows focus to Quit", menu._buttons[3].has_focus()
-		and menu._rows[3].text == "›  Quit  ‹" and menu._rows[2].text == "Restart flight")
+	await ui.tap(KEY_ENTER)
+	check("spotter off releases its viewport", flight._vr_spotter == null and sim.paused
+		and menu._spotter_button.text.ends_with("Off"))
+	await ui.tap(KEY_DOWN)
+	check("world panel follows focus to Quit", menu._buttons[4].has_focus()
+		and menu._rows[4].text == "›  Quit  ‹" and menu._rows[2].text == "Restart flight")
+	await ui.tap(KEY_UP)
 	await ui.tap(KEY_UP)
 	await ui.tap(KEY_ENTER)
 	check("restart remains held", sim.paused and sim.tick == 0 and app.pause_menu != null)

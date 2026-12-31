@@ -92,6 +92,7 @@ func attach(app: Node) -> void:
 
 
 func open_pause() -> void:
+	_app.flight.suspend_vr_spotter()
 	var menu := VrPause.new()
 	menu.configure(_app, _view, _session)
 	_app.screens.push("pause", menu)

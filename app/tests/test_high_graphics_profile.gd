@@ -232,6 +232,32 @@ func _expected_sun_energy(engine_shadows: bool, lighting: Dictionary) -> float:
 
 func _test_water_defaults(native_high: bool) -> void:
 	var water := WaterMaterial.create({})
+	_check("flat water skips aerial detail", water.get_shader_parameter("aerial_ripples") != true
+		and water.get_shader_parameter("ripple_slopes") == null)
+	var wave := {amplitude_m = 0.03, wavelength_m = 12.0, period_s = 4.0, heading_rad = 0.25, phase_rad = 0.0}
+	var waves := WaterMaterial.create({waves = [wave]})
+	_check("only native High binds aerial detail on waves",
+		(waves.get_shader_parameter("aerial_ripples") == true) == native_high
+		and (waves.get_shader_parameter("ripple_slopes") is Texture2D) == native_high)
+	# Exercise the Heron override even when the headless run cannot enter High.
+	if not native_high:
+		waves.set_shader_parameter("aerial_ripples", true)
+		waves.set_shader_parameter("ripple_slopes", GradientTexture1D.new())
+	WaterMaterial._set_wave_parameters(waves, {waves = []}, {})
+	_check("switch to calm clears aerial detail", waves.get_shader_parameter("aerial_ripples") == false
+		and waves.get_shader_parameter("ripple_slopes") == null)
+	WaterMaterial._set_wave_parameters(waves, {waves = [wave]}, {})
+	_check("switch back restores the active profile", waves.get_shader_parameter("aerial_ripples") == native_high
+		and (waves.get_shader_parameter("ripple_slopes") is Texture2D) == native_high)
+	wave.amplitude_m = 0.0
+	WaterMaterial._set_wave_parameters(waves, {waves = [wave]}, {})
+	_check("zero amplitude stays calm", waves.get_shader_parameter("aerial_ripples") == false)
+	var boat_detail := GradientTexture1D.new()
+	waves.set_shader_parameter("ripple_slopes", boat_detail)
+	waves.set_shader_parameter("ripple_gain", 0.28)
+	WaterMaterial._set_wave_parameters(waves, {waves = []}, {})
+	_check("calm water retains boat detail", waves.get_shader_parameter("ripple_slopes") == boat_detail
+		and _near(float(waves.get_shader_parameter("ripple_gain")), 0.28))
 	_check("water default follows actual native High", _near(
 		float(water.get_shader_parameter("water_roughness")), 0.06 if native_high else 0.22))
 	WaterMaterial.update_lighting(water, Spec.ATMOSPHERE)

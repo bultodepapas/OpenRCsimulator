@@ -37,12 +37,24 @@ const OTHER_AXIS_THRESHOLD := 0.25
 ## samples support an endpoint. These are sample counts, not a timing guarantee.
 const STABLE_SAMPLES := 5
 const ENDPOINT_SAMPLES := 3
-const STABLE_SPREAD := 0.02
-const REST_AGREEMENT := 0.02
+## Old USB simulator dongles report 8 bits (0.0078 per step) with two or three steps of jitter, and a worn gimbal
+## returns within a few percent. D6-GP-07 measures both limits (docs/research/controller-support-2026-12-31).
+const STABLE_SPREAD := 0.05
+const REST_AGREEMENT := 0.04
 const VERIFY_IDLE_FRACTION := 0.01
 ## A held deflection must be distinguishable from small center noise. Endpoint validation still
 ## requires a full sweep and adequate travel on both sides before accepting the channel.
 const DIRECTION_THRESHOLD := 0.1
+## A thumb pushing one stick to its stop also moves the other axis of that gimbal. Only movement above this share of
+## the requested stick's own travel makes the assignment ambiguous.
+const CROSSTALK_SHARE := 0.3
+## Without a rest reading to compare with, a centre this far from mid-travel (share of the whole sweep) may be a stick
+## still held to one side. The rest step is then repeated, and a heavily trimmed radio passes with its real rest.
+const UNKNOWN_CENTRE_OFFSET := 0.1
+## Likewise a LOW this far (share of the sweep) from the first value the throttle reported: it was not resting at LOW.
+const UNKNOWN_LOW_OFFSET := 0.25
+## Flight needs four steady axes; more may be ignored as unconnected channels.
+const FLIGHT_AXES := 4
 
 var step := 0
 var error := ""
@@ -53,6 +65,17 @@ var _hi := PackedFloat64Array()
 var _direction_axis := -1
 var _direction_sign := 0.0
 var _used := {}
+## Axes whose rest reading is not evidence. SDL reports nothing for an axis until it moves 1.25 % from its first value,
+## and Godot reads 0.0 meanwhile: a throttle left LOW since it was plugged in looks centred (godot#105676).
+var _rest_unknown := {}
+## The first value each of those axes reported. SDL sends the resting value first, so it tells which end was LOW.
+var _first_report := {}
+## The step to continue with after the rest step was repeated, or 0; and how often the current step was refused.
+var _resume_step := 0
+var _refusals := 0
+## Unconnected dongle channels that never hold still, ignored after a second confirmation with the sticks at rest.
+var _floating := {}
+var _rest_unstable := {}
 var _preserved_smoke: Dictionary = {}
 var _preserved_extra_aux: Dictionary = {}
 ## D6-ETX-07: who applies dual rates and the flap mix is the pilot's radio setup, not a measurement: a recalibrated
@@ -165,7 +188,13 @@ func sample(axes: PackedFloat64Array) -> void:
 		_window.pop_front()
 	if step == 0 or done():
 		return
+	for i in _rest_unknown:
+		if not _first_report.has(i) and axes[i] != 0.0:
+			_first_report[i] = axes[i]
+			_lo[i] = axes[i] # The sweep starts here, not at the 0.0 read while the axis was silent.
+			_hi[i] = axes[i]
 	for i in RcInput.AXES:
+		if _rest_unknown.has(i) and not _first_report.has(i): continue
 		var endpoint := stable_axis(i, ENDPOINT_SAMPLES)
 		if endpoint.ok:
 			_lo[i] = minf(_lo[i], endpoint.value)
@@ -201,16 +230,18 @@ func advance(axes: PackedFloat64Array) -> bool:
 		error = "Wait for the current radio reading before continuing."
 		return false
 	for i in RcInput.AXES:
-		if absf(_window.back()[i] - axes[i]) > STABLE_SPREAD:
+		if step > 0 and not _floating.has(i) and absf(_window.back()[i] - axes[i]) > STABLE_SPREAD:
 			error = "Wait for the current radio reading before continuing."
 			return false
 	if step == 0:
-		for i in RcInput.AXES:
-			var neutral := stable_axis(i)
-			if not neutral.ok:
-				error = "Hold the sticks and throttle LOW still before continuing."
-				return false
-			_rest[i] = neutral.value
+		if not _capture_rest():
+			error = "Hold the sticks and throttle LOW still before continuing."
+			return false
+		if profile.has("throttle") and RcInput.normalize_throttle(_rest[profile.throttle.axis], profile.throttle) > 0.5:
+			# Asked for LOW again, the throttle rests at its calibrated FULL: it was measured the wrong way round.
+			for function: String in STEPS: profile.erase(function)
+			_used.clear()
+			_resume_step = 1
 		_next()
 		return false
 	var name: String = STEPS[step]
@@ -220,18 +251,19 @@ func advance(axes: PackedFloat64Array) -> bool:
 	var best := -1
 	if name == "throttle":
 		for i in RcInput.AXES:
-			if not _used.has(i) and (best < 0 or _hi[i] - _lo[i] > _hi[best] - _lo[best]):
+			if not _used.has(i) and not _floating.has(i) and (best < 0 or _hi[i] - _lo[i] > _hi[best] - _lo[best]):
 				best = i
 	else:
 		best = _direction_axis
 	if best < 0 or _hi[best] - _lo[best] < MIN_SWEEP:
-		error = "An already assigned axis moved. Restart calibration and check each requested stick." if _assigned_axis_moved() else "no stick moved enough (need a full sweep); try again"
-		_reset_sweep()
+		_refuse("An already assigned axis moved. Restart calibration and check each requested stick." if _assigned_axis_moved() else "no stick moved enough (need a full sweep); try again")
 		return false
+	var other_limit := maxf(OTHER_AXIS_THRESHOLD, CROSSTALK_SHARE * (_hi[best] - _lo[best]))
 	for i in RcInput.AXES:
-		if i != best and (_hi[i] - _lo[i] >= OTHER_AXIS_THRESHOLD or absf(axes[i] - _rest[i]) >= OTHER_AXIS_THRESHOLD):
-			error = "More than one axis moved. Move only the requested stick; check transmitter mixes, then try again."
-			_reset_sweep()
+		if i == best or _floating.has(i):
+			continue
+		if _hi[i] - _lo[i] >= other_limit or absf(axes[i] - _rest[i]) >= OTHER_AXIS_THRESHOLD:
+			_refuse("More than one axis moved. Move only the requested stick; check transmitter mixes, then try again.")
 			return false
 	var returned := stable_axis(best)
 	if not returned.ok:
@@ -239,48 +271,95 @@ func advance(axes: PackedFloat64Array) -> bool:
 		return false
 	var lo := _lo[best]
 	var hi := _hi[best]
+	# With no rest reading, this return to LOW or centre is the first real one of this stick at rest.
+	var rest: float = returned.value if _rest_unknown.has(best) else _rest[best]
 	if name == "throttle":
 		# The pilot started at LOW (the rest reading): whichever end is nearer rest is idle.
-		if absf(float(returned.value) - _rest[best]) > REST_AGREEMENT or minf(absf(_rest[best] - lo), absf(_rest[best] - hi)) > REST_AGREEMENT:
-			error = "Return throttle to LOW before continuing; then try again."
-			_reset_sweep()
+		# A silent throttle first reports near its resting place. If that was the other end, this may be FULL, and
+		# accepting it would reverse the throttle.
+		if absf(float(returned.value) - rest) > REST_AGREEMENT or minf(absf(rest - lo), absf(rest - hi)) > REST_AGREEMENT \
+				or (_rest_unknown.has(best) and absf(rest - _first_report[best]) > UNKNOWN_LOW_OFFSET * (hi - lo)):
+			_refuse("Return throttle to LOW before continuing; then try again.")
 			return false
-		var inverted := absf(_rest[best] - hi) < absf(_rest[best] - lo)
-		if inverted: hi = returned.value
-		else: lo = returned.value
+		var inverted := absf(rest - hi) < absf(rest - lo)
+		# Of the two LOW readings keep the one nearer FULL, so a worn throttle still reads 0 % at either.
+		if inverted: hi = minf(returned.value, rest)
+		else: lo = maxf(returned.value, rest)
 		profile.throttle = { axis = best, invert = inverted, min = lo, center = lo, max = hi }
 	else:
-		var c: float = returned.value
-		if c - lo < 0.2 * (hi - lo) or hi - c < 0.2 * (hi - lo) or absf(c - _rest[best]) > REST_AGREEMENT:
-			error = "the stick did not return to centre before you continued (or moved only one way); try again"
-			_reset_sweep()
+		var c: float = 0.5 * (float(returned.value) + rest)
+		if c - lo < 0.2 * (hi - lo) or hi - c < 0.2 * (hi - lo) or absf(float(returned.value) - rest) > REST_AGREEMENT \
+				or (_rest_unknown.has(best) and absf(c - 0.5 * (lo + hi)) > UNKNOWN_CENTRE_OFFSET * (hi - lo)):
+			_refuse("the stick did not return to centre before you continued (or moved only one way); try again")
 			return false
 		# The captured held direction is positive: aileron RIGHT, elevator BACK, rudder RIGHT.
 		profile[name] = { axis = best, invert = _direction_sign < 0.0, min = lo, center = c, max = hi }
+	_rest[best] = rest
+	_rest_unknown.erase(best)
 	_used[best] = true
 	_next()
 	return done()
+
+
+## Refuses the current attempt. When an axis without a rest reading has reported meanwhile, or one ignored as floating
+## now holds still, its real rest can be measured: the pilot repeats the rest step, then continues with this one. So does
+## a second refusal in a row, because a stick held away at the rest step would otherwise block this one for ever.
+func _refuse(message: String) -> void:
+	error = message
+	_refusals += 1
+	var measurable := _refusals > 1 or _rest_unknown.keys().any(func(axis: int) -> bool: return _first_report.has(axis)) \
+		or _floating.keys().any(func(axis: int) -> bool: return bool(stable_axis(axis).ok))
+	if measurable:
+		_resume_step = step
+		step = 0
+		_refusals = 0
+		_rest_unstable = {}
+	_reset_sweep()
+
+
+## The rest step. An axis that is still moving is refused once, so the pilot can settle the sticks. If it is moving
+## at the next confirmation too, while four others hold still, it is an unconnected channel and is ignored.
+func _capture_rest() -> bool:
+	var readings := {}
+	var unstable := {}
+	for i in RcInput.AXES:
+		var neutral := stable_axis(i)
+		if neutral.ok: readings[i] = neutral.value
+		else: unstable[i] = true
+	for i in unstable:
+		if _window.size() < STABLE_SAMPLES or not _rest_unstable.has(i) or readings.size() < FLIGHT_AXES:
+			if _window.size() >= STABLE_SAMPLES:
+				_rest_unstable = unstable
+			return false
+	_floating = unstable
+	_rest_unknown.clear()
+	_first_report.clear()
+	for i in readings:
+		_rest[i] = readings[i]
+		if readings[i] == 0.0: _rest_unknown[i] = true
+	return true
 
 
 ## Confirm the axis and sign from the currently held requested direction, not from a later larger sweep.
 func _capture_direction(axes: PackedFloat64Array) -> void:
 	var best := -1
 	for i in RcInput.AXES:
-		if not _used.has(i) and absf(axes[i] - _rest[i]) >= DIRECTION_THRESHOLD \
+		if not _used.has(i) and not _floating.has(i) and absf(axes[i] - _rest[i]) >= DIRECTION_THRESHOLD \
 				and (best < 0 or absf(axes[i] - _rest[i]) > absf(axes[best] - _rest[best])):
 			best = i
 	if best < 0:
-		error = "An already assigned axis moved. Restart calibration and check each requested stick." if _assigned_axis_moved() else "Hold the requested direction away from centre before continuing; then try again."
-		_reset_sweep()
+		_refuse("An already assigned axis moved. Restart calibration and check each requested stick." if _assigned_axis_moved() else "Hold the requested direction away from centre before continuing; then try again.")
 		return
 	var held := stable_axis(best)
 	if not held.ok:
 		error = "Hold the requested direction still before continuing."
 		return
+	var held_limit := clampf(CROSSTALK_SHARE * absf(axes[best] - _rest[best]), DIRECTION_THRESHOLD, OTHER_AXIS_THRESHOLD)
 	for i in RcInput.AXES:
-		if i != best and (_hi[i] - _lo[i] >= OTHER_AXIS_THRESHOLD or absf(axes[i] - _rest[i]) >= DIRECTION_THRESHOLD):
-			error = "More than one axis moved. Move only the requested stick; check transmitter mixes, then try again."
-			_reset_sweep()
+		if i == best or _floating.has(i):
+			continue
+		if _hi[i] - _lo[i] >= OTHER_AXIS_THRESHOLD or absf(axes[i] - _rest[i]) >= held_limit:
+			_refuse("More than one axis moved. Move only the requested stick; check transmitter mixes, then try again.")
 			return
 	var direction := signf(float(held.value) - _rest[best])
 	# Only the explicitly held endpoint and subsequent opposite sweep form the accepted range.
@@ -299,7 +378,9 @@ func _assigned_axis_moved() -> bool:
 
 
 func _next() -> void:
-	step += 1
+	step = maxi(step + 1, _resume_step)
+	_resume_step = 0
+	_refusals = 0
 	_reset_sweep()
 	if done():
 		_preserve_smoke_if_clear()
@@ -310,8 +391,8 @@ func _reset_sweep() -> void:
 	_direction_sign = 0.0
 	_window.clear()
 	for i in RcInput.AXES:
-		_lo[i] = _rest[i]
-		_hi[i] = _rest[i]
+		_lo[i] = _first_report[i] if _rest_unknown.has(i) and _first_report.has(i) else _rest[i]
+		_hi[i] = _lo[i]
 
 
 static func _valid_axis_sample(axes: PackedFloat64Array) -> bool:

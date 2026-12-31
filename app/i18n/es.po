@@ -3030,6 +3030,9 @@ msgstr "Controlador no disponible. Elige un dispositivo conectado o el teclado e
 msgid "Move each mapped control once, release sticks and triggers, then wait for neutral. Continue is an explicit action."
 msgstr "Mueve una vez cada control asignado, suelta las palancas y los gatillos y espera el neutro. Debes elegir Continuar explícitamente."
 
+msgid "Waiting for the radio's throttle. Raise it a little, then lower it fully to arm."
+msgstr "Esperando el acelerador de la radio. Súbelo un poco y luego bájalo del todo para armar."
+
 msgid "Lower the throttle to arm. If the mapping is wrong, open Controls and calibrate the selected radio."
 msgstr "Baja el acelerador para armar. Si la asignación no es correcta, abre Controles y calibra la radio seleccionada."
 
@@ -12921,6 +12924,22 @@ msgstr "Doble recorrido: normal / sport / máximo"
 
 msgid "Simulated by OpenRC"
 msgstr "Simulado por OpenRC"
+
+msgid "Throttle cut is on. Move its switch to OFF to use the engine."
+msgstr "El corte de motor está activado. Pon su interruptor en OFF para usar el motor."
+
+msgid "Rotor hold is on. Move its switch to OFF before continuing."
+msgstr "El hold del rotor está activado. Pon su interruptor en OFF antes de continuar."
+
+msgid "The motor arm switch is off. Move it to ON before continuing."
+msgstr "El interruptor de armado del motor está en OFF. Ponlo en ON antes de continuar."
+
+#, c-format
+msgid "Mode changes pitch %.1f to %.1f deg. Flip the mode switch back and forth once to apply."
+msgstr "El modo cambia el paso de %.1f a %.1f grados. Mueve el interruptor de modo de ida y vuelta una vez para aplicarlo."
+
+msgid "This control follows the radio's switch."
+msgstr "Este control sigue al interruptor de la radio."
 
 msgid "Dual rates follow the radio's rate switch."
 msgstr "El doble recorrido sigue al interruptor de la radio."

@@ -307,6 +307,7 @@ var _aux_auto_capture := false
 var _finding := false
 ## Axis values when Find control started; a resting end position is not a deliberate choice.
 var _find_baseline := PackedFloat64Array()
+var _silent_axes := {} # axes of a raw controller that had not reported when the capture began
 const FIND_AXIS_MIN_TRAVEL := 0.5
 var _find_origin := ""
 var _conflict: Dictionary = {}
@@ -2244,6 +2245,7 @@ func _input(event: InputEvent) -> void:
 	if _capturing_device_id >= 0 and not _capture_connection_ok():
 		_capture_done(false, tr("The controller connection changed; remapping was cancelled."))
 		return
+	_learn_silent_axis(event)
 	if _axis_capture_dialog != null:
 		if _axis_capture == null:
 			# OFF step: the overlay's focused Confirm OFF takes Enter/accept; Escape cancels.
@@ -2647,8 +2649,7 @@ func _on_profile_selected(index: int) -> void:
 		_switch_draft_profile(profile, _profile_context_key(profile))
 		# Explicit review can renew a connection only for the same saved identity.
 		# Copying a mapping to another identity uses Duplicate and a fresh UUID.
-		if profile_store != null and profile_store.has_method("_association_matches") \
-				and profile_store._association_matches(_device_for_id(_draft_flight_device_id), profile.get("association", {})):
+		if _association_matches_device(_device_for_id(_draft_flight_device_id), profile.get("association", {})):
 			_draft_connections[_draft_context_key] = _connection_lease(_draft_flight_device_id)
 			var origin: Dictionary = _menu_verification_origins.get(str(profile.profile_id), {})
 			var candidate := _profile_candidate()
@@ -3800,7 +3801,7 @@ func _start_capture(action_id: String, button: Button) -> void:
 	_capturing_device_id = _draft_flight_device_id
 	_capturing_generation = int(registry.connection_generation(_capturing_device_id)) \
 		if registry != null and registry.has_method("connection_generation") else 0
-	_find_baseline = _capture_axes()
+	_find_baseline = _begin_capture_reference()
 	_capture_button = button
 	_capture_target = action_id
 	_capture_button.grab_focus()
@@ -4074,12 +4075,34 @@ func _capture_axes() -> PackedFloat64Array:
 	return axes
 
 
+## An axis that has not moved since the controller was connected reads exactly 0.0, wherever it rests (godot#105676).
+## Its first event carries the resting value, so that event corrects the capture's reference and is not a movement.
+func _begin_capture_reference() -> PackedFloat64Array:
+	var axes := _capture_axes()
+	_silent_axes.clear()
+	if not bool(_device_for_id(_capturing_device_id).get("known", false)):
+		for axis in axes.size():
+			if axes[axis] == 0.0: _silent_axes[axis] = true
+	return axes
+
+
+func _learn_silent_axis(event: InputEvent) -> void:
+	var motion := event as InputEventJoypadMotion
+	if motion == null or motion.device != _capturing_device_id or not _silent_axes.has(motion.axis) \
+			or not is_finite(motion.axis_value) or motion.axis_value == 0.0:
+		return
+	_silent_axes.erase(motion.axis)
+	if motion.axis < _find_baseline.size(): _find_baseline[motion.axis] = motion.axis_value
+	if _axis_detector != null: _axis_detector.set_rest(motion.axis, motion.axis_value)
+	if _axis_capture != null: _axis_capture.set_rest(motion.axis, motion.axis_value)
+
+
 func _confirm_axis_off() -> void:
 	if not _calibration_connection_matches(_capturing_device_id, _capturing_generation):
 		_cancel_capture()
 		return
 	_axis_capture = ActionAxisCapture.new()
-	if not _axis_capture.begin(_capture_axes(), SmokeAux.flight_axes(_draft_profile)):
+	if not _axis_capture.begin(_begin_capture_reference(), SmokeAux.flight_axes(_draft_profile)):
 		_set_status(tr("Invalid or interrupted switch capture. The binding is unchanged."), true)
 		_capture_done(false, tr("Invalid or interrupted switch capture. The binding is unchanged."))
 		return
@@ -4137,8 +4160,8 @@ func _invalidate_menu_evidence() -> void:
 	if not _draft_profile.has("ui_navigation"): return
 	var candidate := _associate_candidate(_draft_profile.duplicate(true))
 	var identity_matches := _lease_matches(_draft_connections.get(_draft_context_key, {}), _draft_flight_device_id)
-	if profile_store != null and profile_store.has_method("_association_matches"):
-		identity_matches = bool(profile_store._association_matches(_device_for_id(_draft_flight_device_id), candidate.get("association", {})))
+	if profile_store != null and profile_store.has_method("association_matches_device"):
+		identity_matches = _association_matches_device(_device_for_id(_draft_flight_device_id), candidate.get("association", {}))
 	if identity_matches and RadioMenu.is_verified(candidate): return
 	_draft_profile.erase("ui_navigation")
 	_menu_verification_origins.erase(str(_draft_profile.get("profile_id", "")))
@@ -4263,8 +4286,13 @@ func _associate_candidate(candidate: Dictionary) -> Dictionary:
 			"guid": guid, "vendor_id": vendor_id, "product_id": product_id}
 		if not serial.is_empty():
 			association["serial_number"] = serial
-		candidate["association"] = association
+		RadioMenu.reassociate(candidate, association, _association_matches_device(selected_device, candidate.get("association", {})))
 	return candidate
+
+
+func _association_matches_device(device: Dictionary, association: Dictionary) -> bool:
+	return profile_store != null and profile_store.has_method("association_matches_device") \
+		and bool(profile_store.association_matches_device(device, association))
 
 
 func _save_profile(close_on_success := true) -> bool:
@@ -5461,7 +5489,7 @@ func _start_axis_detect(channel: String, button: Button) -> void:
 	_capturing_device_id = _draft_flight_device_id
 	_capturing_generation = _registry_generation(_capturing_device_id)
 	var detector := AxisDetector.new()
-	if not detector.begin(_capture_axes()):
+	if not detector.begin(_begin_capture_reference()):
 		_capturing_device_id = -1
 		_capturing_generation = 0
 		_set_status(tr("Invalid or interrupted input. Nothing changed."), true)
@@ -5948,7 +5976,7 @@ func _start_find(button: Button) -> void:
 	_finding = true
 	_capturing_device_id = _draft_flight_device_id
 	_capturing_generation = _registry_generation(_capturing_device_id)
-	_find_baseline = _capture_axes()
+	_find_baseline = _begin_capture_reference()
 	_capture_button = button
 	_capture_target = "find"
 	if button != null and button.is_visible_in_tree():
@@ -6174,6 +6202,11 @@ class AxisDetector extends RefCounted:
 		leader = -1
 		held = 0.0
 		return true
+
+	## The real resting position of an axis that had not reported yet when detection began.
+	func set_rest(axis: int, value: float) -> void:
+		if axis >= 0 and axis < baseline.size() and is_finite(value) and absf(value) <= 1.0:
+			baseline[axis] = value
 
 	## {} while waiting, {candidate: axis} while one axis leads, {axis, negative} when done, {error} when rejected.
 	func sample(axes: PackedFloat64Array, delta: float) -> Dictionary:

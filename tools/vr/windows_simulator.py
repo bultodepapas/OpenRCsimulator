@@ -115,7 +115,7 @@ def unpack(folder: Path) -> Path:
     return folder / "openxr_simulator.json"
 
 
-def verify_flight(text: str, profile: Path, backend: str, digest: str) -> dict:
+def verify_rendered(text: str, backend: str, digest: str, eye_size) -> dict:
     diagnostics, = re.findall(r"^VR_PILOT diagnostics (.+)$", text, re.M)
     summary, = re.findall(r"^VR_PROBE flight (.+)$", text, re.M)
     xr, flight = json.loads(diagnostics), json.loads(summary)
@@ -123,7 +123,7 @@ def verify_flight(text: str, profile: Path, backend: str, digest: str) -> dict:
     if (xr["system"]["XRRuntimeName"] != "OpenXR Simulator Runtime" or xr["backend"] != backend
             or xr["renderer"] != "mobile" or xr["driver"] != "vulkan" or xr["view_count"] != 2
             or xr["use_xr"] is not True or xr["window_focused"] is not True
-            or xr["space"] != 4 or xr["session"] != 5 or xr["eye_size"] != list(EYE_SIZE)
+            or xr["space"] != 4 or xr["session"] != 5 or xr["eye_size"] != list(eye_size)
             or not 0.0639 < xr["eye_separation_m"] < 0.0641):
         raise ValueError("Unexpected renderer, stereo geometry, reference space or focus")
     if (flight["backend"] != backend or flight["backend_ok"] is not True
@@ -132,6 +132,11 @@ def verify_flight(text: str, profile: Path, backend: str, digest: str) -> dict:
         raise ValueError("Rendered flight differs from the paired flights")
     if flight["aircraft_out_of_view"] is not True or flight["aircraft_reacquired"] is not True:
         raise ValueError("Expected the pilot to turn away and reacquire the aircraft")
+    return {"gpu": xr["gpu"], "backend": backend, "digest": digest}
+
+
+def verify_flight(text: str, profile: Path, backend: str, digest: str, *, eye_size=EYE_SIZE) -> dict:
+    flight = verify_rendered(text, backend, digest, eye_size)
     eyes = sorted(profile.rglob("vr-*-*.png"))
     if (len(eyes) != 2 or not re.fullmatch(r"vr-\d+-0\.png", eyes[0].name)
             or eyes[1] != eyes[0].with_name(eyes[0].name.replace("-0.png", "-1.png"))):
@@ -140,9 +145,9 @@ def verify_flight(text: str, profile: Path, backend: str, digest: str) -> dict:
     for eye in eyes:
         with eye.open("rb") as stream:
             header = stream.read(24)
-        if not header.startswith(b"\x89PNG\r\n\x1a\n") or struct.unpack(">II", header[16:]) != EYE_SIZE:
+        if not header.startswith(b"\x89PNG\r\n\x1a\n") or struct.unpack(">II", header[16:]) != eye_size:
             raise ValueError(f"Unexpected eye image {eye}")
-    return {"gpu": xr["gpu"], "backend": backend, "digest": digest, "eyes": [str(p) for p in eyes]}
+    return {**flight, "eyes": [str(p) for p in eyes]}
 
 
 def require_attempt(directory: Path) -> None:
@@ -169,19 +174,19 @@ def _scene_env(profile: Path) -> dict:
     return env
 
 
-def _simulator(folder: Path) -> None:
+def _simulator(folder: Path, eye_size=EYE_SIZE) -> None:
     folder.mkdir(parents=True)
     common.write_json(folder / "settings.json", {
-        "headset_profile": "quest3", "ipd_mm": 64, "render_width": EYE_SIZE[0], "render_height": EYE_SIZE[1],
+        "headset_profile": "quest3", "ipd_mm": 64, "render_width": eye_size[0], "render_height": eye_size[1],
     })
 
 
-def _cold(exe: Path, out: Path, env: dict) -> dict:
+def _cold(exe: Path, out: Path, env: dict, *, check_spotter=False) -> dict:
     from .windows_cold import drive
     cold = out / "cold"
     private = cold / COLD_SIMULATOR
     _simulator(private)
-    return drive(exe, cold, dict(env, SIMXR_DATA_DIR=str(private)))
+    return drive(exe, cold, dict(env, SIMXR_DATA_DIR=str(private)), check_spotter=check_spotter)
 
 
 def _check_eyes(out: Path, evidence: dict) -> None:
@@ -192,14 +197,45 @@ def _check_eyes(out: Path, evidence: dict) -> None:
             evidence["stereo"] = check_stereo.verify(out)
         else:
             captures = [export["arrival"], *export["projections"]]
+            if "spotter" in export:
+                captures.append(export["spotter"])
             export["stereo"] = check_stereo.verify_cold(out / "cold", captures=captures)
     except (ValueError, OSError, KeyError, TypeError, IndexError, ImportError) as error:
         stage = "source" if export is None else "export"
         evidence["failed"].append(f"{stage} stereo: {error}")
 
 
+def _candidate_replay(exe: Path, out: Path) -> dict:
+    """Use one locally recorded flight for the Windows editor and debug executable."""
+    profile = out / "recording"
+    profile.mkdir()
+    editor = [os.environ["OPENRC_GODOT"], "--main-pack", str(exe)]
+
+    def check(label, command, required, user_dir):
+        # The standard-user EXE cannot rotate a log created by an elevated
+        # editor under ProgramData. Share only the recording across readers.
+        with patch.dict(os.environ, _scene_env(user_dir), clear=True):
+            result = run_checked(command, out / "checks", timeout=180, label=label, required=required)
+        if not result["complete"] or not result["ok"]:
+            raise RuntimeError(f"Failed {label}. See {result['log']}")
+        return Path(result["log"]).read_text(encoding="utf-8", errors="replace")
+
+    text = check("paired", editor + ["--headless", "--audio-driver", "Dummy", "--xr-mode", "off",
+                                     "--script", str(ROOT / "tools/vr/record_edition.gd")],
+                 ["VR flight:", ", 0 failed"], profile)
+    backend, digest = baseline(text)
+    recording, = profile.rglob("*.orfl")
+    reference, exported = out / "editor-replay", out / "export-replay"
+    reference.mkdir()
+    exported.mkdir()
+    check("editor-replay", editor + replay_args(recording, reference), [REPLAY_MARKER], reference)
+    source = verify_replay(reference / "replay.json", recording, backend)
+    check("export-replay", standard_command(exe) + replay_args(recording, exported), [REPLAY_MARKER], exported)
+    return dict(numeric_sha256=digest, editor=source, export=verify_export_replay(exported, recording, source))
+
+
 def run_candidate(directory: Path) -> dict:
-    """Exercise the existing cross-export without importing or claiming a source flight."""
+    """Exercise the pinned cross-export. Its embedded data is distinct from a source checkout."""
     from . import windows_candidate
 
     directory = directory.resolve()
@@ -208,15 +244,35 @@ def run_candidate(directory: Path) -> dict:
     exe, identity, pins = windows_candidate.verify(ROOT, kits)
     out = directory / "vr-cold"
     out.mkdir()
+    development = identity.get("format") == windows_candidate.DEVELOPMENT_FORMAT
+    replay = _candidate_replay(exe, out) if development and identity.get("compare_replay") is True else None
     manifest = unpack(out / "runtime")
+    comparison = timing = None
+    if replay and identity.get("compare_msaa") is True:
+        from . import windows_silhouette
+        comparison = windows_silhouette.compare(exe, out, manifest, replay, pins)
+    elif replay and identity.get("time_spotter") is True:
+        from . import windows_silhouette
+        timing = windows_silhouette.time_spotter(exe, out, manifest, replay, pins)
     env = dict(_scene_env(out / "cold"), XR_RUNTIME_JSON=str(manifest), SIMXR_AUTOMATION_ONLY="1")
-    export = _cold(exe, out, env)
+    check_spotter = development and identity.get("check_spotter", False)
+    if not isinstance(check_spotter, bool):
+        raise ValueError("Expected a boolean check_spotter option")
+    export = _cold(exe, out, env, check_spotter=check_spotter)
     if windows_candidate.verify(ROOT, kits) != (exe, identity, pins):
         raise ValueError("The VR candidate changed during the trial")
     result = dict(partition="vr-cold", runtime_sha256=SHA256, binaries=pins,
                   export=export, failed=[] if export["arrival"]["aligned"] else ["start panel"])
     _check_eyes(out, result)
-    if identity.get("format") == windows_candidate.DEVELOPMENT_FORMAT:
+    if comparison is not None:
+        result["silhouette"] = comparison
+    if timing is not None:
+        result["spotter_timing"] = timing
+    if replay is not None:
+        result["replay"] = replay
+        if replay["editor"]["backend"] != export["backend"]:
+            result["failed"].append("packaged backend")
+    if development:
         result["development"] = identity
     else:
         result["pilot"] = identity
@@ -340,7 +396,18 @@ def _check_child(attempt: Path, command: list[str]) -> None:
     request = json.loads((attempt / "request.json").read_text(encoding="utf-8"))
     if request["preset"] == "suite" and request["environment"] == {"OPENRC_TEST_PART": "vr-cold"}:
         from . import windows_candidate
-        exe, _, _ = windows_candidate.verify(ROOT, ARCHIVE.parent / "kits")
+        exe, identity, _ = windows_candidate.verify(ROOT, ARCHIVE.parent / "kits")
+        if (identity.get("format") == windows_candidate.DEVELOPMENT_FORMAT
+                and identity.get("compare_replay") is True):
+            out = attempt / "vr-cold"
+            if identity.get("compare_msaa") is True or identity.get("time_spotter") is True:
+                from . import windows_silhouette
+                labels = (windows_silhouette.TIMING,) if identity.get("time_spotter") else windows_silhouette.RUNS
+                if any(command == windows_silhouette.command(exe, out / label) for label in labels):
+                    return
+            recordings = list((out / "recording").rglob("*.orfl"))
+            if len(recordings) == 1 and command == [str(exe), *replay_args(recordings[0], out / "export-replay")]:
+                return
         if command != [str(exe), *COLD_ARGS]:
             raise ValueError("Expected this attempt's pinned VR candidate and fixed launch options")
     elif Path(command[0]) != Path(os.environ["OPENRC_GODOT"]):

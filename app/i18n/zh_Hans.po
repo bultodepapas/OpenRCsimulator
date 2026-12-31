@@ -3085,6 +3085,9 @@ msgid ""
 "neutral. Continue is an explicit action."
 msgstr "将每个已映射的控制项移动一次，然后松开摇杆和扳机，等待输入回到中位。继续操作需要明确确认。"
 
+msgid "Waiting for the radio's throttle. Raise it a little, then lower it fully to arm."
+msgstr "正在等待遥控器的油门信号。请先稍微推高油门，再将油门收到最低以解锁。"
+
 msgid ""
 "Lower the throttle to arm. If the mapping is wrong, open Controls and "
 "calibrate the selected radio."
@@ -13331,6 +13334,22 @@ msgstr "双舵量：普通 / 运动 / 全舵量"
 
 msgid "Simulated by OpenRC"
 msgstr "由 OpenRC 模拟"
+
+msgid "Throttle cut is on. Move its switch to OFF to use the engine."
+msgstr "油门切断已开启。请将其开关拨到 OFF 以使用发动机。"
+
+msgid "Rotor hold is on. Move its switch to OFF before continuing."
+msgstr "旋翼保持已开启。请先将其开关拨到 OFF 再继续。"
+
+msgid "The motor arm switch is off. Move it to ON before continuing."
+msgstr "电机解锁开关处于 OFF。请先将其拨到 ON 再继续。"
+
+#, c-format
+msgid "Mode changes pitch %.1f to %.1f deg. Flip the mode switch back and forth once to apply."
+msgstr "模式切换会将桨距从 %.1f 改为 %.1f 度。将模式开关来回拨动一次以应用。"
+
+msgid "This control follows the radio's switch."
+msgstr "此功能跟随遥控器上的开关。"
 
 msgid "Dual rates follow the radio's rate switch."
 msgstr "双舵量跟随遥控器上的舵量开关。"

@@ -3181,6 +3181,9 @@ msgid ""
 "neutral. Continue is an explicit action."
 msgstr "割り当てた各操作を一度ずつ動かし、スティックとトリガーを離して中立に戻してください。続行には明示的な操作が必要です。"
 
+msgid "Waiting for the radio's throttle. Raise it a little, then lower it fully to arm."
+msgstr "送信機のスロットル入力を待っています。スロットルを少し上げてから、いちばん下まで下げるとアームします。"
+
 msgid ""
 "Lower the throttle to arm. If the mapping is wrong, open Controls and "
 "calibrate the selected radio."
@@ -13382,6 +13385,22 @@ msgstr "デュアルレート：通常 / スポーツ / フル"
 
 msgid "Simulated by OpenRC"
 msgstr "OpenRC がシミュレート"
+
+msgid "Throttle cut is on. Move its switch to OFF to use the engine."
+msgstr "スロットルカットがオンです。エンジンを使うには、そのスイッチを OFF にしてください。"
+
+msgid "Rotor hold is on. Move its switch to OFF before continuing."
+msgstr "ローターのロックがオンです。続ける前に、そのスイッチを OFF にしてください。"
+
+msgid "The motor arm switch is off. Move it to ON before continuing."
+msgstr "モーターの始動許可スイッチが OFF です。続ける前に ON にしてください。"
+
+#, c-format
+msgid "Mode changes pitch %.1f to %.1f deg. Flip the mode switch back and forth once to apply."
+msgstr "モードでピッチが %.1f deg から %.1f deg に変わります。適用するにはモードスイッチを一度戻してから、もう一度切り替えてください。"
+
+msgid "This control follows the radio's switch."
+msgstr "この操作は送信機のスイッチに従います。"
 
 msgid "Dual rates follow the radio's rate switch."
 msgstr "デュアルレートは送信機のレートスイッチに従います。"

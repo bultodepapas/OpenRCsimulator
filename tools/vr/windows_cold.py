@@ -96,7 +96,40 @@ def exercise_look(call, simulator: Path):
     return [initial, turned]
 
 
-def exercise_focus(call, wait_for, simulator: Path) -> int:
+def toggle_spotter(call, *, enable: bool, tick: int) -> None:
+    """Use keyboard navigation from Start or Resume, without advancing the flight."""
+    button = "app.pause_menu._spotter_button"
+    spotter = "app.flight._vr_spotter"
+    off = f'{spotter} == null and {button}.text.ends_with("Off")'
+    on = f'{spotter} != null and {button}.text.ends_with("On")'
+    call("wait", until="app.pause_menu.continue_button.has_focus()")
+    call("wait", until=off if enable else on)
+    for index in (1, 2, 3):
+        call("key", name="Down")
+        call("wait", until=f"app.pause_menu._buttons[{index}].has_focus()")
+    call("wait", until=f"{button}.has_focus()")
+    call("key", name="Enter")
+    call("wait", until=on if enable else off)
+    if enable:
+        check_spotter_visible(call, False)
+        for index in (2, 1, 0):
+            call("key", name="Up")
+            call("wait", until=f"app.pause_menu._buttons[{index}].has_focus()")
+    flight = call("state", fresh=True)["flight"]
+    if not flight["paused"] or flight["tick"] != tick:
+        raise RuntimeError("Toggling the spotting inset advanced the flight")
+
+
+def check_spotter_visible(call, visible: bool) -> None:
+    spotter = "app.flight._vr_spotter"
+    # SubViewport.UPDATE_DISABLED is zero. Check the actual quad and feed too.
+    for expression in (f"{spotter}.shown", f"{spotter}.screen.is_visible_in_tree()",
+                       f"{spotter}._viewport.render_target_update_mode != 0"):
+        if call("eval", expr=expression) is not visible:
+            raise RuntimeError(f"Expected {expression} to be {visible}")
+
+
+def exercise_focus(call, wait_for, simulator: Path, *, check_spotter=False) -> int:
     # The runtime changes session state. The Windows desktop keeps focus.
     target = simulator / "session_focus_command.json"
     common.write_json(target, {"focused": False})
@@ -104,6 +137,8 @@ def exercise_focus(call, wait_for, simulator: Path) -> int:
     if held < 24:
         raise RuntimeError("Expected an interruption during a running flight")
     wait_for(rf"VR_PILOT focus tick={held} session=4 window=true")
+    if check_spotter:
+        check_spotter_visible(call, False)
     call("key", name="Enter")
     for restored in (False, True):
         if restored:
@@ -116,10 +151,12 @@ def exercise_focus(call, wait_for, simulator: Path) -> int:
     call("key", name="Enter")
     wait_for(rf"VR_PILOT resumed tick={held} paused=false")
     call("wait", until=f"app.flight.session.sim.tick >= {held + 24}")
+    if check_spotter:
+        check_spotter_visible(call, True)
     return held
 
 
-def _exercise(job, bridge_log: Path, port: int) -> tuple[int, int, list, dict]:
+def _exercise(job, bridge_log: Path, port: int, *, spotter=None) -> tuple[int, int, list, dict]:
     # The bridge flushes this private JSONL file while the checked runner
     # buffers stdout. Wait for our listener before sending the session token.
     def wait_for(pattern, timeout=20):
@@ -162,15 +199,25 @@ def _exercise(job, bridge_log: Path, port: int) -> tuple[int, int, list, dict]:
         simulator = bridge_log.parent / COLD_SIMULATOR
         arrival = exercise_panel(call, simulator)
         projections = exercise_look(call, simulator)
+        if spotter is not None:
+            toggle_spotter(call, enable=True, tick=0)
         call("key", name="Enter")
         wait_for(START)
         call("wait", until="app.flight.session.sim.tick >= 24")
-        held = exercise_focus(call, wait_for, simulator)
+        if spotter is not None:
+            check_spotter_visible(call, True)
+            spotter.update(projection(simulator, "spotter"))
+            if spotter["frame"] <= projections[-1]["frame"]:
+                raise RuntimeError("Stale spotting inset capture")
+        held = exercise_focus(call, wait_for, simulator, check_spotter=spotter is not None)
         call("key", name="Escape")
         tick = int(wait_for(rf"VR_PILOT paused tick=(?!{held}\b)([1-9]\d*)")[1])
         paused = call("state", fresh=True)["flight"]
         if tick <= held or paused["tick"] != tick or not paused["paused"] or paused["fault"] or paused["crashed"]:
             raise RuntimeError("The exported flight did not pause cleanly")
+        if spotter is not None:
+            check_spotter_visible(call, False)
+            toggle_spotter(call, enable=False, tick=tick)
         # The bridge's generic quit skips AppRoot and its OpenXR exit helper.
         call("press", text="Quit", mode="signal", frames=0)
         return held, tick, projections, arrival
@@ -181,7 +228,7 @@ def _exercise(job, bridge_log: Path, port: int) -> tuple[int, int, list, dict]:
         raise
 
 
-def drive(exe: Path, folder: Path, env: dict) -> dict:
+def drive(exe: Path, folder: Path, env: dict, *, check_spotter=False) -> dict:
     """The caller holds exclusive desktop admission and supplies a private simulator."""
     profile = folder.resolve()
     bridge_log = profile / "bridge.jsonl"
@@ -194,7 +241,8 @@ def drive(exe: Path, folder: Path, env: dict) -> dict:
                 READY, START, STOP, EXIT]
     with patch.dict(os.environ, child, clear=True), ThreadPoolExecutor(max_workers=1) as runner:
         job = runner.submit(run_checked, command, folder / "checks", label="cold", timeout=300, required=required)
-        held, tick, projections, arrival = _exercise(job, bridge_log, port)
+        spotter = {} if check_spotter else None
+        held, tick, projections, arrival = _exercise(job, bridge_log, port, spotter=spotter)
         result = job.result()
     log = Path(result["log"])
     text = log.read_text(encoding="utf-8", errors="replace")
@@ -214,6 +262,7 @@ def drive(exe: Path, folder: Path, env: dict) -> dict:
             or xr["renderer"] != "mobile" or xr["driver"] != "vulkan" or xr["view_count"] != 2
             or xr["session"] != 5 or xr["space"] != 4 or xr["window_focused"] is not True):
         raise RuntimeError(f"Expected a focused stereo debug export in Stage space. See {log}")
-    return {"log": str(log), "report": result["report"], "paused_tick": tick, "arrival": arrival,
+    return {**({"spotter": spotter} if check_spotter else {}),
+            "log": str(log), "report": result["report"], "paused_tick": tick, "arrival": arrival,
             "xr_focus_hold_tick": held, "projections": projections, "demo_look": ["turn", "tilt", "lean", "reset"],
             "gpu": xr["gpu"], "backend": xr["backend"]}

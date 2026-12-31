@@ -279,6 +279,14 @@ func _radio(s: Node,flight: Node) -> void:
  s.request_flight_mode()
  s.radio.on_motion(3,0,NAN)
  check("invalid radio cannot authorize via fallback zeros",not s.request_flight_mode() and s.flight_mode=="normal" and s.pending_mode.is_empty() and not s.radio.input_error.is_empty())
+ s.radio.use_profile(valid_profile,"focus test")
+ s.external_controller_selection=true
+ s.controller_focus_lost()
+ for collective: float in [-1.0,.2]:
+  axes[2]=collective
+  s.radio.on_motion(3,2,collective)
+  s.radio.poll(s.read_axis,s.sim.dt(),s.read_button,false)
+ check("after focus loss the pilot can match the held collective",s.radio.armed and s.radio.throttle_position()>.5)
  s.radio.disconnect_device()
  s.controller_disconnected()
  check("controller loss cannot leave consent",s.pending_mode.is_empty() and s._mode_confirmation.is_empty() and s.sim.paused)

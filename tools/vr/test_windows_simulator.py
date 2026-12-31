@@ -269,6 +269,135 @@ class WindowsSimulatorTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "pinned VR candidate"):
                     vr._check_child(self.attempt, cmd)
 
+    def test_development_replay_is_bound_to_the_attempt_and_the_recording(self):
+        identity = dict(format=windows_candidate.DEVELOPMENT_FORMAT, compare_replay=True)
+        exe = self.attempt / "kits" / DIGEST / EXE
+        out = self.attempt / "vr-cold"
+        recording = out / "recording" / "flight.orfl"
+        source = dict(backend="native", rows=1201)
+        request = dict(preset="suite", environment={"OPENRC_TEST_PART": "vr-cold"})
+        (self.attempt / "request.json").write_text(json.dumps(request))
+
+        def check(command, directory, *, label, **kwargs):
+            self.assertEqual(os.environ["OPENRC_TELEMETRY_DISABLE"], "1")
+            self.assertNotIn("XR_RUNTIME_JSON", os.environ)
+            self.assertIn("--headless", command)
+            expected = recording.parent if label == "paired" else out / label
+            for key in ("APPDATA", "LOCALAPPDATA"):
+                self.assertEqual(Path(os.environ[key]), expected)
+            if label == "paired":
+                recording.touch()
+            if label == "export-replay":
+                self.assertEqual(command, [str(exe), *vr.replay_args(recording, out / label)])
+                vr._check_child(self.attempt, command)
+            else:
+                self.assertEqual(command[:3], ["editor", "--main-pack", str(exe)])
+            log = out / (label + ".log")
+            log.write_text(PAIRED)
+            return {"complete": True, "ok": True, "log": str(log)}
+
+        with patch.object(vr, "require_attempt"), patch.object(vr, "run_checked", side_effect=check), \
+                patch.object(vr, "standard_command", return_value=[str(exe)]), \
+                patch.object(windows_candidate, "verify", return_value=(exe, identity, {})), \
+                patch.object(vr, "verify_replay", return_value=source) as editor, \
+                patch.object(vr, "verify_export_replay", return_value=source) as export, \
+                patch.object(vr, "_cold", return_value=COLD), patch.object(vr, "_check_eyes"), \
+                patch.dict(os.environ, OPENRC_GODOT="editor", XR_RUNTIME_JSON="wrong"):
+            result = vr.run_candidate(self.attempt)
+            self.assertEqual(result["replay"]["numeric_sha256"], DIGEST)
+            editor.assert_called_once_with(out / "editor-replay/replay.json", recording, "native")
+            export.assert_called_once_with(out / "export-replay", recording, source)
+            command = [str(exe), *vr.replay_args(recording, out / "export-replay")]
+            for invalid in [command + ["--extra"], [str(exe), *vr.replay_args(recording, out)]]:
+                with self.assertRaisesRegex(ValueError, "pinned VR candidate"):
+                    vr._check_child(self.attempt, invalid)
+            identity.pop("compare_replay")
+            with self.assertRaisesRegex(ValueError, "pinned VR candidate"):
+                vr._check_child(self.attempt, command)
+
+    def test_silhouette_only_allows_the_two_registered_editor_launches(self):
+        from tools.vr import windows_silhouette as roll
+        identity = dict(format=windows_candidate.DEVELOPMENT_FORMAT, compare_replay=True, compare_msaa=True)
+        exe = self.attempt / "kits" / DIGEST / EXE
+        out = self.attempt / "vr-cold"
+        request = dict(preset="suite", environment={"OPENRC_TEST_PART": "vr-cold"})
+        (self.attempt / "request.json").write_text(json.dumps(request))
+        with patch.object(vr, "require_attempt"), patch.dict(os.environ, OPENRC_GODOT="editor"), \
+                patch.object(windows_candidate, "verify", return_value=(exe, identity, {})):
+            for label in ("roll-default", "roll-8x"):
+                command = roll.command(exe, out / label)
+                vr._check_child(self.attempt, command)
+                with self.assertRaisesRegex(ValueError, "pinned VR candidate"):
+                    vr._check_child(self.attempt, command + ["--extra"])
+            identity.pop("compare_msaa")
+            with self.assertRaisesRegex(ValueError, "pinned VR candidate"):
+                vr._check_child(self.attempt, command)
+
+    def test_spotter_timing_uses_only_its_registered_command_and_no_readbacks(self):
+        from tools.vr import windows_silhouette as roll
+        identity = dict(format=windows_candidate.DEVELOPMENT_FORMAT, compare_replay=True, time_spotter=True)
+        exe = self.attempt / "kits" / DIGEST / EXE
+        out = self.attempt / "vr-cold"
+        request = dict(preset="suite", environment={"OPENRC_TEST_PART": "vr-cold"})
+        (self.attempt / "request.json").write_text(json.dumps(request))
+        replay = dict(editor={"backend": "native"}, numeric_sha256=DIGEST)
+        pins = {EXE: DIGEST, "openrc_vr_exit.dll": DIGEST}
+        for name in roll.SCRIPTS:
+            script = self.root / name
+            script.parent.mkdir(parents=True, exist_ok=True)
+            script.touch()
+
+        def check(command, directory, *, required, **kwargs):
+            self.assertEqual(os.environ["OPENRC_VR_VISIBILITY"], "spotter-timing")
+            self.assertEqual(os.environ["OPENRC_VR_MOTION"], "1")
+            self.assertNotIn("OPENRC_VR_CAPTURE_EYES", os.environ)
+            self.assertNotIn("OPENRC_VR_CAPTURE_LEAN", os.environ)
+            self.assertNotIn("OPENRC_VR_PROBE_MSAA", os.environ)
+            self.assertEqual(set(required), {m for m in vr.MARKERS if "eye=" not in m} | {"VR_PROBE timing "})
+            self.assertEqual(command, roll.command(exe, out / roll.TIMING))
+            vr._check_child(self.attempt, command)
+            diagnostics = dict(renderer="mobile", driver="vulkan", view_count=2, use_xr=True,
+                               system={"XRRuntimeName": "OpenXR Simulator Runtime"}, backend="native",
+                               window_focused=True, space=4, session=5, eye_size=roll.EYE_SIZE,
+                               eye_separation_m=0.064, gpu="fixture")
+            flight = dict(backend="native", backend_ok=True, accepted_ticks=1200, native_ticks=1200,
+                          numeric_sha256=DIGEST, aircraft_out_of_view=True, aircraft_reacquired=True)
+            log = out / "timing.log"
+            log.write_text("VR_PILOT diagnostics " + json.dumps(diagnostics) + "\nVR_PROBE flight "
+                           + json.dumps(flight) + "\nVR_PROBE timing " + json.dumps(self.timing_blocks()))
+            return dict(ok=True, complete=True, log=log)
+
+        with patch.object(vr, "require_attempt"), patch.object(vr, "_candidate_replay", return_value=replay), \
+                patch.object(windows_candidate, "verify", return_value=(exe, identity, pins)), \
+                patch.object(vr, "_cold", return_value=dict(COLD)), patch.object(vr, "_check_eyes"), \
+                patch.object(vr, "standard_command", return_value=["editor"]), patch.object(vr, "drive_motion") as move, \
+                patch.object(vr, "run_checked", side_effect=check), patch.object(roll.debugctl, "free_port", return_value=1), \
+                patch.dict(os.environ, OPENRC_GODOT="editor", OPENRC_VR_CAPTURE_EYES="1", OPENRC_VR_CAPTURE_LEAN="1"):
+            result = vr.run_candidate(self.attempt)
+            self.assertEqual(result["spotter_timing"]["modes"]["off"], dict(
+                count=180, median_us=45.5, p95_us=86, draws=[10, 10], primitives=[100, 100]))
+            self.assertNotIn("silhouette", result)
+            move.assert_called_once()
+            with self.assertRaisesRegex(ValueError, "pinned VR candidate"):
+                vr._check_child(self.attempt, roll.command(exe, out / "roll-default"))
+            identity.pop("time_spotter")
+            with self.assertRaisesRegex(ValueError, "pinned VR candidate"):
+                vr._check_child(self.attempt, roll.command(exe, out / roll.TIMING))
+
+    @staticmethod
+    def timing_blocks():
+        return [dict(mode=mode, frame_us=list(range(1, 91)), draws=10 + (mode == "visible"), primitives=100)
+                for mode in ("off", "visible", "hidden", "hidden", "visible", "off")]
+
+    def test_timing_rejects_reordered_or_invalid_blocks_and_missing_draw_cost(self):
+        from tools.vr import windows_silhouette as roll
+        for change in (dict(mode="hidden"), dict(frame_us=[1]*89), dict(frame_us=[0]*90),
+                       dict(frame_us=[True]*90), dict(draws=10), dict(primitives=False)):
+            blocks = self.timing_blocks()
+            blocks[1].update(change)
+            with self.assertRaises(ValueError, msg=change):
+                roll.timing_summary("VR_PROBE timing " + json.dumps(blocks))
+
     def test_development_trial_never_reports_a_pilot_receipt(self):
         identity = dict(format=windows_candidate.DEVELOPMENT_FORMAT, snapshot_sha256=DIGEST)
         expected = self.attempt / EXE, identity, {EXE: DIGEST}

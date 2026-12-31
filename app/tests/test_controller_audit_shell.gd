@@ -134,18 +134,38 @@ func _run() -> void:
 	check("selected flight source activates throttle cut", session.controller_cut_held)
 	pause = Screen.new()
 	shell.screens.push("pause", pause, null, false)
-	# No cut-source event occurs while paused; an unrelated release sees the menu.
+	# D6-GP-10: a radio switch stays at cut through a menu, and only its own movement releases it.
 	shell._input(button(false))
-	check("menu releases actual cut while retaining its activation", not session.controller_cut_held)
 	shell.screens.pop(false, false)
 	pause.free()
 	shell._input(button(false))
-	check("unrelated event after resume cannot restore held cut", not session.controller_cut_held)
+	check("a cut switch left ON survives a menu and unrelated events", session.controller_cut_held)
+	shell._clear_controller_actions()
 	shell._input(motion(0.81))
-	check("cut jitter after resume waits for OFF", not session.controller_cut_held)
+	check("and focus recovery with jitter", session.controller_cut_held)
 	shell._input(motion(0.0))
+	check("moving it to OFF releases the cut", not session.controller_cut_held)
 	shell._input(motion(0.8))
-	check("cut works after a fresh OFF and ON", session.controller_cut_held)
+	check("moving it to ON cuts again", session.controller_cut_held)
+	# A button of a plain joystick springs back: after a menu it needs a new press.
+	shell._input(motion(0.0))
+	service.profile.kind = "joystick"
+	service.profile.actions.throttle_cut = {type = "button", button = 20}
+	shell._input(button(false))
+	shell._input(button(true))
+	check("a joystick button holds the cut", session.controller_cut_held)
+	pause = Screen.new()
+	shell.screens.push("pause", pause, null, false)
+	shell._input(motion(0.1))
+	shell.screens.pop(false, false)
+	pause.free()
+	shell._input(motion(0.0))
+	check("a menu releases a cut held by a button", not session.controller_cut_held)
+	service.profile.kind = "radio"
+	service.profile.actions.throttle_cut = {type = "axis", axis = 9, sign = 1, threshold = 0.65}
+	shell._input(button(false))
+	shell._input(motion(0.8))
+	check("a switch mapped again cuts from its own movement", session.controller_cut_held)
 	service.registry.select_device("ui", 8)
 	pause = Screen.new()
 	shell.screens.push("pause", pause, null, false)

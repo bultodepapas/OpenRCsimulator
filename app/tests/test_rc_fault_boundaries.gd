@@ -107,6 +107,16 @@ func _test_focus_rearm_requires_fresh_low() -> void:
 	radio.on_motion(DEVICE_ID, 2, -1.0)
 	_poll(radio, {2: -1.0}, false)
 	_check("a new low event restores paused resume readiness", radio.armed)
+	# D6-GP-09: a helicopter resumes at the collective it was holding, not at full-down.
+	radio.require_neutral(true, true, false)
+	radio.on_motion(DEVICE_ID, 2, 0.2)
+	_poll(radio, {2: 0.2}, false)
+	_check("a helicopter radio still needs LOW after focus loss", not radio.armed)
+	radio.on_motion(DEVICE_ID, 2, -1.0)
+	_poll(radio, {2: -1.0}, false)
+	radio.on_motion(DEVICE_ID, 2, 0.2)
+	_poll(radio, {2: 0.2}, false)
+	_check("then keeps its input while the collective is matched", radio.armed)
 
 
 func _test_paused_gamepad_rearm_is_revoked_by_movement() -> void:

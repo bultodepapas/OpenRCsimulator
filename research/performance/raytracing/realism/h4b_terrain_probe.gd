@@ -33,6 +33,10 @@ func _run() -> void:
 	await _measure("runway",0,0,"runway")
 	await _measure("medium",32,0,"runway")
 	await _measure("far",128,0,"runway")
+	# The sampled panel is PANEL_X metres left of the camera.
+	await _measure("fade_start",192+PANEL_X,0,"runway")
+	await _measure("fade_mid",224+PANEL_X,0,"runway")
+	await _measure("fade_end",256+PANEL_X,0,"runway")
 	await _measure("invalid",288,0,"runway")
 	await _measure("teleport",288,0,"runway")
 	await _measure("transition",16,0,"runway")
@@ -42,9 +46,11 @@ func _run() -> void:
 		var rough := _rgb("rough")
 		var grey := Vector3.ONE * rough.dot(Vector3(0.2126,0.7152,0.0722))
 		var turf := rough.lerp(grey,0.075)
-		for label in ["runway","medium","far","teleport","transition","restore"]:
+		for label in ["runway","medium","far","fade_start","teleport","transition","restore"]:
 			_compare(label,_rgb(label),turf*1.155,rough.x)
 		_compare("mown",_rgb("mown"),turf*1.09,rough.x)
+		_compare("fade_mid",_rgb("fade_mid"),rough.lerp(turf*1.155,0.5),rough.x)
+		_compare("fade_end",_rgb("fade_end"),rough,rough.x)
 		_compare("invalid",_rgb("invalid"),rough,rough.x)
 		_compare("edge",_rgb("edge"),rough,rough.x)
 		_report.checks.repeat = {"ok":_linear.results.runway == _linear.results.restore}

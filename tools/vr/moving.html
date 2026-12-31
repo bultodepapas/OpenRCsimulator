@@ -44,6 +44,7 @@ Follow the aircraft above the trees from left to right. The other plane stays pa
 <option value="no-tail-">Without tail surfaces</option>
 </select>
 <button id="detail" aria-pressed="false">4× centred detail</button>
+<button id="compare" hidden></button>
 <button id="hide" aria-pressed="false">Hide moving aircraft</button>
 <output id="status">Loading images…</output>
 </nav>
@@ -95,7 +96,7 @@ if (maps.length) {
     document.querySelector("h1").textContent = "Wings and tail at 100 metres";
     document.querySelector("header").textContent += "  /  " + ACTIVE_SAMPLES + " samples per pixel";
     document.querySelector("header").insertAdjacentHTML("beforeend",
-        ' &nbsp; / &nbsp; <a href="orientation.html">Try 18 orientation questions</a>');
+        ' &nbsp; / &nbsp; Practise orientation with <a href="motion.html">clips</a> or <a href="orientation.html">stills</a>');
     get("parts").hidden = get("shapes").hidden = false;
     get("parts").onchange = () => show(index);
     for (const card of cards) {
@@ -223,6 +224,24 @@ get("hide").onclick = () => {
     show(index);
 };
 document.addEventListener("visibilitychange", pause);
+if (PAIRED_ROLL) {
+    const params = new URLSearchParams(location.search);
+    const frame = Number(params.get("frame"));
+    if (Number.isInteger(frame) && frame >= 0 && frame < 60) index = frame;
+    if (params.get("detail") === "1") get("detail").click();
+    if (params.get("hidden") === "1") get("hide").click();
+    const parts = get("parts");
+    if (["no-wing-", "no-tail-"].includes(params.get("parts"))) parts.value = params.get("parts");
+    const trial = ACTIVE_SAMPLES !== DEFAULT_SAMPLES;
+    const compare = get("compare");
+    compare.hidden = false;
+    compare.textContent = trial ? "View DEFAULT_SAMPLES× MSAA" : "View MSAA trial";
+    compare.onclick = () => {
+        pause();
+        const state = new URLSearchParams({frame:index, detail:+detail, hidden:+hidden, parts:parts.value});
+        location.href = (trial ? "default/" : "../") + "index.html?" + state;
+    };
+}
 for (let i = 0; i < 60; i++) {
     for (let v = 0; v < 3; v++) {
         const files = [path(i, v, true, 0), ...paints.map((_, p) => path(i, v, false, p))];

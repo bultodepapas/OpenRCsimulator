@@ -54,6 +54,12 @@ def verify(root: Path, kits: Path) -> tuple[Path, dict, dict]:
         require(isinstance(identity, dict) and _sha256(identity.get("snapshot_sha256"))
                 and snapshots._read_hash(inventory, snapshots._file_stat(inventory)) == identity["snapshot_sha256"]
                 and identity.get("format") == DEVELOPMENT_FORMAT
+                and isinstance(identity.get("compare_replay", False), bool)
+                and isinstance(identity.get("compare_msaa", False), bool)
+                and isinstance(identity.get("time_spotter", False), bool)
+                and (not identity.get("compare_msaa") or identity.get("compare_replay"))
+                and (not identity.get("time_spotter") or
+                     (identity.get("compare_replay") and not identity.get("compare_msaa")))
                 and identity.get("sha256") == expected, "Invalid VR development receipt")
     else:
         require(isinstance(identity, dict) and identity.get("format") != DEVELOPMENT_FORMAT

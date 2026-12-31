@@ -30,15 +30,42 @@ func _terrain_scans() -> void:
 		scan.bindings.first_7 = binding.merged(change, true)
 		_expect("reject first draw " + str(change), not scan.check_scan("first_7", {}, 0))
 	scan.failure = ""
+	scan.contact = Horizon.TerrainScan.Contact.new()
+	scan.bindings.first_7 = binding.merged({"terrain": PackedByteArray([1, 0])}, true)
+	var rejected := {}
+	_expect("contact comparison retains the bad draw for final failure", scan.check_scan("first_7", rejected, 0)
+		and rejected.unmapped == 1 and scan.rejected == PackedStringArray(["first_7"]))
 	scan.bindings.first_7 = binding
 	scan.frames.first_7.ids = PackedInt32Array([1, 0]).to_byte_array()
 	_expect("origin has only the near disc", scan.check_scan("first_7", {}, 1))
 	_expect("same gap fails after teleport", not scan.check_scan("first_7", {}, 0))
 
 
+func _tower_contact() -> void:
+	var row := {"surface":0, "material":"field", "terrain":false, "stride":32}
+	var hit := {"hits":1, "normals":1}
+	var owners := [{"surface":0, "material":"field", "path":"sector", "shader":"res://render/ground.gdshader"}]
+	_expect("tower needs its own clipmap even with edges",
+		not Horizon.TerrainScan.Contact.check_hit(row, hit, owners, true).is_empty())
+	_expect("control does not require a clipmap",
+		Horizon.TerrainScan.Contact.check_hit(row, hit, owners, false).is_empty())
+	row.terrain = true
+	_expect("current tower ground binding", Horizon.TerrainScan.Contact.check_hit(row, hit, owners, true).is_empty())
+	row.terrain = false
+	owners[0].shader = ""
+	_expect("solid footing needs no clipmap", Horizon.TerrainScan.Contact.check_hit(row, hit, owners, true).is_empty())
+
+
 func _initialize() -> void:
 	_terrain_scans()
-	var flags := {"lit": 200, "raw": 712, "filtered": 1736, "three": 1736, "rotated": 1736}
+	_tower_contact()
+	var flags := {"lit": 200, "raw": 712, "filtered": 1736, "three": 1736, "rotated": 1736, "fallback": 1736}
+	var windows := 0
+	for tick in range(0, 3361, 4):
+		if Probe.Flight.in_window(tick):
+			windows += 1
+	_expect("three 17-draw review windows", windows == 51 and not Probe.Flight.in_window(2436))
+	_expect("all three centres", Probe.Flight.in_window(1920) and Probe.Flight.in_window(2400) and Probe.Flight.in_window(2880))
 	var partial := {
 		"enabled": true, "active": true, "engine_scene": true, "engine_shadow_ownership": true,
 		"engine_error": "", "blas_failed": 0, "surface_table_available": true, "material_probe_result": "ready",
@@ -51,7 +78,7 @@ func _initialize() -> void:
 	for arm: String in flags:
 		var three := arm in ["three", "rotated"]
 		var status := partial.merged({"debug_flags": flags[arm], "samples": 4 if three else 16,
-			"ambient_samples": 3 if three else 4, "quad_azimuth": arm == "rotated"})
+			"ambient_samples": 3 if three else 4, "quad_azimuth": arm in ["rotated", "fallback"]})
 		_expect(arm + " backed and packed spans", Probe.Flight.check_terms(arm, status, 16).is_empty())
 		_expect(arm + " stale", not Probe.Flight.check_terms(arm, status, 17).is_empty())
 		status.surface_table_reason = "lit_ready"
@@ -66,6 +93,9 @@ func _initialize() -> void:
 			var missing := status.duplicate()
 			missing.erase(key)
 			_expect(arm + " missing " + key, not Probe.Flight.check_terms(arm, missing, 16).is_empty())
+	var fallback := partial.merged({"debug_flags": 1736, "samples": 16, "ambient_samples": 4, "quad_azimuth": true})
+	for mutation in [{"ambient_samples": 3}, {"quad_azimuth": false}, {"samples": 4}]:
+		_expect("fallback " + str(mutation), not Probe.Flight.check_terms("fallback", fallback.merged(mutation, true), 16).is_empty())
 	var rotated := partial.merged({"debug_flags": 1736, "samples": 4, "ambient_samples": 3, "quad_azimuth": true})
 	for mutation in [{"debug_flags": 1738}, {"debug_flags": 712}, {"debug_flags": 3389128}, {"quad_azimuth": false},
 			{"frame_index": 1}, {"ambient_samples": 4}, {"specular_range": 100.0}, {"field_budget": "both"},

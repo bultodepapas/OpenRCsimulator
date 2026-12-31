@@ -95,13 +95,16 @@ def verify_cold(folder: Path, *, captures=None) -> dict:
     sim, = [path for path in (folder / "OpenRC Simulator VR/simulator", folder / "simulator") if path.is_dir()]
     session, frame = None, 0
     initial = []
+    turned = []
     measured = {}
     # Older trials saved only the initial and turned views. New trials
     # preserve the first frame before Recenter can mask a misplaced panel.
     names = ["arrival", "pilot", "turn"]
     if captures is not None:
+        if len(captures) == 4:
+            names.append("spotter")
         if [c["capture"] for c in captures] != names:
-            raise ValueError("Expected arrival, pilot and turn captures in order")
+            raise ValueError("Expected arrival, pilot, turn and optional spotter captures in order")
     elif not (sim / "screenshot.arrival.bmp").exists() and not (sim / "screenshot_status.arrival.json").exists():
         names = names[1:]
     for index, name in enumerate(names):
@@ -138,12 +141,16 @@ def verify_cold(folder: Path, *, captures=None) -> dict:
                 if pixels in eyes:
                     raise ValueError(f"Duplicated eyes for {name}")
                 eyes.append(pixels)
-                if name != "turn":
+                if name in ("arrival", "pilot"):
                     measured.setdefault(name, []).append(panel_edges(image, xr, eye, f"{name} {side}"))
                     if name == "pilot":
                         initial.append(pixels)
                 elif pixels == initial[eye]:
-                    raise ValueError(f"Unchanged {side} eye after turn")
+                    raise ValueError(f"Unchanged {side} eye after {name}")
+                elif name == "turn":
+                    turned.append(pixels)
+                elif pixels == turned[eye]:
+                    raise ValueError(f"Stale {side} eye from turn")
     return {**measured, "both_eyes_changed": True}
 
 

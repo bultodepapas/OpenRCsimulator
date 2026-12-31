@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenRC Simulator VR · Spotting inset</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0b1821;color:#f0f5fa;font:17px/1.5 system-ui,sans-serif;margin:3% auto;padding:0 4%;max-width:1410px}
+header,a{color:#80ebd4}
+header{font-size:.85rem;letter-spacing:.12em}
+h1{font-size:clamp(1.8rem,4vw,3rem);line-height:1.1;letter-spacing:-.035em;margin:.4em 0}
+h2{font-size:1.1rem;margin:0 0 .5em}
+nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:1.4em 0}
+button,select{color:inherit;background:#1a3241;border:1px solid #678191;border-radius:6px;padding:.55em .85em;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#80ebd4;color:#0b1821}
+button:disabled{opacity:.5}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:16px}
+article{background:#172b39;padding:16px;border-radius:12px}
+canvas{background:#0b1821;display:block;width:100%;max-width:600px;height:auto}
+output{display:block;margin-top:.7em;font-variant-numeric:tabular-nums;color:#ffe299}
+footer{margin-top:1.2em;color:#beccd5;font-size:.95rem}
+</style>
+<header>OPENRC SIMULATOR VR &nbsp; / &nbsp; PILOT STATION</header>
+<h1>Can you read the bank at 100 metres?</h1>
+<a href="orientation.html">Practise upright or inverted with the angles hidden</a>
+<p>Find the Ugly Stik above the field. Turn on the inset to see the same aircraft on a fixed screen below and to the right. Select either view for the original full-size capture.</p>
+<nav>
+<button id="toggle" aria-pressed="false">Spotting inset · Off</button>
+<label>Bank angle <select id="bank"></select></label>
+<button id="back">Previous</button><button id="next">Next</button>
+</nav>
+<main>
+<article><h2>Left eye</h2><a target="_blank" rel="noopener"><canvas width="600" height="530" aria-label="Full left eye capture"></canvas></a><output></output></article>
+<article><h2>Right eye</h2><a target="_blank" rel="noopener"><canvas width="600" height="530" aria-label="Full right eye capture"></canvas></a><output></output></article>
+</main>
+<footer>These crops come from a stationary simulated headset. Both eyes see one flat screen. Counts show the width and height of pixels changed by the aircraft. Display scaling can make small details harder to see. <a href="measurements.json">Measurements</a></footer>
+<script>
+const rows = SPOTTER_DATA;
+const cards = [...document.querySelectorAll("article")];
+const bank = document.querySelector("#bank"), toggle = document.querySelector("#toggle");
+const angles = rows.filter(row => row.eye === 0).map(row => row.bank);
+for (const angle of angles) bank.add(new Option(angle + "°", angle));
+const dimensions = m => m.width_px + " × " + m.height_px + " px";
+let enabled = false, request = 0;
+async function show() {
+    const id = ++request, angle = Number(bank.value), on = enabled;
+    toggle.setAttribute("aria-pressed", String(on));
+    toggle.textContent = "Spotting inset · " + (on ? "On" : "Off");
+    const images = cards.map((_, eye) => {
+        const image = new Image();
+        image.src = "spot-" + (on ? "on-" : "off-") + angle + "-CAPTURE_PID-" + eye + ".png";
+        return image;
+    });
+    for (const card of cards) {
+        card.querySelector("canvas").getContext("2d").clearRect(0, 0, 600, 530);
+        card.querySelector("a").removeAttribute("href");
+        card.querySelector("output").textContent = "Loading…";
+    }
+    try {
+        await Promise.all(images.map(image => image.decode()));
+    } catch {
+        if (id === request) for (const card of cards) card.querySelector("output").textContent = "Missing capture. Keep the report folder together.";
+        return;
+    }
+    if (id !== request) return;
+    cards.forEach((card, eye) => {
+        const row = rows.find(r => r.eye === eye && r.bank === angle);
+        const [x, y] = row.unaided.center_px;
+        const image = images[eye], canvas = card.querySelector("canvas");
+        const left = Math.max(0, Math.min(image.width - canvas.width, x - 206));
+        const top = Math.max(0, Math.min(image.height - canvas.height, y - 134));
+        canvas.getContext("2d").drawImage(image, -left, -top);
+        card.querySelector("a").href = image.src;
+        card.querySelector("output").textContent = "Field " + dimensions(row.unaided) + (on ? "   ·   Inset " + dimensions(row.inset) : "");
+    });
+}
+toggle.onclick = () => { enabled = !enabled; show(); };
+bank.onchange = show;
+for (const [key, delta] of [["back", -1], ["next", 1]]) {
+    document.getElementById(key).onclick = () => {
+        bank.selectedIndex = (bank.selectedIndex + delta + angles.length) % angles.length;
+        show();
+    };
+}
+show();
+</script>
+</html>

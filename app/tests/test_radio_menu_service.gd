@@ -95,6 +95,7 @@ func _run() -> void:
 	_automatic_fallback()
 	_known_gamepad_radio_override()
 	_duplicate_identity()
+	_updated_description()
 	_rollback()
 	_calibration_invalidates()
 	for path: String in paths:
@@ -350,6 +351,42 @@ func _duplicate_identity() -> void:
 		and serial_service.registry.selected_device_id("flight") == 51)
 	serial_service.free()
 	serial_session.free()
+
+
+## D6-GP-08: a radio that describes itself differently after a firmware update keeps its verified menu controls. Saving
+## writes the new description; the proof goes with it, but never to another radio.
+func _updated_description() -> void:
+	const OLD := "0300abcd09120000544f000011020000"
+	const NEW := "0300abcd09120000544f000012020000"
+	const OTHER := "0300123409120000544f000012020000"
+	for case: Array in [["new version", OLD, "", NEW], ["shared serial", OLD, "00000000001B", OLD]]:
+		var label := str(case[0])
+		var path := _path("updated_" + label.replace(" ", "_"))
+		var radio := _device(10, "00000000001B", true, case[3])
+		var service := _service(path, [radio])
+		var saved := _radio("", false)
+		saved.association = {"guid": case[1], "vendor_id": 1209, "product_id": 500}
+		if case[2]: saved.association["serial_number"] = case[2]
+		saved = Menu.verified_profile(saved)
+		check(label + ": saved before the update", service.store.save_profile(saved).ok)
+		check(label + ": the radio still controls the menus", service.is_ui_device(10) and service.select_devices(10, 10))
+		var loaded: Dictionary = service.profile_for_device(10)
+		loaded.expo = 0.21 if loaded.get("expo", 0.0) != 0.21 else 0.22
+		var result: Dictionary = service.save_settings_from_setup(loaded, 10, 10)
+		check(label + ": changed settings save", result.ok, str(result.get("error", "")))
+		var stored: Dictionary = service.store.load_all().profiles[0]
+		check(label + ": with the new description and the same proof", stored.association.guid == case[3] \
+			and not stored.association.has("serial_number") and Menu.is_verified(stored) \
+			and service.registry.selected_device_id("ui") == 10, str(stored.association))
+		service.free()
+		var relaunched := _service(path, [radio], true)
+		check(label + ": the next launch restores both roles", relaunched.registry.selected_device_id("ui") == 10 \
+			and relaunched.registry.selected_device_id("flight") == 10)
+		relaunched.free()
+		var other := _service(path, [_device(11, "", true, OTHER)])
+		check(label + ": another model has to verify its own controls", other.select_devices(11, -1) \
+			and not other.save_settings_from_setup(stored, 11, 11).ok and not other.is_ui_device(11))
+		other.free()
 
 
 func _rollback() -> void:

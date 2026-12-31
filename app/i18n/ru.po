@@ -3349,6 +3349,9 @@ msgstr ""
 "и триггеры, затем дождитесь нейтрального положения. Для продолжения нажмите "
 "«Продолжить»."
 
+msgid "Waiting for the radio's throttle. Raise it a little, then lower it fully to arm."
+msgstr "Ожидание положения газа от передатчика. Немного поднимите газ, затем полностью опустите его, чтобы взвести."
+
 msgid ""
 "Lower the throttle to arm. If the mapping is wrong, open Controls and "
 "calibrate the selected radio."
@@ -14132,6 +14135,22 @@ msgstr "Двойные расходы: обычные / спорт / полны�
 
 msgid "Simulated by OpenRC"
 msgstr "Симулирует OpenRC"
+
+msgid "Throttle cut is on. Move its switch to OFF to use the engine."
+msgstr "Включена отсечка газа. Переведите её переключатель в положение OFF, чтобы использовать двигатель."
+
+msgid "Rotor hold is on. Move its switch to OFF before continuing."
+msgstr "Включена блокировка двигателя. Переведите её переключатель в положение OFF, прежде чем продолжить."
+
+msgid "The motor arm switch is off. Move it to ON before continuing."
+msgstr "Переключатель разрешения запуска двигателя в положении OFF. Переведите его в ON, прежде чем продолжить."
+
+#, c-format
+msgid "Mode changes pitch %.1f to %.1f deg. Flip the mode switch back and forth once to apply."
+msgstr "Режим изменит шаг с %.1f до %.1f град. Чтобы применить, один раз переведите переключатель режима обратно и снова вперёд."
+
+msgid "This control follows the radio's switch."
+msgstr "Эта функция следует переключателю на аппаратуре."
 
 msgid "Dual rates follow the radio's rate switch."
 msgstr "Двойные расходы следуют переключателю на аппаратуре."

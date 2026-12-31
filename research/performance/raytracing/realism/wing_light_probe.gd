@@ -4,7 +4,7 @@ extends SceneTree
 
 
 class Flight extends "club_flight_probe.gd".Flight:
-	const FLAGS := {"lit": 200, "raw": 712, "filtered": 1736, "three": 1736, "rotated": 1736}
+	const FLAGS := {"lit": 200, "raw": 712, "filtered": 1736, "three": 1736, "rotated": 1736, "fallback": 1736}
 	const EXPECTED := {
 		"enabled": true, "active": true, "engine_scene": true, "engine_shadow_ownership": true,
 		"engine_error": "", "blas_failed": 0, "surface_table_available": true, "material_probe_result": "ready",
@@ -16,11 +16,75 @@ class Flight extends "club_flight_probe.gd".Flight:
 	var _source := {}
 	var _sample := {}
 	var _generation := 0
+	var _review_folder := ""
+	var _held := {}
+	var _held_error := ""
+
+	static func in_window(tick: int) -> bool:
+		return absi(tick - 1920) <= 32 or absi(tick - 2400) <= 32 or absi(tick - 2880) <= 32
+
+	func _sample_tick(tick: int) -> bool:
+		if not _review_folder.is_empty():
+			return tick in [1920, 2400, 2748, 2880]
+		return super(tick)
+
+	# Keep the extra camera draws outside all three uninterrupted motion windows.
+	func _before_draw(tick: int) -> void:
+		if _review_folder.is_empty():
+			await super(tick)
+			return
+		if tick != 2436:
+			return
+		var view := _camera.global_transform
+		var fov := _camera.fov
+		var center: Vector3 = _airplane.root.global_position
+		var eye := center + Vector3(-1.75, -0.95, 0.53)
+		eye.y = maxf(eye.y, 0.10)
+		_camera.fov = 53.0
+		_camera.look_at_from_position(eye, center, Vector3.UP)
+		_held_error = await _held_view("underside", tick)
+		if _held_error.is_empty():
+			var porch: Dictionary = preload("res://scenery/capture_views.gd").DETAIL_VIEWS.clubhouse_porch
+			_camera.fov = porch.fov
+			_camera.look_at_from_position(Frames.ned_to_render(porch.eye), Frames.ned_to_render(porch.at), Vector3.UP)
+			_held_error = await _held_view("porch", tick)
+		_camera.global_transform = view
+		_camera.fov = fov
+
+	func _held_view(label: String, tick: int) -> String:
+		for draw in 6:
+			await RenderingServer.frame_post_draw
+		var engine: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
+		var error := check_terms(arm, engine, _generation)
+		if not error.is_empty():
+			return label + " " + error
+		if session.sim.tick != tick or not engine.active or not engine.engine_shadow_ownership \
+				or engine.pending_builds or _env.ssao_enabled != ssao or get_viewport().get_camera_3d() != _camera:
+			return "Unsettled camera or lighting at " + label
+		_generation = engine.material_probe_generation
+		var row := {"tick": tick, "tlas_instances": engine.tlas_instances, "lit_instances": engine.lit_instances,
+			"lit_reflection_only": engine.lit_reflection_only, "pending_builds": engine.pending_builds,
+			"generation": _generation, "camera": str(_camera.global_transform), "fov": _camera.fov,
+			"pose": var_to_bytes([tick, _camera.global_transform, _camera.fov, _airplane.root.global_transform,
+				_airplane.propeller.rotation.z, session.surfaces(), _sun.global_basis.z, _sun.light_color,
+				_sun.light_energy, _env.tonemap_exposure, _env.tonemap_mode, ShaderClock.last_clock]).hex_encode()}
+		if not _record_source():
+			error = match_draw(_source.held_views.get(label, {}), row)
+			if not error.is_empty():
+				return label + " " + error
+		var path := _review_folder.path_join(label + ".png")
+		if get_viewport().get_texture().get_image().save_png(path) != OK:
+			return "Could not save " + label
+		row.sha256 = FileAccess.get_sha256(path)
+		_held[label] = row
+		return ""
 
 	func _record_source() -> bool:
 		return arm == "lit"
 
 	func _capture(time: float, commands: Dictionary, out: String) -> void:
+		if OS.get_environment("OPENRC_RT_WING_REVIEW") == "1":
+			_review_folder = out.get_base_dir()
 		_env.ssao_enabled = ssao
 		await super(time, commands, out)
 
@@ -32,13 +96,19 @@ class Flight extends "club_flight_probe.gd".Flight:
 		if not data is Dictionary or data.get("arm") != "lit" or data.get("tape_sha256") != FileAccess.get_sha256(path) \
 				or data.get("draws", []).size() != Approach.TICKS / STRIDE + 1:
 			return false
+		if bool(data.get("wing_review", false)) != (not _review_folder.is_empty()):
+			return false
+		if not _review_folder.is_empty():
+			var held: Variant = data.get("held_views")
+			if not held is Dictionary or not held.get("underside") is Dictionary or not held.get("porch") is Dictionary:
+				return false
 		_source = data
 		return true
 
 	static func check_terms(name_of_arm: String, engine: Dictionary, prior: int) -> String:
 		var three := name_of_arm in ["three", "rotated"]
 		var expected := EXPECTED.merged({"debug_flags": FLAGS[name_of_arm], "samples": 4 if three else 16,
-			"ambient_samples": 3 if three else 4, "quad_azimuth": name_of_arm == "rotated"})
+			"ambient_samples": 3 if three else 4, "quad_azimuth": name_of_arm in ["rotated", "fallback"]})
 		for key: String in expected:
 			if engine.get(key) != expected[key]:
 				return "%s expected %s, saw %s" % [key, expected[key], engine.get(key)]
@@ -60,6 +130,8 @@ class Flight extends "club_flight_probe.gd".Flight:
 		return ""
 
 	func _observe_draw(tick: int, report: Dictionary) -> String:
+		if not _held_error.is_empty():
+			return _held_error
 		var flight := _ray_tracing_status()
 		if flight.state != "ACTIVE" or not flight.owns_aircraft or not flight.engine_owns_casters or _shadow.visible \
 				or flight.seam != "integrated" or flight.caster_scene.effective != "engine" or not flight.scene_live \
@@ -73,6 +145,10 @@ class Flight extends "club_flight_probe.gd".Flight:
 			return "%s at tick %d" % [error, tick]
 		_generation = engine.material_probe_generation
 		if tick == 0:
+			report.wing_review = not _review_folder.is_empty()
+			if report.wing_review:
+				report.motion = []
+				report.held_views = _held
 			report.arm = arm
 			report.ssao = ssao
 			report.draws = []
@@ -104,6 +180,12 @@ class Flight extends "club_flight_probe.gd".Flight:
 				"frame_index", "specular_range", "ambient_range"]:
 			draw[key] = engine[key]
 		draw.merge(_sample)
+		if report.wing_review and in_window(tick):
+			var crop := get_viewport().get_texture().get_image().get_region(Rect2(640, 392, 640, 464))
+			var path := _review_folder.path_join("motion_%d.png" % tick)
+			if crop.save_png(path) != OK:
+				return "Cannot save motion crop at %d" % tick
+			report.motion.append({"tick": tick, "sha256": FileAccess.get_sha256(path)})
 		report.draws.append(draw)
 		return "" if _record_source() else match_draw(_source.draws[report.frames], draw)
 

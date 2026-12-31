@@ -57,11 +57,22 @@ Recognized gamepads get these defaults automatically:
 
 Controller settings shows the active assignments. **Remap**, **Clear** and **Save** keep your choices, and the flight HUD shows the actual bindings. Raw radios and unmapped joysticks need manual configuration.
 
+<a id="radio-switches"></a>
+
+**Radio switches.** On a radio, arm, hold, mode, trainer and motor cut follow the position of their switch, and their keys do nothing. Use switches that stay where you leave them: a momentary one releases hold when you let go. To start, set hold ON and arm ON, then move hold to OFF.
+
+- A flight from the pad always starts disarmed and in hold, whatever the arm and hold switches say. An airborne start is armed until you use the arm switch. Mode and trainer follow their switches from the start.
+- A switch moved in Pause never starts the rotor. Move it back and forth after continuing.
+- With the rotor running, Continue waits until hold and motor cut are OFF, and until an arm switch that you turned off is back ON.
+- OpenRC cannot read a switch that has not moved since the radio was connected.
+
+Gamepad and joystick buttons change state at each press.
+
 Safety behavior:
 
 - Release motor cut before releasing hold. Releasing cut alone never restarts the rotor.
 - Pause, modal holds and controller loss block arming, hold release and curve or trainer changes.
-- A radio must arm its input at low collective, then match the displayed zero pitch before the motor can arm. For an airborne start, lower collective to arm the input, then return to the displayed hover value before resuming. A gamepad keeps the selected starting collective.
+- A radio must arm its input at low collective, then match the displayed zero pitch before the motor can arm. For an airborne start, or after the window loses focus, lower collective to arm the input, then return to the displayed value before resuming. A gamepad keeps the selected starting collective.
 - Pause freezes simulation time and the startup ramp. Resume is explicit.
 
 <a id="radio-and-pitch-curves"></a>
@@ -78,7 +89,7 @@ Safety behavior:
 
 Multiply the trainer pitch demand by 0.22 rad. On Normal, zero pitch is at 16.67% stick and mid-stick gives +5.67°. On idle-up, mid-stick gives 0°. Both curves use the same 167 rad/s governor target; 0.85 changes torque feed-forward, not head speed.
 
-A curve change that would move pitch by more than 0.5° needs a second press of **I** or the mapped action. Check the pitch shown first. The proposal [expires if its inputs change](research/helicopter/HELI-20/README.md#current-mode-change-consent-heli-20-h04-2026-11-07).
+A curve change that would move pitch by more than 0.5° needs a second press of **I** or the mapped action. On a radio, flip the mode switch back and forth once. Check the pitch shown first. The proposal [expires if its inputs change](research/helicopter/HELI-20/README.md#current-mode-change-consent-heli-20-h04-2026-11-07).
 
 Calibrated radio axes bypass gamepad deadzone and expo. The "throttle" input is the **collective stick**. The [EdgeTX starter](../app/input/edgetx_radio.gd) covers airplane and FPV layouts and has no helicopter layout. [Controller profiles](../app/input/controller_profile.gd) · [Actions](../app/input/controller_actions.gd)
 

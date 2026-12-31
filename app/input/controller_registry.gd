@@ -8,6 +8,7 @@ const ROLES := ["flight", "ui"]
 const IDENTITY_FIELDS := ["guid", "vendor_id", "product_id", "serial_number", "raw_name", "backend", "transport"]
 const JETI_IDENTITY_FIELDS := ["name", "manufacturer", "emulated", "is_emulated", "virtual", "is_virtual"]
 const JetiRadio := preload("res://input/jeti_radio.gd")
+const EdgeTxRadio := preload("res://input/edgetx_radio.gd")
 
 var _devices: Dictionary = {} # current connection handle -> copied device record
 var _selections: Dictionary = {"flight": -1, "ui": -1}
@@ -179,7 +180,7 @@ func _normalize_observation(info: Dictionary, id: int) -> Dictionary:
 		"known": bool(info.get("known", false)) if typeof(info.get("known", false)) == TYPE_BOOL else false,
 		"vendor_id": _uint_field(info, "vendor_id"),
 		"product_id": _uint_field(info, "product_id"),
-		"serial_number": _string_field(info, "serial_number"),
+		"serial_number": EdgeTxRadio.unique_serial(_string_field(info, "serial_number")),
 		"platform": _string_field(info, "platform"),
 		"backend": backend,
 		"transport": transport,

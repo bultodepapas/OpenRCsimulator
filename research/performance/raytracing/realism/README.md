@@ -195,7 +195,7 @@ The [fixture](../../../../app/tests/capture_rt_sky_experiment.gd) compares sky a
 
 ## Field and diffuse fixtures
 
-Apply [L2](l2-diffuse.patch) after L1 and rebuild. Copy [the L2 fixture](l2_diffuse_probe.gd) beside the L1 fixture. Run through the same admitted GPU runner with both startup settings and a fresh output directory. Require 16 PNGs, 27 passing checks in probe.json and clean validation. The fixture disables pooling, measures linear regions and forces one unrepresentable span.
+Apply [L2](l2-diffuse.patch) after L1 and rebuild. Copy [the L2 fixture](l2_diffuse_probe.gd) beside the L1 fixture. Run through the same admitted GPU runner with both startup settings and a fresh output directory. Require 19 PNGs, 30 passing checks in `probe.json` and clean validation. The fixture disables pooling, measures linear regions and forces one unrepresentable span. The custom irradiance receiver must respond to ambient visibility and keep both panel readings when the diffuse bit changes. A neutral or black result cannot pass the green control.
 
 For flight captures use `--rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on`. The near consolidated ground uses mask 0x04 without consuming an emission slot. Add 512 (712 total) for diffuse lighting. Specular and L2 see this mask. Sun, lamp and legacy visibility queries ignore it. Use `--rt_specular_range=10` to test reach in metres and `--rt_ambient_range=3` for the diffuse range. Check effective bits, lit_reflection_only and surface_table_reason. A partial table retains packed ambient and emission on diffuse hits missing a normal. L2 uses geometric receiver normals in this build. [Results and limits](../../../../docs/research/ray-tracing/VQ-RTL-L2/README.md)
 
@@ -271,6 +271,26 @@ For the [off-screen aircraft](../../../../docs/research/ray-tracing/VQ-RTL-L4/RE
 
 Compare 2.5 m and 100 m, flags 49352 for the hit classes and `--lake_target=knife_left` for a bank. Use flags 200 with zero specular samples for the probe and repeat with `OPENRC_LAKE_REFLECTIONS=planar` on High. Check the active capture size in the manifest. For the overhead view replace the lake target with `--look_alt=40 --look_az=51.45 --look_el=-13.0`.
 
+### Lake entry and handoff
+
+Use the imported Club app and the matched L4 research editor at native 1920×1080, Vulkan Forward+, High, 4× MSAA. Include the [mipmapped slope texture](../../../../tools/boat/README.md#water-detail). Set `OPENRC_GRAPHICS_PROFILE=high`, `OPENRC_NATURAL_LIGHT=on` and `OPENRC_CLUB_PITS_SEED=VQ-RTL`. Use one checked process per case with `--script <probe> -- --out=<fresh-directory>/result.json` and the flags below. Require a clean exit and `ok=true`. [E.3 results](../../../../docs/research/ray-tracing/2026-12-27-audit.md#lake-entry-and-reflection-ownership)
+
+**Chase entry.** Run [the entry probe](e3_lake_entry.gd) with `OPENRC_LAKE_REFLECTIONS` unset. Repeat with `--rt=full`. Omit `--rc_track=on` for the field without the circuit. The camera turns away and returns without stepping the simulation.
+
+```text
+--capture --t=1.5 --aircraft=jensen-das-ugly-stik-60 --physics-backend=gdscript_reference --start=airborne_half_power --view=chase --weather=calm --rc_track=on --time-of-day=12:00 --engine_shadows --rt=off --rt_quality=high
+```
+
+Match the editor, seed, lighting, track, pose and clock between processes. Inspect `first`, `settled` and `return` for black frames or stale reflections. Compare `original` against `restored` and `flat`. The latter removes fragment slopes only. Check the single sun highlight against `no_specular`. On an exclusive host, add `--max-fps 60` before `--script` and set `OPENRC_E3_GPU=1` for four blocks of viewport GPU times without image reads. To reproduce the longer Full repeat in a scratch copy, use the sequence on/off/off/on, off/on/on/off, on/off/off/on in `_cost()`. This is a held-view diagnostic. Use [active planar timing](#active-planar-timestamps) to reconsider L4 cost.
+
+**Moving aircraft.** Run [the handoff probe](e3_lake_target.gd) with `OPENRC_LAKE_REFLECTIONS=planar`. Repeat with `--lake_target=knife_left`.
+
+```text
+--capture --scripted --lake_target=level --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=3356360 --rt_field=on --rt_specular=1 --rt_specular_range=100 --rt_apertures=on
+```
+
+The mirror sees a camera that excludes the lake for one update. The script restores the camera mask before drawing. Check the planar viewport stops, the probe and basin masks recover, the water bit toggles and each path returns the same pixels. Inspect both crops for wing markings and a single aircraft silhouette. The class mask must move with the off-screen target. This exercises the real camera rejection path and manual ray selection. It does not simulate device loss.
+
 ### Moving lake target
 
 Stage [the L4 sweep](l4_motion_probe.gd) under `res://realism/` in the imported Club app. Use the [active planar timing](#active-planar-timestamps) 1080p **traced** configuration with the guarded fixture runner, Vulkan validation, fixed pits seed and separate output directories. Leave planar disabled throughout.
@@ -296,6 +316,25 @@ Apply [clamped albedo](h3-clamped-atlas.patch) after S1 with H2b and H3. Bit 262
 On the 0019 lane with the experiments through S1 apply [N1](n1-apertures.patch). The optional covering patch is independent. Run [the emitter probe](n1_aperture_probe.gd) alongside L2 with the same admitted Vulkan runner at 1920×1080. Run `python3 n1_profile.py <capture-directory>` from this directory with Pillow installed. Run [the production selector](../native_light_capacity.gd) against the app scripts both with and without `--apertures` after the engine argument separator. [Windows measurements](../../../../docs/research/ray-tracing/VQ-RTL-N1/README.md)
 
 For developer Full use `--rt_apertures=on`. Check `lights.light_apertures` and each listed radius and count. The trial uses the fitted lens diameter or optical sprite size for aircraft lamps and the visible lens diameter for REIL and beacon lights. Other lamps use Light3D size as a trial disc radius. The radius is capped at 10 m. It assigns four rays for landing beams and within 12 m of the camera or aircraft, one elsewhere and one for point lights. Housing stops remain independent. The native slot encodes the count above 20 bits of radius in 10 µm steps, exactly representable in the existing float slot. The legacy three-argument call retains its shared count.
+
+### Night receivers and beacon crossing
+
+Use an admitted Windows GPU and the imported Club research project with [native light reporting](e2-light-buffer.patch), disc and strip support. Keep the aircraft model registry, geometry and appearance sources beside the project. Use a fresh output directory per process, native 1920×1080 Vulkan Forward+, 4× MSAA, High graphics, natural light, `OPENRC_CLUB_PITS_SEED=VQ-RTL` and `OPENRC_RT_LIGHT_REPORT=1`. Use the checked runner with `--script <probe> -- --out=<fresh-directory>/result.json`. Require a clean exit and `ok=true` in every report. [Results and limits](../../../../docs/research/ray-tracing/2026-12-27-audit.md#night-lamps-and-spill)
+
+1. Run [the helicopter](e2_heli_receivers.gd) twice with the arguments below. Set `--rt_lights=off` on the second run. Repeat both with `OPENRC_RT_DUSK=1` for the evening −4° crossing. Leave `--capture` unset so the probe owns the view.
+
+   ```text
+   --physics-backend=gdscript_reference --start=ground --view=chase --heli-lights=all --rt_debug_flags=1 --time-of-day=21:00 --rt_lights=on --soundscape=off --accident-report=off --engine_shadows --rt=full --rt_quality=high
+   ```
+
+   Require settled cues and no pending builds within 600 draws. Keep the same field source IDs within each camera view while isolating carried lamps. Match the editor, lighting, pose, exposure and instance count across each pair. Verify the PNG hashes. In each arm subtract `optics` from each single-lamp frame, or `tail_optics` from `tail`. Look for red on the left, green on the right and a single white beam ahead. Both members keep Full active. Toggling local tracing affects the field lights too.
+2. Run [the beacon crossing](e2_beacon_probe.gd) at the fixed light phase below. Check both beam IDs on every step, landing priority, the 12 m ray count change, any missing field IDs and the two return PNGs. Use [the seeded slot comparison](e2_light_probe.gd) separately for ranking and malformed native replies.
+
+   ```text
+   --capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --rt_apertures=on
+   ```
+
+3. Run [the fitted receiver](e2_strip_receiver.gd) with only the output argument. It takes each real strip axis directly from the controller helper, isolates the lamp and matte card on one camera layer and traces only the test barrier. Require a positive unclipped control, ≤5% blocked blue above dark, a partially exposed line near 40% with the point still blocked, and recovery when clearing the traced source list with the full barrier back in place. Repeat [N1](n1_aperture_probe.gd) for housings and [N3](n3_strip_probe.gd) for matte spill and reflected pulses. These two scripts write `probe.json`. Automatic strip selection, airframe occlusion and timing require separate flight evidence.
 
 ### Disc transition
 
@@ -775,16 +814,21 @@ D="$PWD/research/performance/raytracing/realism"
 mkdir -m 700 "$RUN"
 export OPENRC_TELEMETRY_DISABLE=1 OPENRC_CLUB_PITS_SEED=VQ-RTL OPENRC_RT_SSAO=on
 export RT_RESOLUTION=1920x1080 RT_TIMEOUT_S=600
+export OPENRC_RT_WING_REVIEW=1 OPENRC_NATURAL_LIGHT=on OPENRC_GRAPHICS_PROFILE=high
+unset OPENRC_RT_SEQUENCE
 base="--capture --t=0 --aircraft=jensen-das-ugly-stik-60 --physics-backend=gdscript_reference --weather=calm --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --view=chase"
 unset OPENRC_RT_TAPE OPENRC_RT_QUAD_AZIMUTH
-for arm in lit raw filtered three rotated; do
+for arm in lit raw filtered three rotated fallback; do
     case "$arm" in
         lit) options="--rt_realism=lit" ;;
         raw) options="--rt_debug_flags=712 --rt_field=on" ;;
-        filtered) options="--rt_realism=diffuse" ;;
+        filtered|fallback) options="--rt_realism=diffuse" ;;
         three|rotated) options="--rt_realism=diffuse --rt_samples=4 --rt_ambient=3" ;;
     esac
-    if [ "$arm" = rotated ]; then export OPENRC_RT_QUAD_AZIMUTH=1; fi
+    case "$arm" in
+        rotated|fallback) export OPENRC_RT_QUAD_AZIMUTH=1 ;;
+        *) unset OPENRC_RT_QUAD_AZIMUTH ;;
+    esac
     OPENRC_RT_ARM=$arm RT_USER_ARGS="$base $options" bash "$D/../run_gpu_fixture.sh" \
         "$RESEARCH" "$PROJECT" "$D/wing_light_probe.gd" "$RUN/$arm" --single-window --max-fps 60
     test -s "$RUN/$arm/result.json"
@@ -792,7 +836,14 @@ for arm in lit raw filtered three rotated; do
 done
 ```
 
-Compare the bank at tick 1920, the underside at 2400 and the rollout at 2880. Lit (200), raw diffuse (712) and filtered diffuse (1736) configure 16/4/1 sun, ambient and specular samples. Compare filtered against three for 4/3/1, then three against rotated for [interleaved azimuths](#three-ray-azimuths). These are settings. [The shader](l2-diffuse.patch) retains the ambient visibility query and adds a separate diffuse gather on eligible receivers in all but the lit arm. Matching sample settings can produce different ray counts and costs. All arms keep a 2.5 m glossy reach, a 5 m ambient reach and the near field. Keep [terrain crossing](#horizon-crossing) separate. Repeat the group with `OPENRC_RT_SSAO=off` in a new directory. Use `OPENRC_RT_SEQUENCE=1` for every PNG and inspect grain, struts and edge leaks in motion.
+Review the bank at tick 1920, low pass at 2400, touchdown at 2748 and rollout at 2880. The chase camera looks down at the aircraft. With `OPENRC_RT_WING_REVIEW=1` each launch writes the following:
+
+- Four full chase PNGs and 17 consecutive native crops per window centred on 1920, 2400 and 2880. The 640 × 464 crop starts at (640, 392). Compare each centre with its full image. Check moving struts, grain, silhouettes and trails at 60 Hz.
+- Two held views at tick 2436, after the low-pass window. Inspect `underside.png` for wing colour and occlusion and `porch.png` for post noise, rail continuity and light leaks. The recorder restores the chase camera after these extra draws. Leave the switch unset for the original sparse pass or use `OPENRC_RT_SEQUENCE=1` without the review switch for a continuous full-frame sequence.
+
+Compare lit (200), raw diffuse (712) and filtered diffuse (1736) at 16/4/1. [L2](l2-diffuse.patch) retains ambient visibility and adds a separate diffuse gather on eligible receivers. Keep the 2.5 m glossy reach, 5 m ambient reach and near field. Compare three versus rotated at 4/3/1 to isolate [interleaving](#three-ray-azimuths). Compare filtered versus fallback at 16/4/1. The shader requires exactly three diffuse rays for interleaving, so the four-ray pair should look the same. If hashes differ, replay fallback then filtered into fresh directories using the same lit tape. Compare the number and location of changed pixels with repeats of each setting before attributing an effect to the switch.
+
+Repeat with a new `RUN`, `OPENRC_RT_SSAO=off` and just `lit filtered` in the loop. Record a fresh lit tape for that pair. Check the same poses and lighting across both SSAO settings. Keep [terrain crossing](#horizon-crossing) separate.
 
 Check the runner receipt, log and `result.json` for every arm. Replays require the lit log, matching poses and lighting, a current surface publication and matching instance counts on all 841 draws. A `lit_partial` draw includes packed fallback spans. Inspect `lit_instances` against `tlas_instances`. The counts describe available spans. They cannot prove which pixels sampled them or whether an eligible shader branch ran. Readbacks exclude timing claims. The [headless test](test_wing_light.gd) exercises the status and pairing checks with synthetic data through the [checked runner](../../../../docs/tools/shared.md#one-godot-script).
 
@@ -820,6 +871,28 @@ The current High profile disables engine contact shadows. Run the [S2 pan](s2_mo
 
 Require the same camera and instance count on return. Check PNG hashes against all 25 records. Inspect any `changed_on_return` pairs at the edges and around moving silhouettes before judging stability. A repeatable held scene does not establish correct wind response. The [older stock and ground-only comparison](../../../../docs/research/ray-tracing/VQ-RTL-S2/README.md) requires its original build and contact preset.
 
+### Wind and cutouts
+
+For [E.1](../../../../docs/plans/optional-ray-tracing.md#phase-e--extend-coverage) keep the frozen control separate. Run [the wind recorder](s2_wind_probe.gd) on the same research editor, imported Club app and host as the frozen pan. Use the [wing comparison setup](#wing-light-in-flight) for startup settings, seed, native resolution, telemetry and graphics profile. On Windows use exclusive admission. The fixed Windows wing sequence above runs only the frozen pan.
+
+Set `OPENRC_RT_PAN` to each row in order. Use fresh processes and output directories. Leave `OPENRC_RT_PAN_SOURCE` unset for fixed. For both trials set it to the absolute path of that pass's fixed `result.json`. Use these user arguments in addition to `--out=<fresh-directory>/result.json` and the row's `--rt_debug_flags=<integer>`.
+
+```text
+--capture --t=1.5 --aircraft=jensen-das-ugly-stik-60 --start=runway --physics-backend=gdscript_reference --weather=steady --engine_shadows --time-of-day=09:00 --look_az=0 --look_el=-14 --look_alt=1.65 --rt=full --rt_quality=high --rt_field=on --rt_apertures=on --rt_specular_range=100
+```
+
+| Arm | Flags | Purpose |
+| --- | ---: | --- |
+| `fixed` | 3389128 | Combined S2 with explicit field, apertures and glossy reach |
+| `scissor` | 11777736 | Add [alpha scissor](#alpha-scissor) with the same allocation |
+| `reserved` | 28554952 | Add [solid-marked cutouts](#solid-marked-cutouts) and their reservation |
+
+Leave `OPENRC_RT_PAN_EDGE` unset for the first set. Require 125 draws per arm. Repeat all three with `OPENRC_RT_PAN_EDGE=1` and a new fixed control for 25 draws each. The extra four degrees carry the east fence off screen. Inspect the remaining shadow and the return.
+
+Each pan advances four 240 Hz ticks per draw. Compare draws 0, 12 and 24 at full resolution. For playback crop those three to match the other 22 native 960 × 720 images, starting at (960, 180) for pilot and edge or (480, 180) elsewhere. Compare gaps, trunks, grass, moving people, distant brightness and wheel contact on the outward and return passes. Compare hashes across settings. Wind advances on return, so identical return images are only required for frozen controls.
+
+Reject mismatched states, poses, lighting, wheels or instance counts. Check the generation, lit and textured instances, map count and overflow in `result.json`. Confirm threshold, mip and fallback behavior on the separate [H5 fixtures](#alpha-scissor). The reservation changes material coverage as well as cutout access. Do not credit its whole image difference to alpha testing. [Windows comparison and measurements](../../../../docs/research/ray-tracing/2026-12-27-audit.md#field-coverage-in-wind).
+
 ### L7 secondary irradiance
 
 Run [L7](l7_bounce_probe.gd) as for L6a with [the bounce functions](l7_bounce.glslinc)
@@ -832,7 +905,10 @@ white sky, an invisible lower blocker and a horizontal ceiling. See the
 For [the terrain probe](h4b_terrain_probe.gd) stage the L1 and L2 scripts
 and the R0b base under their existing relative paths in a full app.
 Use `OPENRC_RT_TERRAIN=clipmap`, the realism lane with surface publication
-and the L2 launch settings. See [the Club trial](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md).
+and the L2 launch settings. At 192, 224 and 256 m from the clipmap centre,
+the sampled panel should return the full runway tint, half the difference
+from rough grass and rough grass respectively. The 288 m cut must recover
+the runway when the focus moves. See [the Club trial](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md).
 
 ### Horizon crossing
 
@@ -843,6 +919,22 @@ For the [moving scan](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md
 In the moving sectors-on case repeat with [the H4b edge patch](h4b-terrain-edges.patch) and `OPENRC_RT_TERRAIN_EDGES=1`. The trial limits ordinary new streams to a 15 MiB total and lets marked terrain use the full 16 MiB. Compare displaced scenery and packed fallback counts. Require all 221 paired scans to have zero missing, unbacked and unmapped hits. Each hit needs a source stream, a current atlas span and a clipmap header in the same publication. A normal stream alone cannot prove valid terrain shading. Inspect the reverse crossing for stale colour or clipping.
 
 Keep the edge switch and sectors enabled, unset `OPENRC_RT_FLY_SEAM` and run in a fresh directory for the fixed poses. After the settled origin, compare `first_1` through `first_7` with each corresponding settled image. The first draw must have a new generation, valid spans and the expected mask before warm-up. The jump to the origin (`first_6`) must remove the far half of the grid (32,768 misses). Returning to 800 m (`first_7`) must close it immediately. A pending build fails this check. Inspect the return image for stale texture detail even if the counts pass.
+
+#### Compare the terrain reservations
+
+Use a single imported Club project, seed, camera and research series. Keep the 16 MiB total and 2.5 m glossy reach. Omit the paint counters. Start a new process with a fresh folder for every capture.
+
+| Reservation | Editor | `OPENRC_RT_TERRAIN_EDGES` |
+| --- | --- | --- |
+| Off | Standard research | `0` |
+| 1 MiB | Standard research | `1` |
+| 512 KiB | Apply [this change](diagnostics/h4b-512k.patch) after the research series and rebuild | `1` |
+
+Only `1` enables the reservation. For each row run both crossing modes with sectors on and `OPENRC_RT_CONTACT=1`, then the separate [fade fixture](#h4b-terrain-materials). The contact switch adds first-draw scans to the fixed control. Missing required spans and bindings fail the run after the probe records the whole crossing.
+
+On the two passes (300 and 320) and settled return (7), [the footing probe](h4b_contact.gd) casts a 64 × 64 grid down through a 12 m square around the Club tower at 890 m east, 50 m north. It includes opaque and reflection-only instances (mask `0x05`). Look up each key in `contact[frame].nearest` by zero-based index in `rows`. Match the resolved material and surface against `footing.candidates`, allowing for shared materials. A hole, an unknown material or a missing unit normal on a required stream fails the contact check. With a reservation, a ground hit at the tower must also have a current terrain span and clipmap header, independently of the seam grid. Compare instance, item, surface, primitive count and packed colour before attributing a lost stream. Strides of 0, 32 and 80 mean absent, geometric edges only and edges with attributes. Instances can share a stream. Use `edge_bytes` for actual consumption.
+
+Check height (1.25 m minus travel), count of valid geometric normals and terrain flag. Each face normal uses the same primitive's transformed source edges. These vertical rays cannot establish a particular camera ray's final shading. Inspect the matching PNG at `footing.pixel`, especially the concrete pads and ground contact. Reject visible loss even if the seam scan passes. Exclude these diagnostic readbacks from timing.
 
 ## Three-ray azimuths
 

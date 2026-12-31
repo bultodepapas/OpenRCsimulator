@@ -16,6 +16,7 @@ const TOLERANCE := 0.01
 
 var _linear := LitReflectionFixture.LinearRegions.new()
 var _camera: Camera3D
+var _receiver: MeshInstance3D
 var _left: MeshInstance3D
 var _right: MeshInstance3D
 var _out := ""
@@ -69,16 +70,16 @@ func _build_scene() -> void:
 	environment.environment = settings
 	root.add_child(environment)
 
-	var receiver := MeshInstance3D.new()
+	_receiver = MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(10.0, 6.0)
-	receiver.mesh = plane
+	_receiver.mesh = plane
 	var matte := StandardMaterial3D.new()
 	matte.roughness = 1.0
 	matte.metallic_specular = 0.0
 	matte.albedo_color = Color(0.65, 0.65, 0.65)
-	receiver.material_override = matte
-	root.add_child(receiver)
+	_receiver.material_override = matte
+	root.add_child(_receiver)
 
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -119,6 +120,25 @@ func _run() -> void:
 	await _capture("range10", 0.6, 10.0)
 	await _capture("far", FAR_HEIGHT, 10.0)
 	await _capture("restored", HEIGHT, 1.5)
+	# A custom irradiance receiver must retain its ambient path, including AO,
+	# even with the diffuse bit and a red ceiling that would otherwise tint it.
+	var original := _receiver.material_override
+	var custom := ShaderMaterial.new()
+	custom.shader = Shader.new()
+	custom.shader.code = """
+shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(0.65);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+	IRRADIANCE = vec4(0.125, 0.5, 0.25, 1.0);
+}
+"""
+	_receiver.material_override = custom
+	await _capture("custom_open", HEIGHT, 1.5, CONTROL, 0)
+	await _capture("custom_ao", HEIGHT, 1.5, CONTROL)
+	await _capture("custom_diffuse", HEIGHT, 1.5)
+	_receiver.material_override = original
 	RenderingServer.call(&"instance_set_openrc_rt_caster_emission", _left.get_instance(), Color.BLACK, 0.0, true)
 	await _capture("field", HEIGHT, 1.5)
 	await _capture("field_visibility", HEIGHT, 1.5, CONTROL)
@@ -222,8 +242,13 @@ func _evaluate() -> void:
 	_compare("outside_range", _rgb("far"), sky, sky.x)
 	_compare("rebuild", _rgb("restored"), red, sky.x)
 	for label: String in _report.captures:
-		if label not in ["ao", "ao_half", "half", "field_visibility"]:
+		if not label.begins_with("custom_") and label not in ["ao", "ao_half", "half", "field_visibility"]:
 			_compare(label + "_white_reference", _rgb(label, 4), neutral, neutral.x)
+	var custom := _rgb("custom_ao")
+	_report.checks.custom_lit = {"ok": custom.is_finite() and custom.y > 0.01 and custom.y > custom.x * 2.0
+			and _rgb("custom_open").y > custom.y * 1.5}
+	_compare("custom_path", _rgb("custom_diffuse"), custom, sky.x)
+	_compare("custom_other_panel", _rgb("custom_diffuse", 4), _rgb("custom_ao", 4), sky.x)
 	var ao := _rgb("ao")
 	_report.checks.ao_darkens = {"ok": ao.is_finite() and ao.x < sky.x * 0.6 and absf(ao.x - ao.y) < sky.x * TOLERANCE}
 	_report.checks.repeat = {"ok": _linear.results.red == _linear.results.restored}

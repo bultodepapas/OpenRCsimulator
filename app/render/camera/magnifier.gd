@@ -58,12 +58,16 @@ func _ready() -> void:
 	_container.stretch = true
 	_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_container)
+	_create_feed(_container)
+
+
+func _create_feed(parent: Node) -> void:
 	_viewport = SubViewport.new()
 	ViewportColor.configure(_viewport)
 	_viewport.msaa_3d = Viewport.MSAA_2X
 	_viewport.audio_listener_enable_3d = false
 	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_container.add_child(_viewport)
+	parent.add_child(_viewport)
 	camera = Camera3D.new()
 	camera.cull_mask = LAYER
 	camera.add_to_group(&"openrc_aircraft_close_view") # AircraftFlightShell.VIEWER_GROUP: this view frames the aircraft large
@@ -74,11 +78,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	_clear_actor_link(_tagged)
-	_update_vfx_layer(false)
-	if _tagged_model_layer_active:
-		untag(_tagged)
-		_tagged_model_layer_active = false
+	_release_actor()
 
 
 ## Puts every mesh under `root` on the magnifier's layer too; the main camera still sees all layers.
@@ -127,11 +127,7 @@ func update(main_camera: Camera3D, target: Vector3, span: float, root: Node, act
 	var root_is_valid := is_instance_valid(root)
 	var tagged_is_valid := is_instance_valid(_tagged)
 	if root_is_valid != tagged_is_valid or (root_is_valid and root != _tagged):
-		_clear_actor_link(_tagged)
-		_update_vfx_layer(false)
-		if _tagged_model_layer_active:
-			untag(_tagged)
-		_tagged_model_layer_active = false
+		_release_actor()
 		_tagged = root if root_is_valid else null
 	var eye := main_camera.global_position
 	var distance := maxf(eye.distance_to(target), 0.1)
@@ -140,22 +136,12 @@ func update(main_camera: Camera3D, target: Vector3, span: float, root: Node, act
 	if not is_instance_valid(camera):
 		_set_visible(false)
 	if not shown:
-		_clear_actor_link(_tagged)
-		_update_vfx_layer(false)
-		if _tagged_model_layer_active:
-			untag(_tagged)
-			_tagged_model_layer_active = false
+		_release_actor()
 		return
 	if is_instance_valid(_tagged) and not _tagged_model_layer_active:
 		tag(_tagged)
 		_tagged_model_layer_active = true
-	var height := float(main_camera.get_viewport().get_visible_rect().size.y) if main_camera.is_inside_tree() else 1080.0
-	var side := roundf(height * SIZE_SHARE)
-	var width := float(main_camera.get_viewport().get_visible_rect().size.x) if main_camera.is_inside_tree() else 1920.0
-	_container.position = Vector2(roundf((width - side) * 0.5), MARGIN_PX)
-	_container.size = Vector2(side, side)
-	_frame.position = _container.position - Vector2(2, 2)
-	_frame.size = _container.size + Vector2(4, 4)
+	_layout(main_camera)
 	var frame := minf(distance, span / (2.0 * FILL * tan(deg_to_rad(INSET_FOV_DEG) * 0.5)))
 	var at := target - (target - eye) / distance * frame
 	camera.global_transform = Transform3D(CameraMath.look_basis(at, target), at)
@@ -167,6 +153,15 @@ func update(main_camera: Camera3D, target: Vector3, span: float, root: Node, act
 	_update_vfx_layer(true)
 
 
+func _layout(main_camera: Camera3D) -> void:
+	var size := main_camera.get_viewport().get_visible_rect().size if main_camera.is_inside_tree() else Vector2(1920, 1080)
+	var side := roundf(size.y * SIZE_SHARE)
+	_container.position = Vector2(roundf((size.x - side) * 0.5), MARGIN_PX)
+	_container.size = Vector2(side, side)
+	_frame.position = _container.position - Vector2(2, 2)
+	_frame.size = _container.size + Vector2(4, 4)
+
+
 func _publish_camera_link(actor: Node) -> void:
 	if not is_instance_valid(actor) or not is_instance_valid(_camera_ref):
 		return
@@ -174,10 +169,15 @@ func _publish_camera_link(actor: Node) -> void:
 		actor.set_meta(CAMERA_META, _camera_ref)
 
 
-func _clear_actor_link(actor: Node) -> void:
-	if is_instance_valid(actor) and actor.has_meta(CAMERA_META) \
-			and actor.get_meta(CAMERA_META) == _camera_ref:
-		actor.remove_meta(CAMERA_META)
+func _release_actor() -> void:
+	# The old model may already have left the tree during an aircraft swap.
+	_update_vfx_layer(false)
+	if is_instance_valid(_tagged):
+		if _tagged.has_meta(CAMERA_META) and _tagged.get_meta(CAMERA_META) == _camera_ref:
+			_tagged.remove_meta(CAMERA_META)
+		if _tagged_model_layer_active:
+			untag(_tagged)
+	_tagged_model_layer_active = false
 
 
 func _update_vfx_layer(enabled: bool) -> void:

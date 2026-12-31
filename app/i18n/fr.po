@@ -3490,6 +3490,9 @@ msgstr ""
 "gâchettes, puis attendez que les commandes reviennent au neutre. Pour "
 "continuer, une action explicite est nécessaire."
 
+msgid "Waiting for the radio's throttle. Raise it a little, then lower it fully to arm."
+msgstr "En attente des gaz de la radio. Montez-les un peu, puis baissez-les complètement pour armer."
+
 msgid ""
 "Lower the throttle to arm. If the mapping is wrong, open Controls and "
 "calibrate the selected radio."
@@ -14303,6 +14306,22 @@ msgstr "Double débattement : normal / sport / maximum"
 
 msgid "Simulated by OpenRC"
 msgstr "Simulé par OpenRC"
+
+msgid "Throttle cut is on. Move its switch to OFF to use the engine."
+msgstr "La coupure moteur est active. Mettez son interrupteur sur OFF pour utiliser le moteur."
+
+msgid "Rotor hold is on. Move its switch to OFF before continuing."
+msgstr "Le verrouillage du rotor est actif. Mettez son interrupteur sur OFF avant de continuer."
+
+msgid "The motor arm switch is off. Move it to ON before continuing."
+msgstr "L’interrupteur d’armement du moteur est sur OFF. Mettez-le sur ON avant de continuer."
+
+#, c-format
+msgid "Mode changes pitch %.1f to %.1f deg. Flip the mode switch back and forth once to apply."
+msgstr "Le mode fait passer le pas de %.1f à %.1f degrés. Basculez une fois l’interrupteur de mode dans un sens puis dans l’autre pour l’appliquer."
+
+msgid "This control follows the radio's switch."
+msgstr "Cette commande suit l’interrupteur de la radio."
 
 msgid "Dual rates follow the radio's rate switch."
 msgstr "Le double débattement suit l’interrupteur de la radio."

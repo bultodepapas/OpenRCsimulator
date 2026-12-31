@@ -691,6 +691,8 @@ func controller_value_text(session: Node) -> String:
 		if pending != null and float(pending) >= 0.0:
 			value = float(pending)
 		return (tr("Collective on resume: %.0f%%") if collective_control else tr("Throttle on resume: %.0f%%")) % (value * 100.0)
+	if not session.radio.is_gamepad() and not session.radio.throttle_reported():
+		return "" # An axis that has not moved since connecting reads as half throttle.
 	return (tr("Current collective: %.0f%%") if collective_control else tr("Current throttle: %.0f%%")) % (value * 100.0)
 
 
@@ -753,9 +755,12 @@ func _session_status_text(session: Node) -> String:
 				if session.radio.get("recovery_center_required") == true:
 					return tr("Center the sticks and release the triggers before resuming.")
 				return tr("Checking controller input. If it does not respond, open Controls.")
+			if not session.radio.throttle_reported():
+				return tr("Waiting for the radio's throttle. Raise it a little, then lower it fully to arm.")
 			return tr("Lower the throttle to arm. If the mapping is wrong, open Controls and calibrate the selected radio.")
 		if session.radio.connected and session.radio.armed and session.crash.is_empty():
-			return tr("Controls ready. Select Resume to fly.")
+			var warning: String = session.switch_warning() if session.has_method("switch_warning") else ""
+			return warning if not warning.is_empty() else tr("Controls ready. Select Resume to fly.")
 	if not session.crash.is_empty():
 		if not session.crash_auto_restart:
 			return tr("Crashed. Resume to inspect the wreck, or restart the flight.")

@@ -78,6 +78,11 @@ static func update_lighting(material: ShaderMaterial, lighting: Dictionary = {})
 
 
 static func _set_wave_parameters(material: ShaderMaterial, config: Dictionary, bounds: Dictionary) -> void:
+	# Heron and boat activities can replace the field waves after creation.
+	# The boat also uses this sampler independently on calm water.
+	material.set_shader_parameter("aerial_ripples", false)
+	if not material.get_shader_parameter("ripple_gain"):
+		material.set_shader_parameter("ripple_slopes", null)
 	var packed_waves := PackedVector4Array()
 	packed_waves.resize(MAX_WAVES)
 	var packed_phases := PackedFloat32Array()
@@ -145,6 +150,10 @@ static func _set_wave_parameters(material: ShaderMaterial, config: Dictionary, b
 	material.set_shader_parameter("wave_params", packed_waves)
 	material.set_shader_parameter("wave_phase_rad", packed_phases)
 	material.set_shader_parameter("wave_count", valid_count)
+	if amplitude_sum > 0.0 and HighGraphics.active():
+		if material.get_shader_parameter("ripple_slopes") == null:
+			material.set_shader_parameter("ripple_slopes", load("res://assets/vehicles/boat/water_detail.png"))
+		material.set_shader_parameter("aerial_ripples", true)
 
 
 static func _set_lighting_override(material: ShaderMaterial, lighting: Dictionary, parameter: String, limits: Vector2) -> void:

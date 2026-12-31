@@ -188,7 +188,7 @@ The [flight comparison](../../FLIGHT-LOGGING.md#export-inspect-and-replay) also 
 | Windows recording | `e83d72cd826c3beca7c18c7a86c9414d5e4a56330bdd30572bb5997fbd8076fc` |
 | Windows replay CSV | `4099783f25c3f581b513034443d1c956e49a4fd9ca1b26138b34f16125a2efff` |
 
-Both Windows processes used the embedded data under Wine. The [managed test](../../../tools/vr/README.md#managed-windows-simulator) still needs to compare an independent source recording with the executable on Windows and exercise the cold OpenXR launch. These headless tests did not exercise display output or physical controls.
+Both Windows processes used the embedded data under Wine. These headless tests did not exercise display output or physical controls. See the later [Windows replay and cold launch](#windows-replay-and-cold-launch).
 
 ### Stereo flight from the embedded pack
 
@@ -209,7 +209,24 @@ Monado logged late frames on the shared machine. The eye images precede lens dis
 
 ### Windows staging for the replay candidate
 
-**30 December 2026 UTC · snapshot `03f8cf75ff3d`.** The [cold Windows test](../../../tools/vr/README.md#check-an-existing-windows-pilot-build) could not start on DEVIL. The last transfer began with 3.21 GB free on the bulk volume and stopped with about 824 MB free after writing 1.23 GB of the 2.60 GB executable. The transfer preserved the queue's storage margin. Each partial copy was checked against the original archive and removed. No Windows launch or new headset result was recorded. Retry with more free space on the bulk volume.
+**30 December 2026 UTC · snapshot `03f8cf75ff3d`.** The [cold Windows test](../../../tools/vr/README.md#check-an-existing-windows-pilot-build) could not start on DEVIL. The last transfer began with 3.21 GB free on the bulk volume and stopped with about 824 MB free after writing 1.23 GB of the 2.60 GB executable. The transfer preserved the queue's storage margin. Each partial copy was checked against the original archive and removed.
+
+### Windows replay and cold launch
+
+**31 December 2026 UTC · X-PERC-9.3a · snapshot `03f8cf75ff3d`.** DEVIL passed managed job `T-f6393629a85f471aa449b816ef8cd0d2` with confirmed cleanup. The temporary harness pointed its kit directory at an owner-approved folder on C. The executable, exit DLL and license matched the pins before and after the flight. The folder was removed after evidence collection.
+
+The [development replay option](../../../tools/vr/README.md#check-an-existing-windows-pilot-build) ran the external Ugly Stik flight card with Godot 4.8 beta 2 and the embedded game data. Desktop and simulated VR matched for 1,200 ticks on the GDScript reference backend. The Windows editor and separate executable then replayed the same recording (`31af207d24aca60d525c66c5e00460b81a8bb239abdd4db4f001d48d313bb8cb`). Both CSVs matched all 1,201 rows byte for byte. Their digest, solver and numerical flight digest also matched the [Windows run under Wine](#executable-replay). This does not resolve the cross-platform differences described there.
+
+The cold launch used Mobile Vulkan on an RTX 3090 with 640 × 704 pixels per simulated eye. OpenXR Simulator package 1.7.1 identified its runtime as 1.6.0. The initial instance creation failed before OpenXR 1.0.63 succeeded. An early missing viewport message and 18 `OpVectorExtractDynamic` messages remain in the log.
+
+| Check | Observed result |
+| --- | --- |
+| Arrival and recenter | Zero measured panel alignment error. Both eyes showed the entire panel at frames 22 and 59. |
+| Simulated head | Turn, tilt, lean and reset completed. Both eyes changed in the turn capture at frame 122. |
+| Focus | Flight held at tick 41 through recovery and resumed only on command. |
+| Exit | Paused at tick 77. The runtime accepted the exit request and reached stopping. |
+
+The cold flight was short and separate from the headless recording. The [full Windows job](../../../tools/vr/README.md#managed-windows-simulator) still needs an independent source import and clean export. This private debug build gives no physical headset, controller, comfort or performance result.
 
 ### Aircraft visibility at three distances
 
@@ -275,3 +292,130 @@ At 186° of roll (frame 32), the wings changed three pixels per eye. None extend
 The paused checkpoint, focus recovery, shutdown and all 1,200 reference ticks passed. The 1,201-row replay CSV matched the previous Linux flight byte for byte. The first 8× attempt reached the 900-second limit during pose 24 while other headless checks were running. We excluded these partial captures from the comparison.
 
 The [orientation exercise](../../../tools/vr/README.md#practise-upright-and-inverted-recognition) uses the six near-level and near-inverted poses from each camera. Offline Chromium displayed all 18 centred crops pixel for pixel. Scripted answers checked scoring and CSV export. No pilot took part. These static images cannot establish recognition in motion, headset clarity or frame pacing.
+
+### Moving orientation practice at 100 m
+
+**31 December 2026 UTC · X-PERC-9.4c · snapshot `03f8cf75ff3d`.** The [moving exercise](../../../tools/vr/README.md#practise-upright-and-inverted-recognition) reused the verified 4× captures. Six ten-frame clips per camera cover the entire roll without looping. The final bank angles were 54°, 114°, 174°, 234°, 294° and 354°. Three finish upright and three inverted. The answer controls appear after the last frame clears.
+
+Offline Chromium showed all 180 intact images in the expected order within their clips. The test forced a skipped frame and a loss of focus. Both required another attempt on the same question. The final run recorded three retries in total and 333–350 ms of browser playback for completed clips. Scripted responses checked all three score summaries, the answer review and the 18 CSV rows. These checks cover the exercise mechanics. A human comparison on the target display and through the headset remains open.
+
+### Windows MSAA comparison at 100 m
+
+**31 December 2026 UTC · X-PERC-9.4c · snapshot `03f8cf75ff3d`.** Keep 4× MSAA. The [paired Windows trial](../../../tools/vr/README.md#compare-the-same-roll-on-windows) did not show a consistent gain in the wing or tail outline at 8×. Neither the game defaults nor the private ZIP changed.
+
+DEVIL completed managed job `T-6c7602210c9740698419ea643196529f` with confirmed cleanup. The Windows Godot 4.8 beta 2 editor loaded the [same pinned executable](#executable-replay) for both runs on an RTX 3090 with Mobile Vulkan. OpenXR Simulator 1.7.1 emulated a stationary Quest 3 profile in Stage space at 1,344 × 1,512 pixels per eye, 64 mm apart. The desktop view used 1920 × 1080 with constant auto-zoom. Both settings used the same 60 poses, stock Ugly Stik, factory finish, cameras and [outline threshold](#wing-and-tail-silhouettes-at-100-m). The asymmetric projections required separate 320 × 192 crops starting at (771, 498) and (445, 498). The Linux results use a different runtime and projections, so the baseline here is the Windows 4× capture.
+
+Each row counts poses where 8× added more, the same or fewer outline pixels than 4×. Medians give the pixel count per pose.
+
+| View | Part | 4× median | 8× median | More | Same | Fewer |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Desktop | Wings | 107 | 99 | 2 | 4 | 54 |
+| Desktop | Tail | 32.5 | 32.5 | 26 | 19 | 15 |
+| Left eye | Wings | 13 | 13 | 13 | 19 | 28 |
+| Left eye | Tail | 4 | 4 | 14 | 20 | 26 |
+| Right eye | Wings | 14.5 | 14 | 16 | 20 | 24 |
+| Right eye | Tail | 4 | 4 | 12 | 23 | 25 |
+
+At 0° the wings contributed one outline pixel per eye at 4× and none at 8×. The intact aircraft still changed 12 left and 11 right pixels at 8×. At 180° the left wing contribution improved from zero to one pixel, while the right eye stayed at one. At 186° both settings produced two wing outline pixels per eye. Every pose retained at least two tail outline pixels per eye.
+
+The checked runs captured 604 crops apiece. The renderer reported the requested sample count on every target and restored 4× before the lean. Both flights matched the 1,200 reference ticks, reacquired the aircraft and stopped cleanly. The separate editor and executable replay matched all 1,201 rows. The short cold launch also passed. The initial OpenXR retry and 18 shader messages recurred in each rendered roll. Offline Chromium checked the maps, part selections and switching between both reports at the same pose. The measurements describe image coverage. A pilot still needs to judge bank recognition, and the restored flight settings cannot establish the cost of 8×.
+
+### Spotting inset at 100 m
+
+**31 December 2026 UTC · X-PERC-9.4c.** The [spotting screen](../../../app/render/camera/vr_spotter.gd) reuses the desktop magnifier's aircraft layer, lighting and line of sight. One 256 × 256 camera feed appears on a 42 cm square facing the pilot, 58 cm right, 42 cm down and 1.65 m forward from the station. The headset still supplies both eye projections. The screen is absent until manually enabled. Pausing suspends the feed, and switching it off releases the viewport.
+
+The [source flight](../../../app/tests/test_vr_spotter.gd) kept the screen open through simulated head movement and matched the desktop inputs and states at all 1,200 ticks with the GDScript reference backend. The [session test](../../../app/tests/test_vr_session.gd) exercised the start and pause controls, loss of focus and dismissal. These tests ran headlessly.
+
+Separately, [the external probe](../../../tools/vr/README.md#check-the-vr-spotting-inset) loaded the current screen and magnifier scripts alongside the unchanged `03f8cf75ff3d` game data on Uranio. Godot 4.8 beta 2 used Mobile Vulkan on an RTX 3060 Ti with Monado 25 Remote in Stage space, 1,344 × 1,512 pixels per eye. Nine headless checks were running at admission. Use these images for visibility only. The new menu and live flight integration still need a rendered check in a fresh export.
+
+The stock Ugly Stik sat 100 m away at 9° azimuth and 2.3° elevation. Each eye supplied eight poses with the inset off, eight with it on and two empty controls. Within the 64 × 64 field region around the aircraft, toggling the inset changed no pixel by eight or more levels in any RGB channel. The table gives the longer image dimension over the 16 eye and angle combinations.
+
+| Bank angles | Field | Inset |
+| --- | ---: | ---: |
+| 354°, 0°, 6° | 10–11 px | 101–103 px |
+| 174°, 180°, 186° | 10–11 px | 101–103 px |
+| 90°, 270° | 12 px | 120–121 px |
+
+Inspection showed the wheels below the fuselage near 0°, above it near 180° and the wings vertical at the quarter turns. The checker verifies size, changes between images and horizontal versus vertical extent. It cannot identify an exact bank from the pixels. The paused checkpoint survived the comparison. After removing the test display, the flight passed motion, focus recovery, shutdown and exact replay of 1,201 rows. The CSV digest was `baa467d3b8b2bf2bd62b1c5bfad1883f637b9f03b44f8de909955279a26e5b88`.
+
+The fixed screen can cover a different part of the field as the aircraft moves. A moving pass, real recognition scores, comfort and frame timing with the inset open remain unverified.
+
+The 8× retry could not start during the 00:58–01:11 UTC availability checks. Uranio was still running 16 Godot processes at the final check. Keep the 4× baseline and repeat the matched comparison on the same GPU when free.
+
+## Windows build with the spotting inset
+
+On 2026-12-31, private development snapshot `713cfb3c4b15` passed the [managed Windows cold test](../../../tools/vr/README.md#check-an-existing-windows-pilot-build) with `check_spotter` and `compare_replay` enabled. The ZIP includes readable scripts. It is a dirty Godot 4.8-beta2 debug export for private practice.
+
+| Item | SHA-256 |
+| --- | --- |
+| Source inventory | `713cfb3c4b15b2839a8ccb75ce49c19c13c389bb3f96baa2fcfd1f3270002470` |
+| Windows x64 ZIP | `0a281be5138dfbe40d4d5f394dead71c30d6d0f7c545db7c2e76ed3baa394d31` |
+| Simulator add-on | `7653cb81a8c094c488e1fd000306e2ba253d4368277efe46a2b8be474a345d13` |
+| OpenRC Simulator VR.exe | `22657c07c92c7ba253d0c802396e2934958ab9fca549d2119b713d2ffad85e9e` |
+
+The cross-export used the previous VR baseline at `485e5504d` with its startup fix and the new VR changes. The manifest records 9,033 source files. The first export picked up an unrelated preload of `start_error_text.gd` from the active checkout. The checked runner rejected it. Applying only the VR changes to the baseline main script fixed the export. The import reused a private copy of the asset cache. A clean, independent import and full Windows pilot job remain distribution requirements.
+
+On DEVIL, ticket `T-5d9594f0447d49cf86196cf86205a524` ran the actual EXE with OpenXR Simulator, Mobile Vulkan and an RTX 3090 at 640 × 704 per eye. The panel arrived centered and the inset started off. Keyboard navigation switched it on without advancing tick zero. The stereo projection at frame 199 showed the aircraft on the inset in both eyes. Focus loss suspended the feed and held the flight at tick 79. It took an explicit resume to continue. At tick 132 the test paused, disabled the inset and quit cleanly.
+
+The Windows editor and EXE each replayed all 1,201 rows exactly. On Uranio the frozen source and the embedded pack also produced identical replay CSVs. Both platforms used `gdscript_reference`. No native solver, physical controller, headset comfort or headset frame rate was verified by these runs.
+
+## Turn and close pass with the packaged inset
+
+The [pass checker](../../../tools/vr/README.md#check-a-turn-and-a-close-pass) used the same Windows EXE as a game pack in the pinned Linux editor on Uranio. Monado simulated Stage tracking on an RTX 3060 Ti with Mobile Vulkan at 1,344 × 1,512 per eye. The probe used the packed menu and display. Other headless tests were running.
+
+The probe held the simulation at tick zero and moved a visual copy of the stock Ugly Stik. It kept the head fixed and temporarily stopped the flight presentation loop during the sampled poses. It saved 212 eye images, including empty controls at each inset camera position. After the captures it restored normal presentation, checked the simulation checkpoint, turned on the inset through the menu and flew the 1,200-tick keyboard flight. The screen was active during the flight and suspended at pause. The focus recovery, shutdown and exact replay checks passed.
+
+| View | First overlap | Last overlap | First clear | Peak coverage |
+| --- | ---: | ---: | ---: | ---: |
+| Left eye, close pass | 9 | 17 | 18 | 100% |
+| Right eye, close pass | 9 | 16 | 17 | 100% |
+
+The 13 samples through a 60° turn at 30° bank stayed clear in both eyes. The close pass sampled 21 positions from −2 to +6 m laterally, 8 m forward and 1.45 m below the eye. At sample 13, 3.2 m to the right, the projected screen covered all 782 detected aircraft pixels in the left eye and all 786 in the right. The plane remained visible in the inset. The fence already obscured part of the unaided model. Coverage uses pixels that changed by at least 8/255 in one preview channel. The first clear sample measures geometric clearance only. Pilot reacquisition time remains unknown.
+
+Godot reported 222 draw calls with the inset off and 312 with it on at every matched pose. The additional view added 98,670 primitives per sample. These counts describe the reduced test scene. A separate exclusive run without image readback is needed for frame timing.
+
+**Recommendation for `713cfb3c4b15`.** Leave the inset off for low passes. Next, test hiding the screen just before it covers the aircraft in either eye and restoring it after both views clear. Keep the pilot camera and station fixed. Repeat the same pass and check the transition for flicker before asking a pilot to judge it.
+
+## Automatic clearance on a close pass
+
+Private Windows x64 build `1ac190156038` keeps the spotting inset off by default. The [screen](../../../app/render/camera/vr_spotter.gd) uses the stock model's mesh bounds and the two tracked eye positions. A sphere enclosing the model must clear the four-sided screen projection in each eye. The inset hides at a 15 mm margin on the screen and comes back at 60 mm. Hiding stops the extra viewport and releases its aircraft and lighting layers. Neither the camera nor the aircraft moves to make room.
+
+The [headless regression](../../../app/tests/test_vr_spotter.gd) put just one eye at risk on each side, then alternated positions near each edge 24 times. The feed stayed off until the wider margin cleared. It also checked a change of aircraft, an aircraft in front of the screen and an unchanged simulation checkpoint.
+
+The first Monado run stopped at tick 960 because the flight check still required the inset to stay on during takeoff. The updated [probe](../../../tools/vr/probe_edition_pack.gd) requires it to appear in flight, checks the screen and viewport against the guard every 60 ticks and requires both to stop at pause. The separate [image check](../../../tools/vr/check_spotter_pass.py) tests obstruction against the unaided aircraft pixels independently of that guard. Historical captures without visibility markers need explicit legacy mode.
+
+The repeat used the same 13 turn poses and 21 close-pass poses as the original comparison. Monado on Uranio rendered the embedded Windows game data in the Linux editor on an RTX 3060 Ti with Mobile Vulkan at 1,344 × 1,512 per eye. All 68 unaided aircraft pixel counts, screen overlaps and projected centers matched the previous test. The new run saved 186 pass images including the controls. Hidden poses needed no empty-inset images.
+
+| Check | Always visible, `713cfb3c4b15` | Automatic, `1ac190156038` |
+| --- | ---: | ---: |
+| Turn poses with screen visible | 13 of 13 | 13 of 13 |
+| Close-pass samples hidden | None | 7–19 inclusive |
+| Peak aircraft coverage by the screen, either eye | 100% | 0% |
+| Draw calls at sample 13 | 312 | 222 |
+
+The screen hid two samples before the first overlap. It returned once, at sample 20. While hidden, the two checked image regions matched the unaided control within the 8/255 threshold, with zero extra draw calls or primitives. When visible, the screen added 90 draw calls and 98,670 primitives. A fence still obscured part of the aircraft in the field. No sampled transition flickered. This cannot rule out flicker between samples or under live headset tracking.
+
+The repeat also passed the 1,200-tick flight, focus recovery, restart, shutdown and 1,201-row exact replay with `gdscript_reference`. The screen was hidden at tick 960, visible at ticks 900 and 1,020, and suspended at the final pause. The test covers the stock model and its initial mesh bounds. Recheck other models and changes to moving surfaces before extending this result.
+
+## Windows test for automatic clearance
+
+The private build used the same frozen game data as the Monado test. The `OpenRC Simulator VR.exe` SHA-256 was `9a4ff6e8f5237e303b1be76f1d4c34a4a4be1e41d7cf66ddc1d396fbe7dd2963`. The source inventory SHA-256 was `1ac19015603838d87bc4138c8c7e17f39b2abf40349288ab3131479d8bbe8549`. The script-readable debug build used the reference solver and a private simulator. Keep both archives private.
+
+| Windows x64 file | SHA-256 |
+| --- | --- |
+| `OpenRC-Simulator-VR-win64-experimental-1ac190156038.zip` | `ba9d3ba0f8a8e99218eb44cbef837244fd10986441a41815e4208c130a211168` |
+| `OpenRC-Simulator-VR-win64-simulator-addon-1ac190156038.zip` | `06197dcfae4b62889311885bcd7deb992706b7772e2057da0b01541a6628618f` |
+
+DEVIL used a temporary C: harness with the managed queue’s state-root receipt format. The normal bulk volume lacked room for another copy of the engine. The first attempt replayed exactly but failed the log check. Each reader now has its own profile. The second completed timing but failed the lean check. The simulator left the head command in place under ProgramData. The retry put the simulator command folders in the user’s temporary directory and returned the results to the attempt. These storage changes were confined to the test harness. The game files stayed fixed.
+
+The [exclusive Windows check](../../../tools/vr/README.md#measure-spotting-inset-frame-intervals) passed on attempt `A-30bf4a01517942b8a3c2795fd63913bc` with confirmed worker cleanup. Both readers replayed the same 1,201 rows exactly. The editor loaded the verified executable as a game pack and rendered with Mobile Vulkan on an RTX 3090 at 1,344 × 1,512 per simulated eye. It used a fixed head, a paused model and reduced scenery. Each state includes 180 measured intervals between post-draw callbacks without screenshots. The subsequent 1,200-tick flight matched the paired Windows flight. The separate cold launch of the EXE exercised the inset through the menu, simulated head movement, focus loss and recovery, pause and shutdown.
+
+| Inset | Median interval | 95th percentile | Draw calls | Primitives |
+| --- | ---: | ---: | ---: | ---: |
+| Off | 11.103 ms | 11.540 ms | 231 | 253,739 |
+| Visible | 11.094 ms | 11.518 ms | 321 | 352,409 |
+| Automatically hidden | 11.100 ms | 11.478 ms | 231 | 253,739 |
+
+The visible inset added 90 draw calls. The simulator paced all three states near 11.1 ms. Those intervals include CPU work and waiting, so the small differences cannot establish the GPU cost or the percentage of frames delivered on time to a headset. The hidden state used a different aircraft position to exercise the guard. The matched Linux image controls independently showed zero additional draws at the same pose. Other Linux jobs prevented a second exclusive timing comparison on Uranio.
+
+Keep the inset optional. A physical pilot still needs to judge how easily the aircraft can be found again and whether the disappearing screen is distracting. No physical headset, controller or native physics performance was verified here.

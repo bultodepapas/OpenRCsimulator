@@ -3454,6 +3454,9 @@ msgstr ""
 "Mova uma vez cada comando mapeado, solte os sticks e gatilhos e aguarde até "
 "voltarem ao neutro. Para continuar, é preciso confirmar explicitamente."
 
+msgid "Waiting for the radio's throttle. Raise it a little, then lower it fully to arm."
+msgstr "Aguardando o acelerador do rádio. Suba-o um pouco e depois abaixe-o totalmente para armar."
+
 msgid ""
 "Lower the throttle to arm. If the mapping is wrong, open Controls and "
 "calibrate the selected radio."
@@ -14170,6 +14173,22 @@ msgstr "Duplo curso: normal / sport / máximo"
 
 msgid "Simulated by OpenRC"
 msgstr "Simulado pelo OpenRC"
+
+msgid "Throttle cut is on. Move its switch to OFF to use the engine."
+msgstr "O corte do motor está ativado. Coloque a chave dele em OFF para usar o motor."
+
+msgid "Rotor hold is on. Move its switch to OFF before continuing."
+msgstr "O bloqueio do rotor está ativado. Coloque a chave dele em OFF antes de continuar."
+
+msgid "The motor arm switch is off. Move it to ON before continuing."
+msgstr "A chave de armar o motor está em OFF. Coloque-a em ON antes de continuar."
+
+#, c-format
+msgid "Mode changes pitch %.1f to %.1f deg. Flip the mode switch back and forth once to apply."
+msgstr "O modo muda o passo de %.1f para %.1f graus. Mova a chave de modo uma vez para trás e de volta para aplicar."
+
+msgid "This control follows the radio's switch."
+msgstr "Este controle segue a chave do rádio."
 
 msgid "Dual rates follow the radio's rate switch."
 msgstr "O duplo curso segue a chave do rádio."

@@ -11,6 +11,8 @@ const JetiRadio := preload("res://input/jeti_radio.gd")
 ## developers").
 const VENDOR_ID := 0x1209
 const PRODUCT_ID := 0x4F54
+## The serial number most EdgeTX boards share (edgetx usbd_desc.c, USBD_SERIALNUMBER_FS_STRING). Linux reports it.
+const SHARED_SERIAL := "00000000001B"
 ## Names of radio families that run EdgeTX or OpenTX (lower case, matched as substrings).
 const FAMILY_NAMES := ["edgetx", "opentx", "radiomaster", "jumper", "taranis", "betafpv", "horus", "zorro", "boxer",
 	"pocket", "tx16s", "tx12", "t-pro", "t20", "t-lite", "x9 lite", "x-lite"]
@@ -56,6 +58,12 @@ static func matches(info: Dictionary) -> bool:
 static func usb_pair_matches(info: Dictionary) -> bool:
 	return JetiRadio.normalize_usb_id(info.get("vendor_id", -1)) == VENDOR_ID \
 		and JetiRadio.normalize_usb_id(info.get("product_id", -1)) == PRODUCT_ID
+
+
+## The serial number, or "" when it does not tell one unit from another. Trusting the shared one gave a profile
+## calibrated on one EdgeTX radio to every other model on Linux.
+static func unique_serial(serial: String) -> String:
+	return "" if serial.to_upper() == SHARED_SERIAL or serial.replace("0", "").is_empty() else serial
 
 
 ## D6-ETX-01: whether a device may be classified as a radio from its identity alone. Only the USB pair counts (the

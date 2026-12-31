@@ -33,6 +33,7 @@ void main() {
 var _views := 2
 var _expected_samples := 0
 var _crop := Rect2i()
+var _right_crop := Rect2i()
 var _sent := false
 var _tag := "vr"
 var _done := false
@@ -45,7 +46,7 @@ func _init() -> void:
 	access_resolved_color = true
 
 
-static func capture(camera: Camera3D, tag := "vr", crop := Rect2i(), mono := false) -> bool:
+static func capture(camera: Camera3D, tag := "vr", crop := Rect2i(), mono := false, right_crop := Rect2i()) -> bool:
 	if camera.compositor != null or not tag.is_valid_filename():
 		return false
 	var probe := preload("vr_eye_capture.gd").new()
@@ -54,6 +55,7 @@ static func capture(camera: Camera3D, tag := "vr", crop := Rect2i(), mono := fal
 		probe._expected_samples = 1 << camera.get_viewport().msaa_3d
 	probe._views = 1 if mono else 2
 	probe._crop = crop
+	probe._right_crop = right_crop
 	var compositor := Compositor.new()
 	compositor.compositor_effects = [probe]
 	camera.compositor = compositor
@@ -126,9 +128,10 @@ func _save(bytes: PackedByteArray, size: Vector2i) -> void:
 	var stride := size.x * size.y * 4
 	if bytes.size() != stride * _views or (_views == 2 and bytes.slice(0, stride) == bytes.slice(stride)):
 		return
-	if _crop.has_area() and not Rect2i(Vector2i.ZERO, size).encloses(_crop):
-		return
 	for view in _views:
+		var region := _right_crop if view == 1 and _right_crop.has_area() else _crop
+		if region.has_area() and not Rect2i(Vector2i.ZERO, size).encloses(region):
+			return
 		var image := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8,
 			bytes.slice(view * stride, (view + 1) * stride))
 		var path := "user://%s-%d-%d.png" % [_tag, OS.get_process_id(), view]
@@ -139,8 +142,8 @@ func _save(bytes: PackedByteArray, size: Vector2i) -> void:
 				var value := image.get_pixel(x, y).get_luminance()
 				low = minf(low, value)
 				high = maxf(high, value)
-		if _crop.has_area():
-			image = image.get_region(_crop)
+		if region.has_area():
+			image = image.get_region(region)
 		if high - low < 0.02 or image.save_png(path) != OK:
 			return
 		print("VR_PROBE ", "" if _tag == "vr" else _tag + "_", "eye=", view, " size=", size,

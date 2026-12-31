@@ -7,6 +7,7 @@ const INK := Color("f0f5fa")
 const ACCENT := Color("66f2cc")
 var continue_button: Button
 var restart_button: Button
+var _spotter_button: Button
 var _app: Node
 var _view: Node3D
 var _session: Node
@@ -53,6 +54,7 @@ func configure(app: Node, view: Node3D, session: Node) -> void:
 	continue_button = _choice(choices, "Start flight", app.continue_flight)
 	_choice(choices, "Recenter", _recenter)
 	restart_button = _choice(choices, "Restart flight", app.restart_flight)
+	_spotter_button = _choice(choices, "", _toggle_spotter)
 	_choice(choices, "Quit", app.quit_app)
 	var hint := _text(-0.384, 25, Color("bbcbdb"))
 	hint.text = "Up / Down    ·    Enter to select    ·    Esc to pause or resume"
@@ -68,7 +70,7 @@ func _choice(parent: Control, caption: String, action: Callable) -> Button:
 	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.pressed.connect(action)
 	parent.add_child(button)
-	_rows.append(_text(0.103 - _buttons.size() * 0.115, 43, INK))
+	_rows.append(_text(0.119 - _buttons.size() * 0.093, 43, INK))
 	_buttons.append(button)
 	return button
 
@@ -89,6 +91,13 @@ func _text(y: float, size_px: int, color: Color) -> Label3D:
 
 func _ready() -> void:
 	place_after_tracking()
+
+
+func _toggle_spotter() -> void:
+	if not _app._vr_pilot.can_operate():
+		return
+	_app.flight.set_vr_spotter(_app.flight._vr_spotter == null)
+	refresh()
 
 
 func place_after_tracking() -> void:
@@ -129,6 +138,7 @@ func refresh() -> void:
 	var start: bool = _session.holds.has("vr_start")
 	_title.text = "OpenRC    /    Experimental VR" if start else "Flight paused"
 	continue_button.text = "Start flight" if start else "Resume"
+	_spotter_button.text = "Spotting inset   ·   " + ("On" if _app.flight._vr_spotter != null else "Off")
 	if _session._controller_lost:
 		continue_button.text = "Reconnect controller"
 	var text := _note

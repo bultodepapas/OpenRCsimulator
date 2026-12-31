@@ -78,6 +78,10 @@ var flight_mode: String = "normal"
 var trainer_enabled: bool = true
 var zero_drive_hold: bool = false
 var _controller_cut_held: bool = false
+const SWITCH_ACTIONS := ["helicopter_arm","helicopter_hold","helicopter_mode","helicopter_trainer"]
+## Last position seen of each of those switches (RcInput.switch_position), for the profile in use.
+var _switch_positions: Dictionary = {}
+var _switch_profile: Dictionary = {}
 var start_choice: String = "airborne"
 var power: Dictionary = Lifecycle.initial(true)
 var startup_collective: float = 0.0
@@ -684,6 +688,7 @@ func _reset_impl() -> bool:
  flight_mode="normal"
  trainer_enabled=true
  zero_drive_hold=start_choice=="ground"
+ _switch_positions.clear()
  power=Lifecycle.initial(start_choice!="ground")
  _clear_mode_confirmation()
  shaft_phase=PackedFloat64Array([0.0,0.0])
@@ -830,6 +835,7 @@ func _poll_controller(integrate: bool=true) -> bool:
   pause_reason="Invalid controller input. Select controls again before continuing."
   controller_input_failed.emit()
   return false
+ _follow_radio_switches(not sim.paused and calibration==null and holds.is_empty())
  return true
 
 func _physics_process(_dt: float) -> void:
@@ -937,9 +943,11 @@ func hold(reason: String) -> void:
  sim.set_paused(true)
 func release(reason: String) -> void: holds.erase(reason)
 func is_flyable() -> bool: return _ready_to_fly and sim.fault_reason.is_empty() and crash.is_empty()
-func can_resume() -> bool: return is_flyable() and holds.is_empty() and calibration==null and not _controller_lost and (not radio.connected or radio.armed)
+func can_resume() -> bool: return is_flyable() and holds.is_empty() and calibration==null and not _controller_lost and (not radio.connected or radio.armed) and switch_warning().is_empty()
 func resume() -> void:
+ if sim.paused and not switch_warning().is_empty(): pause_reason=switch_warning()
  if can_resume():
+  if external_controller_selection and radio.has_switch("throttle_cut"): set_controller_cut(radio.switch_on("throttle_cut",_controller_cut_held))
   radio.recovery_center_required=false
   pause_reason=""
   sim.set_paused(false)
@@ -996,6 +1004,7 @@ func controller_profile_rejection(profile: Dictionary) -> String:
 func apply_controller_selection(id: int,info: Dictionary,profile: Dictionary,_initial_start: bool=false) -> bool:
  if _transition_reentry(): return false
  _clear_mode_confirmation()
+ _controller_cut_held=false
  if id<0:
   radio.recovery_center_required=false
   pending_controller_calibration.clear()
@@ -1044,7 +1053,7 @@ func controller_focus_lost() -> void:
  _clear_mode_confirmation()
  if external_controller_selection and radio.connected:
   radio.set_auxiliary_enabled(false)
-  radio.require_neutral(true,true)
+  radio.require_neutral(true,true,false)
   sim.set_paused(true)
   pause_reason="Focus lost. Release controls and review collective before continuing."
 
@@ -1114,6 +1123,55 @@ func set_controller_cut(enabled: bool) -> void:
  _controller_cut_held=enabled
  if enabled: set_drive_hold(true)
 
+# D6-GP-10: continuing a driven rotor with one of these switches at stop would drop its drive at once, so the pilot
+# moves it back first. An arm switch that has stood at OFF since an airborne start does not count.
+func switch_warning() -> String:
+ if zero_drive_hold or not external_controller_selection: return ""
+ if radio.switch_on("throttle_cut",_controller_cut_held): return tr("Throttle cut is on. Move its switch to OFF to use the engine.")
+ if radio.switch_on("helicopter_hold",_switch_positions.get("helicopter_hold",-1)==1): return tr("Rotor hold is on. Move its switch to OFF before continuing.")
+ if _switch_positions.get("helicopter_arm",-1)==1 and not radio.switch_on("helicopter_arm",true): return tr("The motor arm switch is off. Move it to ON before continuing.")
+ return ""
+
+# D6-GP-10: on a radio these controls follow the position of their switch, so they never end up inverted. A switch moved
+# while the flight is frozen acts when it continues, but there it neither arms the motor nor releases hold. For the same
+# reason the first look only records arm and hold; mode and trainer are compared with the state the flight starts in.
+func _follow_radio_switches(flying: bool) -> void:
+ if not external_controller_selection or not radio.connected or radio.is_gamepad():
+  _switch_positions.clear()
+  return
+ if not is_same(_switch_profile,radio._profile_snapshot):
+  _switch_profile=radio._profile_snapshot
+  _switch_positions.clear()
+ for action: String in SWITCH_ACTIONS:
+  if not radio.has_switch(action):
+   _switch_positions.erase(action)
+   continue
+  if not _switch_positions.has(action):
+   match action:
+    "helicopter_mode": _switch_positions[action]=int(flight_mode=="idle_up")
+    "helicopter_trainer": _switch_positions[action]=int(trainer_enabled)
+    _: _switch_positions[action]=radio.switch_position(action)
+  var before: int=_switch_positions[action]
+  var now: int=radio.switch_position(action,before==1)
+  if now==before or now==-1: continue
+  if flying:
+   _switch_positions[action]=now
+   _move_switch(action,now==1)
+  elif (action=="helicopter_arm" and now==1) or (action=="helicopter_hold" and now==0): _switch_positions[action]=now
+
+func follows_switch(action: String) -> bool:
+ return external_controller_selection and action in SWITCH_ACTIONS and radio.has_switch(action)
+
+func _move_switch(action: String,on: bool) -> void:
+ match action:
+  "helicopter_arm":
+   if power.armed!=on: toggle_motor_arm()
+  "helicopter_hold":
+   if zero_drive_hold!=on: set_drive_hold(on)
+  "helicopter_mode":
+   if flight_mode!=("idle_up" if on else "normal"): request_flight_mode()
+  "helicopter_trainer": trainer_enabled=on
+
 func _clear_mode_confirmation() -> void:
  if not _mode_confirmation.is_empty() and pause_reason==_mode_confirmation.get("message",null):
   pause_reason=""
@@ -1146,7 +1204,8 @@ func _mode_change_preview(next: String) -> Dictionary:
  var identity: Dictionary={source_mode=flight_mode,target_mode=next,input_source=source,trainer=trainer_enabled,
   old_pitch="%.1f"%old_degrees,new_pitch="%.1f"%new_degrees,
   old_saturated=old_output.servo_travel_limited,new_saturated=new_output.servo_travel_limited}
- var message: String=tr("Mode changes pitch %.1f to %.1f deg. Press mode again to apply.")%[old_degrees,new_degrees]
+ var prompt: String=tr("Mode changes pitch %.1f to %.1f deg. Flip the mode switch back and forth once to apply.") if radio.has_switch("helicopter_mode") else tr("Mode changes pitch %.1f to %.1f deg. Press mode again to apply.")
+ var message: String=prompt%[old_degrees,new_degrees]
  if old_output.servo_travel_limited or new_output.servo_travel_limited:
   var old_forward: float=rad_to_deg(float(old_output.cyclic_forward_rad))
   var old_right: float=rad_to_deg(float(old_output.cyclic_right_rad))

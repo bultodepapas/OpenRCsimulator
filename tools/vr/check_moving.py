@@ -25,7 +25,7 @@ GROUPS = {
 }
 
 
-def verify(folder, baseline=None):
+def verify(folder, baseline=None, *, report=None):
     from PIL import Image
 
     check_stereo.verify(folder, lean=True)
@@ -35,8 +35,16 @@ def verify(folder, baseline=None):
         raise ValueError("Expected a complete true-scale roll at tick zero")
     start, = re.findall(r"^VR_PROBE roll origin=\((\d+), (\d+)\) desktop=\(1920, 1080\) span=([\d.]+)$", text, re.M)
     origin = tuple(map(int, start[:2]))
+    right = re.findall(r"^VR_PROBE roll right_origin=(.+)$", text, re.M)
+    right_origin = origin
+    if right:
+        match = re.fullmatch(r"\((\d+), (\d+)\)", right[0])
+        if len(right) != 1 or not match:
+            raise ValueError("Invalid right eye crop")
+        right_origin = tuple(map(int, match.groups()))
+    origins = (origin, right_origin)
     size = tuple(map(int, xr["eye_size"]))
-    if any(a + b > c for a, b, c in zip(origin, CROP, size)):
+    if any(a + b > c for corner in origins for a, b, c in zip(corner, CROP, size)):
         raise ValueError("Invalid eye crop")
     frames = re.findall(r"^VR_PROBE roll frame=(\d+) range=([\d.]+) fov=([\d.]+)$", text, re.M)
     if [int(f[0]) for f in frames] != list(range(FRAMES)):
@@ -84,7 +92,7 @@ def verify(folder, baseline=None):
             raise ValueError(f"Missing or duplicated capture for {path.name}")
         record, = records[tag, eye]
         shape = (1920, 1080) if camera_tag.startswith(("empty-", "pilot-")) else size
-        if Path(record[4]).name != path.name or tuple(map(int, record[2:4])) != shape:
+        if Path(record[4].replace("\\", "/")).name != path.name or tuple(map(int, record[2:4])) != shape:
             raise ValueError(f"Wrong source for {path.name}")
         data = path.read_bytes()
         sources[path.name] = sha256(data).hexdigest()
@@ -109,7 +117,7 @@ def verify(folder, baseline=None):
                 background, control = before[eye], after[eye]
                 tag = f"arc-{i:02}"
                 pixel = project(xr, eye, pose, 100)
-                center = tuple(p - offset for p, offset in zip(pixel, origin))
+                center = tuple(p - offset for p, offset in zip(pixel, origins[eye]))
             for finish in finishes:
                 frame = load(tag, eye, "" if finish == "factory" else "honeybee-")
                 digest = sha256(frame.tobytes()).digest()
@@ -135,7 +143,8 @@ def verify(folder, baseline=None):
     if len(finishes) > 1:
         provenance["strong_delta"] = STRONG_DELTA
         provenance["paired_counts"] = compare_counts(rows)
-    result = dict(fps=30, range_m=100, eye_size=size, eye_origin=origin, desktop_fov_deg=float(frames[0][2]),
+    result = dict(fps=30, range_m=100, eye_size=size, eye_origin=origin, right_eye_origin=right_origin,
+                  desktop_fov_deg=float(frames[0][2]),
                   min_delta=MIN_DELTA, samples=rows, sources=sources, finishes=finishes, **provenance)
     if baseline is not None:
         original = verify(baseline)
@@ -143,6 +152,10 @@ def verify(folder, baseline=None):
         for row, reference in zip(rows, original["samples"], strict=True):
             for part in ("wing", "tail"):
                 row[f"default_{part}_silhouette_px"] = reference[f"{part}_silhouette_px"]
+    if report is not None:
+        write_report(folder, report, result, paired=baseline is not None)
+        if baseline is not None:
+            write_report(baseline, report / "default", original, paired=True)
     return result
 
 
@@ -249,22 +262,28 @@ def compare_counts(samples):
     return result
 
 
-def orientation_cases(data, pid):
-    """Match the same three angles around level and inverted in all cameras."""
+def orientation_cases(data, pid, *, moving=False):
+    """Use intact factory captures. Score a clip by its final pose."""
     cases = []
-    for row in data["samples"]:
-        angle = row["bank_deg"]
-        if angle not in (354, 0, 6, 174, 180, 186):
-            continue
-        view = row["view"]
+    for view in VIEWS:
+        rows = [r for r in data["samples"] if r["view"] == view]
         tag = "pilot" if view == "desktop" else "arc"
-        name = f"{tag}-{row['frame']:02}-{pid}-{int(view == 'right')}.png"
-        cases.append(dict(image=name, view=view, center=row["center_px"], bank=angle,
-                          answer="inverted" if 90 < angle < 270 else "upright"))
+        names = [f"{tag}-{row['frame']:02}-{pid}-{int(view == 'right')}.png" for row in rows]
+        # Split the roll without crossing the jump back to frame zero.
+        ends = range(9, FRAMES, 10) if moving else (0, 1, 29, 30, 31, 59)
+        for end in ends:
+            angle = rows[end]["bank_deg"]
+            # One fixed window per clip preserves the movement in each eye.
+            center = rows[end - 5 if moving else end]["center_px"]
+            case = dict(image=names[end], view=view, center=center, bank=angle,
+                        answer="inverted" if 90 < angle < 270 else "upright")
+            if moving:
+                case["frames"] = names[end - 9:end + 1]
+            cases.append(case)
     return cases
 
 
-def write_report(folder, out, data):
+def write_report(folder, out, data, *, paired=False):
     """Copy only verified crops. The viewer works from disk without a web server."""
     out.mkdir()
     original, = (folder / "profile").rglob("vr-*-0.png")
@@ -287,11 +306,13 @@ def write_report(folder, out, data):
     viewer = viewer.replace("ACTIVE_SAMPLES", str(data.get("msaa", {}).get("active", 0)))
     viewer = viewer.replace("DEFAULT_SAMPLES", str(data.get("msaa", {}).get("original", 0)))
     viewer = viewer.replace("MSAA_COMPARISON", json.dumps(data.get("msaa_comparison", [])))
+    viewer = viewer.replace("PAIRED_ROLL", json.dumps(paired))
     if "silhouette_maps" in data:
         exercise = Path(__file__).with_name("orientation.html").read_text(encoding="utf-8")
-        exercise = exercise.replace("TRIAL_CASES", json.dumps(orientation_cases(data, pid)))
         exercise = exercise.replace("ACTIVE_SAMPLES", str(data["msaa"]["active"]))
-        (out / "orientation.html").write_text(exercise, encoding="utf-8")
+        for page, moving in (("orientation.html", False), ("motion.html", True)):
+            cases = orientation_cases(data, pid, moving=moving)
+            (out / page).write_text(exercise.replace("TRIAL_CASES", json.dumps(cases)), encoding="utf-8")
     (out / "index.html").write_text(viewer, encoding="utf-8")
 
 
@@ -302,9 +323,7 @@ if __name__ == "__main__":
     parser.add_argument("--report", type=Path, help="New directory for the local comparison")
     args = parser.parse_args()
     try:
-        result = verify(args.folder, args.baseline)
-        if args.report:
-            write_report(args.folder, args.report, result)
+        result = verify(args.folder, args.baseline, report=args.report)
         for row in result.get("silhouette_summary", []):
             print(f"{row['view']} {row['part']}: median {row['median']} silhouette pixels, "
                   f"{row['zero']} poses with none, {row['one']} with one")

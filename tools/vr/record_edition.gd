@@ -1,5 +1,6 @@
 ## Record the paired VR flight for exact source replay in the private edition profile.
-extends "res://tests/test_vr_flight.gd"
+# The external test also works with --main-pack, where tests are excluded.
+extends "../../app/tests/test_vr_flight.gd"
 
 
 func _start_vr(flight: Main) -> void:

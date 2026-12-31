@@ -2147,6 +2147,12 @@ func set_controller_cut(held: bool) -> void:
 	if held: controller_throttle_cut()
 
 
+## D6-GP-10: what the pilot should know about the radio's switches before continuing; empty when nothing.
+func switch_warning() -> String:
+	if is_unpowered() or not external_controller_selection or not radio.switch_on("throttle_cut", controller_cut_held): return ""
+	return tr("Throttle cut is on. Move its switch to OFF to use the engine.")
+
+
 ## E3a: the wheels roll on this field's surfaces (a validated FieldLoader field).
 ## Initial invalid data refuses flight; a refused replacement retains the installed field.
 ## Accepted installation emits no reset; call reset() afterwards to restart on it.
@@ -2454,8 +2460,12 @@ func resume() -> void:
 		if _pending_controller_start >= 0.0:
 			radio.set_rate_throttle_for_start(_pending_controller_start)
 			_pending_controller_start = -1.0
+		# D6-GP-10: a cut switch counts where it stands, also when it was moved under a menu.
+		if radio.has_switch("throttle_cut"):
+			set_controller_cut(radio.switch_on("throttle_cut", controller_cut_held))
 		commands = _controller_sticks()
 		raw = commands.duplicate()
+		if controller_cut_held: commands.throttle = 0.0
 		sim.inputs = _inputs()
 	radio.recovery_center_required = false
 	pause_reason = ""

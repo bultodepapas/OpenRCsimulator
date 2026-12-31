@@ -3448,6 +3448,9 @@ msgstr ""
 "Muovi una volta ogni comando associato, rilascia stick e grilletti, poi "
 "attendi che tornino in posizione neutra. Scegli Continua per procedere."
 
+msgid "Waiting for the radio's throttle. Raise it a little, then lower it fully to arm."
+msgstr "In attesa del gas della radio. Alzalo un po', poi abbassalo del tutto per armare."
+
 msgid ""
 "Lower the throttle to arm. If the mapping is wrong, open Controls and "
 "calibrate the selected radio."
@@ -14158,6 +14161,22 @@ msgstr "Doppia corsa: normale / sport / massima"
 
 msgid "Simulated by OpenRC"
 msgstr "Simulata da OpenRC"
+
+msgid "Throttle cut is on. Move its switch to OFF to use the engine."
+msgstr "Il taglio motore è attivo. Porta il suo interruttore su OFF per usare il motore."
+
+msgid "Rotor hold is on. Move its switch to OFF before continuing."
+msgstr "Il blocco motore è attivo. Porta il suo interruttore su OFF prima di continuare."
+
+msgid "The motor arm switch is off. Move it to ON before continuing."
+msgstr "L’interruttore di armamento del motore è su OFF. Portalo su ON prima di continuare."
+
+#, c-format
+msgid "Mode changes pitch %.1f to %.1f deg. Flip the mode switch back and forth once to apply."
+msgstr "La modalità cambia il passo da %.1f a %.1f gradi. Sposta una volta l’interruttore di modalità indietro e di nuovo avanti per applicarla."
+
+msgid "This control follows the radio's switch."
+msgstr "Questo comando segue l’interruttore della radio."
 
 msgid "Dual rates follow the radio's rate switch."
 msgstr "La doppia corsa segue l’interruttore della radio."

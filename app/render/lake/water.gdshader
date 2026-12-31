@@ -58,6 +58,7 @@ uniform float shore_foam_end_m : hint_range(0.1, 2.0) = 0.48;
 uniform float water_roughness : hint_range(0.0, 1.0) = 0.22;
 // Optional fine reflection detail for near-surface cameras. No displacement.
 uniform float ripple_gain = 0.0;
+uniform bool aerial_ripples = false;
 uniform sampler2D ripple_slopes : repeat_enable, filter_linear_mipmap;
 uniform float water_specular : hint_range(0.0, 1.0) = 0.76;
 
@@ -178,6 +179,15 @@ void fragment() {
 	vec2 shore_fade = shore_fade_data(shore_distance_m);
 	vec2 shore_gradient_ne = shore_distance_gradient_ne(world_ne, shore_distance_m);
 	vec2 gradient_ne = shore_fade.x * raw_gradient_ne + raw_height * shore_fade.y * shore_gradient_ne;
+	// From above, the two coherent slopes read as parallel stripes. Blend
+	// towards a broader mip-filtered sample of the boat ripple map. Keep the
+	// displaced surface, shore fade and close reflection geometry unchanged.
+	float eye_height = CAMERA_POSITION_WORLD.y - MODEL_MATRIX[3].y;
+	if (aerial_ripples && ripple_gain == 0.0 && eye_height > 8.0) {
+		vec2 uv = world_ne / 32.0 - vec2(fract(sim_clock * 0.046875), 0.0);
+		vec2 detail = texture(ripple_slopes, uv).rg - 0.5;
+		gradient_ne = mix(gradient_ne, 0.073 * detail * shore_fade.x, 0.78 * smoothstep(8.0, 26.0, eye_height));
+	}
 	vec3 wave_normal_world = normalize(vec3(-gradient_ne.y, 1.0, gradient_ne.x));
 	if (ripple_gain > 0.0) {
 		// Two crossing bands near 16 cm and 7 cm. Advect at approximately

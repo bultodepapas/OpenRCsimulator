@@ -84,6 +84,21 @@ class CandidateTests(unittest.TestCase):
         identity["sha256"] = self.expected
         receipt.write_text(json.dumps(identity))
         self.assertEqual(self.verify(), (self.folder / pilot_kit.EXE, identity, self.expected))
+        receipt.write_text(json.dumps(dict(identity, compare_replay="true")))
+        with self.assertRaisesRegex(ValueError, "development receipt"):
+            self.verify()
+        for opts in [dict(compare_msaa=True), dict(compare_msaa=1, compare_replay=True),
+                     dict(time_spotter=True), dict(time_spotter=1, compare_replay=True),
+                     dict(time_spotter=True, compare_replay=True, compare_msaa=True)]:
+            receipt.write_text(json.dumps(dict(identity, **opts)))
+            with self.assertRaisesRegex(ValueError, "development receipt"):
+                self.verify()
+        timed = dict(identity, compare_replay=True, time_spotter=True)
+        receipt.write_text(json.dumps(timed))
+        self.assertEqual(self.verify()[1], timed)
+        identity.update(compare_replay=True, compare_msaa=True)
+        receipt.write_text(json.dumps(identity))
+        self.assertEqual(self.verify()[1], identity)
         inventory.write_bytes(b'{}')
         with self.assertRaisesRegex(ValueError, "development receipt"):
             self.verify()

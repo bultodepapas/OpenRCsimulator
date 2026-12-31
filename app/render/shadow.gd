@@ -239,6 +239,11 @@ static func alpha(height: float) -> float:
 
 ## Span (x) and length (z) of a built airplane, from its meshes' bounding boxes in the root's frame.
 static func model_extent(root: Node3D) -> Vector2:
+	var box := model_bounds(root)
+	return Vector2(box.size.x, box.size.z)
+
+
+static func model_bounds(root: Node3D) -> AABB:
 	var box := AABB()
 	var first := true
 	for node in root.find_children("*", "MeshInstance3D", true, false):
@@ -247,7 +252,7 @@ static func model_extent(root: Node3D) -> Vector2:
 		var b := t * mi.get_aabb()
 		box = b if first else box.merge(b)
 		first = false
-	return Vector2(box.size.x, box.size.z)
+	return box
 
 
 static func _relative(root: Node3D, node: Node3D) -> Transform3D:
