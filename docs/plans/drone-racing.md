@@ -4,6 +4,8 @@
 
 **Owner / IDs:** drone track, DR-00…41. **Evidence:** [first playable slice](../research/drone-racing/M1-M3-2026-11-11/README.md) · [audit](../research/drone-racing/audit-2026-11-16/README.md) and [follow-up](../research/drone-racing/audit-2026-11-16/follow-up.md) · [sources](../research/drone-racing/DR-01/README.md), [refresh](../research/drone-racing/DR-01/refresh-2026-10-21.md). **Decisions:** [quad control and races](../decisions/drone-racing.md). The [FPV pack](../../FPV/00_START_HERE.md) holds the detailed contracts the first implementation followed. Section numbers here are cited by code; keep them.
 
+The [AIRMODE comparison](../research/drone-racing/2026-12-29-airmode.md) proposes a radio rate preview, a near-hover thrust test and sector practice.
+
 <a id="open-work"></a>
 
 ## Open work
