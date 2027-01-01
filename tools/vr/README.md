@@ -349,6 +349,8 @@ The [validator](windows_candidate.py) checks the hashes, x64 binaries, embedded 
 
 #### Simulate several headset profiles
 
+For the public pilot 01 add-on, follow [Switch simulated headsets on Windows](../../docs/plans/virtual-reality.md#switch-simulated-headsets-on-windows). The managed test below also checks the actual projections and eye separation reported by the runtime.
+
 To repeat the cold test with additional simulated optics, add `tools/vr/pilot-profiles.json` to the private `vr-cold` snapshot. Use the following JSON array or a nonempty subset without duplicates.
 
 ```json
@@ -379,6 +381,7 @@ Use `windows_demo.cmd check` for a read-only file check. Double-click the comman
 | Up / Down and Enter | Navigate the panel and select an action |
 | W, Down and Right in flight | Add throttle, pull back and bank right |
 | Esc | Pause or resume when ready |
+| End while paused | Bring the panel back into view without moving the pilot station |
 
 **Home and Recenter do different things.** Home moves the simulated head. Recenter sets the pilot station relative to the current head pose. To restore the original alignment after recentering from a turn, press Home, pause and select Recenter again.
 

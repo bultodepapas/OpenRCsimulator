@@ -32,7 +32,7 @@ Use a new folder for each ZIP. Keep the executable and matching library together
 | [Windows x64](../../tools/vr/pilot/README.txt) | `VR Setup.cmd` | `Experimental VR.cmd` | `%APPDATA%\OpenRC Simulator VR` |
 | [Linux x86-64](../../tools/vr/pilot/README-Linux.txt) | `./openrc-vr.sh setup` | `./openrc-vr.sh` | `$XDG_DATA_HOME/OpenRC Simulator VR` or `~/.local/share/OpenRC Simulator VR` |
 
-Start the PC OpenXR runtime first. Without a headset on Windows, use the matching [simulator add-on](../../tools/vr/pilot/SIMULATOR.txt) and **Simulated VR.cmd**. Right-drag to look, scroll to lean and press Home to reset the simulated head. Do not use a simulated run as a physical report.
+For a physical headset, start the PC OpenXR runtime first. Without a headset on Windows, use the matching [simulator add-on](../../tools/vr/pilot/SIMULATOR.txt) and **Simulated VR.cmd**. Right-drag to look, scroll to lean and press Home to reset the simulated head. You can [switch between five simulated profiles](#switch-simulated-headsets-on-windows). Mark these reports as simulated.
 
 For a Linux source run, start the [desktop OpenXR runtime or simulator](../research/virtual-reality/headset-free.md#2-establish-the-rendered-path-once) first. Use a private, imported checkout and the [pinned Godot executable](../../app/get-godot.sh). From the repository root on a [graphics host](../tools/test-hosts.md), run
 
@@ -47,6 +47,25 @@ OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
 4. After losing focus or tracking, restore both, provide fresh control input and resume deliberately. If the radio disconnects, reconnect it, choose **Reconnect controller**, lower throttle, center the sticks and choose **Resume**. An unknown or ambiguous device requires desktop setup. Choose **Quit** to exit.
 
 If startup prints `VR_PILOT refused`, check the reported problem. For recovery, use the setup command above or relaunch the source project without XR options. The pilot route uses Low scene detail and fallback daylight. It leaves the system runtime and saved desktop settings alone. See the [rendered checks](../research/virtual-reality/2026-12-29-pilot.md#rendered-checks), [flight probe](../../tools/vr/README.md) and [headless tests](../research/virtual-reality/2026-12-29-pilot.md#repeat-the-headless-checks).
+
+### Switch simulated headsets on Windows
+
+Extract the pilot 01 simulator add-on into the Windows game folder. Run `Simulated VR.cmd` once as a standard user, then quit all VR sessions. The launcher creates the Quest 3 settings only if the file is missing. No system runtime activation or Python installation is needed.
+
+1. Paste `%APPDATA%\OpenRC Simulator VR\simulator` into File Explorer. Back up `settings.json` outside that folder.
+2. Replace the full contents of `settings.json` with one line from the table. Save it as plain text with the original filename, including the `.json` extension.
+3. Run `Simulated VR.cmd` again. Check whether the whole menu fits in both eyes. Start a flight, pause with Esc, right-drag to look away and press End. The menu should return without moving the pilot station.
+4. Quit before switching again or restoring the backup. Include the profile name and the first problem in each simulated report.
+
+| Simulated profile | Complete settings for the pilot 01 add-on |
+| --- | --- |
+| Quest 2 | `{"headset_profile":"quest2","ipd_mm":64,"render_width":640,"render_height":704}` |
+| Quest 3 | `{"headset_profile":"quest3","ipd_mm":64,"render_width":640,"render_height":704}` |
+| Valve Index | `{"headset_profile":"index","ipd_mm":63,"render_width":640,"render_height":704}` |
+| PICO 4 | `{"headset_profile":"pico4","ipd_mm":64,"render_width":640,"render_height":704}` |
+| PS VR2 | `{"headset_profile":"psvr2","ipd_mm":64,"render_width":640,"render_height":704}` |
+
+These settings reproduce the [simulated optics checks](../research/virtual-reality/2026-12-31-pilot.md) at 640 × 704 per eye. They cannot establish lens clarity, device compatibility, latency or comfort.
 
 ## Goal and platform order
 
