@@ -102,6 +102,7 @@ static func empty() -> Dictionary:
 		valid = false, kind = "", display_name = "", chemistry = "", series = 0, parallel = 0, capacity_mah = NAN,
 		time_s = NAN, pack_voltage_v = NAN, cell_avg_v = NAN, cell_min_v = NAN, current_a = NAN, power_w = NAN,
 		used_mah = 0, used_mah_raw = 0.0, remaining_pct = NAN, temperature_c = NAN, esc_state = "",
+		box_pack = 0, box_count = 0,
 		alarms = alarms, history_v = PackedFloat64Array(), history_a = PackedFloat64Array(),
 	}
 
@@ -122,6 +123,10 @@ func _sample(time_s: float, state: Dictionary) -> void:
 		_used_mah += _held_current_a * (time_s - _sample_t) / COULOMB_PER_MAH
 	else:
 		_capacity_mah = _capacity_of(state, ecm)
+		# Battery box: the pilot kept the used mAh of a partly flown pack; the integral continues from it.
+		var carried := _number(state, "start_consumed_c")
+		if ecm and is_finite(carried):
+			_used_mah = carried / COULOMB_PER_MAH
 	_held_current_a = amps if is_finite(amps) else 0.0
 	_has_sample = true
 	_sample_t = time_s
@@ -152,6 +157,7 @@ func _sample(time_s: float, state: Dictionary) -> void:
 		time_s = time_s, pack_voltage_v = volts, cell_avg_v = cell_avg, cell_min_v = cell_min, current_a = amps,
 		power_w = volts * amps, used_mah = used, used_mah_raw = _used_mah, remaining_pct = remaining,
 		temperature_c = temperature_c, esc_state = esc, alarms = alarms,
+		box_pack = int(state.get("box_pack", 0)), box_count = int(state.get("box_count", 0)),
 		history_v = PackedFloat64Array(), history_a = PackedFloat64Array(),
 	}
 

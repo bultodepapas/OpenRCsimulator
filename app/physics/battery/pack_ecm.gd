@@ -54,12 +54,14 @@ static func weak_initial_charge_c(battery: Dictionary) -> float:
 
 ## Rested, connected pack at the declared initial charge (the ESC "connection"). Cell detection and the
 ## sensed voltage start from the auxiliary-loaded rest voltage; RC voltages are zero and T is ambient.
-static func initial_block(battery: Dictionary, motor: Dictionary, esc_profile: Dictionary, ambient_k: float) -> Dictionary:
+## `charge_fraction` resumes a rested, partly used pack: that share of the declared initial weak-cell charge.
+static func initial_block(battery: Dictionary, motor: Dictionary, esc_profile: Dictionary, ambient_k: float,
+		charge_fraction: float = 1.0) -> Dictionary:
 	if not is_finite(ambient_k) or ambient_k <= 0.0:
 		return _failure("ambient temperature must be finite and > 0 K")
 	var block := PackedFloat64Array()
 	block.resize(block_size(battery))
-	block[Q] = weak_initial_charge_c(battery)
+	block[Q] = weak_initial_charge_c(battery) * charge_fraction
 	block[temperature_index(battery)] = ambient_k
 	block[limit_index(battery)] = 1.0
 	var rest: Dictionary = evaluate(0.0, 0.0, false, block, battery, motor, ambient_k, 0.0)
