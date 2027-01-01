@@ -2,6 +2,22 @@
 
 Use this [X-PERC-9](../../docs/plans/virtual-reality.md) probe with a desktop OpenXR simulator, an isolated profile and **no radio selected**. It starts the real app on the runway, presses Start, records a [keyboard flight](../../app/tests/test_vr_flight.gd), pauses, restarts and requests a normal exit. It has no camera substitute. Use the [automated Linux check](#automate-the-poses-on-linux) or the [Windows launcher](#windows-pilot-launcher) for platform-specific setup.
 
+## XR Hangar menu add-on
+
+Use [the Hangar guide](hangar/README-Hangar.txt) for installation and controls. The [screen and station](../../app/app_state/vr_hangar.gd) share the Home application and its accepted game world. The add-on selects its own action map at engine startup. Even the original shortcuts in that folder will load that map. Keep an unmodified Pilot 01 installation for comparisons.
+
+From an imported checkout, run the focused [menu journey](../../app/tests/test_vr_hangar.gd) through the checked runner. Use a private profile with the lake and scenery enabled. The test injects a simulated headset pose and controller values. It checks menu dispatch, launch, tick progress and holds. It cannot check OpenXR bindings or rendered images.
+
+```sh
+OPENRC_TELEMETRY_DISABLE=1 python3 -B tools/godot/run_checked.py --timeout 180 \
+  --require-text 'VR_HANGAR checks passed' -- "$(app/get-godot.sh)" --headless \
+  --path app --audio-driver Dummy --script res://tests/test_vr_hangar.gd
+python3 -B -m unittest tools.vr.test_hangar_kit tools.vr.test_pilot_launchers
+python3 -B -m tools.vr.hangar_kit tmp/OpenRC-XR-Hangar-01.zip
+```
+
+The [packager](hangar_kit.py) writes a new ZIP and prints its SHA-256. It bundles only the new scripts, scene, bindings, configuration, shortcuts and instructions. Check the ZIP next to the original executable with `VR Hangar.cmd check` or `./openrc-vr-hangar.sh check`. These commands check the files without launching. Run a headset trial before claiming rendered or controller support. Record each new result against the [Hangar baseline](../../docs/research/virtual-reality/2027-01-01-hangar.md).
+
 ## Manual flight probe
 
 1. [Choose a free GPU host](../../docs/tools/test-hosts.md) and use a private display and scratch checkout. Keep the original project untouched. Keep the [pilot action map](../../app/openxr_action_map.tres) in the copy. Its single empty action set leaves flight axes with OpenRC. Import the copy once with the [pinned engine](../../app/get-godot.sh).

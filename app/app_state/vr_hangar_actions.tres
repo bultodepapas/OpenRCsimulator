@@ -1,0 +1,72 @@
+[gd_resource type="OpenXRActionMap" format=3]
+
+[sub_resource type="OpenXRAction" id="Aim"]
+resource_name = "default_pose"
+localized_name = "Menu controller"
+action_type = 3
+toplevel_paths = PackedStringArray("/user/hand/right")
+
+[sub_resource type="OpenXRAction" id="Select"]
+resource_name = "trigger"
+localized_name = "Select at gaze"
+action_type = 1
+toplevel_paths = PackedStringArray("/user/hand/right")
+
+[sub_resource type="OpenXRAction" id="Scroll"]
+resource_name = "primary"
+localized_name = "Scroll menu"
+action_type = 2
+toplevel_paths = PackedStringArray("/user/hand/right")
+
+[sub_resource type="OpenXRAction" id="Toggle"]
+resource_name = "ax_button"
+localized_name = "Switch view or recall screen"
+action_type = 0
+toplevel_paths = PackedStringArray("/user/hand/right")
+
+[sub_resource type="OpenXRAction" id="Back"]
+resource_name = "by_button"
+localized_name = "Back or pause"
+action_type = 0
+toplevel_paths = PackedStringArray("/user/hand/right")
+
+[sub_resource type="OpenXRActionSet" id="Menu"]
+resource_name = "hangar"
+localized_name = "OpenRC menus"
+actions = [SubResource("Aim"), SubResource("Select"), SubResource("Scroll"), SubResource("Toggle"), SubResource("Back")]
+
+[sub_resource type="OpenXRIPBinding" id="RightAim"]
+action = SubResource("Aim")
+binding_path = "/user/hand/right/input/aim/pose"
+
+[sub_resource type="OpenXRIPBinding" id="RightTrigger"]
+action = SubResource("Select")
+binding_path = "/user/hand/right/input/trigger/value"
+
+[sub_resource type="OpenXRIPBinding" id="RightStick"]
+action = SubResource("Scroll")
+binding_path = "/user/hand/right/input/thumbstick"
+
+[sub_resource type="OpenXRIPBinding" id="RightA"]
+action = SubResource("Toggle")
+binding_path = "/user/hand/right/input/a/click"
+
+[sub_resource type="OpenXRIPBinding" id="RightB"]
+action = SubResource("Back")
+binding_path = "/user/hand/right/input/b/click"
+
+[sub_resource type="OpenXRInteractionProfile" id="Touch"]
+interaction_profile_path = "/interaction_profiles/oculus/touch_controller"
+bindings = [SubResource("RightAim"), SubResource("RightTrigger"), SubResource("RightStick"), SubResource("RightA"), SubResource("RightB")]
+
+[sub_resource type="OpenXRInteractionProfile" id="Index"]
+interaction_profile_path = "/interaction_profiles/valve/index_controller"
+bindings = [SubResource("RightAim"), SubResource("RightTrigger"), SubResource("RightStick"), SubResource("RightA"), SubResource("RightB")]
+
+[sub_resource type="OpenXRInteractionProfile" id="Pico"]
+interaction_profile_path = "/interaction_profiles/bytedance/pico4_controller"
+bindings = [SubResource("RightAim"), SubResource("RightTrigger"), SubResource("RightStick"), SubResource("RightA"), SubResource("RightB")]
+
+[resource]
+action_sets = [SubResource("Menu")]
+interaction_profiles = [SubResource("Touch"), SubResource("Index"), SubResource("Pico")]

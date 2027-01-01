@@ -1,0 +1,411 @@
+## X-PERC-9.5. One OpenXR session around the ordinary Home and activity stack.
+## A fixed screen keeps every desktop view available. Only the pilot station
+## renders the accepted world directly into both eyes.
+extends Node3D
+
+const Frames := preload("res://render/frames.gd")
+const Pilot := preload("res://app_state/vr_pilot.gd")
+const View := preload("res://render/camera/vr_pilot_view.gd")
+const SIZE := Vector2i(1920, 1080)
+const WIDTH := 2.56
+const DISTANCE := 1.65
+
+# Quit guards (recordings, unsaved settings, loading) run before XR teardown.
+class HangarApp extends "res://app_root.gd":
+	var stop_xr: Callable
+
+	func _commit_app_quit() -> void:
+		if not _home_preparation_quit_pending and not _quit_audio_pending:
+			await stop_xr.call()
+			super._commit_app_quit()
+
+
+class Pointer extends Control:
+	func _draw() -> void:
+		draw_circle(Vector2.ZERO, 10, Color.BLACK, false, 5, true)
+		draw_circle(Vector2.ZERO, 10, Color.WHITE, false, 2, true)
+		draw_circle(Vector2.ZERO, 3, Color.WHITE)
+
+
+var app: Node
+var game: SubViewport
+var view: Node3D
+var panel: MeshInstance3D
+var cursor: Control
+var station: Node3D
+var _xr: OpenXRInterface
+var _bridge: RefCounted
+var _hand: XRController3D
+var _demo: Node
+var _waiting: Label3D
+var _blocked := true
+var _closing := false
+var _gaze := false
+var _trigger := false
+var _released := false
+var _buttons_ready := false
+var _scroll_after := 0
+var _previous_mode: ProcessMode
+
+
+func _ready() -> void:
+	if OS.has_feature("template") and OS.get_environment("OPENRC_VR_HANGAR") != "1":
+		# Preserve the original setup, pilot, replay and simulator entry points.
+		get_tree().change_scene_to_file.call_deferred("res://ui/startup.tscn")
+		return
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_physics_priority = -100
+	if DisplayServer.get_name() == "headless":
+		return # Tests explicitly supply a simulated pose and an isolated profile.
+	if OS.has_feature("template") and not OS.has_feature("openrc_vr_experimental"):
+		printerr("VR_HANGAR needs the experimental VR edition.")
+		get_tree().quit(ERR_UNAVAILABLE)
+		return
+	var pilot := Pilot.new()
+	var error := pilot.prepare(PackedStringArray(["--vr-pilot"]))
+	pilot.free()
+	if not error.is_empty():
+		printerr("VR_HANGAR refused ", error)
+		get_tree().quit(ERR_UNAVAILABLE)
+		return
+	_xr = XRServer.primary_interface as OpenXRInterface
+	_bridge = preload("res://app_state/vr_exit.gd").load_bridge()
+	_xr.session_visible.connect(_suspend)
+	_xr.session_synchronized.connect(_suspend)
+	_xr.pose_recentered.connect(_suspend)
+	_xr.session_stopping.connect(_runtime_stop)
+	_xr.session_loss_pending.connect(_runtime_stop)
+	_xr.instance_exiting.connect(_runtime_stop)
+	start()
+
+
+func start(simulated := false, profile := "") -> void:
+	view = View.new({north = 0, east = 0, down = 0, eye_height = 0}, Vector3.FORWARD, simulated)
+	add_child(view)
+	if not simulated:
+		_waiting = Label3D.new()
+		_waiting.font_size = 36
+		_waiting.pixel_size = WIDTH / SIZE.x
+		_waiting.position.z = -DISTANCE
+		_waiting.no_depth_test = true
+		_waiting.text = "Waiting for headset tracking and OpenRC window focus"
+		view.camera.add_child(_waiting)
+		_hand = XRController3D.new()
+		_hand.tracker = &"right_hand"
+		view.camera.get_parent().add_child(_hand)
+		if OS.has_feature("windows") and OS.is_debug_build() and OS.get_environment("OPENRC_VR_DEMO_LOOK") == "1":
+			_demo = load("res://app_state/vr_demo_look.gd").attach_to(self, _xr.get_system_info())
+	game = SubViewport.new()
+	game.name = "Simulator"
+	game.size = SIZE
+	game.world_3d = World3D.new()
+	game.gui_embed_subwindows = true
+	game.audio_listener_enable_3d = true
+	game.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	add_child(game)
+	game.notify_mouse_entered()
+	_build_screen()
+	app = load("res://app_root.tscn").instantiate()
+	app.set_script(HangarApp)
+	app.stop_xr = _shutdown
+	app.user_args = PackedStringArray()
+	app.home_wait_for_predictions = false
+	app.process_mode = Node.PROCESS_MODE_PAUSABLE
+	if not profile.is_empty():
+		app.preferences_path = profile
+	app.window_focus_probe = can_operate
+	game.add_child(app)
+	_previous_mode = app.process_mode
+	app.process_mode = Node.PROCESS_MODE_DISABLED
+	print("VR_HANGAR started")
+
+
+func _build_screen() -> void:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.disable_fog = true
+	material.albedo_texture = game.get_texture()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(WIDTH, WIDTH * SIZE.y / SIZE.x)
+	quad.material = material
+	panel = MeshInstance3D.new()
+	panel.mesh = quad
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	panel.visible = false
+	add_child(panel)
+	var hint := Label3D.new()
+	hint.text = "F12   •   VR     /     Ctrl + End   •   " + tr("Menu")
+	hint.font_size = 36
+	hint.pixel_size = WIDTH / SIZE.x
+	hint.position.y = -quad.size.y / 2 - 0.05
+	panel.add_child(hint)
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	game.add_child(layer)
+	cursor = Pointer.new()
+	cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cursor.visible = false
+	layer.add_child(cursor)
+
+
+func can_operate() -> bool:
+	if _closing or view == null:
+		return false
+	if _xr != null:
+		if not _xr.is_initialized() or _xr.get_session_state() != OpenXRInterface.SESSION_STATE_FOCUSED \
+				or not DisplayServer.window_is_focused(get_window().get_window_id()):
+			return false
+		if _bridge != null:
+			var flags: int = _bridge.tracking_flags()
+			if flags < 0 or (flags & 15) != 15:
+				return false
+	return view.tracking_ready()
+
+
+func _physics_process(_delta: float) -> void:
+	if app == null or _closing:
+		return
+	if not can_operate():
+		_suspend()
+	elif _blocked:
+		_blocked = false
+		if _waiting != null:
+			_waiting.hide()
+		app.process_mode = _previous_mode
+		app.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+		show_screen()
+		print("VR_HANGAR focused")
+
+
+func _suspend() -> void:
+	if _blocked or app == null:
+		return
+	_blocked = true
+	if _waiting != null:
+		_waiting.show()
+	_buttons_ready = false
+	if _demo != null:
+		_demo.cancel()
+	show_screen()
+	panel.hide()
+	_previous_mode = app.process_mode
+	app.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	app.process_mode = Node.PROCESS_MODE_DISABLED
+	print("VR_HANGAR held")
+
+
+func show_screen() -> void:
+	_reset_pointer()
+	# Switch only the outer render target. Moving either World3D through the
+	# scene tree would detach cameras, listeners and the active simulation.
+	if station != null or not panel.visible:
+		RenderingServer.viewport_set_scenario(get_viewport().get_viewport_rid(), get_viewport().find_world_3d().scenario)
+	station = null
+	view.transform = Transform3D.IDENTITY
+	panel.global_transform = view.panel_head().translated_local(Vector3(0, 0, -DISTANCE))
+	panel.visible = true
+
+
+func _playing() -> Node3D:
+	if app.screens.top() != null or app._loading_active or app._exit_request_active or app.online != null:
+		return null
+	if app.landscape_id.begins_with("phoenix-"):
+		return null # Photographic sites have no stereo depth or positional parallax.
+	if app.flight != null:
+		if app.flight.session == null or app.flight.session.sim.paused:
+			return null
+		return app.flight
+	var activity: Node3D = app.ground_vehicle
+	if activity == null or activity.session == null or activity.session.get("paused") != false:
+		return null
+	return activity
+
+
+func toggle_station() -> void:
+	if not panel.visible:
+		show_screen()
+		return
+	var active := _playing()
+	if active == null:
+		return
+	var eye: Vector3
+	var target: Node3D
+	if active.get_script().resource_path == "res://vehicles/boat/boat_scene.gd":
+		eye = Vector3(125.0, 1.65, -79.0) # Club lake shore camera.
+		target = active.visual
+	else:
+		var field: Variant = active.get("field")
+		if not field is Dictionary or not field.has("pilot"):
+			return
+		var pilot: Dictionary = field.pilot
+		eye = Frames.ned_to_render([pilot.north, pilot.east, pilot.down - pilot.eye_height])
+		var model: Variant = active._airplane if active == app.flight else active.get("visual")
+		if model == null:
+			return
+		target = model.get("root") as Node3D
+	if not is_instance_valid(target):
+		return
+	var bearing := target.global_position - eye
+	bearing.y = 0
+	if not bearing.is_finite() or bearing.is_zero_approx():
+		return
+	_reset_pointer()
+	station = active
+	view.transform = Transform3D(Basis.looking_at(bearing), eye)
+	panel.visible = false
+	RenderingServer.viewport_set_scenario(get_viewport().get_viewport_rid(), game.world_3d.scenario)
+	print("VR_HANGAR station ", active.get_script().resource_path)
+
+
+func _process(_delta: float) -> void:
+	if _blocked or _closing or app == null:
+		return
+	if Engine.max_fps != 0:
+		Engine.max_fps = 0
+	if not panel.visible and (not is_instance_valid(station) or _playing() != station):
+		show_screen()
+	if _hand != null:
+		if _hand.get_is_active() and can_operate():
+			_controller_input(_hand.get_float(&"trigger"), _hand.get_vector2(&"primary").y,
+				_hand.is_button_pressed(&"ax_button"), _hand.is_button_pressed(&"by_button"))
+		else:
+			_buttons_ready = false
+			if _released or _gaze or _trigger:
+				_reset_pointer()
+
+
+func _input(event: InputEvent) -> void:
+	if _blocked or not can_operate():
+		return
+	if event is InputEventKey and (event.keycode == KEY_F12 or (event.ctrl_pressed and event.keycode == KEY_END)):
+		if event.pressed and not event.echo:
+			if event.keycode == KEY_F12:
+				toggle_station()
+			else:
+				show_screen()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouse:
+		if _trigger:
+			return
+		_gaze = false
+		var scale_factor := Vector2(SIZE) / get_viewport().get_visible_rect().size
+		event = event.duplicate()
+		event.position *= scale_factor
+		event.global_position = event.position
+		if event is InputEventMouseMotion:
+			event.relative *= scale_factor
+		cursor.visible = true
+		cursor.position = event.position
+	game.push_input(event, true)
+	get_viewport().set_input_as_handled()
+
+
+func gaze_position(head: Transform3D) -> Vector2:
+	var ray := panel.global_transform.affine_inverse() * head
+	if ray.origin.z <= 0 or ray.basis.z.z < 0.001:
+		return Vector2(-1, -1)
+	var hit := ray.origin - ray.basis.z * ray.origin.z / ray.basis.z.z
+	return Vector2(SIZE) * 0.5 + Vector2(hit.x, -hit.y) * SIZE.x / WIDTH
+
+
+func _click(down: bool, position_px: Vector2) -> void:
+	_trigger = down
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = down
+	click.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	click.position = position_px
+	click.global_position = position_px
+	game.push_input(click, true)
+
+
+func _reset_pointer() -> void:
+	# A squeeze begun on a hidden screen must never activate a newly visible
+	# button. Cancel an outstanding virtual press outside the hit area.
+	if _trigger:
+		_click(false, Vector2(-1, -1))
+	if _gaze:
+		cursor.hide()
+	_gaze = false
+	_released = false
+
+
+func _controller_input(squeeze: float, scroll: float, toggle: bool, back: bool) -> void:
+	if not toggle and not back:
+		_buttons_ready = true
+	elif _buttons_ready:
+		_buttons_ready = false
+		if back:
+			_reset_pointer()
+			for down in [true, false]:
+				var key := InputEventKey.new()
+				key.keycode = KEY_ESCAPE
+				key.physical_keycode = KEY_ESCAPE
+				key.pressed = down
+				game.push_input(key, true)
+		elif _playing() == null:
+			show_screen()
+		else:
+			toggle_station()
+		return
+	if not panel.visible:
+		return
+	if squeeze < 0.25:
+		_released = true
+	if (squeeze > 0.1 and _released) or absf(scroll) > 0.6:
+		_gaze = true
+	if not _gaze:
+		return
+	var pos := gaze_position(view.panel_head())
+	var motion := InputEventMouseMotion.new()
+	motion.position = pos
+	motion.global_position = pos
+	motion.relative = pos - cursor.position
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT if _trigger else 0
+	cursor.position = pos
+	cursor.visible = true
+	game.push_input(motion, true)
+	if _trigger and squeeze < 0.25:
+		_click(false, pos)
+	elif not _trigger and _released and squeeze > 0.75:
+		_released = false
+		if Rect2(Vector2.ZERO, Vector2(SIZE)).has_point(pos):
+			_click(true, pos)
+	if absf(scroll) > 0.6 and Time.get_ticks_msec() >= _scroll_after:
+		_scroll_after = Time.get_ticks_msec() + 160
+		var wheel := InputEventMouseButton.new()
+		wheel.position = pos
+		wheel.global_position = pos
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP if scroll > 0 else MOUSE_BUTTON_WHEEL_DOWN
+		wheel.pressed = true
+		game.push_input(wheel, true)
+
+
+func _runtime_stop() -> void:
+	if not _closing:
+		_suspend()
+		_closing = true
+		app.quit_app.call_deferred()
+
+
+func _shutdown() -> void:
+	if _closing:
+		return
+	_suspend()
+	_closing = true
+	if _bridge == null:
+		return
+	_bridge.close_tracking()
+	var api := OpenXRAPIExtension.new()
+	if not api.is_running() or _bridge.request_exit() != OK:
+		return
+	var deadline := Time.get_ticks_msec() + Pilot.STOP_TIMEOUT_MS
+	while api.is_running() and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	print("VR_HANGAR exit running=", api.is_running())
+
+
+func _exit_tree() -> void:
+	if _bridge != null:
+		_bridge.close_tracking()
