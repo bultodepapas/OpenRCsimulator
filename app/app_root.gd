@@ -424,9 +424,7 @@ func _ready() -> void:
 			_vr_pilot = load("res://app_state/vr_pilot.gd").new()
 			var refusal: String = _vr_pilot.prepare(user_args)
 			if not refusal.is_empty():
-				var recovery := "Use VR Setup.cmd to configure controls." if OS.has_feature(BuildInfo.VR_VARIANT) \
-					else "Launch normally without XR for desktop flight."
-				printerr("VR_PILOT refused: ", refusal, " ", recovery)
+				printerr("VR_PILOT refused: ", refusal, " ", _vr_pilot.recovery_hint())
 				_vr_pilot.free()
 				_vr_pilot = null
 				get_tree().quit(ERR_UNAVAILABLE)
@@ -2752,7 +2750,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 			flight.trace_sound_preparation = true
 	add_child(flight)
 	if _vr_pilot != null and (not flight.startup_error.is_empty() or flight.session == null or flight.vr_view == null):
-		printerr("VR_PILOT refused: could not prepare pilot view. ", flight.startup_error)
+		printerr("VR_PILOT refused: could not prepare pilot view. ", flight.startup_error, " ", _vr_pilot.recovery_hint())
 		get_tree().quit(ERR_CANT_CREATE)
 		return
 	if staged and _has_property(flight, "startup_complete") and not flight.startup_complete:
@@ -6429,7 +6427,7 @@ func continue_flight() -> void:
 	_close_pause()
 	session.resume()
 	if _vr_pilot != null:
-		print("VR_PILOT resumed tick=", session.sim.tick, " paused=", session.sim.paused)
+		_vr_pilot.flight_resumed()
 	_menu_feedback(&"resume")
 
 

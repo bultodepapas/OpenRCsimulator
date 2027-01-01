@@ -4,6 +4,7 @@
 #include "ground_vehicle_step.hpp"
 #include "nitro_step.hpp"
 #include "airfield_geometry.hpp"
+#include "surface_transport.hpp"
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/classes/file_access.hpp>
@@ -1075,6 +1076,7 @@ protected:
 		godot::ClassDB::bind_method(godot::D_METHOD("abi_info"), &OpenRCGroundVehicleNative::abi_info);
 		godot::ClassDB::bind_method(godot::D_METHOD("backend_identity"), &OpenRCGroundVehicleNative::backend_identity);
 		godot::ClassDB::bind_method(godot::D_METHOD("echo_float64", "values"), &OpenRCGroundVehicleNative::echo_float64);
+		godot::ClassDB::bind_method(godot::D_METHOD("surface_transport_v1", "stocks", "samples"), &OpenRCGroundVehicleNative::surface_transport);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_lake_terrain", "lake", "north", "east", "base"), &OpenRCGroundVehicleNative::sample_lake_terrain);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_airfield_geometry", "north", "east", "surfaces", "track"), &OpenRCGroundVehicleNative::sample_airfield_geometry);
 		godot::ClassDB::bind_method(godot::D_METHOD("prepare_airfield_geometry", "surfaces", "track"), &OpenRCGroundVehicleNative::prepare_airfield_geometry);
@@ -1094,6 +1096,17 @@ protected:
 	}
 
 public:
+	godot::PackedFloat64Array surface_transport(godot::PackedFloat64Array stocks,
+			const godot::PackedFloat64Array &samples) const {
+		namespace fx = openrc::surface;
+		if (stocks.size() != fx::wheels * fx::stride || samples.size() != fx::wheels * fx::inputs) return {};
+		auto *output = stocks.ptrw();
+		for (int i = 0; i < fx::wheels; ++i) {
+			if (!fx::advance(output + i * fx::stride, samples.ptr() + i * fx::inputs)) return {};
+		}
+		return stocks;
+	}
+
 	godot::Dictionary abi_info() const {
 		godot::Dictionary result;
 		result["float_bytes"] = static_cast<int64_t>(sizeof(double));

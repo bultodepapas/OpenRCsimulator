@@ -179,7 +179,7 @@
     },
     {
       "path": "res://aircraft/p51d_skin_surface.gdshaderinc",
-      "sha256": "1abae5c50c74acecc01dd9f52dfe6a1d76fd0321227de1a22f101e610213f611",
+      "sha256": "6c72b09b205c8882f018e5c236f06fd79e2da0f7937b254f5a2d3983c2e924ba",
       "hash_mode": "raw",
       "role": "resource_dependency"
     },

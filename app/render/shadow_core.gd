@@ -81,9 +81,14 @@ static func has_secondary_view(camera: Camera3D) -> bool:
 # A zero ray tests just the actual planar receiver (including its blur border).
 static func intersects_view(camera: Camera3D, box: AABB, ray := Vector3.ZERO,
 		first := 0.0, last := 0.0) -> bool:
+	return intersects_frustum(camera.get_frustum(), box, ray, first, last)
+
+
+static func intersects_frustum(planes: Array[Plane], box: AABB, ray := Vector3.ZERO,
+		first := 0.0, last := 0.0) -> bool:
 	var center := box.get_center()
 	var half := box.size * 0.5
-	for plane: Plane in camera.get_frustum():
+	for plane in planes:
 		var outside := plane.distance_to(center) - plane.normal.abs().dot(half) - 0.002
 		var slope := plane.normal.dot(ray)
 		if slope < 0.0:

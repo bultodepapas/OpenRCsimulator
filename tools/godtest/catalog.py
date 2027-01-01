@@ -51,6 +51,9 @@ MANEUVERS = ("bisonte-ramp", "bisonte-ramp-full", "blimp-turn")
 # fly an ordinary flight session in a separate scene.
 ACTIVITY_PHASES = ("car_drive", "airship_cruise", "boat_oval", "glider_glide", "floatplane_taxi")
 ROTOR_PHASES = ("rotor_takeoff", "rotor_hover")
+# Uncalibrated maneuvers any airplane can attempt: a fast pass, a climb to 250 m and a stunt sequence.
+WORKOUT = "vehicle-workout"
+WORKOUT_PHASES = ("full_throttle", "high_climb", "stunts")
 TOUR_AIRCRAFT = (STIK, JET, CORSAIR)
 TOUR_PHASES = ["startup", "selection", "loading", "recover", "runway_circuit", "pause", "menu_settings", "menu_controls", "settings", "home", "shutdown"]
 PILOT_PHASES = {"club_pass", "takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover",
@@ -58,8 +61,8 @@ PILOT_PHASES = {"club_pass", "takeoff", "climb_right", "farmhouse", "flag", "rig
 PHASES = {"club_pass", "startup", "home", "selection", "loading", "takeoff", "climb_right", "farmhouse", "flag", "pause", "right_circuit", "runway_circuit", "menu_settings", "menu_controls", "roll", "recover", "large_loop", "approach", "landing", "stop", "settings", "environment", "shutdown"}
 PILOT_PHASES.update(ROTOR_PHASES)
 PHASES.update(ROTOR_PHASES)
-PILOT_PHASES.update(ACTIVITY_PHASES)
-PHASES.update(ACTIVITY_PHASES)
+PILOT_PHASES.update((*ACTIVITY_PHASES, *WORKOUT_PHASES))
+PHASES.update((*ACTIVITY_PHASES, *WORKOUT_PHASES))
 FULL = ["startup", "selection", "loading", "takeoff", "climb_right", "farmhouse", "flag", "pause", "right_circuit", "roll", "recover", "large_loop", "recover", "approach", "landing", "stop", "settings", "environment", "home", "shutdown"]
 BASE = dict(schema=SCHEMA, aircraft=STIK, start="runway", landscape="club_field", time="day", weather="calm", sky="clear", seed=20261110, entry="continuous", resolution=[1920, 1080], scene_detail="medium", camera="pilot", timeout_s=900, phase_timeout_s=180, headless=False, cycles=1, sample_s=10, pause_s=5)
 SCENARIOS = {
@@ -72,6 +75,8 @@ SCENARIOS = {
     FIREWORKS: dict(aircraft=CORSAIR, start="airborne", camera="chase", fireworks="both", salvo=False,
                     firework_vfx="standard", captures=False, timeout_s=240,
                     phases=["startup", "selection", "loading", "recover", "home", "shutdown"]),
+    WORKOUT: dict(start="airborne", camera="pilot", sample_s=8, timeout_s=900, phase_timeout_s=300, require_native=True, watch_frames=True,
+                  phases=["startup", "selection", "loading", "recover", *WORKOUT_PHASES, "pause", "home", "shutdown"]),
     "mustang-pass": dict(aircraft="p51d-mustang-120", start="airborne", phases=["startup", "selection", "loading", "recover", "home", "shutdown"], timeout_s=240),
     "bisonte-drive": dict(aircraft=CARS[0], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
     "sendero-drive": dict(aircraft=CARS[2], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
@@ -117,6 +122,30 @@ FLIGHT_ACTIVITIES = (GLIDER, *FLOATPLANES)
 ACTIVITIES = (*CARS, AIRSHIP, *BOATS, *FLIGHT_ACTIVITIES)
 FIREWORK_ROUTES = {HELICOPTER: "helicopter-hover", AIRSHIP: "blimp-cruise"}
 VEHICLES = tuple(vehicle for family in FAMILIES.values() for vehicle in family)
+# The order of the `vehicles` suite: the newest vehicles first, because they have had the least play.
+VEHICLES_NEWEST_FIRST = (
+    A10, "impulso-xl", "heron-110-n120", "heron-110-g30", "heron-110-e6s", "neve-360", MANTA_NITRO, MANTA_ELECTRIC, BOAT,
+    GLIDER, "sendero-318", *MEGA_VARIANTS, MEGA_STICK, BIG_GASSER, "guaro3d-twin-porter", "extra-300-electric", DRONE,
+    "stik-electric-6s", "moonrunner-x99", CORSAIR, "monster-car-2", HELICOPTER, "mt8-bisonte", AIRSHIP,
+    "turbo-lumber-evolution", JET, "p51d-mustang-120", "gp-extra-300s-60", STIK)
+VEHICLE_ROUTES = {
+    "neve-360": ("neve-drive",), "sendero-318": ("sendero-drive",), "monster-car-2": ("nitro-drive",),
+    "mt8-bisonte": ("bisonte-drive", "bisonte-ramp-full"), AIRSHIP: ("blimp-cruise", "blimp-turn"), GLIDER: ("glider-glide",),
+    HELICOPTER: ("helicopter-hover",), DRONE: ("drone-hover",), **{vehicle: ("heron-taxi",) for vehicle in FLOATPLANES},
+    **{vehicle: tuple(name for name, boat in BOAT_ROUTES.items() if boat == vehicle) for vehicle in BOATS}}
+# `vehicles --vary` gives each airplane the next row, so one suite meets many skies. Without it every airplane flies
+# the same calm, clear day and their frame times can be compared.
+WORKOUT_CONDITIONS = (
+    dict(time="golden_hour", weather="normal", sky="fair_cumulus", camera="chase"),
+    dict(time="night", weather="calm", sky="clear", camera="pilot"),
+    dict(time="day", weather="gusty", sky="broken", camera="flyby"),
+    dict(time="dawn", weather="steady", sky="cirrus", camera="orbit"),
+    dict(time="night_dark", weather="crosswind", sky="electrical_storm", camera="chase"),
+    dict(time="sunset", weather="turbulent", sky="overcast", camera="pilot"),
+    dict(time="blue_hour", weather="updraft", sky="distant_storm", camera="closeup"),
+    dict(time="moonrise", weather="hot-high", sky="classic", camera="pilot"),
+    dict(time="daybreak", weather="cool-dense", sky="prestorm", camera="chase"),
+    dict(time="evening", weather="normal", sky="clear", camera="flyby"))
 TIMES = {"day", "dawn", "golden_hour", "sunset", "blue_hour", "daybreak", "evening", "moonrise", "night", "night_dark"}
 WEATHER = {"calm", "normal", "steady", "crosswind", "gusty", "updraft", "turbulent", "hot-high", "cool-dense"}
 SKIES = {"classic", "clear", "cirrus", "fair_cumulus", "broken", "overcast", "prestorm", "distant_storm", "electrical_storm"}
@@ -315,6 +344,8 @@ def validate(value: dict, *, resolved: bool = False) -> None:
             raise ValueError("rc_track applies to fixed-wing and FPV flights")
         if value["rc_track"] != "off" and value["landscape"] != "club_field":
             raise ValueError("the RC circuit exists only at Club Field")
+    if set(WORKOUT_PHASES).intersection(phases) and (value["aircraft"] not in FAMILIES["plane"] or value["start"] != "airborne"):
+        raise ValueError("the workout maneuvers require an airplane that starts in the air")
     if value["aircraft"] in ROTOR_AIRCRAFT:
         if set(phases) - {"startup", "selection", "loading", *ROTOR_PHASES, "home", "shutdown"}:
             raise ValueError("rotor flights support takeoff and hover phases")
@@ -375,6 +406,23 @@ def matrix(overrides: dict | None = None) -> list[dict]:
         case = scenario("smoke", {"time": time, "weather": weather, "sky": sky, "scene_detail": detail, **(overrides or {})})
         case["id"] = f"matrix-{time}-{weather}-{sky}-{detail}"
         cases.append(case)
+    return cases
+
+
+def vehicles(names: list[str] | None = None, overrides: dict | None = None, *, vary: bool = False) -> list[dict]:
+    """Every vehicle on its own route, newest first. Airplanes fly the workout; the other families keep their maneuvers."""
+    options = overrides or {}
+    if "aircraft" in options or "phases" in options:
+        raise ValueError("vehicles takes vehicle ids, e.g. `godtest vehicles a10-thunderbolt neve-360`, and keeps each complete route")
+    cases, airplanes = [], 0
+    for vehicle in names or VEHICLES_NEWEST_FIRST:
+        for name in VEHICLE_ROUTES.get(vehicle, (WORKOUT,)):
+            conditions = WORKOUT_CONDITIONS[airplanes % len(WORKOUT_CONDITIONS)] if vary and name == WORKOUT else {}
+            case = scenario(name, {**conditions, **options, "aircraft": vehicle})
+            if name == WORKOUT:
+                airplanes += 1
+            case["id"] = f"workout-{vehicle}" if name == WORKOUT else f"{name}-{vehicle}" if name == "heron-taxi" else name
+            cases.append(case)
     return cases
 
 

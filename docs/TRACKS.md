@@ -100,6 +100,7 @@ These IDs identify design work. The [proposal index](plans/README.md#proposed-fe
 
 | Proposal | Owner and dependencies |
 | --- | --- |
+| [RCV-33](plans/rc-surface-interaction/README.md) | RCV owns contact, soil and vehicle deposits. L owns terrain and grass, SF and NK own transactions and native parity, VQ and UI own quality and settings. |
 | [X-PERC-9](plans/virtual-reality.md) | CAM owns the experimental VR pilot station. VQ checks stereo and pacing, input and UI own transmitter recovery, SF owns pause, AUD owns the listener and DT owns target packages. |
 | [A120](plans/aeris-120-3d-gas.md) | Aircraft authors own installations and binding data. FWU, SF and FL own shared loads, launch and replay. |
 | [EDF](plans/edf-propulsion.md) | Propulsion with AV, BAT and NK for the fan installation, electrical load and backend parity. [Afterburner](plans/jet-afterburner.md) has separate local design steps. |

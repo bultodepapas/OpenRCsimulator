@@ -169,6 +169,8 @@ unqualified for full hardware acceptance.
 
 ### RC monster truck
 
+[RCV-33 mud, tire tracks and grass research, 2027-01-01](rc-monster-truck/RCV-33-2027-01-01.md) links the game, soil, water, rendering and tool references behind the [implementation plan](../plans/rc-surface-interaction/README.md). The [runtime checks](rc-monster-truck/RCV-33-runtime-2027-01-01.md) cover the four rigs, HD grass, C++ transport and the separate soil experiment.
+
 [RCV-53 Névé 360 Trail driving audit](rc-monster-truck/RCV-53/README.md) compares the tracked vehicle with the three wheeled RC cars and documents steering, braking, hill restarts and driver feedback.
 
 [RCV-52 natural ground](rc-monster-truck/RCV-52/README.md) records the reference photographs, matched before/after captures, checks and frame cost of the mounds, soil finish and plants around the airfield circuit.
@@ -385,6 +387,10 @@ Advanced graphics: [independent source audit, 2026-10-21](advanced-graphics-2026
 Tree/forest follow-up: [source and current-code audit, 2026-10-17](tree-forest-quality-2026-10-17.md), with [25 additional investigations](tree-forest-quality-2026-10-17.md#second-round-25-additional-investigations). The [first implementation evidence](visual-quality-implementation/L6a-R1/README.md) records seven retained CC0 forms, a downloaded realistic sapling comparison, same-count irregular forest placement, imported-tree wind, source validation and native checks. The [tree/forest quality plan](../plans/tree-forest-quality.md) retains remaining qualification gates; no tree geometry was modeled. Later tree evidence, with status in the plan's [follow-ups](../plans/tree-forest-quality.md#follow-ups-2026-10-21): [L15b-R2 close-tree wind](visual-quality-implementation/L15b-R2/README.md), [L6c-R1 beech, young oak and distant crowns](visual-quality-implementation/L6c/species-variety/README.md), [L7-R3 near woods](visual-quality-implementation/L7-R3/README.md), [L7-R4 far woods](visual-quality-implementation/L7-R4/README.md), [L8a-R1 3D trees in front of the pilot](visual-quality-implementation/L8a-R1/README.md), [L8a-R2 matte foliage](visual-quality-implementation/L8a-R2/README.md), [L6c-R2 club bark LOD](visual-quality-implementation/L6c-R2/README.md), the [LU-34 scene budget](landscape-upgrade/LU-34/README.md) with its per-instance correction, and the [VQ-06b Scene detail preset](visual-quality-implementation/VQ-06b-scene-detail/README.md).
 
 Grass-specific follow-up: [44 source investigations, 2026-10-17](grass-quality-2026-10-17.md), comprising the original 20 plus 24 additional studies of Godot documentation, free assets, papers, libraries, forums and Reddit. The [grass quality plan](../plans/grass-quality.md) maps findings to implementation steps, triggers and acceptance criteria. [Opt-in implementation evidence](visual-quality-implementation/grass-quality/README.md) covers shared photographic turf, species allocation, imported wind and the remaining full-session/owner gates.
+
+The [runway grass study, 2026-12-31](interactive-runway-grass-2026-12-31.md) estimates what the pilot can see during takeoff. [Six follow-up rounds](interactive-runway-grass-2026-12-31.md#six-rounds-of-follow-up-research) cover the altitude cutoff, placement, native buffers, GPU work, wheel impressions and profiling.
+
+The [runway grass review, 2027-01-01](runway-grass-review-2027-01-01.md) brings together real turf photographs, a landing and propeller interaction proposal, and an independent game development audit. It records simulated propeller clearances for the Stik and Extra and a terrain overlap at the circuit entrance.
 
 Current implementation guidance is in the [visual quality guide](../VISUAL-QUALITY-PLAN.md) and [landscape guide](../LANDSCAPE-PLAN.md). The [landscape-upgrade evidence index](landscape-upgrade/README.md) preserves LU-00…27 verification and remaining limits. Evidence entry points:
 

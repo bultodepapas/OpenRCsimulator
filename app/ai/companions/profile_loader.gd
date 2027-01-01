@@ -14,6 +14,8 @@ const BEHAVIOR_MANIFEST_FORMAT := "openrc-ai-behavior-manifest v1"
 const BEHAVIOR_MANIFEST_PATH := "res://data/ai/companions/behavior-manifest.json"
 const BEHAVIOR_NORMALIZATION := "utf8-lf"
 const BEHAVIOR_MANIFEST_MAX_BYTES := 65536
+const BINDING_PATH := "res://data/ai/companions/source-binding.json"
+const BINDING_KEYS := ["profile_sha256", "solver_sha256", "res://app_root.gd", "res://main.gd"]
 ## Deliberate on-disk behavior-source boundary, not a complete build or security identity.
 ## Admission assumes scripts and source files are stable during the running process.
 ## Mixed orchestration files are pinned whole, including their presentation code.
@@ -89,7 +91,7 @@ const QUALIFIED_START_MODES := ["airborne"]
 const UNQUALIFIED_MODES := ["ground", "takeoff", "runway", "landing"]
 const EVIDENCE_PATH := "docs/research/ai-companions/AFC-02-R6/README.md"
 const QUALIFIED_SCENARIOS := ["calm", "gentle-practice"]
-const REBIND_HINT := "run python3 tools/companions/rebind.py"
+const REBIND_HINT := "run python3 tools/companions/qualify.py"
 
 # AFC-02-R3: suites that test companion logic, not its qualification, may accept the current solver identity, so
 # a physics/sim edit fails one gate (tests/test_companions_profiles.gd) instead of every companion suite.
@@ -164,6 +166,8 @@ static func load_profile(
 		"field_profile_path": field_profile_path,
 		"field_profile_sha256": str(field_file.sha256),
 	}
+	if aircraft_file.has("binding_sha256"):
+		identity.source_binding_sha256 = aircraft_file.binding_sha256
 	return {
 		"ok": true,
 		"errors": PackedStringArray(),
@@ -649,6 +653,28 @@ static func _is_sha256(value: String) -> bool:
 	return true
 
 
+## Build-local evidence can bind only the two shell scripts and the solver to
+## an exact profile. The profile still pins the original manifest and all other
+## inputs. Never derive an expected digest from the running scripts.
+static func _read_binding() -> Dictionary:
+	if not FileAccess.file_exists(BINDING_PATH):
+		return {"ok": true, "raw": {}, "sha256": ""}
+	var file := FileAccess.open(BINDING_PATH, FileAccess.READ)
+	if file == null or file.get_length() > 1024:
+		return _failure(PackedStringArray(["companion source binding is unreadable or oversized"]))
+	var binding := parse_behavior_manifest(file.get_buffer(file.get_length()))
+	if not binding.ok:
+		return binding
+	var pins: Dictionary = binding.raw
+	var errors := PackedStringArray()
+	_check_keys(errors, "companion source binding", pins, BINDING_KEYS, BINDING_KEYS)
+	for key: String in BINDING_KEYS:
+		_read_sha256(errors, "companion source binding " + key, pins.get(key))
+	if pins.get("profile_sha256") != FileAccess.get_sha256(AIRCRAFT_PROFILE_PATHS[ACCEPTED_AIRCRAFT_ID]):
+		errors.append("companion source binding belongs to another profile")
+	return binding if errors.is_empty() else _failure(errors)
+
+
 static func _read_behavior_manifest() -> Dictionary:
 	if not FileAccess.file_exists(BEHAVIOR_MANIFEST_PATH):
 		return {"ok": false, "errors": PackedStringArray(["behavior manifest: qualified manifest file is missing"])}
@@ -661,7 +687,18 @@ static func _read_behavior_manifest() -> Dictionary:
 	var bytes: PackedByteArray = file.get_buffer(length)
 	if bytes.size() != length:
 		return {"ok": false, "errors": PackedStringArray(["behavior manifest: incomplete read"])}
-	return parse_behavior_manifest(bytes)
+	var manifest := parse_behavior_manifest(bytes)
+	if not manifest.ok:
+		return manifest
+	var binding := _read_binding()
+	if not binding.ok:
+		return binding
+	if not binding.raw.is_empty():
+		for path: String in ["res://app_root.gd", "res://main.gd"]:
+			if not manifest.raw.get("sources") is Dictionary or not _is_sha256(str(manifest.raw.sources.get(path, ""))):
+				return _failure(PackedStringArray(["behavior manifest has no valid pin for " + path]))
+			manifest.raw.sources[path] = binding.raw[path]
+	return manifest
 
 
 ## Parse and fingerprint the same strict JSON byte buffer.
@@ -812,7 +849,19 @@ static func _read_json_object(path: String) -> Dictionary:
 
 
 static func _read_aircraft_profile(path: String) -> Dictionary:
-	return _parse_aircraft_profile_bytes(path, FileAccess.get_file_as_bytes(path))
+	var profile := _parse_aircraft_profile_bytes(path, FileAccess.get_file_as_bytes(path))
+	if not profile.ok:
+		return profile
+	var binding := _read_binding()
+	if not binding.ok:
+		return binding
+	if not binding.raw.is_empty():
+		if profile.sha256 != binding.raw.profile_sha256 or not profile.raw.get("solver") is Dictionary \
+				or not _is_sha256(str(profile.raw.solver.get("sha256", ""))):
+			return _failure(PackedStringArray(["companion source binding does not match the solver profile"]))
+		profile.raw.solver.sha256 = binding.raw.solver_sha256
+		profile.binding_sha256 = binding.sha256
+	return profile
 
 
 ## Apply the existing bounded duplicate-key guard to the new declaration while

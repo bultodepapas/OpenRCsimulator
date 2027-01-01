@@ -259,7 +259,7 @@ Finish contact and suspension qualification before the full jump curriculum, the
 | RCV-26, 27 | Physical measurement and held-out validation | Open |
 | RCV-28, 29, 30, 31 | Cost, regression, usability and release qualification; partly checked | [Runtime](../research/rc-monster-truck/RCV-runtime/README.md), [performance](../research/rc-monster-truck/RCV-performance/README.md) |
 | RCV-32 | Nitro variant, delivered through RCV-35 and 36; physical validation open | See below |
-| RCV-33 | Advanced soil, tire and damage; only estimated damage exists | Later |
+| RCV-33 | Advanced soil, tire and damage models. Damage remains estimated. | [Experimental mud, tire tracks and deformable ground plan](rc-surface-interaction/README.md) |
 | RCV-34 | Consolidate this plan into the operating guide | After delivery |
 | RCV-35, 36 | MONSTER CAR 2, engine and fuel service, clutch, sound and effects | [35](../research/rc-monster-truck/RCV-35/README.md), [36](../research/rc-monster-truck/RCV-36/README.md) |
 | RCV-37, 38, 39 | Nitro presentation cost, vehicle lighting and shared grime materials | [37](../research/rc-monster-truck/RCV-37/README.md), [38](../research/rc-monster-truck/RCV-38/README.md), [39](../research/rc-monster-truck/RCV-39/README.md) |

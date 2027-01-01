@@ -94,6 +94,20 @@ class WorktreeIdentityTests(unittest.TestCase):
         self.assertEqual(sum(length for _, length in reads), len(changes))
         self.assertTrue(all(0 < size <= 1024 * 1024 for size, _ in reads))
 
+    def test_generated_companion_binding_is_covered_even_on_a_clean_tag(self):
+        path = self.root / manifest.COMPANION_BINDING
+        path.parent.mkdir(parents=True)
+        (self.root / ".git/info/exclude").write_text("/" + manifest.COMPANION_BINDING + "\n")
+        clean = manifest.worktree_identity(self.root)
+        path.write_bytes(b"first")
+        bound = manifest.worktree_identity(self.root)
+        self.assertFalse(bound[0])
+        self.assertNotEqual(clean, bound)
+        path.write_bytes(b"second")
+        self.assertNotEqual(bound, manifest.worktree_identity(self.root))
+        path.unlink()
+        self.assertEqual(clean, manifest.worktree_identity(self.root))
+
     def test_git_diff_failure_drains_and_bounds_stderr(self):
         real_popen = subprocess.Popen
         program = ("import sys\n"

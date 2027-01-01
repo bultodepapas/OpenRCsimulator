@@ -18,6 +18,9 @@ import re
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = "app/data/ai/companions/behavior-manifest.json"
 PROFILE = "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json"
+BINDING = "app/data/ai/companions/source-binding.json"
+SHELL = ("res://app_root.gd", "res://main.gd")
+SOLVER_PIN = f"{PROFILE}:solver.sha256"
 LOADER = "app/ai/companions/profile_loader.gd"
 PARSER = "app/workshop/strict_json.gd"
 GENERATOR = "research/aero/d11g/derive_rate_derivatives.gd"
@@ -26,7 +29,7 @@ D11G_EVIDENCE = "docs/research/aero-consistency/D11g"
 # These fingerprints bind the admission logic, not the list of accepted data.
 # A new owner implementation falls back to observation until reviewed here, and
 # test_source_guards.py fails until the new fingerprint is recorded.
-VERIFIED_LOADER = "464bae461d41e6bdc992d239d4b4a9bee2c733981e0990199a0352d942ac5719"
+VERIFIED_LOADER = "3f352f428cc2771c8a4d4ca1e00aaa425848160e401260ad9e2e6a3548ca8074"
 VERIFIED_PARSER = "494d9fa9aa920e1ee00acc96c62e70091c5489778a6d19aa31019aec2692302d"
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 AFC_COMMAND = 'python3 tools/godot/run_checked.py --timeout 120 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --script res://tests/'
@@ -138,13 +141,32 @@ def solver_digest(root: Path) -> str:
     return digest.hexdigest()
 
 
-def inspect_afc(root: Path) -> tuple[list[Finding], list[str]]:
+def read_binding(root: Path) -> dict[str, str]:
+    path = root / BINDING
+    if path.is_symlink() or path.stat().st_size > 1024:
+        raise ValueError("linked or oversized source binding")
+    pins = load_json(path)
+    if set(pins) != {"profile_sha256", "solver_sha256", *SHELL} or not all(
+            isinstance(value, str) and HEX.fullmatch(value) for value in pins.values()):
+        raise ValueError("expected exact companion binding keys and lowercase SHA-256 values")
+    if pins["profile_sha256"] != hashlib.sha256((root / PROFILE).read_bytes()).hexdigest():
+        raise ValueError("source binding belongs to another profile")
+    return pins
+
+
+def inspect_afc(root: Path, *, use_binding: bool = True) -> tuple[list[Finding], list[str]]:
     findings: list[Finding] = []
     notes: list[str] = []
     known = (actual_digest(root, LOADER, afc=True) == VERIFIED_LOADER
              and actual_digest(root, PARSER, afc=True) == VERIFIED_PARSER)
     if not known:
         notes.append("AFC-02 owner loader or parser changed; mismatches are observational")
+    binding = {}
+    if use_binding and ((root / BINDING).exists() or (root / BINDING).is_symlink()):
+        try:
+            binding = read_binding(root)
+        except (OSError, ValueError) as exc:
+            findings.append(Finding("AFC-02", BINDING, "<valid build binding>", str(exc), AFC_REPRO, known))
     try:
         paths = owner_paths(root)
     except (OSError, UnicodeError, ValueError) as exc:
@@ -171,6 +193,8 @@ def inspect_afc(root: Path) -> tuple[list[Finding], list[str]]:
         findings.append(Finding("AFC-02", f"{MANIFEST}:{key}", "<absent>", repr(manifest[key]), AFC_REPRO, known))
     for resource in sorted(set(paths) | set(sources), key=str):
         expected = sources.get(resource, "<missing from manifest>")
+        if resource in SHELL and isinstance(expected, str) and HEX.fullmatch(expected):
+            expected = binding.get(resource, expected)
         local = safe_resource(resource)
         actual = actual_digest(root, local, afc=True) if local else "<invalid resource path>"
         if paths and resource not in paths:
@@ -184,13 +208,14 @@ def inspect_afc(root: Path) -> tuple[list[Finding], list[str]]:
         if isinstance(solver, dict) and solver.get("normalization") == "utf8-lf":
             expected = solver.get("sha256")
             if isinstance(expected, str) and HEX.fullmatch(expected):
+                expected = binding.get("solver_sha256", expected)
                 try:
                     actual = solver_digest(root)
                 except (OSError, ValueError) as exc:
                     notes.append(f"AFC-02 solver inventory incomplete: {exc}; run the owner check")
                 else:
                     if actual != expected:
-                        findings.append(Finding("AFC-02", f"{PROFILE}:solver.sha256", expected, actual,
+                        findings.append(Finding("AFC-02", SOLVER_PIN, expected, actual,
                                                 SOLVER_REPRO, known))
         reference = profile.get("behavior_manifest")
         if not isinstance(reference, dict):
@@ -322,6 +347,8 @@ def main() -> int:
         print(f"  expected: {finding.expected}\n  actual:   {finding.actual}\n  reproduce: {finding.reproduce}")
     for note in notes:
         print(note)
+    if any(f.owner == "AFC-02" and f.path in (*SHELL, SOLVER_PIN, BINDING) for f in findings):
+        print("Check automatic companion qualification with python3 tools/companions/qualify.py")
     print(f"source guards: {len(findings)} mismatch(es), {sum(f.proven for f in findings)} proven refusal(s); "
           f"{'enforce' if args.enforce else 'observation'} mode; owner checks remain required")
     return 1 if args.enforce and any(f.proven for f in findings) else 0

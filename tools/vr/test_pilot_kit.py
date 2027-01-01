@@ -58,6 +58,31 @@ class PilotKitTests(unittest.TestCase):
         with patch.object(kit, "NOTICES", {self.sdk.name: sha256(b"test license").hexdigest()}):
             return kit.package(self.job, self.root, self.root, self.target)
 
+    def test_linux_payload_excludes_windows_files_and_preserves_execute_bits(self):
+        from tools.vr import linux_pilot
+        if not (kit.HERE / "pilot/openrc-vr.sh").stat().st_mode & 0o111:
+            self.skipTest("Needs POSIX file modes")
+        elf = b"\x7fELF\x02\x01" + bytes(12) + b"\x3e\x00"
+        exe = self.folder / linux_pilot.LINUX_EXE
+        exe.write_bytes(elf)
+        exe.chmod(0o700)
+        library = self.folder / linux_pilot.LIBRARY
+        library.write_bytes(b"wrong platform")
+        with self.assertRaisesRegex(ValueError, "ELF"):
+            linux_pilot.binaries(self.folder)
+        library.write_bytes(elf)
+        pins = linux_pilot.binaries(self.folder)
+        with patch.object(kit, "NOTICES", {self.sdk.name: sha256(b"test license").hexdigest()}):
+            build = kit.write_archive(self.root, self.root, self.target, self.pilot, self.folder, pins,
+                                      "gdscript_reference", linux=True)
+        self.assertEqual(build["executable"], exe.name)
+        with ZipFile(self.target) as archive:
+            legal_notices.verify_archive(archive, required=True)
+            self.assertFalse(any(n.endswith((".exe", ".dll", ".cmd")) for n in archive.namelist()))
+            for name in (exe.name, "openrc-vr.sh"):
+                self.assertTrue(archive.getinfo(name).external_attr >> 16 & 0o100)
+            self.assertIn(b"setup", archive.read("README-Linux.txt"))
+
     def test_private_archive_is_allowlisted_and_bound_to_the_tested_build(self):
         (self.folder / "private.log").write_text("private")
         (self.folder / "openxr_simulator.dll").touch()

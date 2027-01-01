@@ -260,6 +260,13 @@ static func tag_articulation(airplane: Dictionary) -> void:
 			var node: Variant = rig.get("nodes", {}).get(name)
 			if not spinning.has(node):
 				moving.append(node)
+	# The procedural P-51D rig rotates whole legs about pivots. Its door
+	# hinges already articulate by name. Leave wheel spin inside each leg.
+	var procedural: Dictionary = airplane.get("gear_rig", {})
+	if not procedural.is_empty():
+		for leg: Dictionary in procedural.mains.values():
+			moving.append(leg.pivot)
+		moving.append(procedural.tail)
 	for node: Variant in moving:
 		if node is Node3D and is_instance_valid(node):
 			(node as Node3D).set_meta(ARTICULATED_META, true)

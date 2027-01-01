@@ -105,6 +105,7 @@ func _run() -> void:
 	prefs.language = "en"
 	prefs.first_flight_hint_seen = true
 	prefs.start_choice = start_choice
+	_configure_visit(prefs)
 	if preferences_script.save_to(prefs_path, prefs) != OK:
 		_fail("Cannot write isolated probe settings")
 		return
@@ -269,7 +270,8 @@ func _run() -> void:
 		"cycles": samples,
 	}
 	report["shutdown"] = await _cleanup()
-	report.complete = report.shutdown.audio_released and report.shutdown.settings_removed and report.shutdown.preparation_drained
+	report.complete = report.shutdown.audio_released and report.shutdown.settings_removed \
+		and report.shutdown.preparation_drained and report.shutdown.get("issues", []).is_empty()
 	var file := FileAccess.open(output, FileAccess.WRITE)
 	if file == null:
 		_fail("Cannot create report")
@@ -281,6 +283,11 @@ func _run() -> void:
 		_fail("Probe cleanup incomplete: " + str(report.shutdown))
 		return
 	quit(0)
+
+
+## Paired capture probes can fix weather and lighting before Home selects its sky.
+func _configure_visit(_prefs: Dictionary) -> void:
+	pass
 
 
 ## Dwell is measured separately from click latency and included in Home-to-ready.

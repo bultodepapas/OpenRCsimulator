@@ -397,7 +397,30 @@ func _test_neutral_geometry_on_catalog_models() -> void:
 				and box.size.length() > 0.1
 		_check("%s produces one finite merged neutral silhouette" % id, valid_geometry,
 			"triangles=%s bounds=%s" % [shape.get("triangles", 0), shape.get("bounds", AABB())])
+		if id == AirplaneBuilder.P51_ID:
+			_test_gear_parts(airplane)
 		model.free()
+
+
+func _test_gear_parts(airplane: Dictionary) -> void:
+	Projected.tag_articulation(airplane)
+	var entries := Projected.mesh_entries(airplane.root)
+	var missing := ["wheel_left_tire", "wheel_right_tire", "wheel_tail_tire",
+		"main_strut_left", "main_strut_right", "tail_strut", "gear_door_left", "gear_door_right"]
+	for entry in entries:
+		missing.erase(String(entry.instance.name))
+	_check("P-51D shadow includes the tyres, struts and outer doors", missing.is_empty(), str(missing))
+	var builder: Script = airplane._model_builder
+	for extension in [0.0, 0.5, 1.0]:
+		builder.call("set_gear", airplane, extension)
+		var stale := PackedStringArray()
+		for entry in entries:
+			var drawn: Transform3D = airplane.root.global_transform * entry.to_model
+			if entry.part != null:
+				drawn = entry.part.global_transform * entry.to_part
+			if not _near_transform(drawn, entry.instance.global_transform):
+				stale.append(entry.instance.name)
+		_check("P-51D shadow follows retracts at %.1f extension" % extension, stale.is_empty(), str(stale))
 
 
 func _test_binding_lifecycle_and_hidden_updates() -> void:

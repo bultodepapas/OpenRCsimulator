@@ -8,7 +8,9 @@ const Takeoff := preload("res://scenery/takeoff_pilot.gd")
 const InputAdapter := preload("../sustained_input.gd")
 const RunwayCircuit := preload("runway_circuit.gd")
 const ClubPass := preload("club_pass.gd")
-const PHASES := ["club_pass", "takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop"]
+const Workout := preload("workout.gd")
+const PHASES := ["club_pass", "takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop",
+	"full_throttle", "high_climb", "stunts"]
 const STIK := "jensen-das-ugly-stik-60"
 const PROFILE := "experimental-god-stik-v1"
 
@@ -50,6 +52,7 @@ var minimum_runway_margin := 1.0e30
 var menu_release_pending := false
 var runway_circuit: RefCounted
 var club: ClubPass
+var workout: Workout
 
 
 func release_for_menu() -> void:
@@ -121,6 +124,9 @@ func begin_phase(name_value: String) -> Dictionary:
 		var accepted: Dictionary = runway_circuit.configure(runway, target_speed)
 		if not accepted.get("ok", false): return accepted
 	elif name_value == "approach": approach_stage = 0
+	elif name_value in Workout.PHASES:
+		workout = Workout.new()
+		workout.start(name_value, state, euler[0], target_speed, float(config.get("sample_s", 10)))
 	return {ok = true, profile = ClubPass.PROFILE if club != null else PROFILE, experimental = true}
 
 
@@ -219,6 +225,14 @@ func _update(dt: float) -> void:
 		if observed.failed:
 			failed = true
 			reason = str(observed.reason)
+	elif phase in Workout.PHASES:
+		var guide := func(to_heading: float, to_agl: float, to_speed: float) -> Dictionary:
+			return _guidance(state, euler, velocity, wind, speed, to_heading, to_agl, to_speed, agl)
+		packet = workout.step(guide, state, euler, agl, speed, dt)
+		done = workout.done
+		if not workout.reason.is_empty():
+			failed = true
+			reason = workout.reason
 	elif phase == "roll":
 		rotation += state[10] * dt
 		packet = _guidance(state, euler, velocity, wind, speed, target_heading, maxf(target_agl, 75.0), target_speed * 1.1, agl)
@@ -317,6 +331,7 @@ func _update(dt: float) -> void:
 		telemetry.club = club.receipt()
 	if phase == "runway_circuit" and runway_circuit != null:
 		telemetry.runway_circuit = runway_circuit.receipt()
+	if phase in Workout.PHASES: telemetry.workout = workout.receipt()
 
 
 func _guidance(s: PackedFloat64Array, euler: PackedFloat64Array, velocity: PackedFloat64Array, wind: PackedFloat64Array, speed: float, heading: float, agl_target: float, speed_target: float, agl: float, approach := false) -> Dictionary:

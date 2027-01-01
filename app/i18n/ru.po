@@ -14749,6 +14749,18 @@ msgstr "Мы выбрали облегчённые настройки графи
 msgid "Tree detail"
 msgstr "Детализация деревьев"
 
+msgid "3D runway grass (experimental)"
+msgstr "3D-трава на полосе (эксп.)"
+
+msgid "Experimental for high-end PCs. Blades bend under the propeller and wheels below one metre at Club. Requires Ultra ground, Forward+ and the Ugly Stik or Extra 300S."
+msgstr "Экспериментальная функция для мощных ПК. На поле клуба при высоте менее метра поток от винта и колёса приминают траву. Требуются детализация земли «Ультра», Forward+ и модель Ugly Stik или Extra 300S."
+
+msgid "Vehicle dirt and tracks"
+msgstr "Грязь и следы шин"
+
+msgid "Adjust dirt, tire tracks and splashes on RC cars. This does not affect handling."
+msgstr "Настройте отображение грязи, следов шин и брызг от радиоуправляемых машин. На управляемость это не влияет."
+
 msgid "Ground detail"
 msgstr "Детализация поверхности"
 

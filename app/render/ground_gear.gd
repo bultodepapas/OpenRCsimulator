@@ -7,8 +7,12 @@ const Retraction := preload("res://aircraft/retractable_model.gd")
 const NightKit := preload("res://render/world/aircraft_lights.gd")
 const Cadence := preload("res://render/presentation_cadence.gd")
 const GroundAudioModel := preload("res://audio/ground_audio_model.gd")
+const Detail := preload("res://render/field_detail_preferences.gd")
 
 var _session: Node
+var _grass_field: Node3D
+var _grass_camera: Camera3D
+var _grass: Node3D
 var _airplane: Dictionary
 var _rest: Dictionary = {}
 var _angles: Dictionary = {}
@@ -40,6 +44,35 @@ static func attach(airplane: Dictionary, session: Node) -> Node:
 	airplane.root.add_child(observer)
 	session.sim.stepped.connect(observer._stepped)
 	return observer
+
+
+## Club only. The parent flight poses the model and camera before this child poses the wheels.
+func bind_runway_grass(field: Node3D, camera: Camera3D) -> void:
+	_grass_field = field
+	_grass_camera = camera
+	add_to_group(Detail.GRASS_HOSTS)
+	refresh_runway_grass()
+
+
+func refresh_runway_grass() -> void:
+	if not Detail.interactive_grass:
+		_release_grass()
+	elif not is_instance_valid(_grass) and is_instance_valid(_grass_field) and is_instance_valid(_grass_camera):
+		_grass = load("res://render/runway_grass.gd").install(_grass_field, _grass_camera,
+			_airplane.gear, _session.rc_track_context(), _airplane.propeller,
+			0.5 * float(_session.aircraft.model.propulsion.diameter))
+		if _grass != null:
+			_session.resetting.connect(_grass.sleep)
+
+
+func _release_grass() -> void:
+	if is_instance_valid(_grass):
+		_grass.free()
+	_grass = null
+
+
+func _exit_tree() -> void:
+	_release_grass()
 
 
 static func _key(name: String) -> String:
@@ -111,12 +144,18 @@ func _process(_dt: float) -> void:
 ## Offline comparisons can sample an accepted endpoint without changing the session pause state.
 func present_at(fraction: float) -> void:
 	if not is_instance_valid(_session) or _session.sim == null:
+		if is_instance_valid(_grass):
+			_grass.sleep()
 		return
 	if _cadence.take(_session.sim.tick):
 		_advance_wheels(_session.sim.tick)
 	if not _session.aircraft.get("ok", false):
+		if is_instance_valid(_grass):
+			_grass.sleep()
 		return
 	if _session.wheel_count() == 0:
+		if is_instance_valid(_grass):
+			_grass.sleep()
 		# Wheel-free aircraft still have moving light hosts. Zero wheel states also
 		# includes aircraft with legacy or retractable gear, so preserve a known
 		# gear extension and keep genuinely gearless gates closed.
@@ -194,3 +233,11 @@ func present_at(fraction: float) -> void:
 	var model: Node3D = _airplane.get("root")
 	if model != null and model.has_node("NightKit"):
 		NightKit.update_dynamic(model.get_node("NightKit"), model, extension if retractable else 1.0)
+	if is_instance_valid(_grass):
+		if clear or not _session.crash.is_empty() or not _session.sim.fault_reason.is_empty():
+			_grass.sleep()
+		else:
+			# Read displayed shaft geometry after _render_pose. A broken prop
+			# cannot cut leaves even while the accepted rotor speed decays.
+			var rpm := float(_session.sim.aux[_session.AUX_RPM]) if _session.prop_strike.is_empty() else 0.0
+			_grass.present(compression, rpm)

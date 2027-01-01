@@ -17,7 +17,7 @@ TIMING = "spotter-timing"
 EYE_SIZE = (1344, 1512)
 PROBE = "tools/vr/probe_edition_pack.gd"
 SCRIPTS = [PROBE, "app/tests/probe_vr_runtime.gd", "app/tests/vr_eye_capture.gd",
-           "app/tests/vr_flight_observations.gd", "app/tests/test_vr_flight.gd"]
+           "app/tests/vr_flight_observations.gd", "app/app_state/vr_flight_timing.gd", "app/tests/test_vr_flight.gd"]
 
 
 def command(exe: Path, folder: Path) -> list[str]:

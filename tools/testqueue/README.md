@@ -217,8 +217,8 @@ Every session command, including reads and stop, needs the handle. A bridge port
 Submit a preset directly from a frozen snapshot. The output directory must be new, outside the checkout, and its parent must exist:
 
 ```powershell
-python tools/testqueue/testctl.py snapshot --out D:/OpenRC-queue-inputs/check-001 --imports
-python tools/testqueue/testctl.py submit --preset checked --owner physics-agent --snapshot D:/OpenRC-queue-inputs/check-001 --options '{"script":"res://tests/test_simulation.gd","require":["0 failed"],"timeout":90}'
+python tools/testqueue/testctl.py snapshot --out D:/OpenRC/queue-inputs/check-001 --imports
+python tools/testqueue/testctl.py submit --preset checked --owner physics-agent --snapshot D:/OpenRC/queue-inputs/check-001 --options '{"script":"res://tests/test_simulation.gd","require":["0 failed"],"timeout":90}'
 python tools/testqueue/testctl.py status <job> --json
 python tools/testqueue/testctl.py wait <job> --timeout 600
 python tools/testqueue/testctl.py result <job> --json
@@ -266,7 +266,7 @@ The [Windows VR simulator](../vr/README.md#managed-windows-simulator) uses exclu
 For a studio still of one aircraft:
 
 ```powershell
-python tools/testqueue/testctl.py submit --preset aircraft-screenshot --owner aircraft-agent --snapshot D:/OpenRC-queue-inputs/check-001 --options '{"aircraft":"jensen-das-ugly-stik-60","timeout":300}'
+python tools/testqueue/testctl.py submit --preset aircraft-screenshot --owner aircraft-agent --snapshot D:/OpenRC/queue-inputs/check-001 --options '{"aircraft":"jensen-das-ugly-stik-60","timeout":300}'
 ```
 
 It passes only when the 1920×1080 PNG and its manifest match the aircraft, commit and capture tool. The snapshot's studio tools must match the running worker; update the worker while idle before you use a newer adapter. The image shows model presentation, not flight or frame rate.

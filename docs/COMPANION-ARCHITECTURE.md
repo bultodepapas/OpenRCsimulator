@@ -8,9 +8,12 @@ Aircraft profile v2 binds a versioned behavior manifest of sixteen selected sour
 files, including admission, launch/status integration, observation, static checks
 and seed allocation. Its UTF-8 source hashes normalize CRLF to LF and reject bare CR; the pre-existing
 raw pilot/base gates retain their exact-byte rules. User presentation settings and
-unlisted render/audio assets do not invalidate this manifest. A change anywhere in
-a listed mixed-purpose file requires review and renewal. This is an explicit
-dependency set, not complete semantic closure or a security boundary. Admission
+unlisted render/audio assets do not invalidate this manifest. A build may supply
+an [automatically verified binding](../tools/companions/README.md#automatic-qualification)
+for the exact Main, AppRoot and solver hashes. The loader checks its profile hash
+and records the binding digest alongside the original profile and manifest
+digests. All other source pins remain fixed. This explicit dependency set offers
+bounded compatibility checks and assumes trusted build inputs. Admission
 assumes source files remain stable in the running process. Compiled exports without
 the required readable sources remain outside qualification.
 

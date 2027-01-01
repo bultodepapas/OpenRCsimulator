@@ -3,7 +3,6 @@ extends SceneTree
 
 const Main := preload("res://main.gd")
 const Config := preload("res://ai/companions/config.gd")
-const Profiles := preload("res://ai/companions/profile_loader.gd")
 const SceneryDamage := preload("res://sim/scenery_damage.gd")
 
 class TestFlight extends Main:
@@ -14,7 +13,6 @@ var _checks := 0
 var _failures := 0
 
 func _initialize() -> void:
-	Profiles.accept_current_solver_for_tests()
 	_run.call_deferred()
 
 func _check(label: String, valid: bool) -> void:

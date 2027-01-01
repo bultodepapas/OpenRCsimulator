@@ -26,6 +26,7 @@ func make_activity(effects: bool):
 
 func _run() -> void:
 	TranslationServer.set_locale("es")
+	Activity.FieldDetail.vehicle_dirt = "medium"
 	var scene = make_activity(true)
 	var reference = make_activity(false)
 	check(scene.startup_error.is_empty() and reference.startup_error.is_empty(), "both production-airfield activities start")
@@ -95,13 +96,13 @@ func _run() -> void:
 		equal = equal and scene.session.damage_snapshot().to_byte_array() == reference.session.damage_snapshot().to_byte_array()
 	check(equal and scene.session.tick == 360 and reference.session.tick == 360,
 		"render effects preserve every physical and damage state byte over 360 ticks")
-	var before: Dictionary = scene._effects.diagnostic_snapshot()
-	check(peak_dust > 0 and before.grime_amount > 0.0, "accepted dirt drive emits dust and collects grime")
+	var before: PackedFloat64Array = scene._dirt.transport.stocks.duplicate()
+	check(peak_dust > 0 and before[Activity.SurfaceInteraction.Transport.FINE_DUST] > 0.0 and scene._dirt._bound, "accepted dirt drive emits dust and collects grime")
 	scene.open_garage()
 	var state_before: PackedByteArray = scene.session.state_snapshot().to_byte_array()
 	for i in 10: scene._process(0.1)
 	var paused: Dictionary = scene._effects.diagnostic_snapshot()
-	check(paused.dust_active_wheels == 0 and paused.grime_amount == before.grime_amount, "garage freezes dust and grime")
+	check(paused.dust_active_wheels == 0 and scene._dirt.transport.stocks == before, "garage freezes dust and grime")
 	check(scene.session.state_snapshot().to_byte_array() == state_before, "paused render never advances physics")
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_L
@@ -130,8 +131,18 @@ func _run() -> void:
 	scene.handle_action("recover")
 	scene._process(0.0)
 	check(scene.session.damage_visual_state().stage == "intact" and not scene.dashboard.condition_status.visible
-		and scene._effects.diagnostic_snapshot().grime_amount == 0.0 and not scene.session.run_valid,
-		"R repairs, cleans and marks the run assisted")
+		and scene._dirt.transport.stocks == before and not scene.session.run_valid,
+		"R repairs and marks the run assisted without washing the vehicle")
+	for tier in ["low", "high"]:
+		Activity.FieldDetail.vehicle_dirt = tier
+		scene._process(0.0)
+		check(scene._dirt.transport.stocks == before, "detail preserves deposits")
+	scene.handle_action("clean")
+	check(not scene._dirt._bound and scene._dirt.transport.stocks.count(0.0) == before.size(), "clean removes deposits")
+	Activity.FieldDetail.vehicle_dirt = "off"
+	scene._process(0.0)
+	check(scene._dirt == null and scene._effects._emitters.is_empty() and scene._wet_effects._water_multimesh == null
+		and scene._effects.headlights_enabled, "Off releases dirt resources and leaves lamps operational")
 	check(scene.session.restore_checkpoint(checkpoint), "damaged checkpoint restores")
 	scene._after_reset()
 	scene._process(0.0)

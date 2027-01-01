@@ -2,6 +2,8 @@
 ## Input telemetry is treated as an accepted read-only snapshot.
 extends Node3D
 
+signal mud_landed(point: Vector3, velocity: Vector3, radius: float)
+
 const CORNERS := ["FL", "FR", "RL", "RR"]
 const Splash := preload("res://audio/car_splash.gd")
 const SPLASH_ONE := Splash.ONE
@@ -12,9 +14,44 @@ const DROP_BUDGET_PER_KIND := DROPS_PER_WHEEL * 4
 const RING_COUNT_PER_WHEEL := 2
 const MAX_FRAME_DELTA_S := 0.1
 const DROP_LIFETIME_S := 0.62
+const SPRAY_BUDGET := [0, 24, 64, 128]
+const RIPPLE_LIFETIME_S := 0.40
+
+
+class Drop:
+	var born := -INF
+	var origin := Vector3.ZERO
+	var velocity := Vector3.ZERO
+	var floor_y := 0.0
+	var size := 0.0
+	var opacity := 0.0
+
+
+class Spray:
+	var drops: Array[Drop] = []
+	var until_next := PackedFloat64Array([0, 0, 0, 0])
+	var serial := 0
+
+	func resize(capacity: int) -> void:
+		var old_size := drops.size()
+		drops.resize(capacity)
+		for i in range(old_size, capacity):
+			drops[i] = Drop.new()
+
+	func reset() -> void:
+		for drop in drops:
+			drop.born = -INF
+		until_next.fill(0.0)
+		serial = 0
 
 var audio_enabled := true
+## Standalone callers retain the original wheel-relative pools until opted in.
+var quality := -1
 
+var _water_flight: Spray
+var _mud_flight: Spray
+var _ripple_birth := PackedFloat64Array()
+var _ripple_amplitude := PackedFloat32Array()
 var _prepared := false
 var _paused := false
 var _pools_clear := true
@@ -62,9 +99,41 @@ func prepare(visual: Dictionary, scene_parent: Node = null) -> bool:
 		_wheel_radii.append(float(visual.get("contact_radius_m", radius)))
 	if scene_parent != null and get_parent() == null:
 		scene_parent.add_child(self)
-	_build_pools()
+	_audio_player = Splash.new()
+	add_child(_audio_player)
+	quality = clampi(quality, -1, 3)
+	if quality != 0:
+		_build_pools()
 	_prepared = true
 	return true
+
+
+## Changing detail must preserve the lens response and the splash voice's entry latch.
+func set_quality(level: int) -> void:
+	level = clampi(level, 0, 3)
+	if level == quality:
+		return
+	quality = level
+	if not _prepared:
+		return
+	if quality == 0:
+		_water_droplets.free()
+		_mud_droplets.free()
+		_water_multimesh = null
+		_mud_multimesh = null
+		_water_flight = null
+		_mud_flight = null
+		for ring in _rings:
+			ring.free()
+		_rings.clear()
+		_ring_materials.clear()
+		_ripple_birth.clear()
+		_ripple_amplitude.clear()
+	elif _water_multimesh == null:
+		_build_pools()
+	else:
+		_resize_spray()
+		_draw_spray()
 
 
 ## Animate only from the accepted environment/wheel snapshot and motion telemetry.
@@ -89,7 +158,18 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 	# A dry sample still releases the splash latch and advances its cooldown.
 	if audio_enabled:
 		_audio_player.update_entry(safe_dt, telemetry, _vehicle_root.global_position)
-	if parsed.dry:
+	var thrown: Variant = telemetry.get("wheel_throw")
+	var spin: Variant = telemetry.get("wheel_spin_rad_s")
+	var forward: Variant = telemetry.get("forward_speed_m_per_s", parsed.speed_m_per_s)
+	var throwing := false
+	if quality > 0:
+		if not _finite_number(forward) or not _valid_channel(spin) or not _valid_channel(thrown):
+			_clear_activity()
+			return
+		if thrown != null:
+			for amount: float in thrown:
+				throwing = throwing or amount > 0.0
+	if parsed.dry and not throwing and (quality <= 0 or _pools_clear):
 		_clear_activity()
 		return
 	_pools_clear = false
@@ -100,7 +180,8 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 	var body_submersion := float(environment.body_submersion)
 	var water_depth := float(environment.water_depth_m)
 	var motion := clampf((speed - 0.25) / 3.8, 0.0, 1.0) * 0.58
-	_update_pool_bounds()
+	if quality < 0:
+		_update_pool_bounds()
 	_water_active_wheels = 0
 	_mud_active_wheels = 0
 	_water_instance_cursor = 0
@@ -128,7 +209,8 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 		var exposed_fraction := 1.0 - smoothstep(0.84, 0.98, submersion)
 		var wet_fill := maxf(submersion, clampf(local_depth / maxf(radius * 2.0, 0.02), 0.0, 1.0))
 		var water_level := movement * wet_fill * exposed_fraction
-		if not water_surface_intersects_tire or body_submersion >= 0.99:
+		var at_waterline := water_surface_intersects_tire and body_submersion < 0.99
+		if not at_waterline:
 			water_level = 0.0
 		var mud_submersion := maxf(body_submersion, submersion)
 		var mud_exposure := 1.0 - smoothstep(0.45, 0.82, mud_submersion)
@@ -139,12 +221,32 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 			_water_active_wheels += 1
 		if _mud_activity[wheel_index] > 0.035:
 			_mud_active_wheels += 1
+		if quality >= 0:
+			if quality > 0 and safe_dt > 0.0:
+				var rim_speed := float(forward) if spin == null else float(spin[wheel_index]) * radius
+				if _belt_speed.size() == 2:
+					rim_speed = _belt_speed[wheel_index % 2]
+				var spray := 0.0
+				if at_waterline and submersion > 0.0 and local_depth > 0.0:
+					# A spinning, unloaded wheel can paddle with zero reported ground slip.
+					var paddle := smoothstep(0.2, 6.0, absf(rim_speed))
+					spray = maxf(movement, paddle) * wet_fill * exposed_fraction
+				var clods := mud_level if thrown == null else clampf(thrown[wheel_index], 0, 1) * mud_exposure
+				_emit_spray(wheel_index, safe_dt, wheel_position, radius, surface_y,
+					rim_speed, forward, spray, clods)
+			continue
 		# Keep the measured activity for the lens even below the drop threshold.
 		if _water_activity[wheel_index] <= 0.02 and _mud_activity[wheel_index] <= 0.02:
 			_hide_wheel_pool(wheel_index)
 			continue
 		_sync_wheel_pool(wheel_index, wheel_position, radius, surface_y, water_depth,
 			_water_activity[wheel_index], _mud_activity[wheel_index])
+	if quality == 0:
+		return
+	if quality > 0:
+		if not _draw_spray() and parsed.dry and not throwing:
+			_clear_activity()
+		return
 	_water_droplets.global_transform = Transform3D.IDENTITY
 	_mud_droplets.global_transform = Transform3D.IDENTITY
 	_water_multimesh.visible_instance_count = _water_instance_cursor
@@ -226,10 +328,10 @@ func _build_pools() -> void:
 			_rings.append(ring)
 			_ring_materials.append(material)
 
-	_audio_player = Splash.new()
-	add_child(_audio_player)
-	_update_pool_bounds()
-	_clear_activity()
+	if quality > 0:
+		_resize_spray()
+	else:
+		_update_pool_bounds()
 
 
 func _new_droplet_pool(mesh: Mesh) -> MultiMesh:
@@ -237,7 +339,8 @@ func _new_droplet_pool(mesh: Mesh) -> MultiMesh:
 	pool.transform_format = MultiMesh.TRANSFORM_3D
 	pool.use_colors = true
 	pool.mesh = mesh
-	pool.instance_count = DROP_BUDGET_PER_KIND
+	if quality < 0:
+		pool.instance_count = DROP_BUDGET_PER_KIND
 	pool.visible_instance_count = 0
 	return pool
 
@@ -283,6 +386,131 @@ func _make_ring_mesh() -> ArrayMesh:
 	var ring := ArrayMesh.new()
 	ring.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return ring
+
+
+func _resize_spray() -> void:
+	if _water_flight == null:
+		_water_flight = Spray.new()
+		_mud_flight = Spray.new()
+		_ripple_birth.resize(_rings.size())
+		_ripple_birth.fill(-INF)
+		_ripple_amplitude.resize(_rings.size())
+	var budget: int = SPRAY_BUDGET[quality]
+	_water_flight.resize(budget)
+	_mud_flight.resize(budget)
+	for pool: MultiMesh in [_water_multimesh, _mud_multimesh]:
+		pool.visible_instance_count = 0
+		pool.instance_count = budget
+	_water_droplets.global_transform = Transform3D.IDENTITY
+	_mud_droplets.global_transform = Transform3D.IDENTITY
+
+
+func _emit_spray(i: int, dt: float, hub: Vector3, radius: float, surface_y: float,
+		rim_speed: float, forward: float, water: float, mud: float) -> void:
+	var body := _vehicle_root.global_basis.orthonormalized()
+	var carrier := -body.z * forward
+	var axle := _wheel_nodes[i].global_basis.x.normalized()
+	if _belt_speed.size() == 2 or absf(axle.dot(body.x)) < 0.25:
+		axle = body.x
+	elif axle.dot(body.x) < 0:
+		axle = -axle
+	var rear := axle.cross(Vector3.UP).normalized()
+	var side := axle * (-1.0 if i % 2 == 0 else 1.0)
+	_emit_fan(_water_flight, i, dt, water, hub, radius, surface_y, carrier, rear, side, rim_speed)
+	_emit_fan(_mud_flight, i, dt, mud, hub, radius, hub.y - radius, carrier, rear, side, rim_speed)
+	if water > 0.035:
+		var first := i * RING_COUNT_PER_WHEEL
+		var last := first + 1
+		if _clock_s - maxf(_ripple_birth[first], _ripple_birth[last]) >= RIPPLE_LIFETIME_S * 0.5:
+			var oldest := first if _ripple_birth[first] <= _ripple_birth[last] else last
+			_ripple_birth[oldest] = _clock_s
+			_ripple_amplitude[oldest] = water
+			_rings[oldest].global_position = Vector3(hub.x, surface_y + 0.008, hub.z)
+
+
+## Fixed pool, independent emission clocks per wheel. Rewind the hub for drops
+## born between render samples, then integrate in world space after release.
+func _emit_fan(batch: Spray, i: int, dt: float, amount: float, hub: Vector3, radius: float,
+		floor_y: float, carrier: Vector3, rear: Vector3, side: Vector3, rim_speed: float) -> void:
+	if amount < 0.001:
+		batch.until_next[i] = 0.0
+		return
+	var water := batch == _water_flight
+	var strength := sqrt(amount)
+	var interval := 1.0 / (batch.drops.size() * 0.9 * strength)
+	var age := dt - batch.until_next[i]
+	while age > 0:
+		var drop := batch.drops[batch.serial % batch.drops.size()]
+		var variation := fposmod(0.618034 * batch.serial + 0.17 * i, 1.0)
+		var angle := 0.28 + 0.62 * variation
+		# Positive spin rolls forward (-Z), so tread leaves the patch towards +Z.
+		drop.born = _clock_s - age
+		drop.floor_y = floor_y
+		drop.origin = hub - carrier * age + rear * (signf(rim_speed) * sin(angle) * radius)
+		drop.origin.y = (floor_y if water else hub.y - radius * cos(angle)) + 0.006
+		var fling := clampf(rim_speed, -12.0, 12.0)
+		var spread := (0.35 + variation) * strength
+		var lift := absf(fling) * sin(angle)
+		if water:
+			# Bow splash also occurs when the tire is sliding with locked brakes.
+			lift = lift * 0.6 + 0.16 * carrier.length()
+			spread *= 1.9
+		drop.velocity = carrier + rear * (fling * cos(angle)) + side * spread
+		drop.velocity.y = minf(3.0, lift)
+		drop.size = radius * (0.045 + 0.07 * (1.0 - variation)) * (1.0 if water else 1.25)
+		drop.opacity = 0.45 + 0.55 * strength
+		batch.serial += 1
+		age -= interval
+	batch.until_next[i] = -age
+
+
+func _draw_spray() -> bool:
+	var water := _draw_flight(_water_flight, _water_droplets)
+	var mud := _draw_flight(_mud_flight, _mud_droplets)
+	var active := water or mud
+	for i in _rings.size():
+		var phase := (_clock_s - _ripple_birth[i]) / RIPPLE_LIFETIME_S
+		var ring := _rings[i]
+		ring.visible = phase < 1.0
+		if ring.visible:
+			active = true
+			var radius := _wheel_radii[i / RING_COUNT_PER_WHEEL] + 0.24 * phase
+			ring.scale = Vector3(radius, 1.0, radius)
+			var alpha := _ripple_amplitude[i] * 0.65 * (1.0 - phase)
+			_ring_materials[i].albedo_color = Color(0.35, 0.68, 0.72, alpha)
+	return active
+
+
+func _draw_flight(batch: Spray, node: MultiMeshInstance3D) -> bool:
+	var count := 0
+	var bounds := AABB()
+	var stretch := 1.6 if batch == _water_flight else 1.0
+	for drop in batch.drops:
+		var age := _clock_s - drop.born
+		if age >= DROP_LIFETIME_S:
+			continue
+		var point := drop.origin + drop.velocity * age + Vector3.DOWN * (4.905 * age * age)
+		if point.y <= drop.floor_y:
+			if batch == _mud_flight and quality >= 2:
+				# Solve the crossing within the render interval, once per clod.
+				var height := maxf(0.0, drop.origin.y - drop.floor_y)
+				var vy := drop.velocity.y
+				var impact := (vy + sqrt(vy * vy + 19.62 * height)) / 9.81
+				var hit := drop.origin + drop.velocity * impact
+				hit.y = drop.floor_y
+				mud_landed.emit(hit, drop.velocity + Vector3.DOWN * (9.81 * impact), drop.size)
+			drop.born = -INF
+			continue
+		bounds = AABB(point, Vector3.ZERO) if count == 0 else bounds.expand(point)
+		var shape := Basis.from_scale(Vector3(1.0, stretch, 1.0) * drop.size)
+		node.multimesh.set_instance_transform(count, Transform3D(shape, point))
+		var alpha := drop.opacity * (1.0 - age / DROP_LIFETIME_S)
+		node.multimesh.set_instance_color(count, Color(1.0, 1.0, 1.0, alpha))
+		count += 1
+	if count > 0:
+		node.custom_aabb = bounds.grow(0.04)
+	node.multimesh.visible_instance_count = count
+	return count > 0
 
 
 func _sync_wheel_pool(wheel_index: int, wheel_position: Vector3, radius: float,
@@ -360,6 +588,10 @@ func _clear_activity() -> void:
 	_mud_active_wheels = 0
 	_water_instance_cursor = 0
 	_mud_instance_cursor = 0
+	if _water_flight != null:
+		_water_flight.reset()
+		_mud_flight.reset()
+		_ripple_birth.fill(-INF)
 	if _water_multimesh != null:
 		_water_multimesh.visible_instance_count = 0
 	if _mud_multimesh != null:
@@ -384,6 +616,8 @@ func _update_pool_bounds() -> void:
 
 
 func _hide_wheel_pool(wheel_index: int) -> void:
+	if quality >= 0:
+		return
 	for ring_index: int in RING_COUNT_PER_WHEEL:
 		var index := wheel_index * RING_COUNT_PER_WHEEL + ring_index
 		_rings[index].visible = false
@@ -435,6 +669,17 @@ func _read_render_inputs(telemetry: Dictionary) -> Dictionary:
 			return {}
 	return {"ok": true, "dry": dry, "environment": environment, "contacts": contacts_value,
 		"slips": slips_value, "speed_m_per_s": float(speed_value)}
+
+
+static func _valid_channel(values: Variant) -> bool:
+	if values == null:
+		return true
+	if not values is PackedFloat64Array or values.size() != 4:
+		return false
+	for value: float in values:
+		if not is_finite(value):
+			return false
+	return true
 
 
 static func _finite_number(value: Variant) -> bool:

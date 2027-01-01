@@ -13538,6 +13538,18 @@ msgstr "Hemos elegido ajustes gráficos más ligeros para tu GPU para que el sim
 msgid "Tree detail"
 msgstr "Detalle de los árboles"
 
+msgid "3D runway grass (experimental)"
+msgstr "Césped 3D en pista (experimental)"
+
+msgid "Experimental for high-end PCs. Blades bend under the propeller and wheels below one metre at Club. Requires Ultra ground, Forward+ and the Ugly Stik or Extra 300S."
+msgstr "Experimental para PC de gama alta. En el Club, la hélice y las ruedas doblan el césped por debajo de un metro. Requiere detalle del suelo Ultra, Forward+ y el Ugly Stik o el Extra 300S."
+
+msgid "Vehicle dirt and tracks"
+msgstr "Suciedad y huellas de vehículos"
+
+msgid "Adjust dirt, tire tracks and splashes on RC cars. This does not affect handling."
+msgstr "Ajusta la suciedad, las huellas de los neumáticos y las salpicaduras de los coches RC. No afecta a la conducción."
+
 msgid "Ground detail"
 msgstr "Detalle del terreno"
 

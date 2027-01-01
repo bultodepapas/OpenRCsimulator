@@ -9,12 +9,15 @@ uniform vec3 steel : source_color = vec3(0.26, 0.305, 0.32);
 uniform vec3 amber : source_color = vec3(0.98, 0.56, 0.095);
 uniform vec3 chalk : source_color = vec3(0.92, 0.85, 0.67);
 uniform vec3 clay : source_color = vec3(0.57, 0.32, 0.18);
+#include "res://render/wheel_impressions.gdshaderinc"
+varying vec2 deck_xz;
 varying vec3 local;
 varying flat vec3 face;
 varying flat vec3 part;
 
 void vertex() {
 	local = VERTEX;
+	deck_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	face = NORMAL;
 	part = COLOR.rgb;
 }
@@ -51,6 +54,9 @@ void fragment() {
 		float bolt = 1.0 - smoothstep(0.008, 0.013 + pixel.x, fixing);
 		ALBEDO = mix(boards * (1.0 - 0.69 * seam * fine), steel, bolt * fine);
 		ROUGHNESS = 0.83 - 0.1 * track;
+		if (wheel_region.z > 0.0) {
+			wheel_finish(deck_xz, dFdx(deck_xz), dFdy(deck_xz), mat3(VIEW_MATRIX), OUTPUT_IS_SRGB, ALBEDO, NORMAL, ROUGHNESS);
+		}
 	} else {
 		// The Blender tags distinguish the inset web, galvanised diagonals,
 		// flanges and striped rubber cap. Keep the underside in soft shade.

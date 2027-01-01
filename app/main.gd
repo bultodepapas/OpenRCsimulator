@@ -467,6 +467,7 @@ var overlay_settings: Variant = {}
 var camera_preferences: Dictionary = {}
 var startup_error: String = ""
 var _airplane: Dictionary
+var _retractable_gear_motion: GroundGear
 var _held_linkage_pose: Array = []
 var _held_root_inputs: Array = []
 var _held_root_transform := Transform3D.IDENTITY
@@ -1388,7 +1389,12 @@ func _prepare_flight() -> void:
 		add_child(vr_view)
 		_camera = vr_view.camera
 	_sync_radio_flap_detents()
-	GroundGear.attach(_airplane, session)
+	var gear_motion := _attach_ground_gear(args.has("capture"))
+	if not vr_pilot and not _scripted and _visual_pose.is_empty() and workshop_trial.is_empty() \
+			and donor_visual.is_empty() and field_path == FieldLoader.DEFAULT_PATH and landscape_id == Landscapes.DEFAULT_ID \
+			and aircraft_id in [AirplaneBuilder.STIK_ID, AirplaneBuilder.EXTRA_ID] and is_instance_valid(_field_node) \
+			and RenderingServer.get_current_rendering_method() == "forward_plus":
+		gear_motion.bind_runway_grass(_field_node, _camera)
 	TimberVisualMotion.attach(_airplane, session)
 	# VQ-05: speed-driven propeller blur beside the model (never inside it); it only reads sim.aux[0] each frame.
 	PropellerBlur.attach(_airplane, session, self)
@@ -4360,6 +4366,16 @@ func _present_controls(c: Dictionary, held_stik: bool) -> void:
 	AirplaneBuilder.present_controls(_airplane, rotations, throttle, held_stik, _held_linkage_pose)
 
 
+func _attach_ground_gear(capture: bool) -> GroundGear:
+	var motion := GroundGear.attach(_airplane, session) as GroundGear
+	# Child processing runs after the flight has sampled the shadow. Present
+	# live retracts with the other controls instead. Captures own their poses.
+	_retractable_gear_motion = motion if not capture and session.gear_is_retractable() else null
+	if _retractable_gear_motion != null:
+		motion.set_process(false)
+	return motion
+
+
 ## SA-03: tag the nodes this aircraft moves, then bind, so the projected cue follows hinges, folds, mechanisms
 ## and gear retraction instead of keeping the bind-time pose.
 func _bind_aircraft_shadow() -> void:
@@ -4540,6 +4556,8 @@ func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, live_frame
 	elif _vr_spotter != null:
 		_vr_spotter.update(_camera, pose.pos, _extent.x, _airplane.root,
 			not session.sim.paused and session.crash.is_empty() and _airplane.root.visible)
+	if is_instance_valid(_retractable_gear_motion):
+		_retractable_gear_motion.present_at(Engine.get_physics_interpolation_fraction())
 	_update_aircraft_shadow(pose, snapshot_lighting)
 
 

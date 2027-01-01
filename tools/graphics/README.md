@@ -131,7 +131,7 @@ and supplies the temporary `OPENRC_GRAPHICS_PROFILE` environment value:
 python tools/graphics/launch.py --profile high
 python tools/graphics/launch.py --profile standard
 python tools/graphics/launch.py --profile high --resolution 1920x1080 -- --quick-flight
-python tools/graphics/launch.py --profile high --executable 'D:/path/OpenRC Simulator.exe'
+python tools/graphics/launch.py --profile high --executable 'D:/OpenRC/path/OpenRC Simulator.exe'
 python tools/graphics/launch.py --profile high --dry-run
 ```
 
@@ -311,7 +311,7 @@ that setting only, and the report records what was active.
 renderer, selecting either profile through `launch.py`:
 
 ```powershell
-python tools/graphics/launch.py --profile high --script ../tools/graphics/flow_probe.gd -- --out=D:/captures/high-flow
+python tools/graphics/launch.py --profile high --script ../tools/graphics/flow_probe.gd -- --out=D:/OpenRC/captures/high-flow
 ```
 
 Use a new absolute output directory. Each case warms for 10 seconds, records

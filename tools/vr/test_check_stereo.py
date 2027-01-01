@@ -55,6 +55,21 @@ class StereoTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(self.folder, lean=True)
 
+    def test_both_edges_can_fall_in_the_same_half_of_an_eye(self):
+        xr, _ = check_stereo.diagnostics(self.capture(windows=True))
+        for eye, (start, end, skew) in enumerate(((171, 282, -0.4), (38, 149, 0.4))):
+            projection = xr["projections"]["args"][eye]["args"]
+            projection[0], projection[8] = 0.825, skew
+            image = Image.new("RGB", (320, 352), "white")
+            image.paste((16, 29, 41), (start, 130, end, 222))
+            self.assertEqual(check_stereo.panel_edges(image, xr, eye, "asymmetric"), [start - 1, end - 1])
+            with self.assertRaisesRegex(ValueError, "panel edges"):
+                check_stereo.panel_edges(image, xr, 1 - eye, "wrong eye")
+            projection[8] = 0.99
+            with self.assertRaisesRegex(ValueError, "Clipped"):
+                check_stereo.panel_edges(image, xr, eye, "clipped")
+            projection[8] = skew
+
     def test_spotting_screen_requires_both_eyes_and_preserves_the_original(self):
         log = self.capture()
         xr, _ = check_stereo.diagnostics(log)

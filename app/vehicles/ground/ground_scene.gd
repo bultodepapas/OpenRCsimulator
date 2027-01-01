@@ -47,6 +47,9 @@ const NeveVoice := preload("res://vehicles/ground/neve_360_voice.gd")
 const NitroAudio = preload("res://audio/nitro_engine_audio.gd")
 const GroundEffects = preload("res://vehicles/ground/ground_effects.gd")
 const GroundWetEffects = preload("res://vehicles/ground/ground_wet_effects.gd")
+const SurfaceInteraction := preload("res://vehicles/ground/surface_interaction.gd")
+const FieldDetail := preload("res://render/field_detail_preferences.gd")
+const DIRT_LEVELS := ["off", "low", "medium", "high"]
 const DamageView = preload("res://vehicles/ground/ground_damage_view.gd")
 const ContactDebug = preload("res://vehicles/ground/contact_debug.gd")
 const NitroExhaust = preload("res://vehicles/ground/nitro_exhaust.gd")
@@ -157,6 +160,9 @@ var joy_button_reader: Callable = func(id: int, button: JoyButton) -> bool: retu
 var enable_audio := true
 var enable_vehicle_effects := true
 var _effects: Node3D
+var _dirt: SurfaceInteraction
+var _dirt_level := -1
+var _track_root: Node3D
 var _nitro_exhaust: CPUParticles3D
 var _wet_effects: Node3D
 var _damage_view: RefCounted
@@ -307,12 +313,15 @@ func prepare_activity() -> void:
 			return
 	if enable_vehicle_effects:
 		_effects = GroundEffects.new()
+		_effects.regional_dirt = true
+		_effects.dust_enabled = FieldDetail.vehicle_dirt != "off"
 		if not _effects.prepare(visual, self):
 			startup_error = "Vehicle effects bindings are unavailable"
 			set_physics_process(false)
 			set_process(false)
 			return
 		_wet_effects = GroundWetEffects.new()
+		_wet_effects.quality = maxi(0, DIRT_LEVELS.find(FieldDetail.vehicle_dirt))
 		_wet_effects.audio_enabled = enable_audio
 		if not _wet_effects.prepare(visual, self):
 			startup_error = "Vehicle wet effects bindings are unavailable"
@@ -357,7 +366,7 @@ func prepare_activity() -> void:
 		sun.directional_shadow_max_distance = 35.0
 		# Keep the close-course cap when global shadow preferences are previewed or reverted.
 		Atmosphere.ShadowSettings.set_distance_cap(sun, 35.0)
-		if enable_course_visual: CourseView.build(self, _course)
+		if enable_course_visual: _track_root = CourseView.build(self, _course)
 	camera = Camera3D.new()
 	camera.set_meta(CameraSettings.SUN_AFTERIMAGE_META, camera_preferences.get("camera_sun_afterimage", false))
 	# CAM-26: 5 cm, not 1 cm. The 24-bit depth step grows as z²/near (6 m at 1 km with 1 cm); the closest camera
@@ -625,6 +634,7 @@ func _attach_airfield(field_node: Node3D) -> void:
 			{track_bands = true, cache_key = _render_surface_key})
 		_configure_track_lighting(track_view)
 		add_child(track_view)
+		_track_root = track_view
 		var surface := track_view.get_node_or_null("DirtLoopSurface") as MeshInstance3D
 		if surface != null and ground_material != null:
 			# Shared field lighting updates must reach the shoulder material too.
@@ -946,7 +956,29 @@ func _accept_driving_controller_button(device: int) -> bool:
 func _key(code: Key) -> bool:
 	return Input.is_physical_key_pressed(code)
 
+func _refresh_dirt() -> void:
+	var level := maxi(0, DIRT_LEVELS.find(FieldDetail.vehicle_dirt))
+	if level == _dirt_level:
+		return
+	_dirt_level = level
+	_effects.set_dust(level > 0, float(visual.get("contact_radius_m", 0.0)))
+	_wet_effects.set_quality(level)
+	if level == 0:
+		if _dirt != null:
+			_dirt.free()
+			_dirt = null
+	elif _dirt != null:
+		_dirt.set_quality(level)
+	else:
+		_dirt = SurfaceInteraction.new()
+		add_child(_dirt)
+		_dirt.setup(visual, _model, _render_road, _field_node, _track_root, level)
+		_wet_effects.mud_landed.connect(_dirt.land)
+
+
 func _accepted_tick(_tick: int, _time: float, state: PackedFloat64Array, telemetry: Dictionary) -> void:
+	if _dirt != null:
+		_dirt.accept(_tick, state, telemetry)
 	if dashboard.tracked:
 		_parked_tracks_drawn = false
 		_track_drive_scale = telemetry.damage.drive_scale
@@ -1115,6 +1147,12 @@ func _process(delta: float) -> void:
 	if _nitro_exhaust != null:
 		_nitro_exhaust.observe(telemetry, session.paused, simulated_delta)
 	if _effects != null:
+		_refresh_dirt()
+		if _dirt != null:
+			_dirt.draw(simulated_delta)
+			telemetry["wheel_spin_rad_s"] = _snapshot.slice(21, 25)
+			telemetry["wheel_throw"] = _dirt.throw_level.duplicate()
+			_dirt.throw_level.fill(0.0)
 		var night_weight := 1.0 - smoothstep(-4.0, 3.0, World.aircraft_sun_elevation(_lighting))
 		_effects.update_render(simulated_delta, telemetry, _last_controls, _drawn_surface, session.paused, night_weight)
 		if _wet_effects != null:
@@ -1355,6 +1393,7 @@ func handle_action(action: String) -> void:
 			else:
 				dashboard.message("Stop the car and engine before refuelling; fuel is needed to start.", "Detén el carro y apaga el motor antes de repostar; necesitas combustible para arrancar.")
 		"clean":
+			if _dirt != null: _dirt.clean()
 			if _effects != null: _effects.clean_vehicle()
 			if _wet_effects != null: _wet_effects.reset()
 			if _lens != null: _lens.reset() # a clean truck gets a clean lens too
@@ -1640,6 +1679,11 @@ func _after_reset(restored := false, recovered := false) -> void:
 			_start_precision()
 	_reset_audio()
 	_effects_time_s = session.time_s()
+	if _dirt != null:
+		if recovered:
+			_dirt.interrupt()
+		else:
+			_dirt.reset()
 	if _effects != null: _effects.reset()
 	if _wet_effects != null: _wet_effects.reset()
 	if _lens != null: _lens.reset()

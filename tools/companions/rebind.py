@@ -441,11 +441,27 @@ def _scoped_full_archive(base: Path, rev: str, paths: list[str]) -> None:
         _extract_archive_stream(base, root_oid, paths, env=environment)
 
 
+def copy_check_app(app: Path, destination: Path) -> None:
+    """Isolate scripts and project state. Headless checks only read assets and imported resources."""
+    shared = {app / "assets", app / ".godot/imported"} if os.name == "posix" else set()
+
+    excluded = shared | {app / "captures", app / "tmp", app / "data/ai/companions/source-binding.json"}
+
+    def ignore(folder, names):
+        return [name for name in names if Path(folder) / name in excluded]
+
+    shutil.copytree(app, destination, ignore=ignore)
+    for path in shared:
+        (destination / path.relative_to(app)).symlink_to(path, target_is_directory=True)
+
+
 def build_baseline(workspace: Path, rev: str, directories: list[str], scope: str = "solver",
                    copy_mode: str = "copy") -> Path:
     """Build the accepted solver hybrid or an exact tracked historical app and replay tree."""
     base = workspace / "base"
-    copy = _copy_function(copy_mode)
+    if copy_mode == "shared-assets" and (scope != "solver" or os.name != "posix"):
+        raise SetupError("shared assets require a POSIX solver-only comparison")
+    copy = shutil.copy2 if copy_mode == "shared-assets" else _copy_function(copy_mode)
     if scope not in ("solver", "full"):
         raise SetupError(f"unsupported baseline scope: {scope}")
     if scope == "full":
@@ -478,7 +494,10 @@ def build_baseline(workspace: Path, rev: str, directories: list[str], scope: str
             _extract_archive_stream(base, rev, paths)
         return base
 
-    shutil.copytree(ROOT / "app", base / "app", symlinks=True, ignore=COPY_IGNORE, copy_function=copy)
+    if copy_mode == "shared-assets":
+        copy_check_app(ROOT / "app", base / "app")
+    else:
+        shutil.copytree(ROOT / "app", base / "app", symlinks=True, ignore=COPY_IGNORE, copy_function=copy)
     shutil.copytree(ROOT / "tools" / "flight_log", base / "tools" / "flight_log", symlinks=True, copy_function=copy)
     # tools/flight_log/flight_log.py loads the Mac receipt helper by path at import time.
     (base / "tools" / "release").mkdir(parents=True, exist_ok=True)
@@ -627,12 +646,14 @@ def main() -> int:
     parser.add_argument("--baseline", choices=("solver", "full"), default="solver",
                         help="accepted-revision content in the base copy: solver directories (default) or "
                              "every tracked app file and the replay tooling")
-    parser.add_argument("--copy-mode", choices=("copy", "clone"), default="copy",
-                        help="clone uses exclusive macOS clonefile without copy fallback (default: copy)")
+    parser.add_argument("--copy-mode", choices=("copy", "clone", "shared-assets"), default="copy",
+                        help="copy (default), macOS clonefile, or shared-assets for POSIX solver reports only")
     parser.add_argument("--workspace-root", type=Path,
                         help="parent for disposable project copies (default: repository tmp/)")
     args = parser.parse_args()
     try:
+        if args.copy_mode == "shared-assets" and (os.name != "posix" or args.accept or args.baseline != "solver"):
+            raise SetupError("shared-assets is restricted to POSIX solver reports without --accept")
         if args.copy_mode == "clone":
             _copy_function(args.copy_mode)  # Refuse unsupported hosts even if no rebind is needed.
         qualification = json.loads(QUALIFICATION.read_text(encoding="utf-8"))
@@ -694,7 +715,7 @@ def main() -> int:
         print("Behaviour changed on the tapes above: this needs a new companion qualification, not a re-bind.")
         return 1
     if not args.accept:
-        print("All tapes identical. Commit the physics change, then re-run with --accept to re-pin.")
+        print("All tapes identical. For an optional permanent re-pin, commit the physics change and re-run with --accept.")
         return 0
     if not report["solver_tree_committed"]:
         print("rebind: commit app/physics, app/sim and app/failures first; the accepted rev must hold them.",

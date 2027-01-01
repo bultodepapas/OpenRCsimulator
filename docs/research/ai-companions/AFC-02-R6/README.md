@@ -402,3 +402,32 @@ AppRoot was renewed once more when the VR edition joined. It now refuses the VR
 launch in the normal Windows package, keeps the VR setup menu on OpenGL, and
 gives that menu no update or telemetry channel. None of it touches a companion.
 The manifest, profile, strict shell and strict restore checks passed again.
+
+## 2027-01-01 automatic qualification
+
+CI refused the Main, AppRoot and solver fingerprints on `da6f1ef86`. The
+[paired solver report](../AFC-02/rebinds/2027-01-01-f30b86a7-to-532531e4.json)
+covers changes to the fixed-wing and helicopter session scripts since
+`99338d80c`. The local replay checkout at `dea0572e7` and the accepted
+`da6f1ef86` have identical app trees (`029a48741`). Their only difference
+was documentation. All nine pairs of 2,881-row CSVs matched byte for byte.
+The new solver digest starts with `532531e4`.
+
+The behavior renewal covers the committed Main and AppRoot at that app tree
+and the new loader for [automatic qualification](../../../../tools/companions/README.md#automatic-qualification).
+The other thirteen behavior pins are unchanged. Checked headless runs in an
+isolated Linux project used official Godot `4.8.beta2.official.cafc17a19`,
+the GDScript reference and existing assets and import cache. The manifest
+(40 checks), profile (95), manager (53), restore (36) and Home shell tests
+passed, including launch with one and three companions and captured restart.
+These results cover the specified software paths and retained tapes only.
+Native packages, physical realism and pilot acceptance remain separate checks.
+
+A separate disposable copy added a comment to Main and to the fixed-wing
+session. Automatic qualification compared all nine tapes, passed the five
+checked scripts and required the nine-check stale-source refusal. A fresh
+consumer accepted the same result and passed the profile checks. Editing Main
+again caused that consumer to reject the handoff. A small project using the
+three desktop presets produced Linux, Windows and macOS resource packs with
+the expected binding digest when mounted from an empty project. This smoke
+test covers the export filters only.

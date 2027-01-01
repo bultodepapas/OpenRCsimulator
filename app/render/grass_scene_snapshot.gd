@@ -29,6 +29,9 @@ static func effective_grass_state(field_root: Node) -> Dictionary:
 		result["errors"] = errors
 		return result
 
+	var runway_grass := field_root.get_node_or_null("InteractiveRunwayGrass")
+	if runway_grass != null:
+		result["interactive_grass"] = runway_grass.snapshot()
 	var scenery_nodes: Array[Node] = _named_descendants(field_root, "Scenery")
 	if scenery_nodes.size() > 1:
 		errors.append("field contains multiple Scenery nodes")

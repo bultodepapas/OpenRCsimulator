@@ -26,6 +26,12 @@ func _initialize() -> void:
 		return
 	var parsed: Dictionary = Loader.parse_behavior_manifest(FileAccess.get_file_as_bytes(Loader.BEHAVIOR_MANIFEST_PATH))
 	_check("actual manifest bytes parse strictly", parsed.ok and parsed.raw == manifest)
+	var effective := Loader._read_behavior_manifest()
+	_check("build retains the pinned base manifest", effective.ok and effective.sha256 == parsed.sha256)
+	if not effective.ok:
+		quit(1)
+		return
+	manifest = effective.raw
 	var duplicate := '{"format":"one","format":"two","sources":{}}'.to_utf8_buffer()
 	var duplicate_result: Dictionary = Loader.parse_behavior_manifest(duplicate)
 	_check("duplicate manifest keys reject before decoding", not duplicate_result.ok

@@ -13948,6 +13948,18 @@ msgstr "为了让模拟器保持流畅，我们为您的 GPU 选用了负载较�
 msgid "Tree detail"
 msgstr "树木细节"
 
+msgid "3D runway grass (experimental)"
+msgstr "跑道 3D 草地（实验性）"
+
+msgid "Experimental for high-end PCs. Blades bend under the propeller and wheels below one metre at Club. Requires Ultra ground, Forward+ and the Ugly Stik or Extra 300S."
+msgstr "适用于高端电脑的实验性功能。在俱乐部场地，飞行高度低于一米时，螺旋桨气流和机轮会压弯草叶。需要将地面细节设为超高，使用 Forward+ 以及 Ugly Stik 或 Extra 300S。"
+
+msgid "Vehicle dirt and tracks"
+msgstr "车身污渍与轮胎印"
+
+msgid "Adjust dirt, tire tracks and splashes on RC cars. This does not affect handling."
+msgstr "调整遥控车的污渍、轮胎印和水花的显示效果。此设置不影响操控。"
+
 msgid "Ground detail"
 msgstr "地面细节"
 

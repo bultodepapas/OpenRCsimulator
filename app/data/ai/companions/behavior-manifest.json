@@ -9,13 +9,13 @@
     "res://ai/companions/manager.gd": "329243f89d686ef73ee40e63aa457b5f3724441eec64fdcb607bf1d70e717585",
     "res://ai/companions/observation_airdata.gd": "ec7fe1badbbec72364a6b3eff6dc8f50c40a76cf60c918c73ebce026bf9569c8",
     "res://ai/companions/pilot.gd": "873b23caa426419231f19b929df29874572e82138c56b52c1899f8cb3b0882f1",
-    "res://ai/companions/profile_loader.gd": "464bae461d41e6bdc992d239d4b4a9bee2c733981e0990199a0352d942ac5719",
+    "res://ai/companions/profile_loader.gd": "3f352f428cc2771c8a4d4ca1e00aaa425848160e401260ad9e2e6a3548ca8074",
     "res://ai/companions/seed_allocator.gd": "c1a7c3d95816cec771c4c8f9d3bd5268e6428f66f0025d1b6674336ac5e954a1",
     "res://ai/companions/static_trajectory.gd": "254792af7678f6ebb56be605ffecf241f72efcf2bad75dc8f424a31135c0f8a2",
-    "res://app_root.gd": "31c36afd6deaa7b1a943a92ff890789bf59d1da6cfcddf9a8a0c91b928484dc1",
+    "res://app_root.gd": "e56761953bac212062f08e82341936a92cc92425dd5b1ed3006d1e2fa01f4f5f",
     "res://data/field_loader.gd": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1",
     "res://data/lake_loader.gd": "793ade2b5c65695491489bb10cacf3562ca44488353c492fcf8551ddf1da51e6",
-    "res://main.gd": "ab280f6fb2133360ce0fc29066af10b8539d10de4267b04ad7217099a60af3e0",
+    "res://main.gd": "2b4fe099b55907e5e06a5106300b308c9f756cc7f80bc93a4e65e88ebe3f9ff5",
     "res://scenery/collision_world.gd": "e3d3373cbf1f9d9ce9757550e16c9e6f63fbe06b75ee1a1387cc67df2ea0d64b",
     "res://workshop/strict_json.gd": "494d9fa9aa920e1ee00acc96c62e70091c5489778a6d19aa31019aec2692302d"
   }

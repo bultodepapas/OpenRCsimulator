@@ -270,6 +270,17 @@ def flight_lines(case: dict) -> list[str]:
                              else "automatic cameras, captures off")
                 lines.append(f"{phase_id}: max range {club['max_range_m']:.1f} m, pavilion at {gate['tick']/240:.1f} s, "
                              f"{gate['agl_m']:.1f} m AGL, offset {gate['north_m']:+.1f} m N, {views}")
+            elif name in catalog.WORKOUT_PHASES:
+                work = pilot["workout"]
+                if name == "stunts":
+                    incomplete = [item["id"] for item in work["stunts"] if not item["completed"]]
+                    slowest = max(work["stunts"], key=lambda item: item["recovery_s"])
+                    lines.append(f"{phase_id}: {len(work['stunts']) - len(incomplete)} of {len(work['stunts'])} stunts completed"
+                                 + (f" (not {', '.join(incomplete)})" if incomplete else "")
+                                 + f", slowest recovery {slowest['recovery_s']:.1f} s after {slowest['id']}, lowest {work['min_agl_m']:.0f} m AGL")
+                else:
+                    lines.append(f"{phase_id}: peak {work['peak_speed_mps']:.1f} m/s, highest {work['peak_agl_m']:.0f} m AGL "
+                                 f"in {work['elapsed_sim_s']:.1f} sim s" + ("" if work["reached"] else ", target NOT reached"))
             elif name == "runway_circuit" and isinstance(pilot.get("laps"), (int, float)):
                 lines.append(f"{phase_id}: laps {pilot['laps']}")
         except (KeyError, TypeError, ValueError):

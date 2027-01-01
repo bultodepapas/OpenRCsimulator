@@ -2,34 +2,58 @@
 
 **X-PERC-9 · highly experimental · no headset verified.** [Desktop export checks](../research/virtual-reality/2026-12-29-export.md) · [Flight, recovery and shutdown](../research/virtual-reality/2026-12-29-recovery.md) · [Simulated motion](../research/virtual-reality/2026-12-29-motion.md) · [Platform comparison](../research/virtual-reality/README.md) · [Tests without a headset](../research/virtual-reality/headset-free.md) · [Camera owner](camera-views.md)
 
-**X-PERC-9.2 progress.** Windows and Linux completed a [moving simulated flight and exact replay](../research/virtual-reality/2026-12-29-tracking.md). The Windows debug export passed [interactive head movement and XR focus recovery](../research/virtual-reality/2026-12-29-interactive.md#windows-results). Linux passed [native flights in Stage and Local](../research/virtual-reality/2026-12-29-interactive.md#linux-flight-and-recovery), including position loss in Stage while rotation stayed tracked. The next pilot milestone needs a physical headset. Keep comfort, visibility and performance claims open.
+## What is ready for volunteers
 
-**X-PERC-9.3a · Separate Windows edition.** OpenRC Simulator VR has its own Windows x64 executable, ZIP and user folder. It shares the simulation and aircraft with OpenRC Simulator. For private headset-free practice, use [build `1ac190156038`](../research/virtual-reality/2026-12-29-interactive.md#windows-test-for-automatic-clearance) with its matching simulator add-on. This debug build includes readable game scripts. It passed a [cold launch on Windows](../research/virtual-reality/2026-12-29-interactive.md#windows-test-for-automatic-clearance), including stereo rendering, simulated head movement, focus recovery and shutdown.
+**[Portable Hangar 04](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-hangar-04)** includes the game, menus and a launcher. Download one ZIP, about 1.55 GB. Allow 4.5 GB for the ZIP and extracted files. Extract everything into a new writable folder. No previous edition, add-on or administrator privileges are required.
 
-**Replay verification.** The Windows editor and executable replayed the same 1,201 rows exactly using the embedded game data. For the earlier `03f8cf75ff3d` build, the CSV also matched the [Wine run](../research/virtual-reality/2026-12-29-interactive.md#executable-replay). The [Linux stereo flight](../research/virtual-reality/2026-12-29-interactive.md#stereo-flight-from-the-embedded-pack) passed separately. Before pilot distribution, run the [full Windows job](../../tools/vr/README.md#managed-windows-simulator) against an independently imported, frozen source tree. Require exact replay and repeat the cold flight on that clean build. The physical pilot trial remains open.
+| Download | Start from the extracted folder | Without a headset |
+| --- | --- | --- |
+| [Windows x64](https://github.com/bultodepapas/OpenRCsimulator/releases/download/xr-hangar-04/OpenRC-VR-Hangar-04-Windows-x64.zip) | Double-click `Start OpenRC VR.cmd` | Press **2** for the included, muted simulator. Right-drag to look around. Use Shift+wheel to lean, the wheel alone to scroll and Home to reset. Press **3** for desktop play and calibration. |
+| [Linux x86-64](https://github.com/bultodepapas/OpenRCsimulator/releases/download/xr-hangar-04/OpenRC-VR-Hangar-04-Linux-x86_64.zip) | Open a terminal here and run `sh start-vr.sh` | Choose **2** for desktop play and calibration. |
 
-**X-PERC-9.3c · Headset-free visibility check.** In the [static stereo comparison](../research/virtual-reality/2026-12-29-interactive.md#aircraft-visibility-at-three-distances), the stock aircraft measured 9–11 pixels wide at 100 m. At 200 m, two low banked views changed only two pixels each in the left eye. The [two-second roll at 100 m](../research/virtual-reality/2026-12-29-interactive.md#matched-desktop-and-stereo-roll-at-100-m) measured 25–27 pixels across with desktop auto-zoom and 9–11 in each simulated eye. Keep the blinded orientation trial, headset comfort and physical controls open.
+For a headset, start its PC OpenXR software and choose **1**. Use a Vulkan-capable PC. Start seated and keep the game focused. Calibrate a transmitter on the desktop first or try the keyboard and mouse. See `Quick Start.txt` in the extracted folder. The Windows simulator runs only for that session and leaves the system runtime unchanged.
 
-**X-PERC-9.4c · Aircraft visibility at 100 m.** Keep 4× MSAA as the default. The [matched Windows comparison](../research/virtual-reality/2026-12-29-interactive.md#windows-msaa-comparison-at-100-m) found fewer wing outline pixels at 8× in 52 of 120 eye views, the same number in 39 and more in 29. The [Linux silhouette test](../research/virtual-reality/2026-12-29-interactive.md#wing-and-tail-silhouettes-at-100-m) and [Honeybee comparison](../research/virtual-reality/2026-12-29-interactive.md#factory-and-honeybee-paint-at-100-m) use a different headset simulation.
+**First launch can take a while.** Wait for Home. Use the arrow keys and Enter to navigate. To exit, select **Quit** on Home. With **Fly** focused, press **Down**, **Right** and **Enter**. If the headset session ends unexpectedly, check the desktop for pending decisions. Use the desktop launcher option if an XR component is missing.
 
-**Optional spotting inset.** The Windows VR build now offers a fixed screen at the pilot station, off by default. In the [eight-pose simulation](../research/virtual-reality/2026-12-29-interactive.md#spotting-inset-at-100-m) the aircraft measured 101–121 pixels along its longer axis in the inset and 10–12 in the field. Use the [24-question exercise](../../tools/vr/README.md#check-the-vr-spotting-inset) to compare upright and inverted recognition. The [first version](../research/virtual-reality/2026-12-29-interactive.md#turn-and-close-pass-with-the-packaged-inset) covered the whole detected aircraft in both eyes at one point during a low pass.
+Choose a model, landscape and conditions from Home. Try an Extra 300S at Club field or a speedboat on Club lake. Press **Ctrl+G** to aim with your head, click with the mouse and scroll with its wheel. **Ctrl+End** recalls the screen. **Ctrl+Page Down** and **Ctrl+Page Up** resize it. **F12** switches between the screen and a fixed stereo station during play. Keep the screen for dashboards, settings, FPV, chase and photographic sites. Model and field restrictions still apply. External applications and OS dialogs may require the desktop.
 
-**X-PERC-9.4c · Automatic clearance.** In the [repeat on build `1ac190156038`](../research/virtual-reality/2026-12-29-interactive.md#automatic-clearance-on-a-close-pass), the screen stayed visible throughout the turn and hid once during the close pass. It blocked zero detected aircraft pixels in all 68 eye views. While hidden it added no draw calls. The [Windows simulator](../research/virtual-reality/2026-12-29-interactive.md#windows-test-for-automatic-clearance) measured about 11.1 ms between frames in all three states. The visible screen added 90 draw calls. Keep it optional and off by default.
+The [test record](../research/virtual-reality/2027-01-01-hangar.md#hangar-04) separates package checks, simulated stereo and physical trials. Leave the optional hand controller map disabled for normal tests. It has a known shutdown error. For [controller experiments](../../tools/vr/hangar/README-Hangar.txt), use a separate copy and work inside its `OpenRC` folder.
 
-**Next for X-PERC-9.4c.** Compare reacquisition and upright versus inverted recognition with the inset off and on. Start with the same aircraft, field and pilot position. Record any distracting transitions and test physical comfort and compositor timing with a headset before making a hardware recommendation.
+Start with a stationary check. Use the [independent audit and volunteer card](../research/virtual-reality/2027-01-01-independent-audit.md#volunteer-card) to report the first failed step, even if you never reach Fly. These unsigned builds are for PC testing. The new Windows launcher has only had static checks.
 
-**Orientation practice.** The [moving exercise](../research/virtual-reality/2026-12-29-interactive.md#moving-orientation-practice-at-100-m) now covers all 60 poses from each camera. Use the [18-question exercise](../../tools/vr/README.md#practise-upright-and-inverted-recognition) before studying the full roll. Camera labels and answers stay hidden until the end. A pilot still needs to judge the views on the intended display and headset.
+### Original pilot station trial
+
+Use a separate, unmodified Pilot 01 folder only to reproduce the original pilot card.
+
+**[Download XR pilot 01](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-pilot-01)** for Windows x64 or Linux x86-64. Read the [trial instructions](#try-the-pilot-station) first. The [pilot 01 results](../research/virtual-reality/2026-12-31-pilot.md) cover two simulated runtimes and five Windows headset profiles. Each new ZIP needs its own checks. No physical headset, radio, comfort rating or performance target has passed 9.3.
+
+**9.3a · Experimental distribution.** Ship a separate unsigned desktop debug ZIP only after checking the clean game identity, matching bridge, packaged replay, two-eye images, focus recovery and cold launch for that platform. Include notices, instructions, a pilot card and a SHA-256 checksum. Label every download **Highly experimental. Headset behavior is unverified.** The scripts are readable. Pilot 01 offers the Windows simulator separately. Hangar 04 bundles it for first-time players and activates it only on request. Use a dedicated GitHub prerelease outside the desktop update channel. Leave the stable installer, update feed and website unchanged.
+
+**9.3b · Next decision.** Collect a stationary check and a cold repeat before asking a volunteer to fly. Start with one row below. Each headset, connection, runtime and controls combination needs its own report. A headset profile in a simulator is still a simulator.
+
+| Volunteers to recruit | First question | After a safe stationary check |
+| --- | --- | --- |
+| Windows 11 x64, Quest 3, wired Meta Horizon Link, Meta PC OpenXR | Is the panel readable and is the calibrated PC transmitter selected? | Try headset removal and deliberate recovery while paused |
+| Windows x64, Quest 2 or 3S, same wired setup | Do both eyes show the model at the same scale? | Compare 100 m bank recognition against desktop |
+| Windows x64, Index on SteamVR or another PC OpenXR headset | Do tracking and window focus return after the overlay? | Repeat after closing the game with the same controller and settings |
+| PC-connected PICO 4 or PS VR2 with a working PC OpenXR runtime | Is the entire menu visible and centered in both eyes? | Look away, pause, turn again, press End and check the station stays still |
+| Linux x86-64, Monado or SteamVR with a physical device | Does the game start in Stage or Local and exit cleanly? | Record the distribution, driver, desktop session and chosen runtime |
+| Wireless PC streaming, after a wired baseline when available | Can the pilot recover from a stream interruption? | Separate transport delay and synthesized frames from app timing |
+
+These are trial requests. They imply no device support. Standalone Quest, Android XR and visionOS require distinct packages and input checks under [9.5](#95--expand-only-after-the-pilot-view-works).
+
+**9.4c · Visibility.** At 100 m [simulated unaided views](../research/virtual-reality/2026-12-29-interactive.md#matched-desktop-and-stereo-roll-at-100-m) showed only 9–11 pixels across the aircraft. Keep 4× MSAA and the spotting inset off by default. The [clearance test](../research/virtual-reality/2026-12-29-interactive.md#automatic-clearance-on-a-close-pass) found no detected overlap in 68 views on one earlier build. Compare distraction, direction, bank and time to reacquire with and without the inset. Keep the [blinded exercise](../../tools/vr/README.md#practise-upright-and-inverted-recognition) separate from physical pilot ratings.
 
 ## Try the pilot station
 
-On Windows x64, extract the [private VR edition](../../tools/vr/README.md#prepare-a-private-headset-trial) into its own folder. Keep the standard game installed separately. Open **VR Setup.cmd** for controller calibration without a headset. The VR edition keeps its own settings under `%APPDATA%\OpenRC Simulator VR`.
+Use a new folder for each ZIP. Keep the executable and matching library together. The VR edition has a separate profile. Setup runs without XR. Close it before flying.
 
-- **Without a headset**, extract the matching simulator add-on beside the VR executable. Open **Simulated VR.cmd**. Select the OpenRC game window if startup waits for focus. Right-drag to look, scroll to lean and press Home to reset the simulated head.
-- **With a configured headset**, use **Experimental VR.cmd** to save a numbered log. **OpenRC Simulator VR.exe** starts the same headset flight directly.
+| Edition | Configure controls | Start a logged trial | Settings |
+| --- | --- | --- | --- |
+| [Windows x64](../../tools/vr/pilot/README.txt) | `VR Setup.cmd` | `Experimental VR.cmd` | `%APPDATA%\OpenRC Simulator VR` |
+| [Linux x86-64](../../tools/vr/pilot/README-Linux.txt) | `./openrc-vr.sh setup` | `./openrc-vr.sh` | `$XDG_DATA_HOME/OpenRC Simulator VR` or `~/.local/share/OpenRC Simulator VR` |
 
-**Earlier 3d1453c79 kit only.** If the Start panel is cut off, press Down once and Enter to select Recenter. Press Up once and confirm **Start flight** is visible and selected. Keep that ZIP separate. Its launchers and profile differ from the new edition.
-
-**Build `1ac190156038`.** The earlier `03f8cf75ff3d` ZIP has no inset. On the VR start or pause panel select **Spotting inset** with Enter, then choose **Start flight** or **Resume**. Look below and to the right of the initial forward direction. The screen stays at the station when you turn your head. When the aircraft approaches the screen in either eye, the inset disappears. It returns after both eyes clear it. Pause to switch it off. On the previous build `713cfb3c4b15`, leave the inset off for low passes.
+For a physical headset, start the PC OpenXR runtime first. Without a headset on Windows, use the matching [simulator add-on](../../tools/vr/pilot/SIMULATOR.txt) and **Simulated VR.cmd**. Right-drag to look, scroll to lean and press Home to reset the simulated head. You can [switch between five simulated profiles](#switch-simulated-headsets-on-windows). Mark these reports as simulated.
 
 For a Linux source run, start the [desktop OpenXR runtime or simulator](../research/virtual-reality/headset-free.md#2-establish-the-rendered-path-once) first. Use a private, imported checkout and the [pinned Godot executable](../../app/get-godot.sh). From the repository root on a [graphics host](../tools/test-hosts.md), run
 
@@ -38,12 +62,43 @@ OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
   --xr-mode on --rendering-method mobile --rendering-driver vulkan -- --vr-pilot
 ```
 
-1. For keyboard flight, disconnect all flight devices. For radio flight, connect only the intended transmitter and calibrate it under Controls in the same edition. The controller service selects a connected device again at startup. Check its name on the panel before starting. The headset controls the view only.
+1. For keyboard flight, disconnect all flight devices. For radio flight, connect only the intended transmitter and calibrate it under **Radio & controls** (**Controls** on compact layouts) in the same edition. The controller service selects a connected device again at startup. Check its name on the panel before starting. The headset controls the view only.
 2. Face forward with the OpenRC window focused. Wait for tracking. **Start flight** holds the stock Ugly Stik at tick zero on the Club Field runway until you explicitly select it with controls ready. The weather is calm. Use Up and Down to move, Enter to select, or verified radio menu bindings. With a keyboard, W adds throttle, Down pulls back and Right banks right.
-3. Press Esc to pause. The panel stays where it opened. **Recenter** places the current head at the pilot eye in Stage space. In Local, use the runtime's recenter action. **Restart flight** returns to the runway and waits for Resume. A crash requires a restart.
+3. Press Esc to pause. The panel stays where it opened. Press **End** while paused to bring it back into view without moving the station or selecting anything. Choose **Spotting inset** to toggle a fixed screen below and to the right. It hides near the aircraft in either eye. **Recenter** places the current head at the pilot eye in Stage space. In Local, use the runtime's recenter action. **Restart flight** returns to the runway and waits for Resume. A crash requires a restart.
 4. After losing focus or tracking, restore both, provide fresh control input and resume deliberately. If the radio disconnects, reconnect it, choose **Reconnect controller**, lower throttle, center the sticks and choose **Resume**. An unknown or ambiguous device requires desktop setup. Choose **Quit** to exit.
 
-If startup prints `VR_PILOT refused`, check the reported problem. For recovery, open **VR Setup.cmd** on Windows or relaunch the source project without XR options. The pilot route uses Low scene detail and fallback daylight. It leaves the system runtime and saved desktop settings alone. See the [rendered checks](../research/virtual-reality/2026-12-29-pilot.md#rendered-checks), [flight probe](../../tools/vr/README.md) and [headless tests](../research/virtual-reality/2026-12-29-pilot.md#repeat-the-headless-checks).
+If startup prints `VR_PILOT refused`, check the reported problem. For recovery, use the setup command above or relaunch the source project without XR options. The pilot route uses Low scene detail and fallback daylight. It leaves the system runtime and saved desktop settings alone. See the [rendered checks](../research/virtual-reality/2026-12-29-pilot.md#rendered-checks), [flight probe](../../tools/vr/README.md) and [headless tests](../research/virtual-reality/2026-12-29-pilot.md#repeat-the-headless-checks).
+
+### Report a first trial
+
+If the game stops before takeoff, a short [GitHub report](https://github.com/bultodepapas/OpenRCsimulator/issues) is useful. Search for the same symptom first. Use one report per setup and include the following details.
+
+- Give the pilot release, operating system, GPU and driver. State whether you used a physical headset or a simulated profile. Name the model, connection, active PC runtime and controls.
+- Identify the launcher and the last step that worked. Describe what you saw in each eye and in the desktop window. If an error appeared, quote just the relevant message after removing personal details.
+- Say whether it happened again after quitting and reopening. Skip the repeat if the first attempt was uncomfortable.
+
+Keep raw logs, paths, names and device IDs private. For a longer trial, fill in a copy of `PILOT-CARD.md` from the ZIP for each launch. Mark skipped steps and unknown readings. [The optional local tool](../../tools/vr/README.md#prepare-a-private-headset-trial) can fill in observations from a single trial log.
+
+For a second launch, use the [updated offline tool](../../tools/vr/README.md#compare-two-pilot-launches) to compare the two logs. It also works with pilot 01. Check for a changed runtime, play area or eye size before attributing differences to the headset. Report a change in connection or controller separately.
+
+### Switch simulated headsets on Windows
+
+Extract the pilot 01 simulator add-on into the Windows game folder. Run `Simulated VR.cmd` once as a standard user, then quit all VR sessions. The launcher creates the Quest 3 settings only if the file is missing. No system runtime activation or Python installation is needed.
+
+1. Paste `%APPDATA%\OpenRC Simulator VR\simulator` into File Explorer. Back up `settings.json` outside that folder.
+2. Replace the full contents of `settings.json` with one line from the table. Save it as plain text with the original filename, including the `.json` extension.
+3. Run `Simulated VR.cmd` again. Check whether the whole menu fits in both eyes. Start a flight, pause with Esc, right-drag to look away and press End. The menu should return without moving the pilot station.
+4. Quit before switching again or restoring the backup. Include the profile name and the first problem in each simulated report.
+
+| Simulated profile | Complete settings for the pilot 01 add-on |
+| --- | --- |
+| Quest 2 | `{"headset_profile":"quest2","ipd_mm":64,"render_width":640,"render_height":704}` |
+| Quest 3 | `{"headset_profile":"quest3","ipd_mm":64,"render_width":640,"render_height":704}` |
+| Valve Index | `{"headset_profile":"index","ipd_mm":63,"render_width":640,"render_height":704}` |
+| PICO 4 | `{"headset_profile":"pico4","ipd_mm":64,"render_width":640,"render_height":704}` |
+| PS VR2 | `{"headset_profile":"psvr2","ipd_mm":64,"render_width":640,"render_height":704}` |
+
+These settings reproduce the [simulated optics checks](../research/virtual-reality/2026-12-31-pilot.md) at 640 × 704 per eye. They cannot establish lens clarity, device compatibility, latency or comfort.
 
 ## Goal and platform order
 
@@ -64,7 +119,7 @@ If startup prints `VR_PILOT refused`, check the reported problem. For recovery, 
 | X-PERC-9.4 | Readability, comfort and performance improvements | Matched trials identify a gain without breaking flight or making the aircraft harder to see |
 | X-PERC-9.5 | Additional devices and optional experiences | Qualify each combination and feature separately |
 
-**Without hardware, finish 9.2 and stop at “simulator verified” if it passes.** A volunteer can use an explicitly unverified test package to collect 9.3 evidence. Keep this in an isolated experiment. The [original perception study](../research/roadmap-investigations/10-audio-perception-presentation.md#proposed-roadmap-steps) ties X-PERC-9 to the X-PERC-3 moving-clip comparison. Retain that comparison and [desktop acceptance](../MOONSHOT.md) before promotion. This proposal leaves [release priorities](../../ROADMAP.md) unchanged.
+**Without hardware, stop the compatibility claim at “simulator verified”.** Continue package development, regression tests and volunteer distribution under 9.3a. Reserve 9.3 acceptance for physical evidence. Keep this in an isolated experiment. The [original perception study](../research/roadmap-investigations/10-audio-perception-presentation.md#proposed-roadmap-steps) ties X-PERC-9 to the X-PERC-3 moving-clip comparison. Retain that comparison and [desktop acceptance](../MOONSHOT.md) before promotion. This proposal leaves [release priorities](../../ROADMAP.md) unchanged.
 
 ## 9.0 — Remove setup uncertainty first
 
@@ -72,7 +127,7 @@ If startup prints `VR_PILOT refused`, check the reported problem. For recovery, 
 
 **0b · Prove the tools.** Reserve a [Windows GPU host](../tools/test-hosts.md) and follow the [runtime preflight](../research/virtual-reality/headset-free.md#2-establish-the-rendered-path-once). Start with Meta XR Simulator's Quest 3 profile and a process-local runtime selection. Run Khronos `hello_xr`, then a minimal Godot scene. If one fails, isolate loader, Vulkan and session issues there. Linux Monado can unblock development while Windows remains unverified. Use the shared queue, isolated scratch and disabled telemetry.
 
-**0c · Keep the editions independent.** The [Windows VR export](../../tools/vr/windows_edition.py) derives a temporary preset from the desktop preset in a private project copy. Only the VR edition enables OpenXR at startup. Its [build identity](../../app/app_state/build_info.gd) carries `openrc_vr_experimental` alongside the shared source version. The setup menu uses OpenGL with XR off. It skips desktop updates and renderer restarts. The standard Windows export keeps its usual startup and rejects the pilot route.
+**0c · Keep the editions independent.** The [VR exporter](../../tools/vr/windows_edition.py) derives a temporary preset from the corresponding Windows or Linux desktop preset in a private project copy. Only the VR edition enables OpenXR at startup. Its [build identity](../../app/app_state/build_info.gd) carries `openrc_vr_experimental` alongside the shared source version. The setup menu uses OpenGL with XR off. It skips desktop updates and renderer restarts. The standard desktop export keeps its usual startup and rejects the pilot route.
 
 Follow the [pinned startup behavior](../research/virtual-reality/README.md#what-the-engine-actually-does). Keep XR off by default in the source project. The [flight coordinator](../../app/app_state/vr_pilot.gd) checks the fixed Quick Flight options, OpenXR and renderer before loading the aircraft. On failure, log the reason and exit. Leave the system runtime and [desktop renderer preference](../../app/app_state/renderer_preference.gd) alone.
 
@@ -122,17 +177,21 @@ Inspect [OpenXR session state](https://docs.godotengine.org/en/4.8/classes/class
 
 ## 9.3 — First real pilot trial
 
-Use the [private Windows build procedure](../../tools/vr/README.md#build-the-windows-pilot-zip) for 9.3a. A tester can fill out the [pilot card](../../tools/vr/README.md#prepare-a-private-headset-trial) by hand or start with the observations from one numbered log. Keep simulator rehearsals separate from physical runs.
+Use the [Windows](../../tools/vr/README.md#build-the-windows-pilot-zip) or [Linux](../../tools/vr/README.md#build-the-linux-pilot-zip) procedure for 9.3a. A tester can fill out the [pilot card](../../tools/vr/README.md#prepare-a-private-headset-trial) by hand or start with the observations from one numbered log. Keep simulator rehearsals separate from physical runs.
 
-**3a · Distribute a test build.** Label it **Highly experimental · headset behavior unverified**. Include the VR executable, setup and logging shortcuts, and recovery instructions. Offer the simulator as a separate add-on. Record a clean build identity. Use Windows 11 x64, Quest 3 over wired Meta Horizon Link, Meta PC as the active OpenXR runtime and a calibrated PC transmitter first. If another device is available sooner, record that exact combination and leave the intended target open. No headset purchase is needed for 9.0–9.2.
+**3a · Distribute a test build.** Label it **Highly experimental · headset behavior unverified**. Include the VR executable, setup and logging shortcuts, and recovery instructions. Keep simulator mode optional and local to its process. Record a clean build identity. Use Windows 11 x64, Quest 3 over wired Meta Horizon Link, Meta PC as the active OpenXR runtime and a calibrated PC transmitter first. If another device is available sooner, record that exact combination and leave the intended target open. No headset purchase is needed for 9.0–9.2.
 
 **3b · Fly a short card with a pilot.** Start stationary. Check scale against measured station and runway references, audio direction, both eyes, near geometry and transmitter reach. Pause and recenter without removing the headset. Stop if the pilot reports discomfort. Then take off, fly a crossing in each direction, bank against sky and ground, pass overhead if comfortable, look away and reacquire, approach, land, restart and quit. Try headset removal, runtime overlay, radio disconnect and deliberate recovery while safely paused. Record each failure and whether the pilot would fly again.
 
 **3c · Decide what can be claimed.** Repeat on a cold launch. Record the exact setup from the [platform comparison](../research/virtual-reality/README.md#routes-in-increasing-implementation-effort), control profile, field, actual eye sizes, headset refresh, app and compositor timing, lost frames and pilot feedback. Compare direction and bank recognition, missed targets and time to reacquire at 50/100/200 m against the desktop X-PERC-3 baseline. Keep measured distances separate from the stock field's estimates.
 
-A passing trial requires a complete flight and recovery without involuntary camera motion, unexpected control input, double images or an inaccessible menu. Require readable attitude at 100 m, acceptable pacing at the selected refresh and the owner's evaluation. Record failures at other ranges explicitly. If any check fails, retain the experimental label and repeat the affected card after 9.4. Publish only tested combinations with their limits. Broader release still follows the normal desktop and package checks.
+A passing trial requires a complete flight and recovery without involuntary camera motion, unexpected control input, double images or an inaccessible menu. Require readable attitude at 100 m, acceptable pacing at the selected refresh and the owner's evaluation. Record failures at other ranges explicitly. If any check fails, retain the experimental label and repeat the affected card after 9.4. List a combination as supported only after this physical trial passes. Keep experimental downloads clearly separate. Broader release still follows the normal desktop and package checks.
 
 ## 9.4 — Improve what failed
+
+**Available in source after pilot 01.** The [optional in-game recorder](../../tools/vr/README.md#collect-optional-application-timing) measures one uninterrupted window per resume. Leave it off for ordinary flights. For each performance trial, mark cold or warm, record whether the spotting inset was active and match each window with the runtime's own counters. A short segment ending in a pause, focus loss or sample limit cannot stand in for a 60-second run. Cached GPU readings remain unverified.
+
+**Next test.** The [Stage and Local trials](../research/virtual-reality/2027-01-01-timing.md) matched flight and replay but showed long application intervals on Monado Remote. Repeat with a warm cache, no eye readback and one observer. Measure recorder overhead with paired on and off runs before attributing the waits to a runtime, device or renderer. Keep the 60-second performance gate open.
 
 **4a · Measure before tuning.** Extend the input sequence from step 2d to a turn and low pass. Run cold and warm with matched settings, backend and simulated head path. On a real headset, give the pilot the same viewing instructions and record deviations. Reserve the machine for three 60-second warm runs. Record CPU and GPU frame times (median, p95, p99), first-use stalls, missed submissions, dropped and synthesized frames, and the longest run of misses. Pair [frame diagnostics](../../app/render/frame_diagnostics.gd) with the runtime's counters, such as the [Link performance HUD](https://developers.meta.com/vr/documentation/native/pc/dg-hud/). Treat missing or stale timings as unknown. Record actual native versus accepted ticks. A mirrored window's FPS cannot qualify a headset.
 
@@ -153,6 +212,14 @@ These are `1000 / Hz` intervals. The runtime needs part of each interval. For th
 
 **5a · Reuse the PC build.** Collect Quest 2 and 3S reports, then an independent SteamVR test on Index or streamed Steam Frame. Add other PC headsets as testers appear. Try Linux x86-64 on a named runtime next. Use the [ranked platform routes](../research/virtual-reality/README.md#routes-in-increasing-implementation-effort) for the support table. Re-run the same cold launch, flight, recovery and timing card for every entry.
 
-**5b · Add RC features separately.** First try a second airplane and 3D field, optional instructor mirror and a replay from the pilot station. Later try a virtual FPV monitor fed by the [existing mount](universal-fpv.md). An immersive onboard or chase view needs a separate comfort trial. Keep [photographic sites](photorealistic-flying-sites.md) out until translation and stereo agree. Hand menus, a virtual transmitter and mixed-reality tabletop flying each need a specific pilot request and a device to test.
+**5b · Test the full roster from Home.** [XR Hangar](../../app/app_state/vr_hangar.gd) runs the existing shell in a 1920 × 1080 viewport. It forwards input through that shell and keeps the session, model, landscape and admission rules there. The tracked camera can present the same world from a fixed station without attaching the pilot to a moving model. Opening a menu returns to the virtual screen. Keep the [original pilot trial](#try-the-pilot-station) independent.
+
+The [Hangar 03 audit](../research/virtual-reality/2027-01-01-independent-audit.md) sets the order for the next trials. Compare the [Hangar 04 evidence](../research/virtual-reality/2027-01-01-hangar.md#hangar-04) against each finding before closing it.
+
+1. Repeat on Windows as a standard user and on Linux. Check visible button targets after resizing, cold relaunch, tracking interruption, a dirty editor, an active recording and a guarded exit. Fly an Ugly Stik circuit from Home and return. Check actual control inputs and accepted state.
+2. Repeat the [five control journeys](../research/virtual-reality/2027-01-01-independent-audit.md#player-journey-and-control-test) with viewport-aware radio navigation, status cues, a stable station heading and tracked audio. Verify a second launch in one session and replay the same commands on the desktop.
+3. Qualify each physical headset, runtime and input combination separately. Keep standalone work under 5c.
+
+Verify Home, menus, nested popups, each vehicle family and focus recovery in both eyes. Compare mouse, head pointer, keyboard, radio and [both controller hands](../../app/app_state/vr_hangar_actions.tres) separately. Require a clean exit with the optional profiles before enabling them by default. Recheck the pinned engine's interaction profile cleanup on upgrade. Check the shore position and audio direction, first-load stalls, legibility, motion comfort and frame pacing. Test the [existing FPV mount](universal-fpv.md) on the screen first. Immersive onboard cameras, stereo [photographic sites](photorealistic-flying-sites.md), a virtual transmitter and mixed reality need separate trials.
 
 **5c · Evaluate native headset packages.** Consider standalone Quest first, then Steam Frame ARM64, PICO or Android XR with a tester. Evaluate native Apple Vision Pro independently through [Godot's visionOS path](../research/virtual-reality/README.md#two-ports-worth-understanding-before-estimating). For each port, prove a signed or developer-installed minimal scene, viable real controls, correct backend, exact replay within that build and sustained on-device performance before porting menus or promising distribution. Stop a port if the pilot cannot use a suitable controller or the field is unreadable at sustainable settings.

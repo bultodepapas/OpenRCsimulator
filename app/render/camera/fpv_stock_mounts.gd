@@ -43,7 +43,7 @@ const NOSES := {
 	# Procedural spinner.tip_z, transformed about spinner.back_z by the builder's right/down thrust.
 	"gp-extra-300s-60": {sha = "8f7a03ebf636bfa28204bf2118fcfdefa91a03e7620b1c53c1e037714eedeba8",
 		station = Vector3(0.002548, -0.000637, -0.443653)},
-	"p51d-mustang-120": {sha = "5a3e7df5aac3954293b3b39194be64999248ebdf65943957759bd34d66b4a3dc",
+	"p51d-mustang-120": {sha = "e45b2d92ccedbbdd8ca50c71741ff03f1ee37e89d8d5e10179bc0c24cf8b830e",
 		station = Vector3(0.0, -0.005188, -0.668521)},
 	# Corsair shaft centre at the foremost propeller_rotor vertex station of its stock GLBs.
 	"f4u-corsair-250": {sha = "22da1949ed87fdc32907f426e7aea2512b823814f94e5124fb47e6f7759c06ab",

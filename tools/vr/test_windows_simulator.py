@@ -269,6 +269,46 @@ class WindowsSimulatorTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "pinned VR candidate"):
                     vr._check_child(self.attempt, cmd)
 
+    def test_simulator_profiles_require_the_requested_optics(self):
+        for name, (ipd, left, right) in vr.PROFILES.items():
+            eyes = []
+            for bounds in (left, right):
+                lo, hi = [math.tan(math.radians(v)) for v in bounds]
+                eyes.append(dict(args=[2 / (hi - lo)] + [0] * 7 + [(hi + lo) / (hi - lo)]))
+            xr = dict(eye_separation_m=ipd / 1000, projections=dict(args=eyes))
+            result = vr._verify_profile(name, xr)
+            self.assertAlmostEqual(result["horizontal_degrees"][1][1], right[1])
+            if name != "quest3":
+                with self.assertRaises(ValueError):
+                    vr._verify_profile("quest3", xr)
+            with self.assertRaisesRegex(ValueError, "separation"):
+                vr._verify_profile(name, dict(xr, eye_separation_m=.07))
+            eyes[1]["args"][0] *= 1.1
+            with self.assertRaisesRegex(ValueError, "projection"):
+                vr._verify_profile(name, xr)
+
+    def test_cold_profiles_use_separate_settings_and_captures(self):
+        profiles = self.root / "tools/vr/pilot-profiles.json"
+        profiles.parent.mkdir(parents=True)
+        profiles.write_text('["index", "pico4"]')
+        exe = self.attempt / EXE
+        with patch.object(vr, "require_attempt"), \
+                patch.object(windows_candidate, "verify", return_value=(exe, {}, {})), \
+                patch.object(windows_cold, "drive", side_effect=lambda *a, **k: dict(COLD, log="log")) as drive, \
+                patch.object(vr.check_stereo, "diagnostics", return_value=({}, "")), \
+                patch.object(vr, "_verify_profile", return_value={}), \
+                patch.object(vr.check_stereo, "verify_cold", return_value=STEREO) as stereo:
+            result = vr.run_candidate(self.attempt)
+        self.assertEqual(list(result["profiles"]), ["quest3", "index", "pico4"])
+        self.assertEqual(stereo.call_count, 3)
+        for name, launch, check in zip(result["profiles"], drive.call_args_list, stereo.call_args_list):
+            cold = launch.args[1]
+            self.assertEqual(cold.parent.name, "vr-cold" if name == "quest3" else name)
+            self.assertEqual(check.args[0], cold)
+            sim = Path(launch.args[2]["SIMXR_DATA_DIR"])
+            self.assertEqual(sim, cold / vr.COLD_SIMULATOR)
+            self.assertEqual(json.loads((sim / "settings.json").read_text())["headset_profile"], name)
+
     def test_development_replay_is_bound_to_the_attempt_and_the_recording(self):
         identity = dict(format=windows_candidate.DEVELOPMENT_FORMAT, compare_replay=True)
         exe = self.attempt / "kits" / DIGEST / EXE

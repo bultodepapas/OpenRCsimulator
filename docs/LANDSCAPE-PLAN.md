@@ -33,6 +33,7 @@ The L9d-06 shot matrix includes 1920×1080 and 1280×720, following the [display
 
 | IDs | Qualification or trigger |
 | --- | --- |
+| L11a-R5 | [Interactive runway grass](plans/grass-quality.md#interactive-runway-grass) is an opt-in Club experiment for Forward+ and Ultra ground. Verify the [one-metre cutoff](plans/grass-quality.md#one-metre-cutoff) and compare the pilot's takeoff view with close views of propeller wash and wheel contact. Preserve all physical surfaces. |
 | L6c / L9 / L11b | Fly the blinded orientation kit against trees and near grass. Review ground transitions, runway stripe shimmer and reused bushes/flowers in motion with the owner. [Pilot kit](research/visual-quality-implementation/L6c/README.md) · [Scenery acceptance](SCENERY-PLAN.md) |
 | L12–13 / L14 / LU | A larger displaced terrain grid needs matching float64 contacts and near/far render mesh. Measure the independent 100 µs nearby-query target and full-flight cost before expanding physical terrain or obstacles. [Lake and query evidence](research/landscape-upgrade/LU-22/README.md) |
 | L15a–d | Compare local sock/flag response with measured wind and observed fabric. Follow spatial vegetation and cloud-advection gaps with the wind owner. Wind/foliage sound belongs to audio. [Wind implementation](WIND-ATMOSPHERE-REFERENCE.md) · [Audio](AUDIO-PLAN.md) |

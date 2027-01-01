@@ -109,7 +109,9 @@ func _flush_shadows() -> void:
 		Builder.prepare_flight_view(model)
 		var quiet := parts.values().filter(func(mi: MeshInstance3D) -> bool: return mi.cast_shadow == OFF)
 		_expect(quiet.size() > 40, "%s drops the shadow of its flush parts in flight: %d" % [id, quiet.size()])
-		for part: String in ["fuselage", "wing_left_root", "wing_right_tip", "stab", "aileron_left", "canopy_frame", "pilot_torso", "pilot_helmet", "scoop"]:
+		for part: String in ["fuselage", "cowl_band", "anti_glare", "spinner", "wing_left_root", "wing_right_tip", "stab",
+				"aileron_left", "canopy_frame", "pilot_torso", "pilot_helmet", "scoop"]:
 			_expect(parts.has(part) and parts[part].cast_shadow != OFF, "%s still casts its %s" % [id, part])
+		_expect(parts.has("cowl_screws") and parts.cowl_screws.cast_shadow == OFF, id + " skips flush cowl screws")
 		_expect(quiet.all(func(mi: MeshInstance3D) -> bool: return mi.visible), id + " still draws them")
 		plane.free()

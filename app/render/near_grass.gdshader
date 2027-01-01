@@ -5,6 +5,8 @@ render_mode cull_disabled, world_vertex_coords;
 #include "res://render/cloud_sunlight.gdshaderinc"
 #include "res://render/grass_canopy.gdshaderinc"
 
+#include "res://render/wheel_impressions.gdshaderinc"
+varying float wheel_mud;
 global uniform float sim_clock;
 #include "res://render/rotor/surface_wash.gdshaderinc"
 #include "res://render/world/air.gdshaderinc"
@@ -42,6 +44,14 @@ void vertex() {
 		bend += 0.048 * rotor_outflow(origin.xz, sim_clock);
 		bend *= 0.048 / max(0.048, length(bend)); // 5 cm batch padding
 	}
+	wheel_mud = 0.0;
+	if (wheel_region.z > 0.0) {
+		vec4 mark = wheel_impression(origin.xz);
+		bend *= max(0.0, 1.0 - length(mark.rg));
+		offset.xz += 0.042 * mark.rg * UV.y;
+		offset.y *= 1.0 - 0.78 * length(mark.rg);
+		wheel_mud = mark.b * (0.4 + 0.6 * UV.y);
+	}
 	offset.xz += bend * UV.y * UV.y;
 	VERTEX = origin + offset * shrink; // collapse the whole triangle at 30 m, no flat z-fighting remnant
 	world_pos = VERTEX;
@@ -51,6 +61,7 @@ void fragment() {
 	// Override after the renderer's back-face flip: grass roots receive the same upward lighting as the ground.
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ALBEDO = club_turf(rough_grass_colour(world_pos.xz), world_pos.xz, club_field_detail) * mix(1.0, 0.94, UV.y);
+	if (wheel_mud > 0.0) ALBEDO = wheel_blade_color(ALBEDO, wheel_mud, OUTPUT_IS_SRGB);
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
 	SPECULAR = 0.0;

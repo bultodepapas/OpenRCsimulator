@@ -19,6 +19,10 @@ const NIGHT_FILL_ON_SCREEN := 0.28
 var _night_fill: OmniLight3D
 var _receivers: Array[MeshInstance3D] = []
 var _prepared := false
+## Standalone fixtures can still exercise the original renderer. Drive owns
+## accepted-tick dirt independently of the lighting and dry dust controller.
+var regional_dirt := false
+var dust_enabled := true
 var headlights_enabled := true
 var auxiliary_enabled := false
 var neon_enabled := true
@@ -108,7 +112,7 @@ func _bind_grime(coverage: Coverage) -> void:
 ## Compile the overlay on the actual wheel and shell surfaces under the loading
 ## cover. Leave the live dirt and wetness amounts, emitters and clean path alone.
 func begin_surface_draw() -> MultiMeshInstance3D:
-	if not _prepared or _coverage != Coverage.CLEAN:
+	if not _prepared or _coverage != Coverage.CLEAN or _emitters.is_empty():
 		return null
 	_bind_grime(Coverage.FULL)
 	var sample := _surface_sample(_emitters[0].mesh, true)
@@ -167,7 +171,7 @@ func prepare(visual: Dictionary, scene_parent: Node = null) -> bool:
 		_append_shell_mesh(_body_mesh)
 	_full_shell_grime = _shell_meshes.size() > 1
 	var has_shell: bool = visual.get("has_shell", true)
-	if (has_shell and _shell_meshes.is_empty()) or not _build_grime_overlay(visual):
+	if (has_shell and _shell_meshes.is_empty()) or (not regional_dirt and not _build_grime_overlay(visual)):
 		_vehicle_root = null
 		_shell_meshes.clear()
 		_wheel_nodes.clear()
@@ -178,13 +182,29 @@ func prepare(visual: Dictionary, scene_parent: Node = null) -> bool:
 		scene_parent.add_child(self)
 	if visual.has("belt_speed_mps"):
 		_belt_speed = visual.belt_speed_mps
-		_prints = TrackPrints.new()
-		add_child(_prints)
-	_build_dust_emitters(float(visual.get("contact_radius_m", 0.0)))
+		if not regional_dirt:
+			_prints = TrackPrints.new()
+			add_child(_prints)
+	if dust_enabled:
+		_build_dust_emitters(float(visual.get("contact_radius_m", 0.0)))
 	if not _build_vehicle_lights(visual):
 		return false
 	_prepared = true
 	return true
+
+
+func set_dust(enabled: bool, radius_m: float) -> void:
+	if enabled == dust_enabled:
+		return
+	dust_enabled = enabled
+	if enabled:
+		_build_dust_emitters(radius_m)
+	else:
+		for emitter in _emitters:
+			emitter.free()
+		_emitters.clear()
+		_wheel_radii.clear()
+		_dust_levels.fill(0.0)
 
 
 ## Called by the render loop with accepted telemetry and controls. The road callback receives
@@ -204,6 +224,8 @@ func update_render(
 	if _coverage != Coverage.CLEAN:
 		_sync_grime_frame()
 	_update_lights(last_controls, night_weight)
+	if not dust_enabled:
+		return
 	if paused:
 		for emitter in _emitters:
 			emitter.emitting = false
@@ -319,7 +341,7 @@ func update_render(
 		_dust_levels[i] = level
 		_emitters[i].emitting = level > 0.015
 		dirt_activity += level
-	if dt > 0.0:
+	if dt > 0.0 and not regional_dirt:
 		if _full_shell_grime and distance_soil_activity > 0.0:
 			_grime_amount = minf(MAX_GRIME, _grime_amount + distance_soil_activity * dt * 0.0005)
 		elif dirt_activity > 0.0:
@@ -831,7 +853,7 @@ func _update_lights(controls: Dictionary, night_weight: float) -> void:
 
 
 func _clear_dust_levels() -> void:
-	for i in 4:
+	for i in _emitters.size():
 		_dust_levels[i] = 0.0
 		_emitters[i].emitting = false
 

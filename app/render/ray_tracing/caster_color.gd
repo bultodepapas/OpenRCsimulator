@@ -6,6 +6,7 @@
 extends RefCounted
 
 const Projected := preload("res://render/projected_shadow.gd")
+const Mustang := preload("res://aircraft/p51d_finish.gd")
 
 ## Shown when the caster has no readable material (the engine's own unset grey is linear 0.35 as well).
 const FALLBACK := Color(0.35, 0.35, 0.35)
@@ -138,6 +139,12 @@ static func _material_color(material: Material) -> Variant:
 				if texture != null:
 					break
 		if tint == null and texture == null:
+			# The Mustang shares one shader across metal and painted parts. Only use its
+			# sheet colour on the main metal surfaces, after any paint or player texture.
+			if declared.has(&"aluminium") and declared.has(&"part") and not declared.has(&"camo"):
+				var part: Variant = _parameter(shader_material, &"part")
+				if part in [Mustang.FUSELAGE, Mustang.WING, Mustang.CONTROL]:
+					return _color_value(shader_material, &"aluminium")
 			return null
 		return _tinted(tint if tint != null else Color.WHITE, texture)
 	return null

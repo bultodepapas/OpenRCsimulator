@@ -37,6 +37,7 @@ def parser():
         "campaign": "run your choice of scenarios in order, sharing the verified project snapshot",
         "all": "run the original all-v1 suite", "memory": "repeat flight and Home transitions",
         "soak": "measure a sustained circuit", "fleet": "sample the fixed-wing fleet",
+        "vehicles": "fly or drive every vehicle one by one, newest first, or only those you name",
         "graphics-standard": "measure two runway circuits, FPV hover and airship cruise",
         "matrix": "screen selected conditions", "performance-tour": "measure three runway circuits and menus",
     }
@@ -45,6 +46,10 @@ def parser():
         if name == "run":
             command.add_argument("scenario", choices=sorted(catalog.SCENARIOS))
             command.add_argument("--paint", help="Stock paint ID for an airplane, Sprint 460 or Manta 720 Electric")
+        if name == "vehicles":
+            command.add_argument("vehicles", nargs="*", metavar="VEHICLE", help="vehicle ids in the order to run (default: all, newest first)")
+            command.add_argument("--vary", action="store_true",
+                                 help="give each airplane a different time, weather, sky and camera instead of one calm, clear day")
         if name == "campaign":
             command.add_argument("--shadow-pair", nargs=2, choices=catalog.SHADOW_CHOICES["shadow_technique"],
                                  metavar=("BASELINE", "CANDIDATE"),
@@ -588,6 +593,12 @@ def plan(args) -> list[dict]:
         if args.aircraft or args.phase:
             raise ValueError("quick runs all three flights; use run <scenario> to select an aircraft or phase")
         cases = [catalog.scenario(name, overrides) for name in catalog.QUICK]
+    elif args.command == "vehicles":
+        if args.phase:
+            raise ValueError("vehicles keeps each complete route; use run <scenario> --vehicle <id> --phase for one phase")
+        if unknown := sorted(set(args.vehicles) - set(catalog.VEHICLES)):
+            raise ValueError(f"unknown vehicle: {', '.join(unknown)}; choose " + ", ".join(catalog.VEHICLES_NEWEST_FIRST))
+        cases = catalog.vehicles(args.vehicles, overrides, vary=args.vary)
     elif args.command == "fleet":
         cases = []
         for aircraft in catalog.AIRCRAFT:

@@ -30,6 +30,7 @@ MANIFEST = "release-manifest.json"
 ABI_REPORT = "linux-abi.json"
 CHECKSUMS = "SHA256SUMS"
 SNAPSHOT = ".release-inputs.json"
+COMPANION_BINDING = "app/data/ai/companions/source-binding.json"
 TARGETS = (("linux", "x86_64"), ("windows", "x86_64"), ("macos", "universal"))
 SOURCE_INPUTS = (
     "app/export.sh", "app/get-godot.sh", "app/get-templates.sh", "app/export_presets.cfg",
@@ -144,6 +145,11 @@ def worktree_identity(root):
     for raw in sorted(filter(None, untracked.split(b"\0"))):
         path = root / os.fsdecode(raw)
         digest.update(b"\0" + raw + b"\0" + file_info(path, allow_empty=True)["sha256"].encode("ascii"))
+    # This generated input can be present in a clean tag build. Bind it to
+    # the existing source snapshot so addition, loss and drift all fail handoff.
+    if os.path.lexists(root / COMPANION_BINDING):
+        binding = file_info(root / COMPANION_BINDING)
+        digest.update(b"\0" + COMPANION_BINDING.encode() + b"\0" + binding["sha256"].encode("ascii"))
     return bool(changed or untracked), digest.hexdigest()
 
 

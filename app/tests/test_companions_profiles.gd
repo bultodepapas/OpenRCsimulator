@@ -38,11 +38,11 @@ func _run() -> void:
 		return
 	_aircraft_identity = aircraft.input_identity.duplicate(true)
 	_normalized_field = loaded_field.field.duplicate(true)
-	# AFC-02-R3 qualification gate: the only companion suite that enforces the pinned solver identity.
+	# Check the effective solver pin before testing profile mutations.
 	var gate: Dictionary = Loader.current_solver_qualification_identity()
 	var pinned: String = str(_profile(AIRCRAFT_PROFILE_PATH).get("solver", {}).get("sha256", ""))
 	var current: String = str(gate.get("sha256", ""))
-	var stale_detail: String = "pinned %s, current %s: physics changed since the last qualification; %s" \
+	var stale_detail: String = "pinned %s, current %s: solver sources changed since the last qualification; %s" \
 		% [pinned.left(8), current.left(8), Loader.REBIND_HINT]
 	_check("companion qualification pins the current physics/sim/failures identity",
 		gate.get("ok", false) and pinned == current, "" if pinned == current else stale_detail)
@@ -63,7 +63,8 @@ func _run() -> void:
 		is_equal_approx(float(result.field_profile.circuit.radius.value), 80.0) \
 		and is_equal_approx(float(result.field_profile.circuit.center_north.value), 199.0) \
 		and result.field_profile.static_route_clearance == "requires_session_check")
-	_check("identity carries accepted aircraft, field, controller, and profile hashes",
+	var binding_sha := FileAccess.get_sha256(Loader.BINDING_PATH) if FileAccess.file_exists(Loader.BINDING_PATH) else ""
+	_check("identity carries accepted aircraft, field, controller, profile and binding hashes",
 		result.identity.aircraft_data_sha256 == aircraft.input_identity.sha256 \
 		and result.identity.field_data_sha256 == result.field_profile.field_source.sha256 \
 		and result.identity.controller_sha256 == result.profile.controller.sha256 \
@@ -75,6 +76,7 @@ func _run() -> void:
 		and result.identity.solver_sha256 == FlightLog.solver_identity() \
 		and result.identity.solver_qualification_sha256 == result.profile.solver.sha256 \
 		and result.identity.engine_version == Loader.engine_build_identity(Engine.get_version_info()) \
+		and result.identity.get("source_binding_sha256", "") == binding_sha \
 		and result.identity.aircraft_profile_sha256.length() == 64 \
 		and result.identity.field_profile_sha256.length() == 64)
 	var solver_identity: Dictionary = Loader.current_solver_qualification_identity()
@@ -247,6 +249,8 @@ func _run() -> void:
 
 
 func _profile(path: String) -> Dictionary:
+	if path == AIRCRAFT_PROFILE_PATH:
+		return Loader._read_aircraft_profile(path).get("raw", {})
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 

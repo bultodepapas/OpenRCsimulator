@@ -60,6 +60,7 @@ const PARKED_DETAILS: Array[String] = ["auto", "lightweight", "standard", "detai
 const BALLOON_MODELS: Array[String] = ["off", "auto", "classic", "detailed"]
 const TREE_DETAILS: Array[String] = ["off", "simple", "full"]
 const GROUND_DETAILS: Array[String] = ["simple", "full", "ultra"]
+const VEHICLE_DIRT_LEVELS: Array[String] = ["off", "low", "medium", "high"]
 const LIGHTING_QUALITY_LEVELS: Array[String] = ["low", "standard", "high"]
 # L11a-R3: runway meadow plant colonies; mirrors scenery/runway_meadow.gd PREFERENCES.
 const RUNWAY_MEADOW_LEVELS: Array[String] = ["off", "on"]
@@ -83,6 +84,8 @@ const DEFAULTS := {
 	"daylight": "off",
 	"tree_detail": "full",
 	"ground_detail": "full",
+	"interactive_grass": false,
+	"vehicle_dirt": "off",
 	"flag_animation": "auto",
 	"birds": "normal",
 	"parked_enabled": true,
@@ -137,8 +140,8 @@ const DEFAULTS := {
 	"lens_clear_centre": LensSettings.DEFAULTS.lens_clear_centre,
 }
 const OPTIONAL_KEYS: Array[String] = [
-	"home_camera_motion",
-	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "skin_quality", "daylight", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "morning_mist", "night_vision", "advanced_glass", "parked_enabled", "parked_detail", "runway_meadow", "rc_track", "reconstruction", "render_scale",
+	"home_camera_motion", "vehicle_dirt",
+	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "skin_quality", "daylight", "tree_detail", "ground_detail", "interactive_grass", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "morning_mist", "night_vision", "advanced_glass", "parked_enabled", "parked_detail", "runway_meadow", "rc_track", "reconstruction", "render_scale",
 	"camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
 	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier", "camera_sun_afterimage",
@@ -385,7 +388,7 @@ static func recommended_defaults() -> Dictionary:
 ## are field layout choices and keep their terrain and collision settings when graphics defaults are restored.
 static func graphics_default_keys() -> Array[String]:
 	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "skin_quality", "daylight", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "morning_mist", "night_vision", "advanced_glass", "parked_detail",
-		"runway_meadow", "reconstruction", "render_scale", "dynamic_resolution_fps", "fsr2_sharpness", "nvidia_reflex", "aircraft_lighting_quality", "aircraft_lighting_quality_source"]
+		"interactive_grass", "vehicle_dirt", "runway_meadow", "reconstruction", "render_scale", "dynamic_resolution_fps", "fsr2_sharpness", "nvidia_reflex", "aircraft_lighting_quality", "aircraft_lighting_quality_source"]
 	for key: String in SHADOW_FILE_KEYS:
 		keys.append(key)
 	keys.append_array(["ray_tracing", "ray_tracing_quality"]) # VQ-RT-F4: Restore returns ray tracing to defaults()
@@ -483,6 +486,8 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.skin_quality = cfg.get_value("graphics", "skin_quality", DEFAULTS.skin_quality)
 	raw.tree_detail = cfg.get_value("graphics", "tree_detail", DEFAULTS.tree_detail)
 	raw.ground_detail = cfg.get_value("graphics", "ground_detail", DEFAULTS.ground_detail)
+	raw.interactive_grass = cfg.get_value("graphics", "interactive_grass", DEFAULTS.interactive_grass)
+	raw.vehicle_dirt = cfg.get_value("graphics", "vehicle_dirt", DEFAULTS.vehicle_dirt)
 	raw.flag_animation = cfg.get_value("graphics", "flag_animation", DEFAULTS.flag_animation)
 	raw.mountain_rainbow = cfg.get_value("graphics", "mountain_rainbow", result.mountain_rainbow)
 	raw.morning_mist = cfg.get_value("graphics", "morning_mist", DEFAULTS.morning_mist)
@@ -629,6 +634,8 @@ static func _save_locked(file_path: String, checked: Dictionary, owned_gpu_defau
 	cfg.set_value("graphics", "skin_quality", checked.config.skin_quality)
 	cfg.set_value("graphics", "tree_detail", checked.config.tree_detail)
 	cfg.set_value("graphics", "ground_detail", checked.config.ground_detail)
+	cfg.set_value("graphics", "interactive_grass", checked.config.interactive_grass)
+	cfg.set_value("graphics", "vehicle_dirt", checked.config.vehicle_dirt)
 	cfg.set_value("graphics", "flag_animation", checked.config.flag_animation)
 	cfg.set_value("graphics", "birds", checked.config.birds)
 	cfg.set_value("graphics", "mountain_rainbow", checked.config.mountain_rainbow)
@@ -725,6 +732,12 @@ static func validate(raw: Variant) -> Dictionary:
 	var flag_animation: Variant = raw.get("flag_animation", DEFAULTS.flag_animation)
 	if typeof(flag_animation) != TYPE_STRING or flag_animation not in FLAG_ANIMATIONS:
 		errors.append("flag_animation must be auto, static, basic or detailed")
+	var vehicle_dirt: Variant = raw.get("vehicle_dirt", DEFAULTS.vehicle_dirt)
+	if typeof(vehicle_dirt) != TYPE_STRING or vehicle_dirt not in VEHICLE_DIRT_LEVELS:
+		errors.append("vehicle_dirt must be off, low, medium or high")
+	var interactive_grass: Variant = raw.get("interactive_grass", DEFAULTS.interactive_grass)
+	if typeof(interactive_grass) != TYPE_BOOL:
+		errors.append("interactive_grass must be boolean")
 	var mountain_rainbow: Variant = raw.get("mountain_rainbow", DEFAULTS.mountain_rainbow)
 	if typeof(mountain_rainbow) != TYPE_BOOL:
 		errors.append("mountain_rainbow must be boolean")
@@ -805,6 +818,8 @@ static func validate(raw: Variant) -> Dictionary:
 		"daylight": daylight,
 		"tree_detail": tree_detail,
 		"ground_detail": ground_detail,
+		"interactive_grass": interactive_grass,
+		"vehicle_dirt": vehicle_dirt,
 		"flag_animation": flag_animation,
 		"birds": birds,
 		"parked_enabled": parked_enabled,

@@ -6,6 +6,7 @@ uniform float surface_roughness = 0.9;
 uniform bool grass = false;
 uniform bool survey_grid = false;
 uniform sampler2D turf_data : filter_linear_mipmap, repeat_enable;
+#include "res://render/wheel_impressions.gdshaderinc"
 varying vec3 world_position;
 
 void vertex() {
@@ -32,4 +33,8 @@ void fragment() {
     vec3 surface_color = mix(base_color.rgb, vec3(0.34, 0.25, 0.12), raised * 0.7);
     ALBEDO = surface_color * tone;
     ROUGHNESS = surface_roughness;
+    if (wheel_region.z > 0.0) {
+        wheel_finish(world_position.xz, dFdx(world_position.xz), dFdy(world_position.xz),
+            mat3(VIEW_MATRIX), OUTPUT_IS_SRGB, ALBEDO, NORMAL, ROUGHNESS);
+    }
 }

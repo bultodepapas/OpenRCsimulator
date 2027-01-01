@@ -17,6 +17,7 @@ func _run() -> void:
 	_test_texture()
 	_test_last_mip()
 	_test_shader_material()
+	_test_mustang()
 	_test_fallbacks()
 	_test_cache()
 	_test_largest_surface()
@@ -136,6 +137,27 @@ func _test_shader_material() -> void:
 	if RenderingServer.shader_get_parameter_default(defaulted.shader.get_rid(), &"paint_factor") != null:
 		check("shader: an unset parameter reads the shader default", _near(CasterColor.for_mesh_instance(node),
 			Color(0.2, 0.5, 0.7), 0.005), str(CasterColor.for_mesh_instance(node)))
+	node.free()
+
+
+func _test_mustang() -> void:
+	const Finish := preload("res://aircraft/p51d_finish.gd")
+	var wing := Finish.material(Finish.WING, Transform3D.IDENTITY)
+	var node := _box(wing)
+	var resolved := CasterColor.resolve(node)
+	check("Mustang wing reflects sprayed silver", not resolved.fallback
+		and _near(resolved.color, Color(Finish.A.colors.wing_aluminium), 0.005), str(resolved))
+	node.material_override = Finish.material(Finish.FUSELAGE, Transform3D.IDENTITY)
+	check("Mustang fuselage reflects bare sheet", _near(CasterColor.for_mesh_instance(node),
+		Color(Finish.A.colors.aluminium), 0.005))
+	node.material_override = Finish.material(Finish.GLARE, Transform3D.IDENTITY)
+	check("anti-glare panel does not inherit aluminium", CasterColor.resolve(node).fallback)
+	var painted := wing.duplicate() as ShaderMaterial
+	painted.shader = preload("res://assets/vehicle-paints/p51d-mustang-120/radiolink_red_arc.gdshader")
+	painted.set_shader_parameter("white", Color(0.94, 0.91, 0.90))
+	node.material_override = painted
+	check("livery tint wins over aluminium", _near(CasterColor.for_mesh_instance(node),
+		Color(0.94, 0.91, 0.90), 0.005))
 	node.free()
 
 

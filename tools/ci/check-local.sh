@@ -60,7 +60,11 @@ PY
 fi
 
 preflight_status=0
-python3 tools/ci/source_guards.py --enforce || preflight_status=$?
+if [[ "$MODE" == quick ]]; then
+  python3 tools/ci/source_guards.py --enforce || preflight_status=$?
+else
+  python3 tools/companions/qualify.py --plan || preflight_status=$?
+fi
 python3 research/fixed-wing-unification/fleet_ledger.py --check || preflight_status=$?
 if (( preflight_status != 0 )); then exit "$preflight_status"; fi
 if [[ "$MODE" == release ]]; then
@@ -129,6 +133,8 @@ GODOT="$(app/get-godot.sh)"
 echo "== import before schema probes; checked evidence: $OUT"
 python3 tools/godot/run_checked.py --timeout 1800 --out-dir "$OPENRC_CHECK_OUT" --label local-resource-import -- \
   "$GODOT" --headless --path app --audio-driver Dummy --import
+python3 tools/companions/qualify.py --godot "$GODOT" --output "$OUT/afc-qualification"
+python3 tools/ci/source_guards.py --enforce
 export OPENRC_TEST_GODOT="$GODOT"
 python3 research/aircraft-data/schema/check.py
 python3 research/aircraft-data/schema/test_contract.py
@@ -156,7 +162,11 @@ python3 tools/analytics/test_github_history.py
 echo "== frozen prototype (requires its pinned Node and installed Playwright Chromium dependencies)"
 (cd prototypes/stage0/three && npm ci && npm run typecheck && npm test && npm run capture && npm run e2e)
 if [[ "$MODE" == release ]]; then
-  bash app/export.sh
+  binding=current
+  if [[ -f "$OUT/afc-qualification/source-binding.json" ]]; then
+    binding="$(cat "$OUT/afc-qualification/source-binding.json")"
+  fi
+  OPENRC_COMPANION_BINDING="$binding" bash app/export.sh
   echo "Local package export completed; hosted release gates below remain outstanding."
 else
   echo "Full locally selected application, visual, site and prototype checks completed."

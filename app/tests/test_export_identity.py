@@ -42,6 +42,10 @@ class ExportIdentity(unittest.TestCase):
         tag_helper.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(Path(__file__).resolve().parents[2] / "tools/release/tag_identity.py", tag_helper)
         copy_checked_runner(Path(__file__).resolve().parents[2], self.root)
+        qualifier = self.root / "tools/companions/qualify.py"
+        qualifier.parent.mkdir(parents=True)
+        qualifier.write_text('import os, sys\n'
+                             'sys.exit(int(os.environ.get("PROBE_QUALIFICATION_STATUS", "0")))\n')
         mac_ground = self.root / "research/rc-monster-truck/native/build_macos.py"
         mac_ground.parent.mkdir(parents=True)
         mac_ground.write_text('import os, sys\n'
@@ -463,6 +467,11 @@ exit 23
         output = self.output_path(result)
         self.assertIn("testqueue worker unavailable", (output / "export-failure.log").read_text())
 
+    def test_failed_companion_qualification_stops_before_metadata_capture(self):
+        result = self.export(PROBE_IMPORT_UID="1", PROBE_QUALIFICATION_STATUS="39")
+        self.assertEqual(result.returncode, 39, result.stdout)
+        self.assertNotIn("== capture source, tool and native receipt identities", result.stdout)
+
     def test_import_generated_uid_is_reported_on_metadata_refusal(self):
         (self.app / "test_generated.gd").write_text("extends Node\n", encoding="utf-8")
         release = self.root / "tools/release"
@@ -601,7 +610,7 @@ class ExportDiagnostics(unittest.TestCase):
         python = root / "fake-bin/python3"
         python.write_text(
             '#!/usr/bin/env bash\n'
-            'case "$1" in */tools/release/manifest.py|*/research/native-kernel/package.py) exit 0 ;; esac\n'
+            'case "$1" in */tools/companions/qualify.py|*/tools/release/manifest.py|*/research/native-kernel/package.py) exit 0 ;; esac\n'
             f'exec {shlex.quote(sys.executable)} "$@"\n', encoding="utf-8")
         python.chmod(0o755)
         engine = root / "fake-engine.py"

@@ -24,7 +24,8 @@ class Pass extends "res://main.gd":
 		var toward_sun := _sun.global_basis.z.normalized()
 		var pose := _visual_pose.duplicate()
 		pose.pos = STRIP + toward_sun * (2.5 / toward_sun.y) + Vector3.RIGHT * (step - 2) * 0.3
-		_render_pose(pose, commands, 0.0)
+		# Put the parked blades across the strip, clear of the fuselage shadow.
+		_render_pose(pose, commands, PI / 2.0 if stik else 0.0)
 		if stik:
 			if state == "strike":
 				broken = Break.break_blades(_airplane.propeller)
@@ -46,7 +47,7 @@ class Pass extends "res://main.gd":
 
 	func _record(key: String, state: String, settled: bool) -> void:
 		var status: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
-		var owners := {"traced": [], "raster": [], "hidden": [], "omitted": []}
+		var owners := {"traced": [], "raster": [], "hidden": [], "disabled": [], "transparent": []}
 		var model: Node3D = _airplane.root
 		var parts := []
 		for item in model.find_children("*", "MeshInstance3D", true, false):
@@ -54,16 +55,22 @@ class Pass extends "res://main.gd":
 			var path := str(model.get_path_to(mesh))
 			var traced: bool = RenderingServer.call(Casters.IS_TRACED, mesh.get_instance())
 			var visible_now := mesh.is_visible_in_tree()
-			var owner := "omitted"
+			var owner := "disabled"
 			if not visible_now:
 				owner = "hidden"
 			elif traced:
 				owner = "traced"
-			elif mesh in casters:
-				owner = "raster"
+			elif mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				owner = "transparent"
+				for surface in mesh.mesh.get_surface_count():
+					if Shadow.Projected.surface_casts(mesh, surface):
+						owner = "raster"
+						break
 			owners[owner].append(path)
 			if traced and (not visible_now or not full):
 				report.errors.append(key + " unexpected trace " + path)
+			if settled and visible_now and mesh in casters and owner != ("traced" if full else "raster"):
+				report.errors.append(key + " missing caster " + path)
 			parts.append([path, mesh.global_transform, visible_now])
 		var samples := [status.get("samples"), status.get("ambient_samples"), status.get("specular_samples")]
 		var confirmed: bool = full and _ray_tracing.owns_aircraft()
@@ -131,8 +138,7 @@ class Pass extends "res://main.gd":
 		_record("entry", initial, false)
 		await _settle()
 		_record("ready", initial, true)
-		# Keep the previous pass as a first-draw reference. Repeat the same poses
-		# with a fresh health check at each stop to expose a delayed or stale caster.
+		# Repeat the four consecutive draws with a health check at each stop.
 		var states := ["parked", "blur", "strike", "reset"] if stik else ["up", "transit", "down", "up"]
 		for held in [false, true]:
 			for i in states.size():
@@ -142,7 +148,18 @@ class Pass extends "res://main.gd":
 					await _settle()
 				else:
 					await RenderingServer.frame_post_draw
-				_record(str(i) + "_" + ("settled" if held else "first"), state, held)
+				var key := str(i) + ("_settled" if held else "_first")
+				_record(key, state, held)
+				var frame: Dictionary = report.frames[key]
+				if held:
+					var first: Dictionary = report.frames[str(i) + "_first"]
+					if first.pose != frame.pose or first.parts != frame.parts or first.sha256 != frame.sha256:
+						report.errors.append(key + " first draw differs from settled pose")
+				elif i > 0 and frame.draw != report.frames[str(i - 1) + "_first"].draw + 1:
+					report.errors.append(key + " missed a draw")
+		if not stik and (report.frames["0_first"].sha256 != report.frames["3_first"].sha256 \
+				or report.frames["0_first"].sha256 == report.frames["2_first"].sha256):
+			report.errors.append("Gear did not change and restore the shadow")
 		captured.emit()
 
 

@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -48,6 +49,31 @@ class PilotSourceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pilot_source.check_inputs(self.root, self.receipt)
 
+    def test_stage_reads_committed_bytes_despite_checkout_conversions(self):
+        def git(*args):
+            return subprocess.check_output(["git", "-C", str(self.root), *args])
+
+        (self.root / ".gitattributes").write_bytes(b"*.json text eol=crlf\n")
+        plane = self.root / "app/data/aircraft/plane.json"
+        plane.parent.mkdir(parents=True)
+        plane.write_bytes(b"{}\r\n")
+        binding = self.root / "assets/aircraft/model-bindings.json"
+        binding.parent.mkdir(parents=True)
+        binding.write_bytes(b"[]\r\n")
+        git("init", "-q")
+        git("add", ".")
+        tree = git("write-tree").decode().strip()
+        receipt = dict(source=dict(self.source, commit=tree), inputs_sha256=pilot_source.committed_inputs(self.root, tree))
+        plane.write_bytes(b"uncommitted edit")
+        target = self.root / "staging"
+        pilot_source.stage(self.root, receipt, target)
+        self.assertEqual((target / plane.relative_to(self.root)).read_bytes(), b"{}\n")
+        self.assertEqual((target / binding.relative_to(self.root)).read_bytes(), b"[]\n")
+        self.assertEqual(plane.read_bytes(), b"uncommitted edit")
+        self.assertFalse((target / ".git").exists())
+        with self.assertRaises(FileExistsError):
+            pilot_source.stage(self.root, receipt, target)
+
     def test_only_expected_generated_files_are_allowed_after_import(self):
         for name in ("app/.godot/imported/demo.ctex", "app/native/vr_exit/.gdignore",
                      "app/native/vr_exit/openrc_vr_exit.dll", "app/native/vr_exit/LICENSE.godot-cpp.md",
@@ -65,6 +91,26 @@ class PilotSourceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     pilot_source.check_inputs(self.root, self.receipt, imported=True)
                 extra.unlink()
+
+    def test_linux_receipt_binds_linux_builder_and_rejects_windows_outputs(self):
+        from hashlib import sha1
+        script = "tools/vr/build_exit.sh"
+        (self.root / script).write_bytes(b"linux")
+        files = {name: data for name, data in FILES.items() if name != "tools/vr/windows_exit.py"}
+        files[script] = b"linux"
+        blobs = {name: [sha1(f"blob {len(data)}\0".encode() + data, usedforsecurity=False).hexdigest(), len(data)]
+                 for name, data in files.items()}
+        receipt = dict(self.receipt, inputs_sha256=pilot_source.inputs_digest(blobs))
+        pilot_source.check_inputs(self.root, receipt, linux=True)
+        with self.assertRaises(ValueError):
+            pilot_source.check_inputs(self.root, receipt)
+        library = self.root / "app/native/vr_exit/libopenrc_vr_exit.so"
+        library.parent.mkdir(parents=True)
+        library.touch()
+        pilot_source.check_inputs(self.root, receipt, imported=True, linux=True)
+        library.with_name("openrc_vr_exit.dll").touch()
+        with self.assertRaises(ValueError):
+            pilot_source.check_inputs(self.root, receipt, imported=True, linux=True)
 
     def test_only_missing_sidecars_can_be_generated_during_import(self):
         missing = pilot_source.check_inputs(self.root, self.receipt)

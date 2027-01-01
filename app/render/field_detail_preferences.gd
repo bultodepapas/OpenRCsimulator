@@ -6,6 +6,7 @@ const NightEyes := preload("res://render/world/night_eyes.gd")
 const RcGroundMaterial := preload("res://render/rc_ground_material.gd")
 const FLIGHT_TRACKS := &"openrc_flight_tracks"
 const GROUND_CONSUMERS := &"openrc_ground_consumers"
+const GRASS_HOSTS := &"openrc_runway_grass_hosts"
 const TREES := &"openrc_visual_trees"
 const GROUND_SIMPLE := &"openrc_ground_simple"
 const GROUND_ULTRA := &"openrc_ground_ultra"
@@ -15,6 +16,8 @@ const LIGHT_VECTORS := {&"openrc_blend_fill": Vector4.ZERO, &"openrc_blend_sun":
 	&"openrc_air_mist": Vector4.ZERO, &"openrc_air_glow2": Vector4.ZERO, &"openrc_air_glow2_at": Vector4(1.0, 0.0, 0.0, 1.0)}
 
 static var mountain_rainbow := true
+static var interactive_grass := false
+static var vehicle_dirt := "off"
 static var _parked_enabled := true
 static var _parked_detail := "auto"
 static var _balloon_model := "auto"
@@ -44,6 +47,7 @@ static func ensure_ground_global() -> void:
 
 
 static func apply(tree: SceneTree, config: Dictionary) -> void:
+	vehicle_dirt = str(config.get("vehicle_dirt", "off"))
 	mountain_rainbow = bool(config.get("mountain_rainbow", true))
 	Air.mist_strength = Air.MIST_CHOICES.get(config.get("morning_mist", "full"), 1.0) # LGT-33: the next frame shows it
 	NightEyes.choose(NightEyes.CHOICES.get(config.get("night_vision", "full"), 1.0)) # LGT-35
@@ -54,6 +58,10 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 	var ground: String = config.get("ground_detail", "full")
 	var previous_ground := _ground_detail
 	_ground_detail = ground # Visibility callbacks must see the final ground tier.
+	var grass_enabled := ground == "ultra" and bool(config.get("interactive_grass", false))
+	if grass_enabled != interactive_grass:
+		interactive_grass = grass_enabled
+		tree.call_group(GRASS_HOSTS, &"refresh_runway_grass")
 	var tree_changed := detail != _tree_detail
 	if tree_changed:
 		_tree_detail = detail

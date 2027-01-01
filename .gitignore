@@ -29,6 +29,9 @@ app/captures/
 /app/native/paint_motion/
 /app/native/vr_exit/
 
+# Per-build companion admission, issued only after the checked qualification.
+/app/data/ai/companions/source-binding.json
+
 # Local isolated worktrees.
 /.drafts/
 

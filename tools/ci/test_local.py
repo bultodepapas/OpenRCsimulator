@@ -73,6 +73,9 @@ exit 0
         result = self.run_mode("full")
         self.assertEqual(result.returncode, 0, result.stdout)
         calls = self.log.read_text()
+        self.assertLess(calls.index("tools/companions/qualify.py --plan"), calls.index("--import"))
+        self.assertLess(calls.index("--import"), calls.index("tools/companions/qualify.py --godot"))
+        self.assertLess(calls.index("tools/companions/qualify.py --godot"), calls.index("tools/ci/source_guards.py --enforce"))
         for command in ("research/aircraft-data/schema/check.py", "research/aircraft-data/schema/test_contract.py",
                         "research/helicopter/hx700/test_schema.py", "research/aircraft-standardization/test_schema_v2.py",
                         "research/test-tools.sh", "test_resource*.py", "research/native-kernel/test_trajectory.gd",

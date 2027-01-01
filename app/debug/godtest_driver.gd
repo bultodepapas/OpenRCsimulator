@@ -2,7 +2,8 @@ extends Node
 ## GOD: opt-in source/debug benchmark, attached beside Startup, never a new solver.
 ## OPENRC_GODTEST_CONFIG names a runner-owned manifest and its optional rendering experiment.
 
-const PILOT_PHASES := ["club_pass", "takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop", "rotor_takeoff", "rotor_hover", "car_drive", "airship_cruise", "boat_oval", "glider_glide", "floatplane_taxi"]
+const PILOT_PHASES := ["club_pass", "takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop", "rotor_takeoff", "rotor_hover", "car_drive", "airship_cruise", "boat_oval", "glider_glide", "floatplane_taxi",
+	"full_throttle", "high_climb", "stunts"]
 const CARS := preload("res://vehicles/ground/vehicle_catalog.gd").IDS
 const CAR_SPAWNS := {"runway": "start", "track": "track_start"}
 const Manta := preload("res://data/boats/manta_720.gd")

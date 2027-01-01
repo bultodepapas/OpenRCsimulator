@@ -143,6 +143,7 @@ var _flag_animation_picker: OptionButton
 ## LENS-01: one OptionButton per lens preference, by DisplayPreferences key.
 var _lens_pickers: Dictionary = {}
 var _mountain_rainbow_toggle: CheckButton
+var _interactive_grass_toggle: CheckButton
 var _morning_mist_picker: OptionButton
 var _night_vision_picker: OptionButton
 var _parked_enabled_toggle: CheckButton
@@ -152,6 +153,7 @@ var _birds_picker: OptionButton
 var _runway_meadow_picker: OptionButton
 var _tree_detail_picker: OptionButton
 var _ground_detail_picker: OptionButton
+var _vehicle_dirt_picker: OptionButton
 var _rc_track_picker: OptionButton
 var _shadow_group_button: Button
 var _shadow_group: VBoxContainer
@@ -507,6 +509,12 @@ func _build() -> void:
 	_ground_detail_picker = _camera_picker("GroundDetail", "ground_detail", DisplayPreferences.GROUND_DETAILS)
 	_add_row(_shadow_group, "Ground detail", _ground_detail_picker)
 	_set_localized_tooltip(_ground_detail_picker, "Simple reduces grass shading. Ultra adds mowing patterns and Club foothills. Set Tree detail to Full for Club field hedges.")
+	_vehicle_dirt_picker = _camera_picker("VehicleDirt", "vehicle_dirt", DisplayPreferences.VEHICLE_DIRT_LEVELS)
+	_add_row(_shadow_group, "Vehicle dirt and tracks", _vehicle_dirt_picker)
+	_set_localized_tooltip(_vehicle_dirt_picker, "Adjust dirt, tire tracks and splashes on RC cars. This does not affect handling.")
+	_interactive_grass_toggle = _camera_toggle("InteractiveGrass", "interactive_grass",
+		"Experimental for high-end PCs. Blades bend under the propeller and wheels below one metre at Club. Requires Ultra ground, Forward+ and the Ugly Stik or Extra 300S.")
+	_add_row(_shadow_group, "3D runway grass (experimental)", _interactive_grass_toggle)
 	_mountain_rainbow_toggle = _camera_toggle("MountainRainbow", "mountain_rainbow",
 		"Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky.")
 	_add_row(_shadow_group, "Mountain rainbow", _mountain_rainbow_toggle)
@@ -1059,6 +1067,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 		"balloon_model": return {off = tr("Off"), auto = tr("Automatic"), classic = tr("Lightweight"), detailed = tr("Detailed 3D")}.get(value, str(value))
 		"morning_mist", "night_vision": return {off = tr("Off"), light = tr("Faint"), full = tr("Normal")}.get(value, str(value))
 		"birds": return {off = tr("Off"), few = tr("Few"), normal = tr("Normal"), many = tr("Many")}.get(value, str(value))
+		"vehicle_dirt": return tr(str(value).capitalize())
 		"tree_detail", "ground_detail": return {off = tr("Off"), simple = tr("Simple"), full = tr("Full"), ultra = tr("Ultra")}.get(value, str(value))
 		"runway_meadow": return {off = tr("Off"), on = tr("On")}.get(value, str(value))
 		"rc_track":
@@ -1854,6 +1863,7 @@ func _sync_controls() -> void:
 	for key: String in _lens_pickers:
 		_select_metadata(_lens_pickers[key], _draft.get(key, DisplayPreferences.DEFAULTS[key]))
 	_mountain_rainbow_toggle.set_pressed_no_signal(_draft.get("mountain_rainbow", DisplayPreferences.DEFAULTS.mountain_rainbow))
+	_interactive_grass_toggle.set_pressed_no_signal(_draft.get("interactive_grass", DisplayPreferences.DEFAULTS.interactive_grass))
 	_parked_enabled_toggle.set_pressed_no_signal(_draft.get("parked_enabled", DisplayPreferences.DEFAULTS.parked_enabled))
 	_select_metadata(_parked_detail_picker, _draft.get("parked_detail", DisplayPreferences.DEFAULTS.parked_detail))
 	_select_metadata(_balloon_model_picker, _draft.get("balloon_model", DisplayPreferences.DEFAULTS.balloon_model))
@@ -1862,6 +1872,7 @@ func _sync_controls() -> void:
 	_select_metadata(_night_vision_picker, _draft.get("night_vision", DisplayPreferences.DEFAULTS.night_vision))
 	_select_metadata(_tree_detail_picker, _draft.tree_detail)
 	_select_metadata(_ground_detail_picker, _draft.ground_detail)
+	_select_metadata(_vehicle_dirt_picker, _draft.get("vehicle_dirt", DisplayPreferences.DEFAULTS.vehicle_dirt))
 	_select_metadata(_runway_meadow_picker, _draft.get("runway_meadow", DisplayPreferences.DEFAULTS.runway_meadow))
 	_refresh_rc_track_captions()
 	_select_metadata(_rc_track_picker, _draft.get("rc_track", DisplayPreferences.DEFAULTS.rc_track))
@@ -2260,7 +2271,7 @@ func _refresh_translated_text() -> void:
 	_refresh_update_status_text()
 	_refresh_telemetry_status_text()
 	for entry: Array in [[_resolution_picker, "window_resolution"], [_fps_picker, "max_fps"], [_vsync_picker, "vsync_mode"], [_msaa_picker, "msaa_3d"], [_render_scale_picker, "render_scale"], [_reconstruction_picker, "reconstruction"], [_reflex_picker, "nvidia_reflex"], [_scene_lights_picker, "scene_lights"], [_scene_detail_picker, "scene_detail"], [_aircraft_detail_picker, "aircraft_detail"], [_flag_animation_picker, "flag_animation"], [_birds_picker, "birds"], [_balloon_model_picker, "balloon_model"], [_parked_detail_picker, "parked_detail"], [_runway_meadow_picker, "runway_meadow"], [_tree_detail_picker, "tree_detail"], [_ground_detail_picker, "ground_detail"], [_rc_track_picker, "rc_track"],
-			[_daylight_picker, "daylight"], [_morning_mist_picker, "morning_mist"], [_night_vision_picker, "night_vision"], [_skin_quality_picker, "skin_quality"], [_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
+			[_vehicle_dirt_picker, "vehicle_dirt"], [_daylight_picker, "daylight"], [_morning_mist_picker, "morning_mist"], [_night_vision_picker, "night_vision"], [_skin_quality_picker, "skin_quality"], [_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
 			[_shadow_cue_picker, "shadow_aircraft_cue"], [_shadow_distance_picker, "shadow_distance"], [_shadow_softness_picker, "shadow_softness"], [_shadow_cloud_picker, "shadow_cloud"],
 			[_ray_tracing_picker, "ray_tracing"], [_ray_tracing_quality_picker, "ray_tracing_quality"],
 			[_lighting_quality_picker, "aircraft_lighting_quality"], [_home_camera_picker, "home_camera_motion"],

@@ -194,6 +194,12 @@ echo "== import (a fresh clone has no .godot cache)"
 # Match the cold import budget of the hosted native and visual jobs.
 run_checked export-import 1800 -- "$GODOT" --headless --path "$HERE" --audio-driver Dummy --import > "$LOG" 2>&1 \
   || { cat "$LOG"; echo "engine error while importing"; exit 1; }
+echo "== verify companion qualification before capturing release inputs"
+if [[ -n "${OPENRC_COMPANION_BINDING:-}" ]]; then
+  python3 "$ROOT/tools/companions/qualify.py" --receive
+else
+  python3 "$ROOT/tools/companions/qualify.py" --godot "$GODOT"
+fi
 echo "== capture source, tool and native receipt identities before export"
 python3 "$ROOT/tools/release/manifest.py" capture --root "$ROOT" --editor "$GODOT" \
   --templates "$TEMPLATE_DIR" --output "$DIST/.release-inputs.json"
@@ -418,6 +424,10 @@ python3 "$HERE/tests/check_build_versions.py" "$DIST/windows/OpenRC Simulator.ex
 echo "== default field and compiled loader are present in all three packs (empty-project smoke)"
 # Do not use --path app: that would mask a missing JSON with the loose source file.
 FIELD_SHA="$(sha256sum "$HERE/data/fields/default.json" | cut -d ' ' -f1)"
+export OPENRC_EXPECTED_COMPANION_BINDING=absent
+if [[ -f "$HERE/data/ai/companions/source-binding.json" ]]; then
+  OPENRC_EXPECTED_COMPANION_BINDING="$(sha256sum "$HERE/data/ai/companions/source-binding.json" | cut -d ' ' -f1)"
+fi
 FIELD_COMPLETION="$(python3 - "$HERE/data/fields/default.json" <<'PYFIELD'
 import json
 from pathlib import Path

@@ -58,6 +58,20 @@ class WindowsEditionTests(unittest.TestCase):
             self.assertTrue(project.getboolean("xr", "shaders/enabled"))
         self.assert_restored()
 
+    def test_linux_keeps_its_own_preset_and_uses_the_same_vr_profile(self):
+        original = ConfigParser(interpolation=None)
+        original.read(self.presets, encoding="utf-8")
+        desktop, = (s for s in original if original[s].get("name") == '"Linux"')
+        with edition.staged(self.app, linux=True):
+            cfg = ConfigParser(interpolation=None)
+            cfg.read(self.presets, encoding="utf-8")
+            self.assertEqual(cfg.sections(), ["preset.0", "preset.0.options"])
+            self.assertEqual(dict(cfg["preset.0.options"]), dict(original[desktop + ".options"]))
+            self.assertEqual(dict(cfg["preset.0"]), dict(original[desktop], name='"Linux VR Experimental"',
+                             custom_features='"openrc_vr_experimental"', script_export_mode="0", export_path='""'))
+            self.assertIn('config/custom_user_dir_name="OpenRC Simulator VR"', self.project.read_text())
+        self.assert_restored()
+
     def test_failed_export_also_restores_both_files(self):
         with self.assertRaisesRegex(RuntimeError, "simulated failure"):
             with edition.staged(self.app):
@@ -101,6 +115,40 @@ class WindowsEditionTests(unittest.TestCase):
                 patch.object(flight_match, "run_checked", side_effect=run), \
                 self.assertRaisesRegex(ValueError, "differs"):
             flight_match.main()
+        self.assert_restored()
+
+    def test_linux_replays_the_same_recording_with_both_readers(self):
+        root = self.app.parent
+        test = Path("app/tests/test_vr_flight.gd")
+        (root / test).parent.mkdir()
+        (root / test).write_bytes((Path(__file__).resolve().parents[2] / test).read_bytes())
+        pack = root / edition.LINUX_EXE
+        pack.touch(mode=0o700)
+        commands = {}
+        recording = root / "XDG_DATA_HOME" / edition.PRODUCT / "test.orfl"
+
+        def run(command, folder, *, label, **kwargs):
+            commands[label] = command
+            log = root / (label + ".log")
+            if label == "source":
+                recording.parent.mkdir()
+                recording.touch()
+            log.write_text("".join(f"VR={flag} backend=native ticks=1200 final NED=[]\n"
+                                   f"VR_FLIGHT numeric_sha256={'a' * 64}\n" for flag in ("false", "true")))
+            return dict(ok=True, complete=True, log=str(log))
+
+        argv = ["flight_match", "--godot", __file__, "--source", str(root), "--pack", str(pack),
+                "--replay-pack", "--replay-linux"]
+        with patch("sys.platform", "linux"), patch("sys.argv", argv), \
+                patch.object(flight_match.tempfile, "mkdtemp", return_value=str(root)), \
+                patch.object(flight_match, "run_checked", side_effect=run), \
+                patch.object(flight_match, "verify_replay", return_value={"rows": 1201}) as source, \
+                patch.object(flight_match, "verify_export_replay") as verify:
+            flight_match.main()
+        self.assertEqual(commands["pack-replay"][1:3], ["--main-pack", str(pack)])
+        self.assertEqual(commands["linux-replay"], [str(pack), *flight_match.replay_args(recording, root / "linux-replay")])
+        self.assertEqual([c.args for c in verify.call_args_list],
+                         [(root / name, recording, source.return_value) for name in ("pack-replay", "linux-replay")])
         self.assert_restored()
 
     def test_changed_desktop_settings_fail_closed(self):

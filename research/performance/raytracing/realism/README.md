@@ -271,6 +271,43 @@ For the [off-screen aircraft](../../../../docs/research/ray-tracing/VQ-RTL-L4/RE
 
 Compare 2.5 m and 100 m, flags 49352 for the hit classes and `--lake_target=knife_left` for a bank. Use flags 200 with zero specular samples for the probe and repeat with `OPENRC_LAKE_REFLECTIONS=planar` on High. Check the active capture size in the manifest. For the overhead view replace the lake target with `--look_alt=40 --look_az=51.45 --look_el=-13.0`.
 
+### Mustang flight and Home handoff
+
+Use the [moving shadow setup](#moving-shadows-and-vehicle-changes) below, a fresh folder per process and the same editor and imported project throughout. Set `OPENRC_TELEMETRY_DISABLE=1`, `OPENRC_GRAPHICS_PROFILE=high`, `OPENRC_NATURAL_LIGHT=on` and `OPENRC_CLUB_PITS_SEED=VQ-RTL`. Run with `--disable-vsync --max-fps 60`. These are visual checks. Frame times include readback and file writes.
+
+**Live gear.** Run [B.2/B.3](b23_mustang.gd) as a checked script with the following arguments. Repeat with `--rt=full`, then with Off and `OPENRC_B23_PROJECTED=1` for projected shadows only. Leave that variable unset otherwise. Omit `--capture` so the main scene presents the retracts.
+
+```text
+-- --out=<directory>/result.json --aircraft=p51d-mustang-120 --start=airborne --alt=1.5 --rates=full --view=chase --physics-backend=gdscript_reference --weather=calm --time-of-day=12:00 --engine_shadows --rt=off --rt_quality=high
+```
+
+1. Require a clean exit, `complete=true`, identical `states`, `poses`, `lighting`, `editor` and `backend` across the three results and 483 draws each. Use Full control rates in all three modes. The default Sport pitch response leads to a ground strike on this route. The probe drives the session every tick, renders every fourth tick, requests gear down at launch and up after tick 964, then banks. The test camera follows the midpoint between the Mustang and its ground shadow.
+2. Compare the PNGs at the same tick. Inspect the first door and leg motion, both directions of travel, full extension and the climbing turn. At 964 check the nose between cowl and spinner against the [detail regression](../../../../app/tests/test_aircraft_detail.gd). Check all three leg pivots on every projected draw against the [mask reuse limit](../../../../app/render/projected_shadow.gd). Require a single silhouette without a delayed leg or an old shadow after the bank.
+3. Compare Full’s `yield`, `resume`, `failure` and `fallback` with Off at 1928 and `reacquired` with Full at 1928. Inspect the pixels and the corresponding ownership and build counts. The first draw after resume can be intermediate. The injected controller failure exercises release and raster recovery. A rejected GPU build requires the [publication fixture](#transactional-publication-and-geometric-normals-h1-h2a) and a separate in-flight check.
+
+**Home.** Run [B.3 Home](b3_home.gd) with `OPENRC_RT_ARGS="--rt=off --rt_quality=high"`, then `OPENRC_RT_ARGS="--rt=full --rt_quality=high"`. Use the loading probe’s `--output` spelling. Record `max_fps` and `vsync_mode` from the report because Home can override the launch flags.
+
+```text
+-- --output=<directory>/result.json --observe-camera --aircraft=p51d-mustang-120 --start=runway --input=keyboard --cycles=1
+```
+
+Require a clean exit, `complete=true` and no `shutdown.issues`. Compare the first uncovered camera and aircraft positions, FOV, tick, factory paint and gear. Review both PNGs and `shutdown.rt.views`. Require draws 1 and 10, starting at tick zero and advancing by draw ten. The second tick can differ between processes. Check Full owns the aircraft by draw ten, Off never claims it and Home releases the scene. [Results and limits](../../../../docs/research/ray-tracing/2026-12-27-audit.md#mustang-flight-and-home-handoff)
+
+### Moving shadows and vehicle changes
+
+Run [E.4](e4_moving_shadow.gd) as a checked `--script` in the imported project with the patched editor. Use native Vulkan Forward+, 1920×1080, 4× MSAA, High, natural light, seed `VQ-RTL` and a 60 FPS cap. Provide real Stik and P-51D assets including their [authoring inputs](../../../../app/data/aircraft_models/p51d-mustang-120.json). Use a fresh output directory for each process. Repeat with `--rt=full`.
+
+```text
+-- --out=<directory>/result.json --capture --scripted --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --t=1.5 --weather=calm --time-of-day=09:00 --engine_shadows --rt=off --rt_quality=high
+```
+
+1. The probe owns aircraft and landscape selection. Each process loads Stik at Club, P-51D at Club, then P-51D at Green Paradise. Require a clean checked exit, `ok=true`, different field hashes and three release records with a freed flight and no retained engine scene.
+2. Compare `pose`, `parts`, lighting and visibility between Off and Full. Inspect `entry` and `ready` at each change. Raster may cover parts while builds finish. Require a single silhouette, no projected overlap and no old aircraft. For ground contact use the [landing comparison](#club-flight-comparison) separately.
+3. The camera looks down from 2 m, below the airframe. Inspect the four consecutive `first` PNGs against `settled` replays. The Stik advances 0.30 m per 1/60 s of scripted time. Inspect the parked blades, blur, broken stubs and reset. Check the P-51D at zero, half, full and zero extension. Its position stays fixed to isolate gear motion. Require no trace of hidden parts, a visible gear difference and exact restoration. Read `owners` per mesh. A raster classification means eligible for native shadow maps and does not measure that mesh’s pixel contribution.
+4. Run [the projected-shadow regression](../../../../app/tests/test_projected_shadow.gd) for the fallback poses. The overhead comparison tests renderer handoff and presentation. Use the [Mustang checks](#mustang-flight-and-home-handoff) for the Home button and live gear controls. Collision logic needs its own test.
+
+**Combined chase.** Use [the chase probe](e4_chase_cost.gd) beside [the timestamp reader](club_gpu.gd) and [the flight host](v2_live_probe.gd). Use the [lake entry flags](#lake-entry-and-handoff) with Full and the circuit enabled. On an exclusive GPU run noon, 21:00 and noon again at 1920×1080. On the 3090 follow with noon at 2560×1440. Keep the 60 FPS cap and disable VSync. Compare the same 120 accepted Stik poses at four ticks per draw. Require a matching tape digest and 480 consecutive tagged intervals after ten seconds of warm-up. Reject any pause or loss of cache deferral during the measured draws (`first_invalid_draw` must stay −1). Split the durations in milliseconds into four consecutive blocks of 120. Subtract block 1 from 2 and block 4 from 3 at matching poses. Pool the 240 differences for the median and p95. Report the two absolute distributions separately. Verify daytime ownership, night lamp matches with the sun suspended and zero pending builds at all four block boundaries. Check the held images outside timing. This isolates the cost of aerial lake detail. Use the [paired protocol](#paired-gpu-cost) for any preset change. [Results](../../../../docs/research/ray-tracing/2026-12-27-audit.md#moving-ground-shadows-and-gear)
+
 ### Lake entry and handoff
 
 Use the imported Club app and the matched L4 research editor at native 1920×1080, Vulkan Forward+, High, 4× MSAA. Include the [mipmapped slope texture](../../../../tools/boat/README.md#water-detail). Set `OPENRC_GRAPHICS_PROFILE=high`, `OPENRC_NATURAL_LIGHT=on` and `OPENRC_CLUB_PITS_SEED=VQ-RTL`. Use one checked process per case with `--script <probe> -- --out=<fresh-directory>/result.json` and the flags below. Require a clean exit and `ok=true`. [E.3 results](../../../../docs/research/ray-tracing/2026-12-27-audit.md#lake-entry-and-reflection-ownership)

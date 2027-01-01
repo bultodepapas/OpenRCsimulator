@@ -1,14 +1,57 @@
-# Companion solver re-bind (AFC-02-R3)
+# AI companion source qualification
 
-The AI companion profile ([jensen-das-ugly-stik-60.json](../../app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json)) pins a normalized identity of `app/physics`, `app/sim` and `app/failures`. Any edit there changes it, and an exported game refuses companions until the pin is renewed. This tool renews it only when the qualified aircraft's behaviour is unchanged.
+## Automatic qualification
+
+GitHub Actions, local full and release checks, and standalone exports run
+[qualify.py](qualify.py). To reproduce it locally, use a checkout with Git
+history and the [pinned editor and resource import](../../docs/TOOLS.md#developer-setup).
+
+```sh
+python3 tools/companions/qualify.py --plan
+python3 tools/companions/qualify.py
+python3 tools/ci/source_guards.py --enforce
+```
+
+The plan reads the tracked [Stik profile](../../app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json)
+and [behavior manifest](../../app/data/ai/companions/behavior-manifest.json).
+It ignores any previously generated binding. The first command is read-only.
+
+| Change from the tracked baseline | Required evidence |
+| --- | --- |
+| No change to guarded sources | Compare hashes, remove any obsolete binding and finish without launching Godot |
+| Main or AppRoot | Recover each original file from Git and verify its hash. Changes to lines naming companions or to companion methods require review. Run the checks below for other edits |
+| GDScript under physics, sim or failures | Compare **every** [retained flight](qualification.json) on both solvers. Require identical CSV bytes and matching tape identities, then run the checks below |
+| Both kinds of eligible change | Apply both requirements |
+| Another guarded script, inconsistent profile, incomplete history or unverifiable input | Stop for review and report the affected input |
+
+The integration text check can veto a change. It cannot establish behavioral
+equivalence. The pinned editor tests a disposable project with the proposed
+hashes, exercising admission, Home launch, restart, synchronized flight and
+restore. A final deliberate edit to Main must cause refusal. The tool rechecks
+the inputs before atomically installing `app/data/ai/companions/source-binding.json`.
+This ignored file binds only Main, AppRoot and the solver to the exact profile.
+The loader checks those sources at admission and retains the original manifest
+and all other gates. An edit after verification invalidates the result.
+
+CI shares the result within one run. Each consumer compares all four hashes
+with its own checkout. A new run evaluates the tracked baseline again, without
+pushing commits or caching approvals. Find checked logs and any replay report
+in the companion qualification artifact or the printed local directory. A
+changed flight needs a new [source qualification](../../docs/research/ai-companions/README.md#source-admission).
+A change to the controller or integration needs reviewed behavior evidence and
+renewal of the manifest and profile. These tests cover the retained encounters
+and checked scenarios. They cannot certify every flight or platform.
 
 ## When a physics edit lands
 
-`tests/test_companions_profiles.gd` detects a stale solver pin, for example:
-
-```text
-FAIL companion qualification pins the current physics/sim/failures identity  pinned 69bf5c78, current 3a8ebbc5: … run python3 tools/companions/rebind.py
-```
+For a permanent baseline update after a reviewed change, use
+[rebind.py](rebind.py). Routine CI qualification leaves tracked pins alone.
+The solver identity includes every GDScript under `app/physics`, `app/sim`
+and `app/failures`. Even comments can change it. The automatic comparison
+uses the default solver baseline first. On POSIX it shares only the asset
+and imported resource directories for read access (`--copy-mode shared-assets`).
+This mode is restricted to solver reports. The comparison retries with the tracked historical
+app only if the old solver fails to compile during a baseline replay.
 
 Some companion suites use `accept_current_solver_for_tests()` to exercise their
 logic independently of the solver pin. The override works only in editor builds;
@@ -71,7 +114,7 @@ Comparison receipts keep `orfl_sha256` as the uncompressed ORFL hash. Compressed
 
 The identity inspector hashes each tape before and after inspection and reports its path and hash; gzip entries must match their declared original hash. Each replay child also reports a source hash during startup. These checks do not lock files or prove that a concurrently modified file stayed unchanged throughout a child process.
 
-Use `--workspace-root D:/OpenRCsimulator-evidence/rebind` when the repository drive lacks space for the project copy. Each run creates its own directory there; `--keep` retains it for inspection.
+Use `--workspace-root D:/OpenRC/evidence/rebind` when the repository drive lacks space for the project copy. Each run creates its own directory there; `--keep` retains it for inspection.
 
 | Exit | Meaning |
 | --- | --- |

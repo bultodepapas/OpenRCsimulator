@@ -11,6 +11,14 @@ func _initialize() -> void:
 		printerr("Could not mount field pack: ", args)
 		quit(1)
 		return
+	var expected_binding := OS.get_environment("OPENRC_EXPECTED_COMPANION_BINDING")
+	if not expected_binding.is_empty():
+		var binding := "res://data/ai/companions/source-binding.json"
+		var packed := FileAccess.get_sha256(binding) if FileAccess.file_exists(binding) else "absent"
+		if packed != expected_binding:
+			printerr("Pack companion source binding differs from the verified checkout: ", args[0])
+			quit(1)
+			return
 	var path: String = "res://data/fields/default.json"
 	if not FileAccess.file_exists(path) or FileAccess.get_sha256(path) != args[1]:
 		printerr("Pack has missing or different default field: ", args[0])

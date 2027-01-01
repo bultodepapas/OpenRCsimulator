@@ -64,7 +64,7 @@ Check the [tool index](docs/tools/README.md) before writing a probe. Open the ma
 - Keep [product telemetry](docs/plans/telemetry/architecture.md#admission-and-lifecycle) off during internal builds and tests. Set `OPENRC_TELEMETRY_DISABLE=1` when testing a published binary manually. Use only loopback receivers for telemetry tests.
 - Before a suite, build, benchmark or visible session, [choose a host](docs/tools/test-hosts.md). Two owner limits always apply: **Megatrón** (the Linux development VM) takes light checks only, and **Ángel** (the owner's Mac) needs permission first.
 - Benchmarks need the machine to themselves. Never stop another session or bypass a host's queue.
-- On the owner's Windows workstation keep `C:` free. Put copies, caches, exports and other bulk on `F:` and [clean up afterwards](docs/TOOLS.md#scratch-and-caches).
+- On the owner's Windows workstation keep `C:` free. **Use only `D:\OpenRC\` for OpenRC work on `D:`.** Create that folder if missing. Keep all tools, copies, caches, temporary files, queue workspaces, captures and exports on that drive inside it. Follow the [storage and cleanup guide](docs/TOOLS.md#scratch-and-caches).
 
 ## Simulation and verification
 

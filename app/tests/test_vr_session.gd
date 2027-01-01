@@ -195,6 +195,17 @@ func _run() -> void:
 	check("tracked and centered at tick zero", pilot._ready_reported and not session.holds.has("vr_tracking")
 		and sim.tick == 0 and sim.paused and app.pause_menu.continue_button.has_focus())
 	check("no spotting viewport by default", flight._vr_spotter == null)
+	var initial_panel: Transform3D = app.pause_menu._panel.global_transform
+	view.set_simulated_pose(HEAD.rotated_local(Vector3.UP, PI / 2.0))
+	var looking_away: Transform3D = view.camera.global_transform
+	await ui.settle()
+	check("panel stays at the station until requested", app.pause_menu._panel.global_transform == initial_panel)
+	await ui.tap(KEY_END)
+	check("retrieve panel without recentering or starting", view.camera.global_transform == looking_away
+		and app.pause_menu._panel.global_transform.is_equal_approx(looking_away.translated_local(Vector3(0, 0, -1.65)))
+		and sim.paused and sim.tick == 0 and app.pause_menu.continue_button.has_focus())
+	view.set_simulated_pose(HEAD)
+	await ui.tap(KEY_END)
 	for i in 3:
 		await ui.tap(KEY_DOWN)
 	await ui.tap(KEY_ENTER)
@@ -214,14 +225,24 @@ func _run() -> void:
 	app.continue_flight()
 	check("other holds survive Start", sim.paused and session.holds.has("test") and session.holds.has("vr_start"))
 	session.release("test")
+	var previous_timing := OS.get_environment("OPENRC_VR_TIMING")
+	var had_timing := OS.has_environment("OPENRC_VR_TIMING")
+	OS.set_environment("OPENRC_VR_TIMING", "1")
 	await ui.tap(KEY_ENTER)
+	await ui.settle()
 	check("start through the actual menu", app.pause_menu == null and not sim.paused and session.holds.is_empty())
+	var timing: RefCounted = pilot._timing
+	check("opted-in flight samples between process boundaries", timing != null
+		and timing.elapsed_usec() > 0 and not timing._interval.is_empty())
 	check("spotter visible in flight", flight._vr_spotter.shown and flight._vr_spotter.screen.is_visible_in_tree())
 	pilot.state = OpenXRInterface.SESSION_STATE_VISIBLE
 	pilot._focus_lost()
+	OS.unset_environment("OPENRC_VR_TIMING")
 	var tick: int = sim.tick
 	await ui.settle()
 	check("XR focus loss pauses and clears stale input", sim.paused and sim.tick == tick and not session.radio.armed)
+	check("focus hold ends the segment and releases all timing callbacks", pilot._timing == null
+		and not process_frame.is_connected(pilot._sample_timing) and timing != null and timing.timing.metadata().stopped)
 	check("focus hold suspends the spotter", not flight._vr_spotter.shown
 		and flight._vr_spotter._viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
 	app.pause_menu._spotter_button.pressed.emit()
@@ -233,6 +254,9 @@ func _run() -> void:
 	var leaned: Transform3D = view.camera.transform
 	app.pause_menu._recenter()
 	check("overlay cannot recenter", leaned != centered and view.camera.transform == leaned)
+	var held_panel: Transform3D = app.pause_menu._panel.global_transform
+	await ui.tap(KEY_END)
+	check("overlay cannot retrieve the menu", app.pause_menu._panel.global_transform == held_panel)
 	view.set_simulated_pose(HEAD)
 	pilot.state = OpenXRInterface.SESSION_STATE_FOCUSED
 	await ui.settle()
@@ -273,6 +297,9 @@ func _run() -> void:
 	_arm(session)
 	await ui.tap(KEY_ENTER)
 	check("explicit resume after tracked position returns", app.pause_menu == null and not sim.paused)
+	check("normal flights collect no timing", pilot._timing == null and not process_frame.is_connected(pilot._sample_timing))
+	if had_timing:
+		OS.set_environment("OPENRC_VR_TIMING", previous_timing)
 	view.set_simulated_pose(HEAD, false)
 	tick = sim.tick
 	await physics_frame

@@ -19,7 +19,13 @@ shader_type spatial;
 render_mode cull_back;
 
 #include "res://render/cloud_sunlight.gdshaderinc"
+#include "res://render/wheel_impressions.gdshaderinc"
 global uniform float sim_clock;
+// Only the opted-in Club field sets this. Preserve the stock path on every other ground.
+uniform float runway_response = 0.0;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+#include "res://render/runway_grass_pattern.gdshaderinc"
+#endif
 #include "res://render/rotor/surface_wash.gdshaderinc"
 #include "res://render/grass_surface.gdshaderinc"
 #include "res://render/treeline_ground.gdshaderinc"
@@ -500,15 +506,87 @@ void fragment() {
 			}
 		}
 	}
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Cross-cut thatch between the blades. Reuse the packed turf tile at
+	// mowing scale. Filter these fine fibres by the longer pixel axis.
+	if (runway_response > 0.0 && d < 4.0 && turf_detail_strength > 0.0) {
+		vec2 p = world_pos.xz;
+		float strip = runway_cover(p, runway_edge(p));
+		float close = strip * runway_response * (1.0 - dirt_weight) * (1.0 - smoothstep(0.85, 4.0, d));
+		float span = max(length(turf_dx), length(turf_dy));
+		close *= 1.0 - smoothstep(0.004, 0.024, span);
+		if (close > 0.0) {
+			vec3 patch = runway_patch(p);
+			float strip_wear = runway_wear(patch);
+			float turf_lod = log2(max(1.0, span * float(textureSize(turf_detail, 0).x)));
+			vec3 cut = textureLod(turf_detail, p, turf_lod).rgb;
+			float fibre = smoothstep(0.465, 0.67, cut.b);
+			vec3 growth = mix(vec3(0.91, 0.91, 0.92), vec3(1.11, 1.04, 0.84), patch.y);
+			vec3 base = ALBEDO * growth * mix(vec3(0.63, 0.59, 0.48), vec3(1.07, 1.08, 0.99), fibre);
+			// A finer pass through the existing Club scan breaks up blurred gaps at tyre height.
+			if (grass_photo_enabled && span < 0.006) {
+				// This extra pigment layer has no directional detail. Filter it by
+				// the longest footprint instead of taking anisotropic taps at grazing angles.
+				float lod = log2(max(1.0, span * 3.1 * float(textureSize(rc_grass_albedo, 0).x)));
+				vec3 fleck = textureLod(rc_grass_albedo, p * 3.1, lod).rgb;
+				vec3 ratio = clamp(fleck / RC_GRASS_MEAN_LINEAR, vec3(0.25), vec3(2.5));
+				base *= mix(vec3(1.0), ratio, 0.72 * (1.0 - smoothstep(0.001, 0.006, span)));
+			}
+			// Reuse the field's straw pigment while retaining the fine grain below it.
+			base = club_wear(base, 0.56 * patch.x);
+			// Darker soil, a few cut stems and low crowns. Shade the relief
+			// without displacing the surface that supports the wheels.
+			base = mix(base, vec3(0.076, 0.046, 0.026) * (0.6 + fibre), strip_wear);
+			base += vec3(0.115, 0.089, 0.053) * smoothstep(0.69 - 0.14 * patch.x, 0.89, cut.b);
+			ALBEDO = mix(ALBEDO, base, close);
+			vec2 slope = (cut.rg - 0.5) * (1.18 - 0.65 * strip_wear);
+			slope = (slope + 0.14 * (patch.yz - 0.5)) * close;
+			NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(slope.x, 0.0, slope.y));
+		}
+	}
+#endif
 	// Wind lays the short turf in a different direction. Tilt its shading
 	// normal and reveal the paler underside toward the camera. Preserve
 	// the texture coordinates, painted soil and track markings.
 	if (openrc_rotor_wash.w > 0.0 && dirt_weight < 1.0) {
 		vec2 flow = rotor_outflow(world_pos.xz, sim_clock) * (1.0 - dirt_weight);
-		flow *= 1.0 - smoothstep(0.08, 0.32, max(footprint.x, footprint.y) / openrc_rotor_wash.z);
+		float radius = openrc_rotor_wash.z;
+		float unresolved = smoothstep(0.08, 0.32, max(footprint.x, footprint.y) / radius);
+		flow *= 1.0 - unresolved;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		// At grazing angles the long pixel axis can erase the whole wash.
+		// Integrate the jet envelope over the pixel, losing the eddies first.
+		if (runway_response > 0.0 && unresolved > 0.0 && dot(openrc_prop_axis, openrc_prop_axis) > 0.5) {
+			vec2 p = world_pos.xz - openrc_rotor_wash.xy;
+			if (dot(p, p) < 256.0 * radius * radius) {
+				// Smoothly hand off to the ordinary wash. The last pixel can
+				// straddle a threshold or the side of the strip at grazing angles.
+				vec2 half_pixel = max(0.5 * (abs(turf_dx) + abs(turf_dy)), vec2(0.12));
+				vec2 inside = vec2(50.0, 6.0) - abs(world_pos.xz + vec2(0.0, 15.0));
+				vec2 edge = smoothstep(-half_pixel, half_pixel, inside);
+				vec2 axis = openrc_prop_axis;
+				vec2 side = vec2(-axis.y, axis.x);
+				vec2 span = abs(vec2(dot(turf_dx, axis), dot(turf_dx, side)))
+					+ abs(vec2(dot(turf_dy, axis), dot(turf_dy, side)));
+				span = max(span / radius, vec2(0.001));
+				float behind = dot(p, axis) / radius;
+				float dist = abs(dot(p, side)) / radius;
+				float half_width = 0.85 + 0.16 * clamp(behind, 0.0, 13.0);
+				float rolloff = max(0.5 * half_width, 0.5 * span.y);
+				float across = 1.0 - smoothstep(0.83 * half_width - rolloff, 0.83 * half_width + rolloff, dist);
+				float reach = smoothstep(0.0, 2.5, behind) * (1.0 - smoothstep(4.0, 13.0, behind));
+				float coverage = min(1.0, 1.66 * half_width / span.y) * min(1.0, 7.25 / span.x);
+				coverage *= edge.x * edge.y * runway_cover(world_pos.xz, runway_edge(world_pos.xz));
+				flow += axis * (0.8 * openrc_rotor_wash.w * runway_response * unresolved * across * reach * coverage * (1.0 - dirt_weight));
+			}
+		}
+#endif
 		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(flow.x, 0.0, flow.y) * 0.46);
 		float nap = 0.21 * dot(flow, -v.xz) + 0.08 * dot(flow, flow);
 		ALBEDO *= 1.0 + nap * (OUTPUT_IS_SRGB ? 0.5 : 1.0);
+	}
+	if (wheel_region.z > 0.0) {
+		wheel_finish(world_pos.xz, turf_dx, turf_dy, mat3(VIEW_MATRIX), OUTPUT_IS_SRGB, ALBEDO, NORMAL, ROUGHNESS);
 	}
 	float direct_light;
 	ALBEDO = grove_floor(ALBEDO, world_pos.xz, sun_dir, direct_light);

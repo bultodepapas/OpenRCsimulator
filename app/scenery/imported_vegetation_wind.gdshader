@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 
+#include "res://render/wheel_impressions.gdshaderinc"
+varying float wheel_mud;
 global uniform float sim_clock;
 #include "res://render/rotor/surface_wash.gdshaderinc"
 global uniform vec3 wind_vec;
@@ -38,9 +40,14 @@ void vertex() {
 	float phase_amplitude = sin(phase) * wind_strength * min(wind_speed / 5.0, 1.0);
 	float sway = phase_amplitude
 		* normalized_height * normalized_height;
-	VERTEX.xz += direction * sway;
+	float free_bend = 1.0;
+	wheel_mud = 0.0;
+	if (meadow_grass && wheel_region.z > 0.0) {
+		free_bend = wheel_lean(MODEL_MATRIX, plant_base_y, plant_height, normalized_height, VERTEX, NORMAL, wheel_mud);
+	}
+	VERTEX.xz += direction * sway * free_bend;
 	if (meadow_grass && use_alpha_scissor && openrc_rotor_wash.w > 0.0) {
-		vec2 lean = 0.30 * rotor_lean(MODEL_MATRIX, plant_base_y, sim_clock);
+		vec2 lean = 0.30 * free_bend * rotor_lean(MODEL_MATRIX, plant_base_y, sim_clock);
 		VERTEX.xz += lean * plant_height * normalized_height * normalized_height;
 		NORMAL.y -= dot(NORMAL.xz, lean) * (2.0 * normalized_height);
 		NORMAL = normalize(NORMAL);
@@ -75,6 +82,7 @@ void fragment() {
 		color.a = 1.0;
 	}
 	ALBEDO = color.rgb;
+	if (wheel_mud > 0.0) ALBEDO = wheel_blade_color(ALBEDO, wheel_mud, OUTPUT_IS_SRGB);
 	ROUGHNESS = roughness;
 	METALLIC = metallic;
 	SPECULAR = specular;

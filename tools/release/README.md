@@ -128,8 +128,10 @@ numerical/provenance fields, then renew both guards and exercise positive and
 disposable source/version negative controls. The
 [D11g contract](../../docs/research/aero-consistency/D11g/README.md#r02-provenance-qualification-for-v4)
 owns that review; matching rounded values alone do not justify new hashes.
-Physics/simulation/failure edits also need the existing
-[companion rebind](../companions/README.md). Do not rerun or re-record unrelated
+Exports [qualify companion inputs](../companions/README.md#automatic-qualification)
+before capturing release metadata. The worktree digest includes the generated
+binding when present. The empty-project pack smoke checks all three packages
+for the expected binding bytes or their expected absence. Do not rerun or re-record unrelated
 flight goldens for release metadata.
 
 Use sequential checked imports on isolated projects. Reusing an imported-resource
@@ -148,7 +150,7 @@ hash can be stale even when the calculated values or geometry are unchanged.
 | --- | --- |
 | Aircraft GLB or `.import` settings | Check the owning aircraft generator and livery sources, then [follow the model hashes](#aircraft-model-hashes). A geometry check alone misses changed import settings. |
 | Project version | [D11g renewal](../../docs/research/aero-consistency/D11g/README.md#r02-provenance-qualification-for-v4). Compare the complete baseline/candidate inventory and numerical/provenance fields before updating both guards. Keep aircraft bytes and goldens unchanged for metadata-only renewal; exercise separate source/version negative controls. |
-| Companion solver or guarded behavior source | [Companion renewal](../companions/README.md). Solver rebind and behavior/profile renewal are distinct; UI/orchestration sources can be guarded too. Reuse production evidence only after checking its actual unchanged inputs. |
+| Companion solver or guarded behavior source | [Automatic companion qualification](../companions/README.md#automatic-qualification). Review changed flights and direct companion integration edits before renewing tracked pins. |
 | Supplemental aircraft notices or the project's Twin Porter provenance notice | [Notice-only skin-kit refresh](../skins/README.md#generate), `build_guide.py --refresh-notices --output-dir <fresh-external-scratch>`. Review every other member's bytes and attributes, retain original third-party licences, then run `test_skin_kits.py`. A notice change does not require rebuilding Blender models. |
 | Economics source dossiers | `python3 research/crash-economics/build_catalog.py`, its `--check`, `build_runtime.py --check` and the owning tests. Inspect amounts as well as source hashes. |
 | Woodland-edge source files | `python3 tools/trees/place_woodland_edges.py --out <fresh-scratch-file>` for comparison, then the owning generator/checks. Verify positions/envelopes and tree keepouts before concluding that a diff is provenance-only. |

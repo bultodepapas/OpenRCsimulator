@@ -41,3 +41,7 @@ The east turn adds 1.32 m to the outer half of the original bank, reaching about
 ## Advanced contact and structural failure remain gated foundations
 
 **GP-09/11/12/16/17/20.** The newer foundation couples body, wheels and shaft under one authority; it does not silently layer a new response over legacy contact. Damage state and event evidence commit only on accepted paths, never from rejected integrator trials, and absent strength data remains unknown. A parsed resource or numerical bench does not admit stock-aircraft collapse, moving-hub handling or calibrated fracture. [Ground-physics masterplan](../plans/advanced-ground-flight-physics.md), [coupled foundation](../research/ground-physics/GP-11/README.md), [accepted damage contract](../research/ground-physics/GP-16/README.md).
+
+## RC dirt detail and physical terrain have separate owners
+
+**RCV-33, 2027-01-01.** Drive builds dirt, water spray and grass impressions from final accepted wheel observations. The graphics tier may change presentation and discard that history. Feeding a track texture back into wheel support would make collision, handling and replay depend on device quality and camera history. A course that changes support needs calibrated contact data and a simulation-owned surface that participates in commit, rollback, checkpoint and replay. Keep the experimental tray isolated until the [physical soil gates](../plans/rc-surface-interaction/README.md#phase-6--calibrate-the-physical-soil-in-isolation) pass. Any future playable soil must remain physically identical at every graphics tier.

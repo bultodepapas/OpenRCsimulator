@@ -40,7 +40,7 @@ func _run() -> void:
 	_check("old caller shape remains valid and fills optional display defaults", old_candidate_result.ok
 		and old_candidate_result.config.home_camera_motion
 		and old_candidate_result.config.skin_quality == "scene"
-		and old_candidate_result.config.daylight == "off"
+		and old_candidate_result.config.daylight == "off" and old_candidate_result.config.vehicle_dirt == "off"
 		and old_candidate_result.config.window_resolution == "auto"
 		and old_candidate_result.config.max_fps == 0
 		and old_candidate_result.config.vsync_mode == "enabled"
@@ -60,7 +60,7 @@ func _run() -> void:
 		and migrated.ui_scale == 1.25 and migrated.opaque_panels and not migrated.reduced_motion)
 	_check("legacy file receives defaults for every new optional control", migrated.window_resolution == "auto"
 		and migrated.home_camera_motion
-		and migrated.skin_quality == "scene"
+		and migrated.skin_quality == "scene" and migrated.vehicle_dirt == "off"
 		and migrated.scene_lights == "auto" and migrated.balloon_model == "auto" and migrated.mountain_rainbow
 		and migrated.parked_enabled and migrated.parked_detail == "auto"
 		and migrated.max_fps == 0 and migrated.vsync_mode == "enabled" and migrated.msaa_3d == 2)
@@ -73,6 +73,7 @@ func _run() -> void:
 		and rewritten.get_value("display", "window_resolution", "") == "auto"
 		and rewritten.get_value("graphics", "max_fps", -1) == 0
 		and rewritten.get_value("graphics", "skin_quality", "") == "scene"
+		and rewritten.get_value("graphics", "vehicle_dirt", "") == "off"
 		and rewritten.get_value("graphics", "vsync_mode", "") == "enabled"
 		and rewritten.get_value("graphics", "msaa_3d", -1) == 2)
 	var rewritten_load := DisplayPreferences.load_from(PREFS)
@@ -92,8 +93,17 @@ func _run() -> void:
 		candidate.skin_quality = quality
 		_check("skin quality %s persists independently of scene detail" % quality,
 			DisplayPreferences.save_to(PREFS, candidate) == OK and DisplayPreferences.new(PREFS).config == candidate)
+	for quality: String in DisplayPreferences.VEHICLE_DIRT_LEVELS:
+		var candidate := DisplayPreferences.DEFAULTS.duplicate(true)
+		candidate.ground_detail = "simple"
+		candidate.vehicle_dirt = quality
+		_check("vehicle dirt %s persists independently of ground detail" % quality,
+			DisplayPreferences.save_to(PREFS, candidate) == OK and DisplayPreferences.new(PREFS).config == candidate)
 	for invalid: Variant in ["auto", "extreme", "", null, true, 1]:
 		var candidate := DisplayPreferences.DEFAULTS.duplicate(true)
+		candidate.vehicle_dirt = invalid
+		_check("invalid vehicle dirt level is rejected", not DisplayPreferences.validate(candidate).ok)
+		candidate.vehicle_dirt = "off"
 		candidate.daylight = invalid
 		_check("invalid daylight is rejected", not DisplayPreferences.validate(candidate).ok)
 		candidate.daylight = "off"

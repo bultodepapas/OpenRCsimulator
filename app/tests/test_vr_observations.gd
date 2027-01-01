@@ -7,6 +7,18 @@ var checks := 0
 var failures := 0
 
 
+class TimingSession extends Node:
+	var sim := {"tick": 30}
+	var _native_stage := {}
+	var answers := 20
+
+	func stage_backend_identity() -> Dictionary:
+		return {"backend": "native"}
+
+	func tick_stats() -> Dictionary:
+		return {"answers": answers}
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -68,5 +80,35 @@ func _run() -> void:
 	check("nearest-rank timing", summary.samples == 2 and summary.p50 == 10.0 and summary.p99 == 20.0)
 	check("cached positives only", observations._gpu == PackedFloat64Array([2.8]))
 	check("no measured value stays unknown", Observations.distribution(observations._setup) == {"samples": 0})
+	var session := TimingSession.new()
+	session._native_stage = {"_native": session}
+	var run := Observations.new()
+	run.start(root, session)
+	check("sampling begins at the first boundary", run.elapsed_usec() == 0 and run.sampling_limit().is_empty())
+	run._last_usec += 59_999_999
+	check("a partial run cannot meet the warm window", run.sampling_limit().is_empty())
+	run._last_usec += 1
+	check("stop on the first boundary at 60 seconds", run.sampling_limit() == "window")
+	session.sim.tick += 40
+	session.answers += 40
+	run.stop(session)
+	check("sampling releases its callbacks before reporting", not physics_frame.is_connected(run._physics_frame)
+		and not RenderingServer.frame_pre_draw.is_connected(run._pre_draw)
+		and not RenderingServer.frame_post_draw.is_connected(run._post_draw))
+	session.sim.tick = 0
+	session.answers += 10
+	var result := run.finish(session)
+	check("later restart cannot change captured backend evidence", result.backend_ok
+		and result.accepted_ticks == 40 and result.native_ticks == 40 and result.elapsed_usec == 60_000_000)
+	check("headless timing cannot prove delivery", result.cached_gpu_ms.samples == 0
+		and result.compositor_misses == null and result.dropped_frames == null and result.synthesized_frames == null)
+	run = Observations.new()
+	run.start(root, session)
+	run._interval.resize(run.MAX_FRAMES)
+	check("high process rates hit an explicit capacity limit", run.sampling_limit() == "capacity")
+	session.sim.tick += 1
+	result = run.finish(session)
+	check("a missing native answer remains visible", not result.backend_ok and result.native_ticks == 0)
+	session.free()
 	print("VR observations: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)

@@ -1602,7 +1602,7 @@ static func is_cloud_receiver(mat: Material) -> bool:
 	var shader: Shader = (mat as ShaderMaterial).shader if mat is ShaderMaterial else null
 	return shader != null and (shader == GROUND_SHADER or shader == NEAR_GRASS_SHADER or shader == WATER_SHADER \
 		or shader == COUNTRYSIDE_SHADER or shader == RIDGE_SHADER or shader == FIELD_SHADOW_SHADER \
-		or shader.resource_path == STIK_FILM_PATH)
+		or shader.resource_path == STIK_FILM_PATH or shader.resource_path == "res://render/runway_grass.gdshader")
 
 
 static func _register_cloud_receiver(mat: ShaderMaterial) -> void:

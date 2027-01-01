@@ -24,6 +24,8 @@ from graphics_evidence import validate_graphics, validate_shadows
 from activity_evidence import DRIVE_PROFILE, activity_problems, boat_energy_label
 from club_evidence import SHOTS, club_problem
 
+WORKOUT_STUNTS = ("roll_right", "roll_left", "loop", "inverted", "snap", "spin", "dive")
+
 REDUCER_SOURCES = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                    for name in ("analysis.py", "catalog.py", "runner.py", "resource_coverage.py",
                                 "gpu_coverage.py", "pace_windows.py", "render_evidence.py", "graphics_evidence.py",
@@ -497,6 +499,21 @@ def rotor_receipt_valid(phase: dict, manifest: dict) -> bool:
             and 0 <= pilot["hover_window_max_horizontal_m"] <= min(3.0, pilot["max_horizontal_displacement_m"])
             and pilot["max_horizontal_displacement_m"] <= 5.0
             and 0 <= pilot["hover_window_max_speed_mps"] <= min(1.5, pilot["max_speed_mps"]))
+
+
+def workout_receipt_valid(phase: dict) -> bool:
+    """A completed workout phase says what it reached; the stunts list one finished attempt per maneuver, each recovered."""
+    value = phase.get("pilot", {}).get("workout")
+    if not isinstance(value, dict) or value.get("kind") != phase.get("name") or type(value.get("reached")) is not bool:
+        return False
+    numbers = ("elapsed_sim_s", "peak_speed_mps", "min_speed_mps", "peak_agl_m", "min_agl_m")
+    if any(type(value.get(key)) not in (int, float) or not math.isfinite(value[key]) for key in numbers):
+        return False
+    stunts = value.get("stunts")
+    if phase["name"] != "stunts":
+        return stunts == []
+    return (isinstance(stunts, list) and [item.get("id") for item in stunts if isinstance(item, dict)] == list(WORKOUT_STUNTS)
+            and all(type(item.get("completed")) is bool and type(item.get("recovery_s")) in (int, float) for item in stunts))
 
 
 def runway_receipt_valid(value: dict) -> bool:
@@ -1007,6 +1024,9 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
         if phase.get("name") in catalog.ROTOR_PHASES and phase.get("status") == "complete" and (
                 not manifest_valid or not rotor_receipt_valid(phase, manifest)):
             problems.append(f"completed rotor phase lacks takeoff or hover evidence: {phase.get('id')}")
+            coverage = "partial"
+        if phase.get("name") in catalog.WORKOUT_PHASES and phase.get("status") == "complete" and not workout_receipt_valid(phase):
+            problems.append(f"completed workout phase lacks its maneuver evidence: {phase.get('id')}")
             coverage = "partial"
         if phase.get("name") == "runway_circuit" and phase.get("status") == "complete" and not runway_receipt_valid(phase.get("pilot", {}).get("runway_circuit")):
             problems.append("completed runway circuit has no valid position-based lap receipt")

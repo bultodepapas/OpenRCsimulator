@@ -24,6 +24,10 @@ class HookFlight extends "res://main.gd":
 	var calls := 0
 	var floor_y := 0.0
 	var slope := 0.0
+	var shadow_wheel := Vector3.ZERO
+
+	func _update_aircraft_shadow(_pose: Dictionary, _snapshot: bool) -> void:
+		shadow_wheel = _airplane.gear.left.global_position
 
 	func _ground_height(x: float, z: float) -> float:
 		calls += 1
@@ -51,6 +55,34 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
+func _flight_gear(id: String, model: Dictionary, session: Node) -> Node:
+	var flight := HookFlight.new()
+	flight.session = session
+	flight._airplane = model
+	var motion := flight._attach_ground_gear(false)
+	if session.gear_is_retractable():
+		var index: int = session.gear_aux_index()
+		var saved: PackedFloat64Array = session.sim.aux.duplicate()
+		var positions := PackedVector3Array()
+		var current := not motion.is_processing()
+		for extension: float in [0.0, 0.5, 1.0]:
+			session.sim.aux[index] = extension
+			var before: Dictionary = session.sim.checkpoint()
+			flight._render_pose({"pos": Vector3.ZERO, "basis": Basis.IDENTITY}, session.surfaces(), 0.0, true)
+			positions.append(flight.shadow_wheel)
+			motion.present_at(Engine.get_physics_interpolation_fraction())
+			current = current and flight.shadow_wheel.is_equal_approx(model.gear.left.global_position) \
+					and session.sim.checkpoint() == before
+		_check(id + " shadow samples current retracts before the child process",
+			current and positions[0].distance_to(positions[2]) > 0.01, str(positions))
+		session.sim.aux = saved
+		model.root.transform = Transform3D.IDENTITY
+	else:
+		_check(id + " fixed gear keeps child processing", motion.is_processing())
+	flight.free()
+	return motion
+
+
 func _steering(id: String, path: String) -> void:
 	var session := Session.new()
 	session.setup(path, id)
@@ -61,7 +93,7 @@ func _steering(id: String, path: String) -> void:
 	_check(id + " field setup", spot.ok and session.set_field(field))
 	var model: Dictionary = AirplaneBuilder.build(id)
 	root.add_child(model.root)
-	var observer := GroundGear.attach(model, session)
+	var observer := _flight_gear(id, model, session)
 	var pivot: Node3D = model.gear.steering
 	var contacts: Array = session.aircraft.model.landing_gear.contacts
 	var contact: Dictionary = contacts.filter(func(c: Dictionary) -> bool: return c.max_steering != 0.0).front()

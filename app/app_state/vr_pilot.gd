@@ -7,6 +7,11 @@ const Diagnostics := preload("res://app_state/vr_diagnostics.gd")
 const FLAG := "--vr-pilot"
 const VrExit := preload("res://app_state/vr_exit.gd")
 const STOP_TIMEOUT_MS := 3000
+const STOP_CAUSES := {
+	OpenXRInterface.SESSION_STATE_STOPPING: "session_stopping",
+	OpenXRInterface.SESSION_STATE_LOSS_PENDING: "session_loss_pending",
+	OpenXRInterface.SESSION_STATE_EXITING: "instance_exiting",
+}
 # XrSpaceLocationFlags for a fully tracked VIEW relative to the play space.
 const ORIENTATION_BITS := 0x01 | 0x04 # VALID | TRACKED
 const POSITION_BITS := 0x02 | 0x08
@@ -28,6 +33,15 @@ var _last_reason := ""
 var _pending_center := false
 var _last_state := -1
 var _last_window_focus := false
+var _timing: RefCounted
+var _timing_end := ""
+
+
+static func recovery_hint() -> String:
+	if not OS.has_feature(preload("res://app_state/build_info.gd").VR_VARIANT):
+		return "Launch normally without XR for desktop flight."
+	return "Use VR Setup.cmd to configure controls." if OS.has_feature("windows") \
+		else "Run ./openrc-vr.sh setup to configure controls."
 
 
 static func flight_args() -> PackedStringArray:
@@ -81,8 +95,8 @@ func attach(app: Node) -> void:
 		_xr.session_visible.connect(_focus_lost)
 		_xr.session_synchronized.connect(_focus_lost)
 		_xr.session_stopping.connect(_session_stopping)
-		_xr.session_loss_pending.connect(_stop)
-		_xr.instance_exiting.connect(_stop)
+		_xr.session_loss_pending.connect(_stop.bind("session_loss_pending"))
+		_xr.instance_exiting.connect(_stop.bind("instance_exiting"))
 		_xr.pose_recentered.connect(_runtime_recentered)
 		if OS.has_feature("windows") and OS.is_debug_build() and OS.get_environment("OPENRC_VR_DEMO_LOOK") == "1":
 			var demo: GDScript = load("res://app_state/vr_demo_look.gd")
@@ -92,6 +106,7 @@ func attach(app: Node) -> void:
 
 
 func open_pause() -> void:
+	_finish_timing("pause")
 	_app.flight.suspend_vr_spotter()
 	var menu := VrPause.new()
 	menu.configure(_app, _view, _session)
@@ -99,6 +114,41 @@ func open_pause() -> void:
 	menu.refresh()
 	menu.continue_button.grab_focus()
 	print("VR_PILOT paused tick=", _session.sim.tick)
+
+
+## Start at the first process boundary after an actual Resume. Never count
+## menu time or mix two flights, even on a same-frame restart.
+func flight_resumed() -> void:
+	print("VR_PILOT resumed tick=", _session.sim.tick, " paused=", _session.sim.paused)
+	if not _session.sim.paused and OS.get_environment("OPENRC_VR_TIMING") == "1":
+		get_tree().process_frame.connect(_sample_timing)
+
+
+func _sample_timing() -> void:
+	if _session.sim.paused:
+		_finish_timing("pause")
+		return
+	if _timing == null:
+		_timing = load("res://app_state/vr_flight_timing.gd").new()
+		_timing.start(get_viewport(), _session)
+		return
+	_timing.sample_frame()
+	_timing_end = _timing.sampling_limit()
+	if not _timing_end.is_empty():
+		get_tree().process_frame.disconnect(_sample_timing)
+		_timing.stop(_session)
+
+
+func _finish_timing(reason: String) -> void:
+	if is_inside_tree() and get_tree().process_frame.is_connected(_sample_timing):
+		get_tree().process_frame.disconnect(_sample_timing)
+	if _timing == null:
+		return
+	var result: Dictionary = _timing.finish(_session)
+	result.ended = reason if _timing_end.is_empty() else _timing_end
+	print("VR_PILOT timing ", JSON.stringify(result))
+	_timing = null
+	_timing_end = ""
 
 
 func _physics_process(_delta: float) -> void:
@@ -122,8 +172,8 @@ func _update_session() -> void:
 		_last_window_focus = focused
 		print("VR_PILOT focus tick=", _session.sim.tick, " session=", state,
 			" window=", focused)
-	if state in [OpenXRInterface.SESSION_STATE_STOPPING, OpenXRInterface.SESSION_STATE_LOSS_PENDING, OpenXRInterface.SESSION_STATE_EXITING]:
-		_stop()
+	if STOP_CAUSES.has(state):
+		_stop(STOP_CAUSES[state])
 		return
 	var reason := _blocker(state, focused)
 	if not reason.is_empty():
@@ -199,13 +249,14 @@ func _hold(reason: String) -> void:
 	_app.open_pause()
 
 
-func _stop() -> void:
+func _stop(cause := "session_stopping") -> void:
 	if _closing:
 		return
 	_closing = true
 	_session.hold("vr_stopping")
+	_finish_timing("stop")
 	_close_tracking()
-	printerr("VR_PILOT stopped: OpenXR session ended. Relaunch without XR for desktop flight.")
+	printerr("VR_PILOT stopped: ", cause, ". ", recovery_hint())
 	_app.quit_app.call_deferred()
 
 
@@ -225,6 +276,9 @@ func _close_tracking() -> void:
 
 
 func _exit_tree() -> void:
+	if _timing != null:
+		_timing.disconnect_timing()
+		_timing = null
 	_close_tracking()
 
 
@@ -240,6 +294,7 @@ func request_stop() -> void:
 		return
 	_closing = true
 	_session.hold("vr_stopping")
+	_finish_timing("quit")
 	_close_tracking()
 	if not _session_running():
 		return

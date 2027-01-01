@@ -48,6 +48,7 @@ machine with no competing GPU work for performance. Rendered campaigns run one a
 | `performance-tour` | The three-aircraft [tour](PERFORMANCE_TOUR.md). |
 | `all` | The fixed `all-v1` list: `ugly-standard`, `ugly-night`, `jet-circuit`, `transitions`, `green-paradise`, `memory`. |
 | `fleet` | A circuit for each base airplane. Select individual variants with `run --vehicle`. |
+| `vehicles [VEHICLE…] [--vary]` | [Every vehicle one by one](#every-vehicle-one-by-one), newest first. |
 | `matrix` | Five risk-based combinations of light, weather and detail; not full coverage. |
 | `memory [--cycles 50]`, `soak [--minutes 30]` | Repeated Home and flight cycles (default 10); a long circuit (default 30 minutes). |
 | `report [DIR\|--latest] [--brief\|--json] [--rebuild]` | Read a saved run or suite. Only `--rebuild` rewrites its report files. |
@@ -68,6 +69,29 @@ godtest campaign porter-pass mustang-pass bisonte-drive nitro-drive blimp-cruise
 godtest campaign bisonte-drive nitro-drive sendero-drive neve-drive --start track --headless
 godtest run soak --vehicle big-gasser-123 --paint diamond_gp123 --camera chase --sample-s 30
 godtest performance-tour --repeats 3 --out tmp/performance-tour/baseline-01
+```
+
+### Every vehicle one by one
+
+`godtest vehicles` runs each vehicle a player can choose on its own route, newest first. Name vehicles to run only those, in
+your order. Airplanes fly the `vehicle-workout` scenario, which requires native physics:
+
+| Phase | What it does |
+| --- | --- |
+| `full_throttle` | A full-power pass over the field near 40 m. |
+| `high_climb` | A full-power climb to 250 m above the ground. |
+| `stunts` | Right roll, left roll, loop, inverted flight, snap roll, spin and dive. Each ends in level flight before the next. |
+
+The other families keep their existing maneuvers, including both boat surfaces, the Bisonte ramp and the blimp turn. By default
+every airplane flies the same calm, clear day, so their frame times can be compared. `--vary` gives each airplane another time,
+weather, sky and camera. Explicit options such as `--time night` win over both.
+
+The stick positions are not calibrated per airplane. A stunt that an airplane cannot complete is reported and does not fail the
+run. A phase fails when the airplane crashes, drops below 35 m or does not fly level within 25 seconds of a stunt. Check the
+maneuvers without a display first, with any airplane ids after the last `--`:
+
+```sh
+python3 tools/godot/run_checked.py --timeout 290 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --script ../research/performance/godtest/test_workout.gd -- a10-thunderbolt
 ```
 
 ### Options for runs and suites

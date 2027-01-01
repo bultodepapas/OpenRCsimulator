@@ -57,6 +57,7 @@ jobs:
     name: CI selection and release preflight
     runs-on: ubuntu-24.04
     outputs:
+      companion_binding: ${{ steps.companions.outputs.binding }}
       app: ${{ steps.select.outputs.app }}
       three: ${{ steps.select.outputs.three }}
       site: ${{ steps.select.outputs.site }}
@@ -76,13 +77,6 @@ jobs:
           # With the default tag ref, checkout v4 can overwrite its annotation with GITHUB_SHA.
           ref: ${{ github.ref_type == 'tag' && github.sha || '' }}
           fetch-depth: 0 # Tag/version preflight and multi-commit push comparison.
-      - name: Report all guarded source identities
-        shell: bash
-        run: |
-          echo '### Guarded inputs' >> "$GITHUB_STEP_SUMMARY"
-          python3 tools/ci/source_guards.py --enforce | tee "$RUNNER_TEMP/guarded-inputs.txt" || status=$?
-          sed 's/^/    /' "$RUNNER_TEMP/guarded-inputs.txt" >> "$GITHUB_STEP_SUMMARY"
-          exit "${status:-0}"
       - name: Check release source, version and notes before expensive jobs
         if: ${{ !cancelled() }}
         id: preflight
@@ -105,6 +99,49 @@ jobs:
       - name: Check changed documentation links against the selected source
         if: ${{ !cancelled() && steps.select.outcome == 'success' }}
         run: python3 tools/ci/check_docs.py --root . --receipt tmp/ci-selection.json
+      - name: Identify changes eligible for companion qualification
+        id: companion_plan
+        run: python3 tools/companions/qualify.py --plan
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: steps.companion_plan.outputs.needed == 'true'
+        with:
+          path: |
+            .tools/Godot_v*_linux.x86_64
+            .tools/Godot_v*_linux.x86_64.sha512
+            .tools/Godot_v*_linux.x86_64.zip
+          key: godot-editor-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/get-godot.sh') }}
+      - name: Prepare the pinned editor for changed companion inputs
+        if: steps.companion_plan.outputs.needed == 'true'
+        timeout-minutes: 45
+        run: |
+          bash tools/ci/ubuntu-apt.sh update
+          bash tools/ci/ubuntu-apt.sh install -y libgl1-mesa-dri libxcursor1 libxinerama1 libxrandr2 libxi6 libxkbcommon0 libfontconfig1
+          python3 tools/godot/run_checked.py --timeout 1800 --out-dir tmp/afc-import --label afc-import -- \
+            "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --import
+      - name: Verify companion compatibility once for this source
+        id: companions
+        timeout-minutes: 45
+        run: python3 tools/companions/qualify.py --output tmp/afc-qualification
+      - name: Report all guarded source identities
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          echo '### Guarded inputs' >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/ci/source_guards.py --enforce | tee "$RUNNER_TEMP/guarded-inputs.txt" || status=$?
+          sed 's/^/    /' "$RUNNER_TEMP/guarded-inputs.txt" >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() && steps.companion_plan.outputs.needed == 'true' }}
+        with:
+          name: companion-qualification-${{ github.run_attempt }}
+          path: |
+            tmp/afc-qualification/source-binding.json
+            tmp/afc-qualification/replay.json
+            tmp/afc-qualification/*/report.json
+            tmp/afc-qualification/*/engine.log
+            tmp/afc-import/*/report.json
+            tmp/afc-import/*/engine.log
+          retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() && steps.select.outcome == 'success' }}
         with:
@@ -270,6 +307,10 @@ jobs:
     # succeeds, independent check steps run even after an earlier check step failed.
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Verify the companion binding against this checkout
+        env:
+          OPENRC_COMPANION_BINDING: ${{ needs.scope.outputs.companion_binding }}
+        run: python3 tools/companions/qualify.py --receive
       - name: Fetch fixed-brake historical source commits
         if: matrix.part == 'units'
         run: |
@@ -923,6 +964,10 @@ jobs:
     timeout-minutes: 240 # Observed 1h45m–2h48m; fail a hang well before the six-hour default.
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Verify the companion binding against this checkout
+        env:
+          OPENRC_COMPANION_BINDING: ${{ needs.scope.outputs.companion_binding }}
+        run: python3 tools/companions/qualify.py --receive
       - name: Install visual dependencies
         timeout-minutes: 15
         run: |
@@ -1042,6 +1087,10 @@ jobs:
       CAPTURE_GROUPS: ${{ matrix.groups }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Verify the companion binding against this checkout
+        env:
+          OPENRC_COMPANION_BINDING: ${{ needs.scope.outputs.companion_binding }}
+        run: python3 tools/companions/qualify.py --receive
       - name: Install visual dependencies
         timeout-minutes: 15
         run: |
@@ -1166,6 +1215,10 @@ jobs:
       OPENRC_CAPTURE_RENDERER: ${{ matrix.renderer }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Verify the companion binding against this checkout
+        env:
+          OPENRC_COMPANION_BINDING: ${{ needs.scope.outputs.companion_binding }}
+        run: python3 tools/companions/qualify.py --receive
       - name: Install visual and Vulkan software-rendering dependencies
         timeout-minutes: 15
         run: |
@@ -1376,6 +1429,10 @@ jobs:
           # Preserve the annotated object selected by scope for the export identity check.
           ref: ${{ github.ref_type == 'tag' && github.sha || '' }}
           fetch-depth: 0 # verify tags and bind branch/PR candidates to the checked-out commit
+      - name: Verify the companion binding against this checkout
+        env:
+          OPENRC_COMPANION_BINDING: ${{ needs.scope.outputs.companion_binding }}
+        run: python3 tools/companions/qualify.py --receive
       - name: Install export dependencies
         timeout-minutes: 15
         run: |
@@ -1457,6 +1514,7 @@ jobs:
         run: app/export.sh # exact successful run path and build identity are step outputs
         env:
           OPENRC_EXPECTED_TAG_OBJECT: ${{ needs.scope.outputs.tag_object }}
+          OPENRC_COMPANION_BINDING: ${{ needs.scope.outputs.companion_binding }}
           # Only an official release push can supply production configuration.
           OPENRC_TELEMETRY_ENDPOINT: ${{ env.OPENRC_PUBLIC_RELEASE == 'true' && vars.OPENRC_TELEMETRY_ENDPOINT || '' }}
           OPENRC_TELEMETRY_OPERATOR: ${{ env.OPENRC_PUBLIC_RELEASE == 'true' && vars.OPENRC_TELEMETRY_OPERATOR || '' }}

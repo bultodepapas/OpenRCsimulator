@@ -21,9 +21,10 @@ const ENCLOSED := [
 ## Small parts lying against the skin or inside a shape that already casts, by family. The shadow
 ## passes repeat every one of these meshes, and their own shadow falls inside the airframe's.
 const FLUSH := {
-	"p51d-mustang-120": ["cowl_*", "carb_throat", "scoop_throat", "scoop_outlet", "hood_*", "cockpit_tub", "gunsight*",
+	# The Mustang builder splits cowl_band and anti_glare out of the fuselage skin for paint.
+	"p51d-mustang-120": ["cowl_screws", "carb_throat", "scoop_throat", "scoop_outlet", "hood_*", "cockpit_tub", "gunsight*",
 		"armour_plate", "tail_well", "tail_seals", "wheel_well_*", "*_fittings", "gun_port_*", "fuel_cap_*", "nav_light_*",
-		"landing_lamp_*", "root_fillet_*", "stab_fillet_*", "anti_glare", "exhaust_*", "pilot_kit", "pilot_neck",
+		"landing_lamp_*", "root_fillet_*", "stab_fillet_*", "exhaust_*", "pilot_kit", "pilot_neck",
 		"pilot_goggles", "tail_light", "*_tab*", "wheel_*_hub", "arm_*"],
 }
 static var _level := "balanced"

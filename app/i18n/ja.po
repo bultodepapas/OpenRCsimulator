@@ -13999,6 +13999,18 @@ msgstr "シミュレーターが滑らかに動作するよう、お使いの GP
 msgid "Tree detail"
 msgstr "樹木の詳細度"
 
+msgid "3D runway grass (experimental)"
+msgstr "滑走路の3D芝生（試験機能）"
+
+msgid "Experimental for high-end PCs. Blades bend under the propeller and wheels below one metre at Club. Requires Ultra ground, Forward+ and the Ugly Stik or Extra 300S."
+msgstr "高性能PC向けの試験機能です。クラブ飛行場で高度が1メートルを下回ると、プロペラの風や車輪で芝が倒れます。地面の詳細はウルトラ、描画方式はForward+、機体はUgly StikまたはExtra 300Sが必要です。"
+
+msgid "Vehicle dirt and tracks"
+msgstr "車体の汚れとタイヤ跡"
+
+msgid "Adjust dirt, tire tracks and splashes on RC cars. This does not affect handling."
+msgstr "RCカーの汚れ、タイヤ跡、水しぶきの表示を調整します。操縦性には影響しません。"
+
 msgid "Ground detail"
 msgstr "地面の詳細度"
 

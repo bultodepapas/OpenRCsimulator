@@ -16,6 +16,43 @@ SETUP_COMMAND = '"%GAME%" --xr-mode off --rendering-method gl_compatibility --re
 
 
 class PilotLaunchers(unittest.TestCase):
+    @unittest.skipUnless(os.name == "posix", "Requires a POSIX shell")
+    def test_linux_launcher_isolates_trials_and_preserves_runtime_selection(self):
+        with tempfile.TemporaryDirectory(prefix="OpenRC Linux ") as temp:
+            root = Path(temp)
+            launcher = root / "openrc-vr.sh"
+            shutil.copyfile(PILOT / launcher.name, launcher)
+            game = root / "openrc-simulator-vr.x86_64"
+            game.write_text('#!/bin/sh\nset -eu\ntest "$OPENRC_TELEMETRY_DISABLE" = 1\n'
+                            'test "$XR_RUNTIME_JSON" = "active runtime"\ntest -z "${OPENRC_DEBUG_BRIDGE-}"\n'
+                            "printf '%s\\n' \"$@\"\n")
+            game.chmod(0o700)
+            data = root / "test data"
+
+            def run(*args, expected=0):
+                result = subprocess.run(["sh", launcher, *args], cwd=root.parent, text=True, capture_output=True,
+                                        env=dict(os.environ, XR_RUNTIME_JSON="active runtime", OPENRC_DEBUG_BRIDGE="1",
+                                                 XDG_DATA_HOME=str(data)), timeout=5)
+                self.assertEqual(result.returncode, expected, result)
+                return result.stdout.splitlines()
+
+            run("check", expected=1)
+            (root / "libopenrc_vr_exit.so").touch()
+            run("check")
+            run("--vr-pilot", expected=2)
+            run("setup", "--extra", expected=2)
+            self.assertEqual(run("setup"), SETUP_COMMAND.split()[1:])
+            self.assertFalse(data.exists())
+            paths = []
+            for _ in range(2):
+                lines = run()
+                self.assertEqual(lines[-2], "--log-file")
+                path = Path(lines[-1])
+                self.assertTrue(path.parent.is_dir())
+                self.assertEqual(path.parent.parent, data / "OpenRC Simulator VR")
+                paths.append(path)
+            self.assertNotEqual(*paths)
+
     def test_only_fixed_arguments_reach_the_game(self):
         self.assertIn('"%~dp0VR Setup.cmd" headset', VR)
         self.assertIn('if not "%~1"=="" exit /b 2', VR)

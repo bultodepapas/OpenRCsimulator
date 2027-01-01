@@ -4,6 +4,8 @@ Use the [player and developer guide](../../AI-FLIGHT-COMPANIONS.md) for controls
 
 ## Source admission
 
+The [January 1 baseline and automatic qualification](AFC-02-R6/README.md#2027-01-01-automatic-qualification) cover solver `532531e4…`, Main, AppRoot and the source-binding loader. Future builds can carry their own checked hashes while retaining this baseline.
+
 On December 30 the [source requalification](AFC-02-R5/source-requalification-2026-12-30/README.md) qualified the companions on the vehicle audit repairs at `5d4f95038`, on official Linux Godot 4.8 beta2 with the GDScript reference. Nine new tapes are the rebind baseline and the profile pins Stik data `07e5e219…`. The aerodynamics, aircraft-contract, twin-float and lake-collision speed changes that joined afterwards left all nine tapes byte-identical, so the [re-bind](AFC-02/rebinds/2026-12-30-c3d63ae0-to-2aa956d7.json) pins solver `2aa956d7…`. The Main and AppRoot pins were renewed too ([what changed](AFC-02-R6/README.md#2026-12-30-vehicle-audit-renewal)).
 
 The [21 December keyboard and shell renewal](AFC-02-R6/README.md#2026-12-21-keyboard-and-shell-renewal) covers Main and AppRoot at `6e3dff5e1` with the [existing solver qualification](AFC-02/rebinds/2026-12-21-ed609671-to-a01f740d.json).

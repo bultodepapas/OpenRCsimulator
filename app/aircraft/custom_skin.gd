@@ -34,9 +34,8 @@ const EXTRA_LEGACY_PAINT_IDENTITY := "7140c5cd31758a880f955bb13016a300847aee448e
 # was 2be252a5f0be9b31ef647a497b779537062e30f2f62b0dba4e003df8a5ea7d4c.
 # FW-RGB-17 changes stock finish antialiasing only. All 17 custom-paint surfaces retain their UVs.
 const EXTRA_CURRENT_PAINT_IDENTITY := "1c22f1d606ad6392e677f0bda2ea27bca1430dc3e8a19c767f17916121d993a9"
-# [distributed kit, current model] for repairs that left every paint surface, UV and material alone: the tail wheels
-# of 2026-12-30 (their forks no longer spin) and the P-51 and Twin Porter propellers (mirrored blades). The kits
-# and the paints made with them keep working.
+# [distributed kit, current model] for changes that preserve the kit surfaces, UVs and player finish.
+# These cover the tail wheel forks, mirrored propeller blades and the P-51's stock bare-metal polish.
 const RETAINED_PAINT := {
 	"mega-stick": ["6f2f1234d456365a66f3eea0b9c4657b22a005aeef9319e8999da0307fca1cf5",
 		"94a9188f107ebd074a914ad9bdf827202e3c3e38eb4cb4c92e13fe2c48adcec9"],
@@ -53,7 +52,7 @@ const RETAINED_PAINT := {
 	"guaro3d-twin-porter": ["e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
 		"e5de9f48b8f5bc68aa449c2706350738355ce668caeedb455de8f212ccfdf02f"],
 	"p51d-mustang-120": ["6d16ecac9f9a259cff685875f4fdf9a286e81865e91d7448204bcd366154ea70",
-		"96e2ede26be6a29e5880a3059977577bd84baf958db8a06d243e1f8949be88a3"],
+		"221aab1beb04ffa3cbb048f5d9cbe5c36b126083c5a99e19f2b13847808e1638"],
 }
 const ROOT := "user://skins/"
 const ARCHIVE_LIMIT := 32 * 1024 * 1024

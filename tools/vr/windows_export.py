@@ -19,11 +19,11 @@ TEMPLATES = {
 }
 
 
-def validate(exe: Path, pilot=None) -> None:
-    library = exe.with_name("openrc_vr_exit.dll")
+def validate(exe: Path, pilot=None, *, linux=False) -> None:
+    library = exe.with_name("libopenrc_vr_exit.so" if linux else "openrc_vr_exit.dll")
     digest = sha256(library.read_bytes()).hexdigest().encode()
     descriptor = b"native/vr_exit/vr_exit.gdextension"
-    pin = b"native/vr_exit/openrc_vr_exit.dll.sha256"
+    pin = b"native/vr_exit/" + library.name.encode() + b".sha256"
     notice = b"native/vr_exit/LICENSE.godot-cpp.md"
     build = b"build_info.json"
     with exe.open("rb") as stream:
@@ -35,14 +35,16 @@ def validate(exe: Path, pilot=None) -> None:
     if not license_text or license_text != exe.with_name("LICENSE.godot-cpp.md").read_bytes():
         raise ValueError("Missing or different VR bridge license")
     info = json.loads(entries.get(build, b"{}"))
-    if exe.name != windows_edition.EXE or info.get("variant") != windows_edition.FEATURE:
-        raise ValueError("Expected the separate Windows VR edition")
+    platform = "Linux" if linux else "Windows"
+    expected = windows_edition.LINUX_EXE if linux else windows_edition.EXE
+    if exe.name != expected or info.get("variant") != windows_edition.FEATURE:
+        raise ValueError(f"Expected the separate {platform} VR edition")
     if pilot is not None and info != pilot_source.build_info(pilot):
         raise ValueError("Exported build does not match the frozen pilot identity")
     if (not offset or set(entries) != {descriptor, pin, build} or entries[pin] != digest
-            or b'res://openrc_vr_exit.dll' not in entries[descriptor]
+            or b'res://' + library.name.encode() not in entries[descriptor]
             or info.get("dirty") is not (pilot is None)):
-        raise ValueError("Unexpected Windows debug package or exit helper")
+        raise ValueError(f"Unexpected {platform} debug package or exit helper")
 
 
 def export(root: Path, templates: Path, out: Path, env: dict, pilot=None, missing_uids=()) -> Path:
