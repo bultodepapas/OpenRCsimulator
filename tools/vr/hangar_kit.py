@@ -25,9 +25,11 @@ def launcher(simulated: bool) -> bytes:
 
     if simulated:
         replace('set "OPENRC_SCENERY=off"', 'set "OPENRC_SCENERY="')
+        replace('wheel to lean', 'Shift-wheel to lean')
         replace('"%GAME%" --audio-driver Dummy', f'"%GAME%" {FLAGS} --audio-driver Dummy')
         replace("echo Press Enter to fly and Esc to pause.", "echo Select a model and landscape, then press Fly.")
     else:
+        replace('if not exist "%~dp0Experimental VR.cmd" exit /b 1\n', '')
         replace('if /i "%~1"=="headset" if not exist "%BRIDGE%"', 'if not exist "%BRIDGE%"')
         start = text.index('if /i "%~1"=="headset" goto headset')
         text = text[:start] + text[text.index(":headset\n", start):]
@@ -43,9 +45,7 @@ echo F12 switches view. Ctrl+End recalls the screen.""")
     return text.replace("\n", "\r\n").encode("ascii")
 
 
-def build(target: Path) -> str:
-    if target.suffix != ".zip":
-        raise ValueError("Choose a new .zip file")
+def contents() -> dict[str, bytes]:
     entries = {"app_state/" + name: (APP / "app_state" / name).read_bytes() for name in FILES}
     for name in ("override.cfg", "openrc-vr-hangar.sh", "README-Hangar.txt"):
         entries[name] = (HERE / "hangar" / name).read_bytes()
@@ -55,6 +55,13 @@ def build(target: Path) -> str:
         b'\n[xr]\nopenxr/default_action_map="res://app_state/vr_hangar_actions.tres"\n')
     entries["VR Hangar.cmd"] = launcher(False)
     entries["Simulated Hangar.cmd"] = launcher(True)
+    return entries
+
+
+def build(target: Path) -> str:
+    if target.suffix != ".zip":
+        raise ValueError("Choose a new .zip file")
+    entries = contents()
     with ZipFile(target, "x") as archive:
         for name, data in sorted(entries.items()):
             info = ZipInfo(name)

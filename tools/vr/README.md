@@ -6,7 +6,7 @@ Use this [X-PERC-9](../../docs/plans/virtual-reality.md) probe with a desktop Op
 
 Players need only [one ZIP for their platform](../../docs/plans/virtual-reality.md#what-is-ready-for-volunteers). The following steps are for release maintainers.
 
-Use a POSIX host with Python 3, Info-ZIP's `zipnote` and room for a staging copy and rewrite. Put the two game ZIPs and Windows simulator ZIP from [Pilot 01](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-pilot-01) and the [Hangar 02 ZIP](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-hangar-02) in `tmp/vr-input` under their published names. Each platform reads its own game and the Hangar. Only Windows reads the simulator. Create an empty output directory on a filesystem with hard links.
+Use a POSIX host with Python 3, Info-ZIP's `zipnote` and room for a staging copy and rewrite. Put the two game ZIPs and Windows simulator ZIP from [Pilot 01](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-pilot-01) in `tmp/vr-input` under their published names. Each platform reads its own game and builds the Hangar overlay from [the current checkout](hangar_kit.py). Use the exact release tag to reproduce an overlay. Only Windows reads the simulator. Create an empty output directory on a filesystem with hard links.
 
 ```sh
 mkdir -p tmp/vr-output
@@ -18,20 +18,20 @@ python3 -B -m tools.vr.portable_kit linux --inputs tmp/vr-input --output-dir tmp
 
 The [packager](portable_kit.py) works offline. It checks the pinned SHA-256 values, moves the game under `OpenRC/`, keeps the legal notices at the root and adds one launcher and a short guide. It verifies every file before creating the output path and refuses to replace an existing ZIP. Keep the Windows simulator local to the launched process. Publish as a separate experimental prerelease outside desktop updates.
 
-Extract into a fresh folder. From there run `"Start OpenRC VR.cmd" check` in Windows Command Prompt or `sh start-vr.sh check` in a Linux terminal. These check the layout without launching. Then try the interactive menu, desktop setup and the headset route separately. Record [which paths ran](../../docs/research/virtual-reality/2027-01-01-hangar.md#hangar-03) and distinguish simulated poses from physical devices.
+Extract into a fresh folder. From there run `"Start OpenRC VR.cmd" check` in Windows Command Prompt or `sh start-vr.sh check` in a Linux terminal. These check the layout without launching. Test a second copy with a missing XR helper. The desktop option should still launch. With redirected streams on Linux, specify `desktop` or `headset` explicitly. Then try the interactive menu, desktop setup and the headset route separately. Record [which paths ran](../../docs/research/virtual-reality/2027-01-01-hangar.md#hangar-04) and distinguish simulated poses from physical devices.
 
 ## XR Hangar menu add-on
 
-Use [the Hangar guide](hangar/README-Hangar.txt) for installation and controls. The [screen and station](../../app/app_state/vr_hangar.gd) share the Home application and its accepted game world. The default configuration keeps the Pilot action map. The optional `controllers/override.cfg` selects the two-hand map at engine startup for every shortcut in that copy. Keep an unmodified Pilot 01 installation for comparisons.
+For overlay development only, extract the add-on beside the matching Pilot 01 executable. See [the Hangar guide](hangar/README-Hangar.txt) for controls. The [screen and station](../../app/app_state/vr_hangar.gd) share the Home application and its accepted game world. The default configuration keeps the Pilot action map. The optional `controllers/override.cfg` selects the two-hand map at engine startup for every shortcut in that copy. Keep an unmodified Pilot 01 installation for comparisons.
 
-From an imported checkout, run the focused [menu journey](../../app/tests/test_vr_hangar.gd) through the checked runner. Use a private profile with the lake and scenery enabled. The test injects a simulated headset pose and controller values. It checks menu dispatch, launch, tick progress and holds. It cannot check OpenXR bindings or rendered images.
+From an imported checkout, run the focused [menu journey](../../app/tests/test_vr_hangar.gd) through the checked runner. Use a private profile with the lake and scenery enabled. The test injects a simulated headset pose and controller values. It checks menu dispatch, launch, tick progress and holds. The Ugly Stik runway route injects keyboard events and requires accepted throttle, pitch and roll, an airborne crossing and a fixed station. Append `-- jensen-das-ugly-stik-60` to select just that model. The headless run cannot check OpenXR bindings or rendered images.
 
 ```sh
 OPENRC_TELEMETRY_DISABLE=1 python3 -B tools/godot/run_checked.py --timeout 180 \
   --require-text 'VR_HANGAR checks passed' -- "$(app/get-godot.sh)" --headless \
   --path app --audio-driver Dummy --script res://tests/test_vr_hangar.gd
 python3 -B -m unittest tools.vr.test_hangar_kit tools.vr.test_pilot_launchers
-python3 -B -m tools.vr.hangar_kit tmp/OpenRC-XR-Hangar-02.zip
+python3 -B -m tools.vr.hangar_kit tmp/OpenRC-XR-Hangar-04.zip
 ```
 
 The [packager](hangar_kit.py) writes a new ZIP and prints its SHA-256. It bundles only the new scripts, scene, bindings, configuration, shortcuts and instructions. Check the ZIP next to the original executable with `VR Hangar.cmd check` or `./openrc-vr-hangar.sh check`. These commands check the files without launching. Run a headset trial before claiming rendered or controller support. Record each new result against the [Hangar baseline](../../docs/research/virtual-reality/2027-01-01-hangar.md).

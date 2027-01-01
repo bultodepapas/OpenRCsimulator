@@ -4,20 +4,22 @@
 
 ## What is ready for volunteers
 
-**[Portable Hangar 03](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-hangar-03)** includes the game, menus and a launcher. Download one ZIP, about 1.55 GB. Allow 4.5 GB for the ZIP and extracted files. Extract everything into a new writable folder. No previous edition, add-on or administrator privileges are required.
+**[Portable Hangar 04](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-hangar-04)** includes the game, menus and a launcher. Download one ZIP, about 1.55 GB. Allow 4.5 GB for the ZIP and extracted files. Extract everything into a new writable folder. No previous edition, add-on or administrator privileges are required.
 
 | Download | Start from the extracted folder | Without a headset |
 | --- | --- | --- |
-| [Windows x64](https://github.com/bultodepapas/OpenRCsimulator/releases/download/xr-hangar-03/OpenRC-VR-Hangar-03-Windows-x64.zip) | Double-click `Start OpenRC VR.cmd` | Press **2** for the included, muted simulator. Right-drag to look around and press Home to reset. Press **3** for desktop play and calibration. |
-| [Linux x86-64](https://github.com/bultodepapas/OpenRCsimulator/releases/download/xr-hangar-03/OpenRC-VR-Hangar-03-Linux-x86_64.zip) | Open a terminal here and run `sh start-vr.sh` | Choose **2** for desktop play and calibration. |
+| [Windows x64](https://github.com/bultodepapas/OpenRCsimulator/releases/download/xr-hangar-04/OpenRC-VR-Hangar-04-Windows-x64.zip) | Double-click `Start OpenRC VR.cmd` | Press **2** for the included, muted simulator. Right-drag to look around. Use Shift+wheel to lean, the wheel alone to scroll and Home to reset. Press **3** for desktop play and calibration. |
+| [Linux x86-64](https://github.com/bultodepapas/OpenRCsimulator/releases/download/xr-hangar-04/OpenRC-VR-Hangar-04-Linux-x86_64.zip) | Open a terminal here and run `sh start-vr.sh` | Choose **2** for desktop play and calibration. |
 
 For a headset, start its PC OpenXR software and choose **1**. Use a Vulkan-capable PC. Start seated and keep the game focused. Calibrate a transmitter on the desktop first or try the keyboard and mouse. See `Quick Start.txt` in the extracted folder. The Windows simulator runs only for that session and leaves the system runtime unchanged.
 
-**First launch can take a while.** Wait for Home. Use the arrow keys and Enter to navigate. To exit, select **Quit** on Home. With **Fly** focused, press **Down**, **Right** and **Enter**. In the [Linux simulator trial](../research/virtual-reality/2027-01-01-hangar.md#portable-linux-launcher), closing the window and clicking the desktop mirror were unreliable.
+**First launch can take a while.** Wait for Home. Use the arrow keys and Enter to navigate. To exit, select **Quit** on Home. With **Fly** focused, press **Down**, **Right** and **Enter**. If the headset session ends unexpectedly, check the desktop for pending decisions. Use the desktop launcher option if an XR component is missing.
 
 Choose a model, landscape and conditions from Home. Try an Extra 300S at Club field or a speedboat on Club lake. Press **Ctrl+G** to aim with your head, click with the mouse and scroll with its wheel. **Ctrl+End** recalls the screen. **Ctrl+Page Down** and **Ctrl+Page Up** resize it. **F12** switches between the screen and a fixed stereo station during play. Keep the screen for dashboards, settings, FPV, chase and photographic sites. Model and field restrictions still apply. External applications and OS dialogs may require the desktop.
 
-The [test record](../research/virtual-reality/2027-01-01-hangar.md#hangar-03) separates package checks, simulated stereo and physical trials. Leave the optional hand controller map disabled for normal tests. It has a known shutdown error. For [controller experiments](../../tools/vr/hangar/README-Hangar.txt), use a separate copy and work inside its `OpenRC` folder.
+The [test record](../research/virtual-reality/2027-01-01-hangar.md#hangar-04) separates package checks, simulated stereo and physical trials. Leave the optional hand controller map disabled for normal tests. It has a known shutdown error. For [controller experiments](../../tools/vr/hangar/README-Hangar.txt), use a separate copy and work inside its `OpenRC` folder.
+
+Start with a stationary check. Use the [independent audit and volunteer card](../research/virtual-reality/2027-01-01-independent-audit.md#volunteer-card) to report the first failed step, even if you never reach Fly. These unsigned builds are for PC testing. The new Windows launcher has only had static checks.
 
 ### Original pilot station trial
 
@@ -25,7 +27,7 @@ Use a separate, unmodified Pilot 01 folder only to reproduce the original pilot 
 
 **[Download XR pilot 01](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-pilot-01)** for Windows x64 or Linux x86-64. Read the [trial instructions](#try-the-pilot-station) first. The [pilot 01 results](../research/virtual-reality/2026-12-31-pilot.md) cover two simulated runtimes and five Windows headset profiles. Each new ZIP needs its own checks. No physical headset, radio, comfort rating or performance target has passed 9.3.
 
-**9.3a · Experimental distribution.** Ship a separate unsigned desktop debug ZIP only after checking the clean game identity, matching bridge, packaged replay, two-eye images, focus recovery and cold launch for that platform. Include notices, instructions, a pilot card and a SHA-256 checksum. Label every download **Highly experimental. Headset behavior is unverified.** The scripts are readable. Pilot 01 offers the Windows simulator separately. Hangar 03 bundles it for first-time players and activates it only on request. Use a dedicated GitHub prerelease outside the desktop update channel. Leave the stable installer, update feed and website unchanged.
+**9.3a · Experimental distribution.** Ship a separate unsigned desktop debug ZIP only after checking the clean game identity, matching bridge, packaged replay, two-eye images, focus recovery and cold launch for that platform. Include notices, instructions, a pilot card and a SHA-256 checksum. Label every download **Highly experimental. Headset behavior is unverified.** The scripts are readable. Pilot 01 offers the Windows simulator separately. Hangar 04 bundles it for first-time players and activates it only on request. Use a dedicated GitHub prerelease outside the desktop update channel. Leave the stable installer, update feed and website unchanged.
 
 **9.3b · Next decision.** Collect a stationary check and a cold repeat before asking a volunteer to fly. Start with one row below. Each headset, connection, runtime and controls combination needs its own report. A headset profile in a simulator is still a simulator.
 
@@ -211,6 +213,12 @@ These are `1000 / Hz` intervals. The runtime needs part of each interval. For th
 **5a · Reuse the PC build.** Collect Quest 2 and 3S reports, then an independent SteamVR test on Index or streamed Steam Frame. Add other PC headsets as testers appear. Try Linux x86-64 on a named runtime next. Use the [ranked platform routes](../research/virtual-reality/README.md#routes-in-increasing-implementation-effort) for the support table. Re-run the same cold launch, flight, recovery and timing card for every entry.
 
 **5b · Test the full roster from Home.** [XR Hangar](../../app/app_state/vr_hangar.gd) runs the existing shell in a 1920 × 1080 viewport. It forwards input through that shell and keeps the session, model, landscape and admission rules there. The tracked camera can present the same world from a fixed station without attaching the pilot to a moving model. Opening a menu returns to the virtual screen. Keep the [original pilot trial](#try-the-pilot-station) independent.
+
+The [Hangar 03 audit](../research/virtual-reality/2027-01-01-independent-audit.md) sets the order for the next trials. Compare the [Hangar 04 evidence](../research/virtual-reality/2027-01-01-hangar.md#hangar-04) against each finding before closing it.
+
+1. Repeat on Windows as a standard user and on Linux. Check visible button targets after resizing, cold relaunch, tracking interruption, a dirty editor, an active recording and a guarded exit. Fly an Ugly Stik circuit from Home and return. Check actual control inputs and accepted state.
+2. Repeat the [five control journeys](../research/virtual-reality/2027-01-01-independent-audit.md#player-journey-and-control-test) with viewport-aware radio navigation, status cues, a stable station heading and tracked audio. Verify a second launch in one session and replay the same commands on the desktop.
+3. Qualify each physical headset, runtime and input combination separately. Keep standalone work under 5c.
 
 Verify Home, menus, nested popups, each vehicle family and focus recovery in both eyes. Compare mouse, head pointer, keyboard, radio and [both controller hands](../../app/app_state/vr_hangar_actions.tres) separately. Require a clean exit with the optional profiles before enabling them by default. Recheck the pinned engine's interaction profile cleanup on upgrade. Check the shore position and audio direction, first-load stalls, legibility, motion comfort and frame pacing. Test the [existing FPV mount](universal-fpv.md) on the screen first. Immersive onboard cameras, stereo [photographic sites](photorealistic-flying-sites.md), a virtual transmitter and mixed reality need separate trials.
 

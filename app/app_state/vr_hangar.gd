@@ -4,6 +4,7 @@
 extends Node3D
 
 const Frames := preload("res://render/frames.gd")
+const Landscapes := preload("res://landscapes/catalog.gd")
 const Pilot := preload("res://app_state/vr_pilot.gd")
 const Renderer := preload("res://app_state/renderer_preference.gd")
 const View := preload("res://render/camera/vr_pilot_view.gd")
@@ -51,6 +52,9 @@ var _closing := false
 var _gaze := false
 var _look_mouse := false
 var _trigger := false
+var _mouse_down := false
+var _pending_center := false
+var _desktop := false
 var _released := false
 var _buttons_ready := false
 var _scroll_after := 0
@@ -89,9 +93,13 @@ func _ready() -> void:
 		return
 	_xr = XRServer.primary_interface as OpenXRInterface
 	_bridge = preload("res://app_state/vr_exit.gd").load_bridge()
+	if _bridge == null and OS.has_feature("template"):
+		printerr("VR_HANGAR cannot verify tracking. Extract a fresh copy with its matching exit library.")
+		get_tree().quit(ERR_UNAVAILABLE)
+		return
 	_xr.session_visible.connect(_suspend)
 	_xr.session_synchronized.connect(_suspend)
-	_xr.pose_recentered.connect(_suspend)
+	_xr.pose_recentered.connect(_runtime_recentered)
 	_xr.session_stopping.connect(_runtime_stop)
 	_xr.session_loss_pending.connect(_runtime_stop)
 	_xr.instance_exiting.connect(_runtime_stop)
@@ -116,7 +124,7 @@ func start(simulated := false, profile := "") -> void:
 				view.camera.get_parent().add_child(hand)
 				_hands.append(hand)
 		if OS.has_feature("windows") and OS.is_debug_build() and OS.get_environment("OPENRC_VR_DEMO_LOOK") == "1":
-			_demo = load("res://app_state/vr_demo_look.gd").attach_to(self, _xr.get_system_info())
+			_attach_demo(_xr.get_system_info())
 	game = SubViewport.new()
 	game.name = "Simulator"
 	game.size = SIZE
@@ -139,7 +147,29 @@ func start(simulated := false, profile := "") -> void:
 	game.add_child(app)
 	_previous_mode = app.process_mode
 	app.process_mode = Node.PROCESS_MODE_DISABLED
-	print("VR_HANGAR started")
+	print("VR_HANGAR started Hangar 04")
+
+
+func _attach_demo(system: Dictionary) -> void:
+	_demo = load("res://app_state/vr_demo_look.gd").attach_to(self, system)
+	if _demo != null:
+		# The bundled Pilot helper consumes plain wheel presses. Route only
+		# simulator gestures to it so menus keep normal scrolling.
+		_demo.set_process_input(false)
+
+
+func menu_focused() -> bool:
+	# Pilot 01's demo helper calls this on each right-drag motion.
+	return not _blocked and can_operate()
+
+
+func _demo_gesture(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		return event.button_index == MOUSE_BUTTON_RIGHT or (event.shift_pressed and
+			event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN])
+	if event is InputEventMouseMotion:
+		return (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0
+	return event is InputEventKey and event.keycode == KEY_HOME and not event.get_modifiers_mask()
 
 
 func _build_screen() -> void:
@@ -173,6 +203,8 @@ func _build_screen() -> void:
 func can_operate() -> bool:
 	if _closing or view == null:
 		return false
+	if _desktop:
+		return get_window().has_focus()
 	if _xr != null:
 		if not _xr.is_initialized() or _xr.get_session_state() != OpenXRInterface.SESSION_STATE_FOCUSED \
 				or not DisplayServer.window_is_focused(get_window().get_window_id()):
@@ -181,11 +213,23 @@ func can_operate() -> bool:
 			var flags: int = _bridge.tracking_flags()
 			if flags < 0 or (flags & 15) != 15:
 				return false
-	return view.tracking_ready()
+	if not view.tracking_ready():
+		return false
+	if _pending_center:
+		if not view.uses_local_space() and not view.recenter():
+			return false
+		_pending_center = false
+	return true
+
+
+func _runtime_recentered() -> void:
+	if not _desktop:
+		_pending_center = true
+		_suspend()
 
 
 func _physics_process(_delta: float) -> void:
-	if app == null or _closing:
+	if app == null or _closing or _desktop:
 		return
 	if not can_operate():
 		_suspend()
@@ -200,7 +244,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _suspend() -> void:
-	if _blocked or app == null:
+	if _blocked or app == null or _desktop:
 		return
 	_blocked = true
 	if _waiting != null:
@@ -233,7 +277,7 @@ func show_screen() -> void:
 
 
 func _resize(step: int) -> void:
-	if panel.visible and not _trigger:
+	if panel.visible and not _trigger and not _mouse_down:
 		_size_index = clampi(_size_index + step, 0, SCALES.size() - 1)
 		panel.scale = Vector3.ONE * SCALES[_size_index]
 
@@ -241,9 +285,10 @@ func _resize(step: int) -> void:
 func _playing() -> Node3D:
 	if app.screens.top() != null or app._loading_active or app._exit_request_active or app.online != null:
 		return null
-	if app.landscape_id.begins_with("phoenix-"):
-		return null # Photographic sites have no stereo depth or positional parallax.
 	if app.flight != null:
+		# Home retains its bundled field while an imported runway is active.
+		if Landscapes.is_phoenix(app.flight.landscape_id):
+			return null
 		if app.flight.session == null or app.flight.session.sim.paused:
 			return null
 		return app.flight
@@ -290,7 +335,7 @@ func toggle_station() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _blocked or _closing or app == null:
+	if _blocked or _closing or _desktop or app == null:
 		return
 	if Engine.max_fps != 0:
 		Engine.max_fps = 0
@@ -334,6 +379,21 @@ func _sample_hand(hand: MenuHand, active: bool, squeeze: float, stick: Vector2, 
 func _input(event: InputEvent) -> void:
 	if _blocked or not can_operate():
 		return
+	if _desktop:
+		if event is InputEventMouse:
+			var scale_factor := Vector2(SIZE) / get_viewport().get_visible_rect().size
+			event = event.duplicate()
+			event.position *= scale_factor
+			event.global_position = event.position
+			if event is InputEventMouseMotion:
+				event.relative *= scale_factor
+		game.push_input(event, true)
+		get_viewport().set_input_as_handled()
+		return
+	if _demo != null and _demo_gesture(event):
+		_demo._input(event)
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and (event.keycode == KEY_F12 or (event.ctrl_pressed
 			and event.keycode in [KEY_END, KEY_G, KEY_PAGEUP, KEY_PAGEDOWN])):
 		if event.pressed and not event.echo:
@@ -348,8 +408,8 @@ func _input(event: InputEvent) -> void:
 				KEY_PAGEDOWN: _resize(-1)
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventMouse:
-		if _look_mouse and panel.visible:
+	if event is InputEventMouse and panel.visible:
+		if _look_mouse:
 			get_viewport().set_input_as_handled()
 			if event is InputEventMouseButton:
 				var pos := _move_gaze()
@@ -365,23 +425,75 @@ func _input(event: InputEvent) -> void:
 		if _trigger:
 			return
 		_gaze = false
-		var scale_factor := Vector2(SIZE) / get_viewport().get_visible_rect().size
+		var pos := _mirror_position(event.position)
+		var inside := _on_screen(pos)
+		if not inside:
+			pos = Vector2(-1, -1)
+		if event is InputEventMouseButton:
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				if event.pressed and inside:
+					_mouse_down = true
+				elif not event.pressed and _mouse_down:
+					_mouse_down = false
+					if not inside:
+						_move_pointer(pos)
+				else:
+					get_viewport().set_input_as_handled()
+					return
+			elif not inside:
+				get_viewport().set_input_as_handled()
+				return
 		event = event.duplicate()
-		event.position *= scale_factor
+		event.position = pos
 		event.global_position = event.position
 		if event is InputEventMouseMotion:
-			event.relative *= scale_factor
-		cursor.visible = true
-		cursor.position = event.position
+			event.relative = pos - cursor.position if cursor.visible else Vector2.ZERO
+		cursor.visible = inside
+		cursor.position = pos
 	game.push_input(event, true)
 	get_viewport().set_input_as_handled()
 
 
 func gaze_position(head: Transform3D) -> Vector2:
-	var ray := panel.global_transform.affine_inverse() * head
-	if ray.origin.z <= 0 or ray.basis.z.z < 0.001:
+	return _panel_position(head.origin, -head.basis.z)
+
+
+func _mirror_position(position_px: Vector2) -> Vector2:
+	if _xr == null:
+		# Headless input fixtures have a flat viewport and no XR mirror.
+		return position_px * Vector2(SIZE) / get_viewport().get_visible_rect().size
+	var target := _xr.get_render_target_size()
+	var camera: Camera3D = view.camera
+	var offsets := _xr.get_camera_offsets(&"head")
+	var projections := _xr.get_camera_projections(&"head", target.x / maxf(target.y, 1.0), camera.near, camera.far)
+	if offsets.is_empty() or projections.is_empty():
 		return Vector2(-1, -1)
-	var hit := ray.origin - ray.basis.z * ray.origin.z / ray.basis.z.z
+	var pixel := get_viewport().get_final_transform() * position_px
+	return mirror_position(pixel, get_window().size, target, projections[0], view.panel_head() * offsets[0])
+
+
+func mirror_position(pixel: Vector2, window_size: Vector2, target: Vector2,
+		projection: Projection, eye: Transform3D) -> Vector2:
+	# OpenXRInterface::post_draw_viewport fills the window with a centered
+	# crop of layer zero. Undo that crop before unprojecting the left eye.
+	if window_size.x <= 0 or window_size.y <= 0 or target.x <= 0 or target.y <= 0:
+		return Vector2(-1, -1)
+	var full := target * maxf(window_size.x / target.x, window_size.y / target.y)
+	var ndc := (pixel * 2.0 - window_size) / full
+	var point := projection.inverse() * Vector4(ndc.x, -ndc.y, 0.0, 1.0)
+	var direction := eye.basis * Vector3(point.x, point.y, point.z)
+	if not direction.is_finite() or direction.is_zero_approx():
+		return Vector2(-1, -1)
+	return _panel_position(eye.origin, direction.normalized())
+
+
+func _panel_position(origin: Vector3, direction: Vector3) -> Vector2:
+	var local := panel.global_transform.affine_inverse()
+	var start := local * origin
+	var ray := local.basis * direction
+	if start.z <= 0 or ray.z > -0.001:
+		return Vector2(-1, -1)
+	var hit := start - ray * (start.z / ray.z)
 	return Vector2(SIZE) * 0.5 + Vector2(hit.x, -hit.y) * SIZE.x / WIDTH
 
 
@@ -399,7 +511,8 @@ func _click(down: bool, position_px: Vector2) -> void:
 func _reset_pointer() -> void:
 	# A squeeze begun on a hidden screen must never activate a newly visible
 	# button. Cancel an outstanding virtual press outside the hit area.
-	if _trigger:
+	if _trigger or _mouse_down:
+		_mouse_down = false
 		# BaseButton tests the last motion when it decides to activate on release.
 		_move_pointer(Vector2(-1, -1))
 		_click(false, Vector2(-1, -1))
@@ -475,10 +588,35 @@ func _controller_input(squeeze: float, scroll: float, toggle: bool, back: bool) 
 
 
 func _runtime_stop() -> void:
-	if not _closing:
-		_suspend()
-		_closing = true
-		app.quit_app.call_deferred()
+	if _closing or _desktop:
+		return
+	_suspend()
+	_desktop = true
+	_recover_on_desktop.call_deferred()
+
+
+func _recover_on_desktop() -> void:
+	# A runtime loss can arrive with unsaved work or an exclusive popup.
+	# Restore a usable surface before AppRoot asks for a decision.
+	if _closing or not is_inside_tree():
+		return
+	if _bridge != null:
+		_bridge.close_tracking()
+	get_viewport().use_xr = false
+	view.hide()
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var screen := TextureRect.new()
+	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	screen.texture = game.get_texture()
+	layer.add_child(screen)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cursor.hide()
+	app.process_mode = _previous_mode
+	_blocked = false
+	print("VR_HANGAR runtime stopped. Finish any pending decisions on the desktop.")
+	app.quit_app()
 
 
 func _shutdown() -> void:
@@ -486,7 +624,7 @@ func _shutdown() -> void:
 		return
 	_suspend()
 	_closing = true
-	if _bridge == null:
+	if _desktop or _bridge == null:
 		return
 	_bridge.close_tracking()
 	var api := OpenXRAPIExtension.new()

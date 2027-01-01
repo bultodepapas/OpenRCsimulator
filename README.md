@@ -1,6 +1,6 @@
 # OpenRC Simulator
 
-**Experimental PC VR · Portable Hangar 03** · [Windows x64](https://github.com/bultodepapas/OpenRCsimulator/releases/download/xr-hangar-03/OpenRC-VR-Hangar-03-Windows-x64.zip) · [Linux x86-64](https://github.com/bultodepapas/OpenRCsimulator/releases/download/xr-hangar-03/OpenRC-VR-Hangar-03-Linux-x86_64.zip) · [First steps and controls](docs/plans/virtual-reality.md#what-is-ready-for-volunteers)
+**Experimental PC VR · Portable Hangar 04** · [Windows x64](https://github.com/bultodepapas/OpenRCsimulator/releases/download/xr-hangar-04/OpenRC-VR-Hangar-04-Windows-x64.zip) · [Linux x86-64](https://github.com/bultodepapas/OpenRCsimulator/releases/download/xr-hangar-04/OpenRC-VR-Hangar-04-Linux-x86_64.zip) · [First steps and controls](docs/plans/virtual-reality.md#what-is-ready-for-volunteers)
 
 Extract one ZIP. Open `Start OpenRC VR.cmd` on Windows or run `sh start-vr.sh` on Linux. Highly experimental. Headset behavior is unverified.
 

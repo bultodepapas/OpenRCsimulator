@@ -38,6 +38,8 @@ class HangarKitTest(unittest.TestCase):
                                      "whoami.exe", r"app_state\vr_hangar.gd", "S-1-16-8192"):
                         self.assertIn(expected, command)
                 self.assertNotIn(b"openxr_simulator.json", archive.read("VR Hangar.cmd"))
+                self.assertNotIn(b"Experimental VR.cmd", archive.read("VR Hangar.cmd"))
+                self.assertIn(b"Shift-wheel to lean", archive.read("Simulated Hangar.cmd"))
                 self.assertIn(b"openxr_simulator.json", archive.read("Simulated Hangar.cmd"))
                 self.assertNotIn(b"OPENRC_SCENERY=off", archive.read("Simulated Hangar.cmd"))
                 self.assertEqual(archive.getinfo("openrc-vr-hangar.sh").external_attr >> 16, 0o100755)

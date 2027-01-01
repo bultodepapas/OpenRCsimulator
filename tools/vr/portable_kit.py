@@ -1,4 +1,4 @@
-"""Assemble a self-contained Hangar 03 ZIP from verified public releases."""
+"""Bundle the current Hangar with the verified Pilot game and optional simulator."""
 
 import argparse
 import hashlib
@@ -10,7 +10,7 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from tools.release import legal_notices
-from tools.vr import pilot_kit
+from tools.vr import hangar_kit, pilot_kit
 from tools.vr.windows_edition import EXE, LINUX_EXE
 
 
@@ -20,22 +20,20 @@ BASE = {
     "linux": "OpenRC-Simulator-VR-xr01-linux-x86_64.zip",
 }
 SIMULATOR = "OpenRC-Simulator-VR-xr01-simulator-addon.zip"
-HANGAR = "OpenRC-XR-Hangar-02.zip"
 PINS = {
     BASE["windows"]: "ad10ec93ed4832b63ec54f2c0e3e4bac1e600d37a37fb5a916da95f291b3429d",
     BASE["linux"]: "82d64b016c683c6e19c793fbbc65a3068b4a6736ccfa06232399186b540d4529",
     SIMULATOR: "6ec63932341045fd4eb3046a0591024ccf2a1fa58f3eeefe05e8b316d6fb755c",
-    HANGAR: "89a9b2128a4487befcc1fecc0e7fc14b404c6635be898c0d75df5518708b617e",
 }
 START = {"windows": "Start OpenRC VR.cmd", "linux": "start-vr.sh"}
-OUTPUT = {"windows": "OpenRC-VR-Hangar-03-Windows-x64.zip", "linux": "OpenRC-VR-Hangar-03-Linux-x86_64.zip"}
+OUTPUT = {"windows": "OpenRC-VR-Hangar-04-Windows-x64.zip", "linux": "OpenRC-VR-Hangar-04-Linux-x86_64.zip"}
 WINDOWS = """WINDOWS
 Use Extract All, open the new folder and double-click Start OpenRC VR.cmd.
 Run as a standard user. Choose a number.
 
 1   Play with a headset connected to your PC.
 2   Try the included headset simulator without a headset. Right-drag to
-    look around. Home resets the view. This mode is muted.
+    look around. Shift-wheel leans, Home resets. This mode is muted.
 3   Play on the desktop or calibrate a transmitter.
 0   Exit the launcher."""
 LINUX = """LINUX
@@ -86,13 +84,16 @@ def additions(platform, inputs):
         launcher: (HERE / launcher).read_text(encoding="ascii").replace("\n", newline).encode("ascii"),
         "Quick Start.txt": guide.replace("\n", newline).encode("ascii"),
     }
-    for name in ([HANGAR, SIMULATOR] if windows else [HANGAR]):
-        path = inputs / name
-        check_input(path, name)
+    for member, data in hangar_kit.contents().items():
+        if not member.endswith(".sh" if windows else ".cmd"):
+            extra["OpenRC/" + member] = data
+    if windows:
+        path = inputs / SIMULATOR
+        check_input(path, SIMULATOR)
         with ZipFile(path) as source:
             legal_notices.check_archive_paths(source.infolist())
             for member in source.namelist():
-                if member.endswith(".sh" if windows else ".cmd"):
+                if member.endswith(".sh"):
                     continue
                 key = "OpenRC/" + member
                 if key in extra:

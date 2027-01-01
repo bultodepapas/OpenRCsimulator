@@ -31,7 +31,6 @@ class PortableKitTests(unittest.TestCase):
         source = dict(commit="a" * 40, worktree_sha256=sha256(b"").hexdigest())
         with patch.object(legal_notices, "tracked_sources", return_value=legal_notices.DOCUMENTS):
             legal_notices.stage(self.root, self.root / "legal", source)
-        self.pins[kit.HANGAR] = hangar_kit.build(self.root / kit.HANGAR)
         with ZipFile(self.root / kit.SIMULATOR, "x") as addon:
             for name in ("openxr_simulator.json", "openxr_simulator.dll", "LICENSE"):
                 addon.writestr("OpenXR-Simulator-v1.7.1-windows/" + name, b"fixture")
@@ -75,6 +74,11 @@ class PortableKitTests(unittest.TestCase):
                              ["Start OpenRC VR.cmd"])
             launch = package.read(kit.START["windows"]).decode("ascii")
             self.assertNotIn("\n", launch.replace("\r\n", ""))
+            self.assertIn("VR HANGAR 04", launch)
+            self.assertLess(launch.index("goto menu"), launch.index('call ".\\Simulated Hangar.cmd" check'))
+            self.assertIn(b"Hangar 04", package.read("Quick Start.txt"))
+            self.assertEqual(package.read("OpenRC/app_state/vr_hangar.gd"),
+                             (hangar_kit.APP / "app_state/vr_hangar.gd").read_bytes())
             self.assertNotIn("XR_RUNTIME_JSON", launch)
             for shortcut in ("VR Hangar.cmd", "VR Setup.cmd", "Simulated Hangar.cmd"):
                 self.assertIn("OpenRC/" + shortcut, package.namelist())
@@ -99,7 +103,7 @@ class PortableKitTests(unittest.TestCase):
         self.assertIn("1/off --xr-mode off", run("desktop").stdout)
         self.assertIn("--vr-setup", run("desktop").stdout)
         self.assertIn("1/1 --log-file", run("headset").stdout)
-        self.assertIn("--xr-mode on", run().stdout)
+        self.assertEqual(run().returncode, 2)
         self.assertEqual(run("--bad").returncode, 2)
         # Drive the interactive path through a terminal, as a player would.
         import pty
@@ -118,13 +122,17 @@ class PortableKitTests(unittest.TestCase):
             finally:
                 os.close(slave)
                 os.close(master)
+        (folder / "OpenRC/libopenrc_vr_exit.so").unlink()
+        self.assertNotEqual(run("headset").returncode, 0)
+        self.assertIn("--vr-setup", run("desktop").stdout)
+        (folder / "OpenRC/libopenrc_vr_exit.so").write_bytes(b"library")
         (folder / "OpenRC/override.cfg").unlink()
         self.assertNotEqual(run("headset").returncode, 0)
         self.assertNotEqual(run("check").returncode, 0)
 
     def test_reject_changed_download_before_publishing(self):
         self.pilot("windows")
-        for name in (kit.HANGAR, kit.SIMULATOR, kit.BASE["windows"]):
+        for name in (kit.SIMULATOR, kit.BASE["windows"]):
             with self.subTest(name=name), patch.dict(self.pins, {name: "0" * 64}):
                 with self.assertRaisesRegex(ValueError, "changed download"):
                     kit.build(self.root, self.target, "windows")

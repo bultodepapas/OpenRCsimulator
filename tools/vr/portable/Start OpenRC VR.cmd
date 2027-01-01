@@ -5,6 +5,8 @@ set "OPENRC_TELEMETRY_DISABLE=1"
 if not "%~2"=="" exit /b 2
 if not "%~1"=="" if /i not "%~1"=="check" exit /b 2
 pushd "%~dp0OpenRC" 2>nul || goto incomplete
+if not exist "OpenRC Simulator VR.exe" goto missing
+if /i not "%~1"=="check" goto menu
 for %%F in ("VR Hangar.cmd" "Simulated Hangar.cmd" "VR Setup.cmd" "override.cfg"
     "app_state\vr_hangar.gd" "app_state\vr_hangar.tscn" "app_state\vr_hangar_actions.tres"
     "OpenRC Simulator VR.exe" "openrc_vr_exit.dll") do if not exist "%%~F" goto missing
@@ -12,11 +14,11 @@ call ".\VR Hangar.cmd" check >nul
 if errorlevel 1 goto missing
 call ".\Simulated Hangar.cmd" check >nul
 if errorlevel 1 goto missing
-if /i "%~1"=="check" goto checked
+goto checked
 
 :menu
 echo.
-echo   OPENRC SIMULATOR     /     VR HANGAR 03
+echo   OPENRC SIMULATOR     /     VR HANGAR 04
 echo   --------------------------------------------------------
 echo.
 echo     1   Play with my headset     Active PC OpenXR runtime
@@ -29,7 +31,7 @@ echo   Highly experimental. Headset behavior is unverified.
 echo   Start seated. Stop if uncomfortable.
 echo.
 "%SystemRoot%\System32\choice.exe" /c 1230 /n /m "  Choose 1, 2, 3 or 0  "
-if errorlevel 5 goto failed
+if errorlevel 5 goto input_error
 if errorlevel 4 goto done
 if errorlevel 3 goto desktop
 if errorlevel 2 goto simulated
@@ -37,13 +39,16 @@ if errorlevel 1 goto headset
 goto done
 
 :headset
+if not exist "VR Hangar.cmd" goto mode_missing
 call ".\VR Hangar.cmd"
 goto result
 :simulated
-echo   Right-drag to look around. Home resets your view.
+if not exist "Simulated Hangar.cmd" goto mode_missing
+echo   Right-drag to look around. Shift-wheel leans. Home resets your view.
 call ".\Simulated Hangar.cmd"
 goto result
 :desktop
+if not exist "VR Setup.cmd" goto mode_missing
 call ".\VR Setup.cmd"
 :result
 if errorlevel 1 goto failed
@@ -55,11 +60,16 @@ echo OpenRC VR files found. No game launched.
 popd
 exit /b 0
 
-:failed
-echo Launch failed. Check Quick Start.txt and try again as a standard user.
+:input_error
+echo Open the launcher in an interactive Windows desktop session.
 popd
-pause
 exit /b 1
+:mode_missing
+echo The selected shortcut is missing. Extract the full ZIP or try another mode.
+goto menu
+:failed
+echo Launch failed. Check Quick Start.txt or choose 3 for desktop setup.
+goto menu
 :missing
 popd
 :incomplete

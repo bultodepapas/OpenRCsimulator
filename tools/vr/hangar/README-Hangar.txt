@@ -1,21 +1,11 @@
-OpenRC Simulator VR | XR Hangar 02
+OpenRC Simulator VR | XR Hangar 04
 
 Highly experimental. Headset behavior is unverified. Stop if uncomfortable.
-Use the separate XR Pilot 01 PC edition from
-https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-pilot-01
-
-1. Extract XR Pilot 01 into a fresh writable folder. Extract this entire
-   add-on beside its executable. Do not replace an existing override.cfg.
-   Keep app_state beside the executable. Keep the original license files.
-2. For a radio, calibrate with VR Setup.cmd or ./openrc-vr.sh setup.
-   Check that the intended device is selected before flying. The keyboard
-   and mouse also work. Leave other controllers disconnected.
-3. On Windows run VR Hangar.cmd as a standard user. Without a headset,
-   extract the Pilot 01 Windows simulator add-on here too, then run
-   Simulated Hangar.cmd. Right-drag looks around. Home resets the pose.
-   On Linux run ./openrc-vr-hangar.sh with an active OpenXR runtime.
-   Restore executable permissions if needed with
-   chmod +x openrc-vr*.sh openrc-simulator-vr.x86_64
+The portable edition includes the game and this menu. Return to the
+outer folder and open Quick Start.txt for setup and launch instructions.
+On Windows use Start OpenRC VR.cmd. On Linux run sh start-vr.sh.
+Use the desktop option to calibrate a radio first. In the Windows
+simulator right-drag turns, Shift-wheel leans and Home resets the pose.
 
 Start seated, facing ahead. Keep the OpenRC window focused. The Home screen
 stays in place as you look around. Ctrl+End brings it in front of you.
@@ -30,7 +20,7 @@ Use a keyboard for text and the desktop for external file or OS dialogs.
 Optional XR controller trial
 ----------------------------
 The default setup leaves XR controller profiles off. To try them, close
-the game. In a separate Pilot 01 + Hangar 02 copy, replace only Hangar's
+the game. In a separate Pilot 01 + Hangar 04 copy, replace only Hangar's
 override.cfg beside the executable with controllers/override.cfg. This
 affects every launch in that folder. Restore the original Hangar override
 from this ZIP to switch back. The optional mode replaces Ctrl+G. On Linux

@@ -3,6 +3,16 @@ extends SceneTree
 
 const Hangar := preload("res://app_state/vr_hangar.gd")
 const Roster := preload("res://app_state/vehicle_roster.gd")
+const Demo := preload("res://app_state/vr_demo_look.gd")
+const Landscapes := preload("res://landscapes/catalog.gd")
+const STIK := "jensen-das-ugly-stik-60"
+
+class MenuSink extends Node:
+	var scrolls := 0
+
+	func _input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			scrolls += 1
 
 var room: Node
 var app: Node
@@ -49,9 +59,12 @@ func _run() -> void:
 	check(app.screens.is_top("home") and room.panel.visible, "Home visible in the visor")
 	check(room.gaze_position(Transform3D.IDENTITY).is_equal_approx(Vector2(960, 540)), "centered gaze")
 	check(room.gaze_position(Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)) == Vector2(-1, -1), "looking away")
+	_mirror()
+	await _demo_input()
 	await _hands_and_screen()
 	await _menus()
 	var routes := [
+		[STIK, "club_field"],
 		["gp-extra-300s-60", "green_paradise"],
 		["xcell-60-research", "club_field"],
 		["openrc-fpv5-x1", "green_paradise"],
@@ -64,6 +77,7 @@ func _run() -> void:
 		await _launch(route[0], route[1])
 		if not app.screens.is_top("home"):
 			break
+	await _exit_guards()
 	await app.shutdown_home_for_exit()
 	room.queue_free()
 	await process_frame
@@ -71,6 +85,115 @@ func _run() -> void:
 	if errors == 0:
 		print("VR_HANGAR checks passed")
 	quit(int(errors > 0))
+
+
+func _mirror() -> void:
+	# Measured left-eye bounds in the Hangar 02 captures, before cropping.
+	var eye := Transform3D(Basis.IDENTITY, Vector3(-0.0315, 0, 0))
+	var projection := Projection.create_perspective(89.25, 1344.0 / 1512.0, 0.05, 2000.0)
+	projection.x.x = 1.09130859
+	projection.y.y = 1.013358
+	var target := Vector2(1344, 1512)
+	for window: Vector2 in [Vector2(1920, 1080), Vector2(1280, 720), Vector2(960, 1080)]:
+		var ratio := window.x / 1344.0
+		var top := window.y * 0.5 - 335.0 * ratio
+		var left := Vector2(117.0 * ratio, top)
+		var right := Vector2(1255.0 * ratio, window.y - top)
+		check(room.mirror_position(left, window, target, projection, eye).distance_to(Vector2.ZERO) < 3, "left crop")
+		check(room.mirror_position(right, window, target, projection, eye).distance_to(Vector2(Hangar.SIZE)) < 3, "right crop")
+		check(not room._on_screen(room.mirror_position(Vector2.ZERO, window, target, projection, eye)), "reject margin")
+		room.panel.scale = Vector3.ONE * 0.8
+		var compact := Vector2(230.0 * ratio, window.y * 0.5 - 268.0 * ratio)
+		check(room.mirror_position(compact, window, target, projection, eye).length() < 3, "compact mirror")
+		room.panel.scale = Vector3.ONE
+
+
+func _mouse(button: MouseButton, pressed: bool, shift := false) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = pressed
+	event.shift_pressed = shift
+	event.position = root.get_visible_rect().size * 0.5
+	root.push_input(event, true)
+
+
+func _demo_input() -> void:
+	var directory := DirAccess.create_temp("openrc-hangar-look")
+	var profile := directory.get_current_dir()
+	var sim := profile.path_join("simulator")
+	var path := sim.path_join(Demo.COMMAND)
+	DirAccess.make_dir_absolute(sim)
+	var env := {"APPDATA": profile, "SIMXR_DATA_DIR": sim, "SIMXR_AUTOMATION_ONLY": "1"}
+	var previous := {}
+	for key: String in env:
+		if OS.has_environment(key):
+			previous[key] = OS.get_environment(key)
+		OS.set_environment(key, env[key])
+	room._attach_demo({"XRRuntimeName": "OpenXR Simulator Runtime"})
+	for key: String in env:
+		if previous.has(key):
+			OS.set_environment(key, previous[key])
+		else:
+			OS.unset_environment(key)
+	check(room._demo != null, "simulator attaches to the real Hangar")
+	if room._demo == null:
+		return
+	var sink := MenuSink.new()
+	room.game.add_child(sink)
+	_mouse(MOUSE_BUTTON_WHEEL_UP, true)
+	check(sink.scrolls == 1 and not room._demo.is_processing(), "plain wheel scrolls the menu only")
+	_mouse(MOUSE_BUTTON_WHEEL_UP, true, true)
+	check(sink.scrolls == 1 and is_equal_approx(room._demo._lean, 0.1), "Shift-wheel leans only")
+	_mouse(MOUSE_BUTTON_RIGHT, true)
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(225, -90)
+	motion.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	root.push_input(motion, true)
+	_mouse(MOUSE_BUTTON_RIGHT, false)
+	await process_frame
+	await process_frame
+	check(FileAccess.file_exists(path), "right drag wrote a pose")
+	if FileAccess.file_exists(path):
+		var pose: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		check(is_equal_approx(pose.yaw, -PI / 4) and is_equal_approx(pose.pitch, deg_to_rad(18)), "drag angles")
+		DirAccess.remove_absolute(path)
+	_mouse(MOUSE_BUTTON_RIGHT, true)
+	room._runtime_recentered()
+	check(not room._demo._dragging and room._blocked, "runtime recenter cancels an active drag")
+	room.view.set_simulated_pose(Transform3D(Basis.IDENTITY, Vector3(0.2, 1.7, 0)))
+	await physics_frame
+	await process_frame
+	check(not room._pending_center and room.view.panel_head().origin.length() < 0.001, "Stage recentered")
+	room.view.set_simulated_pose(Transform3D.IDENTITY)
+	room._runtime_recentered()
+	await physics_frame
+	await process_frame
+	sink.free()
+	room._demo.free()
+	room._demo = null
+
+
+func _exit_guards() -> void:
+	# An exclusive popup consumes a close request before the app can quit.
+	var dialog := AcceptDialog.new()
+	app.add_child(dialog)
+	dialog.exclusive = true
+	dialog.popup_centered()
+	await process_frame
+	# Window forwards the notification through SubViewports to AppRoot.
+	room.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await process_frame
+	await process_frame
+	check(not dialog.visible and not room._closing, "window close respects the innermost dialog")
+	dialog.popup_centered()
+	await process_frame
+	room._runtime_stop()
+	room._runtime_stop()
+	await process_frame
+	await process_frame
+	check(not dialog.visible and room._desktop and not room._blocked and not room._closing,
+		"runtime stop keeps guarded decisions reachable on the desktop")
+	dialog.free()
 
 
 func _key(code: Key, control := false) -> void:
@@ -213,6 +336,52 @@ func _menus() -> void:
 	room.view.set_simulated_pose(Transform3D.IDENTITY)
 
 
+func _hold_key(code: Key, down: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func _take_off(active: Node) -> void:
+	# Follow test_vr_flight's first five seconds through the keyboard adapter.
+	# The test supplies key transitions only. The normal session owns all ticks.
+	var sim: Node = active.session.sim
+	var start: int = sim.tick
+	var down: float = sim.state[2]
+	var station: Transform3D = room.view.transform
+	check(active.session.start_choice == "runway", "Ugly Stik starts on the ground")
+	var pulled := false
+	var banked := false
+	_hold_key(KEY_W, true)
+	for frame in 1300:
+		await physics_frame
+		var elapsed: int = sim.tick - start
+		if sim.paused or elapsed >= 1200:
+			break
+		match elapsed:
+			500: _hold_key(KEY_W, false)
+			816: _hold_key(KEY_DOWN, true)
+			888: _hold_key(KEY_DOWN, false)
+			1100: _hold_key(KEY_RIGHT, true)
+			1124: _hold_key(KEY_RIGHT, false)
+		if elapsed > 816 and elapsed <= 888 and sim.inputs[1] > 0.1:
+			pulled = true
+		if elapsed > 1100 and elapsed <= 1124 and sim.inputs[0] > 0.05:
+			banked = true
+	for code: Key in [KEY_W, KEY_DOWN, KEY_RIGHT]:
+		_hold_key(code, false)
+	var climb: float = down - sim.state[2]
+	print("VR_HANGAR Stik ticks=", sim.tick - start, " climb_m=", climb, " inputs=", sim.inputs,
+		" pitch=", pulled, " roll=", banked, " backend=", active.session.stage_backend_identity().backend)
+	check(sim.tick - start == 1200 and active.session.crash.is_empty() and sim.fault_reason.is_empty(), "uninterrupted takeoff")
+	check(sim.inputs[3] > 0.9 and pulled and banked, "accepted throttle, pitch and roll")
+	check(climb > 1.0 and sim.state[1] > active.field.pilot.east, "airborne past the pilot")
+	check(room.station == active and room.view.transform == station, "pilot stays fixed during takeoff")
+
+
 func _launch(id: String, landscape: String) -> void:
 	print("VR_HANGAR trying ", id, " ", landscape)
 	check(app.set_landscape(landscape), "select " + landscape)
@@ -221,6 +390,8 @@ func _launch(id: String, landscape: String) -> void:
 	await process_frame
 	await process_frame
 	check(not app.home.fly_button.disabled, id + " admitted")
+	if id == STIK:
+		check(app.set_start_choice("runway"), "select Club field runway")
 	await _click(app.home.fly_button)
 	for frame in 120:
 		if app.flight != null or app.ground_vehicle != null:
@@ -232,6 +403,10 @@ func _launch(id: String, landscape: String) -> void:
 		return
 	if app.flight != null:
 		check(active.aircraft_id == id and active.field_path == app.field_path, "accepted aircraft and landscape")
+		var stock: String = active.landscape_id
+		active.landscape_id = Landscapes.phoenix_id("b".repeat(64))
+		check(room._playing() == null, "imported flight stays flat even when Home retains a stock field")
+		active.landscape_id = stock
 	else:
 		check(active.vehicle_id == id, "accepted activity")
 		if active.session.paused and active.has_method("handle_action"):
@@ -254,6 +429,8 @@ func _launch(id: String, landscape: String) -> void:
 	for frame in 6:
 		await physics_frame
 	check(active.session.sim.tick > tick and room.view.transform == station, id + " advances with fixed station")
+	if id == STIK:
+		await _take_off(active)
 	if app.flight != null:
 		await _key(KEY_ESCAPE)
 		await process_frame
