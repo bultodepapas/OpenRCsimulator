@@ -225,14 +225,24 @@ func _run() -> void:
 	app.continue_flight()
 	check("other holds survive Start", sim.paused and session.holds.has("test") and session.holds.has("vr_start"))
 	session.release("test")
+	var previous_timing := OS.get_environment("OPENRC_VR_TIMING")
+	var had_timing := OS.has_environment("OPENRC_VR_TIMING")
+	OS.set_environment("OPENRC_VR_TIMING", "1")
 	await ui.tap(KEY_ENTER)
+	await ui.settle()
 	check("start through the actual menu", app.pause_menu == null and not sim.paused and session.holds.is_empty())
+	var timing: RefCounted = pilot._timing
+	check("opted-in flight samples between process boundaries", timing != null
+		and timing.elapsed_usec() > 0 and not timing._interval.is_empty())
 	check("spotter visible in flight", flight._vr_spotter.shown and flight._vr_spotter.screen.is_visible_in_tree())
 	pilot.state = OpenXRInterface.SESSION_STATE_VISIBLE
 	pilot._focus_lost()
+	OS.unset_environment("OPENRC_VR_TIMING")
 	var tick: int = sim.tick
 	await ui.settle()
 	check("XR focus loss pauses and clears stale input", sim.paused and sim.tick == tick and not session.radio.armed)
+	check("focus hold ends the segment and releases all timing callbacks", pilot._timing == null
+		and not process_frame.is_connected(pilot._sample_timing) and timing != null and timing.timing.metadata().stopped)
 	check("focus hold suspends the spotter", not flight._vr_spotter.shown
 		and flight._vr_spotter._viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
 	app.pause_menu._spotter_button.pressed.emit()
@@ -287,6 +297,9 @@ func _run() -> void:
 	_arm(session)
 	await ui.tap(KEY_ENTER)
 	check("explicit resume after tracked position returns", app.pause_menu == null and not sim.paused)
+	check("normal flights collect no timing", pilot._timing == null and not process_frame.is_connected(pilot._sample_timing))
+	if had_timing:
+		OS.set_environment("OPENRC_VR_TIMING", previous_timing)
 	view.set_simulated_pose(HEAD, false)
 	tick = sim.tick
 	await physics_frame

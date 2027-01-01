@@ -1,4 +1,4 @@
-"""Offline fixtures for single-launch VR pilot cards."""
+"""Offline fixtures for VR pilot cards and cold repeats."""
 
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
@@ -103,6 +103,75 @@ class PilotTrialTests(unittest.TestCase):
         self.assertIn("launch refused", report)
         self.assertNotIn("private", report)
         self.assertIn("Shutdown | unknown", report)
+
+    def test_recovery_diagnostics_allow_known_causes_only(self):
+        for prefix, summary in (("OpenXR is unavailable.", "OpenXR unavailable"),
+                                ("could not prepare pilot view.", "pilot view unavailable"),
+                                ("This experiment requires two OpenXR views.", "two OpenXR views required")):
+            report = pilot_trial.card(["VR_PILOT refused: " + prefix + " C:/private"])
+            self.assertIn("Startup refusal reason | " + summary, report)
+            self.assertNotIn("private", report)
+        for cause in ("session_loss_pending", "session_stopping", "instance_exiting", "PRIVATE"):
+            report = pilot_trial.card(["VR_PILOT ready tick=0", f"VR_PILOT stopped: {cause}. C:/private"])
+            self.assertNotIn("private", report.lower())
+            self.assertEqual(cause != "PRIVATE", cause in report)
+
+    def test_segment_reports_only_whitelisted_measurements(self):
+        metrics = dict(samples=320, p50=9, p95=11, p99=12.5, max=19)
+        row = dict(start_tick=12, elapsed_usec=5_123_000, ended="pause", backend="gdscript_reference", backend_ok=True,
+                   accepted_ticks=1200, native_ticks=0, interval_ms=metrics, cached_gpu_ms={"samples": 0},
+                   frame_setup_cpu_ms=dict(metrics, p50=999), render_cpu_ms=metrics, device="private")
+        def segment(**updates):
+            return "VR_PILOT timing " + json.dumps(dict(row, **updates))
+
+        report = pilot_trial.card(["VR_PILOT ready tick=0", segment(), segment(ended="quit", backend_ok=False)])
+        self.assertIn("12 | 5.123 | pause | gdscript_reference | 0 / 1200", report)
+        self.assertIn("quit | gdscript_reference (mismatch)", report)
+        self.assertEqual(4, report.count("9.00 / 11.00 / 12.50 / 19.00 (320)"))
+        self.assertIn("age is unknown", report)
+        self.assertIn("| Setup CPU | unknown |", report)
+        self.assertIn("| Cached GPU | unknown |", report)
+        self.assertNotIn("999", report)
+        self.assertNotIn("private", report)
+        for bad in ("private", ["private"], True, float("nan"), -1, 10**20):
+            report = pilot_trial.card(["VR_PILOT ready tick=0", segment(
+                start_tick=bad, elapsed_usec=bad, ended=bad, backend=bad, native_ticks=bad, accepted_ticks=bad,
+                interval_ms=dict(metrics, p99=bad), render_cpu_ms=dict(metrics, samples=bad))])
+            self.assertIn("| unknown | unknown | unknown | unknown | unknown / unknown |", report)
+            self.assertIn("| Process interval | unknown |", report)
+            self.assertIn("| Viewport CPU | unknown |", report)
+            self.assertNotIn("private", report)
+        for bad in ([segment()], ["VR_PILOT ready tick=0", "VR_PILOT timing ["]):
+            with self.assertRaises(ValueError):
+                pilot_trial.card(bad)
+
+    def test_comparison_keeps_launches_separate_including_a_failed_repeat(self):
+        first = [diagnostics(platform="Linux", space=4, refresh_hz=90, eye_size=[1400, 1600], view_count=2),
+                 "VR_PILOT ready tick=0", "VR_PILOT timing {}"]
+        repeat = [diagnostics(platform="Linux", space=2, refresh_hz=72, eye_size=[700, 800], view_count=2),
+                  "VR_PILOT ready tick=0"]
+        report = pilot_trial.comparison(first, repeat)
+        self.assertIn("| Platform | Linux | Linux | no |", report)
+        self.assertIn("| 90.00 Hz | 72.00 Hz | yes |", report)
+        self.assertIn("| 2, 1400 x 1600 px | 2, 700 x 800 px | yes |", report)
+        self.assertIn("Application timing · first", report)
+        self.assertNotIn("Application timing · repeat", report)
+        failed = pilot_trial.comparison(first, ["VR_PILOT refused: OpenXR is unavailable. C:/private"])
+        self.assertIn("tick 0 | launch refused | yes", failed)
+        self.assertIn("| Linux | unknown | unknown |", failed)
+        self.assertNotIn("private", failed)
+
+    def test_cli_comparison_requires_different_files(self):
+        with tempfile.TemporaryDirectory() as folder, redirect_stderr(StringIO()):
+            first, second = (Path(folder) / f"pilot-{i}.log" for i in (1, 2))
+            for path in (first, second):
+                path.write_text("VR_PILOT ready tick=0\n")
+            args = ["pilot_trial.py", str(first), "--repeat"]
+            with patch("sys.argv", [*args, str(first)]), self.assertRaises(SystemExit):
+                pilot_trial.main()
+            with patch("sys.argv", [*args, str(second)]), redirect_stdout(StringIO()) as output:
+                pilot_trial.main()
+            self.assertIn("Two launches", output.getvalue())
 
     def test_reject_empty_malformed_and_combined_logs(self):
         ready = "VR_PILOT ready tick=0"

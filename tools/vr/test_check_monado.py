@@ -18,6 +18,22 @@ VR_PROBE position_resumed=L held=84 tick=85
 
 
 class EditionTests(unittest.TestCase):
+    def test_segment_ends_at_the_first_scripted_pause(self):
+        row = dict(ended="pause", backend="native", backend_ok=True, start_tick=2, accepted_ticks=1198,
+                   native_ticks=1198, elapsed_usec=5_000_000, interval_ms={"samples": 480}, skipped_samples=0,
+                   gpu_freshness="unknown", compositor_misses=None, dropped_frames=None, synthesized_frames=None)
+
+        def line(**updates):
+            return "VR_PILOT timing " + json.dumps(dict(row, **updates)) + "\n"
+
+        check_monado.verify_pilot_timing(line() + "VR_PROBE flight {}\n" + line(ended="stop"), "native")
+        for bad in ("", line() * 2, line(start_tick=0), line(ended="capacity"), line(backend_ok=False),
+                    line(native_ticks=1200), line(backend="gdscript_reference"), line(elapsed_usec=0),
+                    line(interval_ms={"samples": 0}), line(skipped_samples=2), line(gpu_freshness="fresh"),
+                    line(dropped_frames=0), line(compositor_misses=1), line(synthesized_frames=2)):
+            with self.subTest(bad=bad), self.assertRaises(RuntimeError):
+                check_monado.verify_pilot_timing(bad, "native")
+
     def test_timing_requires_pack_and_excludes_capture(self):
         for flags in ([], ["--pack", "kit.exe", "--spotter-pass"]):
             args = ["check_monado", "--godot", "godot", "--time-spotter", "--backend", "gdscript_reference", *flags]
@@ -147,7 +163,7 @@ class EditionTests(unittest.TestCase):
             out = Path(tmp)
             log = out / "check/flight/engine.log"
             log.parent.mkdir(parents=True)
-            args = SimpleNamespace(edition=True, pack=None, package=None, position_layer=None, expect_space="stage",
+            args = SimpleNamespace(edition=True, pack=None, package=None, position_layer=None, pilot_timing=False, expect_space="stage",
                                    backend="gdscript_reference", digest="a" * 64, godot="godot")
             flight = dict(backend=args.backend, backend_ok=True, accepted_ticks=1200, native_ticks=0,
                           numeric_sha256=args.digest, aircraft_out_of_view=True, aircraft_reacquired=True)

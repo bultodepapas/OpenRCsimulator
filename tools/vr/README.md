@@ -407,6 +407,37 @@ python pilot_trial.py pilot-profile\pilot-1.log --out trial-1.md
 
 Use a new output filename for the cold repeat. The writer refuses to overwrite an existing card. With a source checkout, pass the single-session Godot log to `python3 tools/vr/pilot_trial.py`. Exact replay can rotate the original log. Choose the launch containing the `VR_PILOT` markers. The writer includes selected diagnostic fields and event counts. Keep the raw logs private. Fill in the [pilot observations and timing](../../docs/plans/virtual-reality.md#93--first-real-pilot-trial) separately. A simulator card cannot qualify a headset.
 
+#### Compare two pilot launches
+
+The [current card writer](pilot_trial.py) also reads XR pilot 01 logs. Download the script separately if your copy lacks `--repeat`. Run it locally with Python 3.9 or later. Use two different files, each containing one launch. The first can be a working session and the repeat can be an unsuccessful launch.
+
+```sh
+python3 pilot_trial.py first.log --repeat repeat.log --out comparison.md
+```
+
+On Windows use `python` instead of `python3`. The report shows runtime, view size, reference space, renderer, focus recovery and exit results side by side. It identifies known startup failures without copying arbitrary error text. An unknown field cannot establish a match. Keep separate pilot cards to record headset model, transport, controls and comfort. Review the Markdown before sharing it. Keep the input logs private.
+
+#### Collect optional application timing
+
+This feature requires a build containing [the in-game recorder](../../app/app_state/vr_flight_timing.gd). **XR pilot 01 does not contain it.** Set `OPENRC_VR_TIMING=1` only for the game process. In a future kit containing the recorder, use one of these commands from the extracted folder.
+
+```sh
+OPENRC_VR_TIMING=1 ./openrc-vr.sh
+```
+
+On Windows open a fresh Command Prompt in the game folder and close it after the test.
+
+```bat
+set "OPENRC_VR_TIMING=1"
+"Experimental VR.cmd"
+```
+
+Start or resume flight. Pause or quit to write the summary to the trial log. Every resume starts a separate window at the first process boundary. A focus or tracking interruption ends it. The recorder stops sampling after 60 seconds or 16,384 intervals, whichever comes first. It defers percentile sorting until the flight is paused or closing. A crash or forced process termination can leave no summary.
+
+Use the card writer to read the `VR_PILOT timing` lines. Check the start tick before comparing native answers with accepted ticks. The first process boundary can occur after several simulation steps. A flight paused before that boundary has no segment. Each distribution reports nearest-rank percentiles and its own sample count. Process intervals include waits. Engine phases can overlap. Viewport CPU covers only part of the frame. Positive cached GPU readings lack a completed-frame identifier. Obtain actual delivery and missed or synthesized frames from the runtime separately.
+
+To check the recorder in a source build, add `--pilot-timing` to the [scripted Monado check](#automate-the-poses-on-linux). The checker isolates the switch from inherited VR options and checks the first segment against the pause at tick 1,200. The scripted run includes stereo readbacks and a second observer. Use it for functional verification only.
+
 ### Build the Windows pilot ZIP
 
 The [VR preset](windows_edition.py) exists only while exporting a private project copy. The tool requires a scratch directory without Git metadata, `override.cfg` or `project.binary`. It preserves the desktop asset filters and restores both original configuration files even if Godot fails. The VR executable uses [OpenXR by default](https://github.com/godotengine/godot/blob/cafc17a19/modules/openxr/openxr_api.cpp#L305-L317), Stage space and Mobile Vulkan. Its [custom user directory](https://github.com/godotengine/godot/blob/cafc17a19/core/os/os.cpp#L336-L352) keeps calibration separate. It ignores desktop renderer overrides and the normal update feed. The VR ZIP needs no desktop installation.

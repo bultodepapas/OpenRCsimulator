@@ -58,6 +58,8 @@ If the game stops before takeoff, a short [GitHub report](https://github.com/bul
 
 Keep raw logs, paths, names and device IDs private. For a longer trial, fill in a copy of `PILOT-CARD.md` from the ZIP for each launch. Mark skipped steps and unknown readings. [The optional local tool](../../tools/vr/README.md#prepare-a-private-headset-trial) can fill in observations from a single trial log.
 
+For a second launch, use the [updated offline tool](../../tools/vr/README.md#compare-two-pilot-launches) to compare the two logs. It also works with pilot 01. Check for a changed runtime, play area or eye size before attributing differences to the headset. Report a change in connection or controller separately.
+
 ### Switch simulated headsets on Windows
 
 Extract the pilot 01 simulator add-on into the Windows game folder. Run `Simulated VR.cmd` once as a standard user, then quit all VR sessions. The launcher creates the Quest 3 settings only if the file is missing. No system runtime activation or Python installation is needed.
@@ -165,6 +167,8 @@ Use the [Windows](../../tools/vr/README.md#build-the-windows-pilot-zip) or [Linu
 A passing trial requires a complete flight and recovery without involuntary camera motion, unexpected control input, double images or an inaccessible menu. Require readable attitude at 100 m, acceptable pacing at the selected refresh and the owner's evaluation. Record failures at other ranges explicitly. If any check fails, retain the experimental label and repeat the affected card after 9.4. List a combination as supported only after this physical trial passes. Keep experimental downloads clearly separate. Broader release still follows the normal desktop and package checks.
 
 ## 9.4 — Improve what failed
+
+**Available in source after pilot 01.** The [optional in-game recorder](../../tools/vr/README.md#collect-optional-application-timing) measures one uninterrupted window per resume. Leave it off for ordinary flights. For each performance trial, mark cold or warm, record whether the spotting inset was active and match each window with the runtime's own counters. A short segment ending in a pause, focus loss or sample limit cannot stand in for a 60-second run. Cached GPU readings remain unverified.
 
 **4a · Measure before tuning.** Extend the input sequence from step 2d to a turn and low pass. Run cold and warm with matched settings, backend and simulated head path. On a real headset, give the pilot the same viewing instructions and record deviations. Reserve the machine for three 60-second warm runs. Record CPU and GPU frame times (median, p95, p99), first-use stalls, missed submissions, dropped and synthesized frames, and the longest run of misses. Pair [frame diagnostics](../../app/render/frame_diagnostics.gd) with the runtime's counters, such as the [Link performance HUD](https://developers.meta.com/vr/documentation/native/pc/dg-hud/). Treat missing or stale timings as unknown. Record actual native versus accepted ticks. A mirrored window's FPS cannot qualify a headset.
 

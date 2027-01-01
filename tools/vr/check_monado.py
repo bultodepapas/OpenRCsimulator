@@ -173,6 +173,7 @@ PACK_HELPERS = (
     "tools/vr/check_edition_pack.gd", "tools/vr/probe_edition_pack.gd", "tools/vr/check_monado.py",
     "tools/vr/monado_motion.py", "tools/vr/flight_match.py", "app/tests/test_vr_flight.gd",
     "app/tests/probe_vr_runtime.gd", "app/tests/vr_flight_observations.gd", "app/tests/vr_eye_capture.gd",
+    "app/app_state/vr_flight_timing.gd",
     "app/native/vr_exit/vr_exit.gdextension", "app/native/vr_exit/libopenrc_vr_exit.so",
 )
 
@@ -273,6 +274,9 @@ def run_flight(args, out, runtime, env):
     env.pop("OPENRC_VR_VISIBILITY", None)
     env.pop("OPENRC_VR_PROBE_MSAA", None)
     timeout = 900 if args.moving or args.spotter or args.spotter_pass or args.time_spotter else 300
+    if args.pilot_timing:
+        env["OPENRC_VR_TIMING"] = "1"
+        markers.append("VR_PILOT timing ")
     if args.time_spotter:
         env["OPENRC_VR_VISIBILITY"] = "spotter-timing"
         markers.extend(["VR_PROBE timing ", "VR_PROBE pass complete tick=0"])
@@ -346,6 +350,23 @@ def verify_position_loss(text):
             raise RuntimeError(f"Invalid position recovery for {mode}")
 
 
+def verify_pilot_timing(text, backend):
+    """Check the in-game segment against the independent 1,200-tick probe."""
+    first, _, _ = text.partition("VR_PROBE flight ")
+    rows = re.findall(r"^VR_PILOT timing (.+)$", first, re.M)
+    if len(rows) != 1:
+        raise RuntimeError("Expected one pilot segment before the first flight report")
+    row = json.loads(rows[0])
+    ticks = row["accepted_ticks"]
+    if (row["ended"] != "pause" or row["backend"] != backend or row["backend_ok"] is not True
+            or not 0 < ticks <= 1200 or row["start_tick"] + ticks != 1200
+            or row["native_ticks"] != (ticks if backend == "native" else 0)
+            or row["elapsed_usec"] <= 0 or row["interval_ms"]["samples"] < 1 or row["skipped_samples"] != 0
+            or row["gpu_freshness"] != "unknown"
+            or any(row[k] is not None for k in ("compositor_misses", "dropped_frames", "synthesized_frames"))):
+        raise RuntimeError("Inconsistent pilot timing or unsupported presentation evidence")
+
+
 def verify_space(text, expected, packaged):
     diagnostics, = re.findall(r"^VR_PILOT diagnostics (.+)$", text, re.M)
     xr = json.loads(diagnostics)
@@ -376,6 +397,8 @@ def verify(args, out, env):
         return
     if args.position_layer:
         verify_position_loss(text)
+    if args.pilot_timing:
+        verify_pilot_timing(text, args.backend)
     summary, = re.findall(r"^VR_PROBE flight (.+)$", text, re.MULTILINE)
     flight = json.loads(summary)
     if (flight["backend"] != args.backend or flight["backend_ok"] is not True or
@@ -411,6 +434,8 @@ def main(argv=None):
     capture = parser.add_mutually_exclusive_group()
     capture.add_argument("--moving", action="store_true",
                          help="Capture a 100 m roll in the desktop camera and both eyes before the packed flight")
+    capture.add_argument("--pilot-timing", action="store_true",
+                         help="Check opt-in in-game timing on a scripted source or pack flight")
     capture.add_argument("--visibility", action="store_true",
                         help="Capture the stock Ugly Stik at 50, 100 and 200 m before the packed flight")
     capture.add_argument("--time-spotter", action="store_true",
@@ -439,6 +464,8 @@ def main(argv=None):
     if (args.visibility or args.moving or args.spotter or args.spotter_pass or args.time_spotter) and not args.pack:
         parser.error("Visibility tests require --godot and --pack")
     if args.package:
+        if args.pilot_timing:
+            parser.error("--pilot-timing requires the scripted --godot flight")
         if args.pack:
             parser.error("--pack requires --godot")
         args.package = args.package.resolve(strict=True)
