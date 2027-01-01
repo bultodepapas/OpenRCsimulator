@@ -13,6 +13,8 @@
 
 For a headset, start its PC OpenXR software and choose **1**. Use a Vulkan-capable PC. Start seated and keep the game focused. Calibrate a transmitter on the desktop first or try the keyboard and mouse. See `Quick Start.txt` in the extracted folder. The Windows simulator runs only for that session and leaves the system runtime unchanged.
 
+**First launch can take a while.** Wait for Home. Use the arrow keys and Enter to navigate. To exit, select **Quit** on Home. With **Fly** focused, press **Down**, **Right** and **Enter**. In the [Linux simulator trial](../research/virtual-reality/2027-01-01-hangar.md#portable-linux-launcher), closing the window and clicking the desktop mirror were unreliable.
+
 Choose a model, landscape and conditions from Home. Try an Extra 300S at Club field or a speedboat on Club lake. Press **Ctrl+G** to aim with your head, click with the mouse and scroll with its wheel. **Ctrl+End** recalls the screen. **Ctrl+Page Down** and **Ctrl+Page Up** resize it. **F12** switches between the screen and a fixed stereo station during play. Keep the screen for dashboards, settings, FPV, chase and photographic sites. Model and field restrictions still apply. External applications and OS dialogs may require the desktop.
 
 The [test record](../research/virtual-reality/2027-01-01-hangar.md#hangar-03) separates package checks, simulated stereo and physical trials. Leave the optional hand controller map disabled for normal tests. It has a known shutdown error. For [controller experiments](../../tools/vr/hangar/README-Hangar.txt), use a separate copy and work inside its `OpenRC` folder.
