@@ -1,0 +1,46 @@
+OpenRC Simulator VR   /   Hangar 03                   PC edition
+
+Everything is in this folder. Keep the files together.
+Highly experimental. Headset behavior is unverified. Stop if uncomfortable.
+
+@LAUNCH@
+
+YOUR FIRST RUN
+Start seated and facing forward. Keep the game window focused. Let the
+first scene load. If a radio is connected, configure it under Controls
+in desktop mode first. For a keyboard trial, disconnect flight devices.
+
+On Home, choose your model and landscape, then select Fly. Try Club field
+for the Extra 300S or X-Cell, Green paradise for the FPV quad or Bisonte,
+and Club lake for the speedboat. Some models are previews. If a helicopter
+starts paused, select Continue. See Help for vehicle controls.
+
+IN THE HEADSET
+Ctrl+G           Point with your head and click with the mouse. Repeat
+                 for normal mouse control. Scroll with the wheel.
+Ctrl+Page Down   Shrink the virtual screen.
+Ctrl+Page Up     Enlarge it.
+Ctrl+End         Bring the screen in front of you.
+F12              Switch between the screen and fixed stereo station.
+Esc              Back or pause where supported.
+
+Keep the screen for chase cameras, FPV, photo sites and instruments.
+Use a keyboard for text. System dialogs may need the desktop.
+
+TROUBLESHOOTING
+Keep the entire extracted folder on a writable local drive. Start the
+headset's PC software before selecting headset mode. The game needs
+Vulkan and an existing PC OpenXR runtime for VR. No runtime is installed
+or selected system-wide. Close the game before starting another session.
+
+This is a portable build of Pilot 01 with Hangar 02 already applied.
+The older instructions inside OpenRC refer to the separate components.
+No additional ZIP, account, installer or manual file merge is needed.
+The VR profile is shared with previous VR trials. To remove the program,
+close it and delete this extracted folder. Your settings are retained
+separately in @PROFILE@.
+
+For feedback, include Hangar 03, your operating system, headset or
+simulation mode, runtime, model and what you saw in each eye. Keep
+device IDs, private paths and raw logs out of public reports.
+https://github.com/bultodepapas/OpenRCsimulator/issues

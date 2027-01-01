@@ -2,6 +2,24 @@
 
 Use this [X-PERC-9](../../docs/plans/virtual-reality.md) probe with a desktop OpenXR simulator, an isolated profile and **no radio selected**. It starts the real app on the runway, presses Start, records a [keyboard flight](../../app/tests/test_vr_flight.gd), pauses, restarts and requests a normal exit. It has no camera substitute. Use the [automated Linux check](#automate-the-poses-on-linux) or the [Windows launcher](#windows-pilot-launcher) for platform-specific setup.
 
+## Package the portable Hangar
+
+Players need only [one ZIP for their platform](../../docs/plans/virtual-reality.md#what-is-ready-for-volunteers). The following steps are for release maintainers.
+
+Use a POSIX host with Python 3, Info-ZIP's `zipnote` and room for a staging copy and rewrite. Put the two game ZIPs and Windows simulator ZIP from [Pilot 01](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-pilot-01) and the [Hangar 02 ZIP](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-hangar-02) in `tmp/vr-input` under their published names. Each platform reads its own game and the Hangar. Only Windows reads the simulator. Create an empty output directory on a filesystem with hard links.
+
+```sh
+mkdir -p tmp/vr-output
+python3 -B -m unittest tools.vr.test_portable_kit
+python3 -B -m tools.vr.portable_kit windows --inputs tmp/vr-input --output-dir tmp/vr-output
+python3 -B -m tools.vr.portable_kit linux --inputs tmp/vr-input --output-dir tmp/vr-output
+(cd tmp/vr-output && sha256sum *.zip > SHA256SUMS.txt)
+```
+
+The [packager](portable_kit.py) works offline. It checks the pinned SHA-256 values, moves the game under `OpenRC/`, keeps the legal notices at the root and adds one launcher and a short guide. It verifies every file before creating the output path and refuses to replace an existing ZIP. Keep the Windows simulator local to the launched process. Publish as a separate experimental prerelease outside desktop updates.
+
+Extract into a fresh folder. From there run `"Start OpenRC VR.cmd" check` in Windows Command Prompt or `sh start-vr.sh check` in a Linux terminal. These check the layout without launching. Then try the interactive menu, desktop setup and the headset route separately. Record [which paths ran](../../docs/research/virtual-reality/2027-01-01-hangar.md#hangar-03) and distinguish simulated poses from physical devices.
+
 ## XR Hangar menu add-on
 
 Use [the Hangar guide](hangar/README-Hangar.txt) for installation and controls. The [screen and station](../../app/app_state/vr_hangar.gd) share the Home application and its accepted game world. The default configuration keeps the Pilot action map. The optional `controllers/override.cfg` selects the two-hand map at engine startup for every shortcut in that copy. Keep an unmodified Pilot 01 installation for comparisons.

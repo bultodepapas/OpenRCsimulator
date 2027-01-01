@@ -1,5 +1,9 @@
 # OpenRC Simulator
 
+**Experimental PC VR · Portable Hangar 03** · [Windows x64](https://github.com/bultodepapas/OpenRCsimulator/releases/download/xr-hangar-03/OpenRC-VR-Hangar-03-Windows-x64.zip) · [Linux x86-64](https://github.com/bultodepapas/OpenRCsimulator/releases/download/xr-hangar-03/OpenRC-VR-Hangar-03-Linux-x86_64.zip) · [First steps and controls](docs/plans/virtual-reality.md#what-is-ready-for-volunteers)
+
+Extract one ZIP. Open `Start OpenRC VR.cmd` on Windows or run `sh start-vr.sh` on Linux. Highly experimental. Headset behavior is unverified.
+
 **Your RC club, on your computer.** Roll an aerobat over the runway, race a boat across the lake, lift a floatplane off the water, chase gates with an FPV quad or go bashing with a monster truck. It’s free, with [open-source code](#license), for Windows, Linux and macOS. Play with a keyboard, a gamepad or your own transmitter.
 
 [![Animation: the Manta 720 race boat turns across the Club lake with the low sun shining on the water behind it](docs/media/play-manta-lake.webp)](#download-and-fly)
