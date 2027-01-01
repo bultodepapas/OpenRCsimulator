@@ -4,6 +4,8 @@ Observed failures that affect application behavior or its verification. The link
 
 ## Godot execution and test isolation
 
+- **Check the first graphical Home launch with an empty profile.** The exported shell can automatically restart into a different renderer and lose an active OpenXR session. A headless route skips this decision. Keep the session's renderer preference isolated from player calibration and verify both eyes and shutdown in one process. [Hangar trials](../research/virtual-reality/2027-01-01-hangar.md).
+
 - **A selected GPU does not prove presentation.** On an NVIDIA LXC target, Vulkan/EGL enumeration and a GPU-backed compositor succeeded while Godot's surface queries failed. A checked fixture printed zero failed assertions but correctly failed on engine errors. Trace a small presenting client, verify the actual device access and test repeated client teardown before a long campaign. Keep integration assertions, draw progress and pixel/physical presentation claims separate. [NVIDIA CT screen](../research/god-test/2026-12-02-uranio-tour.md).
 
 - **Exit status and a printed PASS do not prove a completed check.** Godot script errors have exited zero, aborted preflight after printing PASS, or prevented a `SceneTree` script from reaching `quit()`. Bound execution, inspect engine/script/shader diagnostics and require the intended completion and failure reason, including negative tests. [F4U-02](../research/f4u-corsair/F4U-02/README.md), [CR-09f](../research/crash-damage-investigations/CR-09e/README.md), [checked runner](../../tools/godot/README.md).

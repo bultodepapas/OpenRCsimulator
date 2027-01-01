@@ -1,4 +1,4 @@
-OpenRC Simulator VR | XR Hangar 01
+OpenRC Simulator VR | XR Hangar 02
 
 Highly experimental. Headset behavior is unverified. Stop if uncomfortable.
 Use the separate XR Pilot 01 PC edition from
@@ -19,11 +19,30 @@ https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-pilot-01
 
 Start seated, facing ahead. Keep the OpenRC window focused. The Home screen
 stays in place as you look around. Ctrl+End brings it in front of you.
-Use the mouse or keyboard to navigate. On a compatible right XR controller,
-look at a button, lightly pull the trigger to see the pointer, then squeeze
-and release to select. Scroll with the stick. B sends Esc. A recalls the
-menu or switches views. These experimental bindings do not fly the model.
-Use a keyboard for text and the desktop for any external file or OS dialogs.
+Use Ctrl+Page Down to shrink the screen or Ctrl+Page Up to enlarge it.
+The four sizes last for this session. Start with the whole panel in view.
+
+Use the mouse or keyboard. Press Ctrl+G to point with your head instead of
+moving the mouse. Look at a button, then use the left mouse button to
+select. Use the wheel to scroll. Press Ctrl+G again to return to the mouse.
+Use a keyboard for text and the desktop for external file or OS dialogs.
+
+Optional XR controller trial
+----------------------------
+The default setup leaves XR controller profiles off. To try them, close
+the game. In a separate Pilot 01 + Hangar 02 copy, replace only Hangar's
+override.cfg beside the executable with controllers/override.cfg. This
+affects every launch in that folder. Restore the original Hangar override
+from this ZIP to switch back. The optional mode replaces Ctrl+G. On Linux
+the pinned engine reported three leaked interaction profile resources at
+process exit with this map. Physical controller behavior is unverified.
+
+Use either XR controller. Look at a button, lightly pull the trigger
+to see the pointer, then squeeze and release to select. Move the stick up or down to scroll, left or right to resize.
+Return to neutral before switching hands or changing size again.
+A switches views or recalls the menu. B goes back or pauses. On the left
+Touch or PICO 4 controller use X and Y instead. Index uses A and B on both
+hands. These experimental bindings do not fly the model.
 
 Use the arrows or catalog to choose a model. Click Landscape to cycle fields.
 Choose Fly. The simulator's normal restrictions apply. Preview aircraft
@@ -43,8 +62,7 @@ continuing. Report the headset, runtime, connection, controls, model, field,
 view, exact steps and what each eye showed. No hardware or comfort result
 is implied. The first load may stall while resources and shaders are built.
 
-The original shortcuts still select the original modes. This add-on sets
-the OpenXR action map for this copy. For an unmodified pilot trial use
-a fresh Pilot 01 folder. To disable the add-on, close the game and move
-this add-on's override.cfg outside the game folder. Settings are shared
+The original shortcuts still select the original modes. For an unmodified
+pilot trial use a fresh Pilot 01 folder. To disable the add-on, close the
+game and move this add-on's override.cfg outside the game folder. Settings are shared
 with Pilot 01. No system OpenXR settings or desktop installation are changed.

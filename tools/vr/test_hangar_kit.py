@@ -19,11 +19,17 @@ class HangarKitTest(unittest.TestCase):
                 kit.build(target)
             with ZipFile(target) as archive:
                 self.assertEqual(set(archive.namelist()), {
-                    "override.cfg", "README-Hangar.txt", "openrc-vr-hangar.sh",
+                    "override.cfg", "controllers/override.cfg", "README-Hangar.txt", "openrc-vr-hangar.sh",
                     "VR Hangar.cmd", "Simulated Hangar.cmd",
                     "app_state/vr_hangar.gd", "app_state/vr_hangar.tscn",
                     "app_state/vr_hangar_actions.tres",
                 })
+                default = archive.read("override.cfg")
+                optional = archive.read("controllers/override.cfg")
+                self.assertIn(b'app_state/vr_hangar.tscn', default)
+                self.assertNotIn(b'openxr/default_action_map', default)
+                self.assertTrue(optional.startswith(default))
+                self.assertIn(b'openxr/default_action_map="res://app_state/vr_hangar_actions.tres"', optional)
                 for name in ("VR Hangar.cmd", "Simulated Hangar.cmd"):
                     command = archive.read(name).decode("ascii")
                     self.assertNotIn("\v", command)

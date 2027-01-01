@@ -49,6 +49,10 @@ def build(target: Path) -> str:
     entries = {"app_state/" + name: (APP / "app_state" / name).read_bytes() for name in FILES}
     for name in ("override.cfg", "openrc-vr-hangar.sh", "README-Hangar.txt"):
         entries[name] = (HERE / "hangar" / name).read_bytes()
+    # The pinned engine leaks interaction profile RIDs at shutdown.
+    # Only opt-in tests replace the default Pilot action map.
+    entries["controllers/override.cfg"] = entries["override.cfg"] + (
+        b'\n[xr]\nopenxr/default_action_map="res://app_state/vr_hangar_actions.tres"\n')
     entries["VR Hangar.cmd"] = launcher(False)
     entries["Simulated Hangar.cmd"] = launcher(True)
     with ZipFile(target, "x") as archive:

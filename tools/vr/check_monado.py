@@ -95,6 +95,17 @@ def switch_windows(display, server, engine, log, env, timeout=300):
         xdotool("windowfocus", app if focused == "true" else mono)
 
 
+def focus_package(xdotool, exe):
+    window = xdotool("search", "--onlyvisible", "--name", "OpenRC Simulator|DEBUG")
+    if not window.isdecimal():
+        raise RuntimeError("Expected one packaged game window")
+    pid = xdotool("getwindowpid", window)
+    if not pid.isdecimal() or Path(f"/proc/{pid}/exe").resolve(strict=True) != exe:
+        raise RuntimeError("Window does not belong to this executable")
+    xdotool("windowfocus", window)
+    return window, pid
+
+
 def drive_package(exe, display, server, engine, log, compositor, env, *, edition=False):
     """Use the visible app on our Xvfb display, without a test script or bridge."""
     xdotool = private_keyboard(display, server, env)
@@ -119,13 +130,7 @@ def drive_package(exe, display, server, engine, log, compositor, env, *, edition
         wait(lambda: frames() >= target, "compositor frames")
 
     cue("paused tick=0")
-    window = xdotool("search", "--onlyvisible", "--name", "OpenRC Simulator|DEBUG")
-    if not window.isdecimal():
-        raise RuntimeError("Expected one packaged game window")
-    pid = xdotool("getwindowpid", window)
-    if not pid.isdecimal() or Path(f"/proc/{pid}/exe").resolve(strict=True) != exe:
-        raise RuntimeError("Window does not belong to this executable")
-    xdotool("windowfocus", window)
+    window, pid = focus_package(xdotool, exe)
 
     def key(name):
         if xdotool("getwindowfocus", "-f") != window or xdotool("getwindowpid", window) != pid:
@@ -239,7 +244,23 @@ def flight_command(args, out):
     return command, log
 
 
-def run_flight(args, out, runtime, env):
+def private_environment(out):
+    env = dict(os.environ, OPENRC_TELEMETRY_DISABLE="1", OPENRC_SCENERY="off", OPENRC_RUNWAY_MEADOW="off",
+               OPENRC_SCENERY_BIRDS="off", OPENRC_SCENERY_AUDIO="off", OPENRC_LAKE_LIFE="0",
+               OPENRC_SCENE_DETAIL="low", OPENRC_NATURAL_LIGHT="off")
+    for key in list(env):
+        if key.startswith(("OPENRC_DEBUG_", "OPENRC_VR_")):
+            env.pop(key)
+    for key, name in (("HOME", "home"), ("XDG_DATA_HOME", "profile"), ("XDG_CACHE_HOME", "cache"),
+                      ("XDG_CONFIG_HOME", "config")):
+        (out / name).mkdir(mode=0o700)
+        env[key] = str(out / name)
+    return env
+
+
+@contextmanager
+def private_remote(out, runtime, env, wrapper, *, pacing=False):
+    """Start a private X display and Monado Remote with verified Unix transport."""
     display = 100 + secrets.randbelow(10000)
     if Path(f"/tmp/.X11-unix/X{display}").exists() or Path(f"/tmp/.X{display}-lock").exists():
         raise RuntimeError("X display in use. Retry with a new run.")
@@ -249,12 +270,8 @@ def run_flight(args, out, runtime, env):
     sockets.mkdir(mode=0o700)
     env.pop("WAYLAND_DISPLAY", None)
     env.update(DISPLAY=f":{display}", XAUTHORITY=str(auth), XDG_RUNTIME_DIR=str(runtime),
-               SOCKET_WRAPPER_DIR=str(sockets), LD_PRELOAD=str(args.wrapper.resolve(strict=True)),
+               SOCKET_WRAPPER_DIR=str(sockets), LD_PRELOAD=str(wrapper.resolve(strict=True)),
                XRT_COMPOSITOR_FORCE_XCB="1")
-    if not args.package:
-        env.update(OPENRC_VR_MOTION="1", OPENRC_VR_FOCUS="1")
-        if not args.time_spotter:
-            env.update(OPENRC_VR_CAPTURE_EYES="1", OPENRC_VR_CAPTURE_LEAN="1")
     subprocess.run([sys.executable, MOTION, "--check"], env=env, check=True)
     subprocess.run(["xauth", "-q"], input=f"add :{display} MIT-MAGIC-COOKIE-1 {secrets.token_hex(16)}\n",
                    env=env, text=True, check=True)
@@ -262,6 +279,25 @@ def run_flight(args, out, runtime, env):
     config.mkdir()
     (config / "config_v0.json").write_text(json.dumps(
         {"active": "remote", "remote": {"version": 0, "port": 43971, "view_count": 2}}))
+    xvfb = ["Xvfb", f":{display}", "-screen", "0", "1920x1080x24", "-auth", auth, "-nolisten", "tcp", "-noreset"]
+    with child(xvfb, out / "xvfb.log", env) as server:
+        wait_for(server, Path(f"/tmp/.X11-unix/X{display}").exists, out / "xvfb.log")
+        service_env = dict(env, P_OVERRIDE_ACTIVE_CONFIG="remote")
+        if pacing:
+            service_env["U_PACING_APP_LOG"] = "debug"
+        with child(["monado-service"], out / "monado.log", service_env) as service:
+            endpoint = sockets / "T01ABC3"
+            wait_for(service, lambda: listening(endpoint), out / "monado.log")
+            check_service(service.pid, endpoint)
+            wait_for(service, lambda: listening(runtime / "monado_comp_ipc"), out / "monado.log")
+            yield display, server
+
+
+def run_flight(args, out, runtime, env):
+    if not args.package:
+        env.update(OPENRC_VR_MOTION="1", OPENRC_VR_FOCUS="1")
+        if not args.time_spotter:
+            env.update(OPENRC_VR_CAPTURE_EYES="1", OPENRC_VR_CAPTURE_LEAN="1")
     markers = ["VR_PILOT location tick=0 flags=15", "VR_PILOT ready tick=0", "VR_PILOT request_exit result=0",
                "VR_PILOT exit stopping_seen=true running=false"]
     if args.package:
@@ -310,31 +346,21 @@ def run_flight(args, out, runtime, env):
     runner.append("--")
     command, log = flight_command(args, out)
     runner.extend(command)
-    xvfb = ["Xvfb", f":{display}", "-screen", "0", "1920x1080x24", "-auth", auth, "-nolisten", "tcp", "-noreset"]
-    with child(xvfb, out / "xvfb.log", env) as server:
-        wait_for(server, Path(f"/tmp/.X11-unix/X{display}").exists, out / "xvfb.log")
-        service_env = dict(env, P_OVERRIDE_ACTIVE_CONFIG="remote")
+    with private_remote(out, runtime, env, args.wrapper, pacing=bool(args.package)) as (display, server):
         if args.package:
-            service_env["U_PACING_APP_LOG"] = "debug"
-        with child(["monado-service"], out / "monado.log", service_env) as service:
-            endpoint = sockets / "T01ABC3"
-            wait_for(service, lambda: listening(endpoint), out / "monado.log")
-            check_service(service.pid, endpoint)
-            wait_for(service, lambda: listening(runtime / "monado_comp_ipc"), out / "monado.log")
-            if args.package:
-                with child(runner, out / "checked.log", env, signal.SIGINT) as engine:
-                    drive_package(args.package, display, server, engine, log, out / "monado.log", env,
-                                  edition=args.edition)
-                    if engine.wait(timeout=45):
-                        raise RuntimeError(f"Package failed. See {out}")
-                return
-            with child([sys.executable, MOTION, "--log", log, "--timeout", str(timeout)], out / "motion.log", env) as driver:
-                # run_checked handles SIGINT and reaps its Godot process group.
-                probe_env = with_position_layer(env, runtime, log, args.position_layer) if args.position_layer else env
-                with child(runner, out / "checked.log", probe_env, signal.SIGINT) as engine:
-                    switch_windows(display, server, engine, log, env, timeout)
-                    if engine.wait(timeout=90) or driver.wait(timeout=5):
-                        raise RuntimeError(f"Flight failed. See {out}")
+            with child(runner, out / "checked.log", env, signal.SIGINT) as engine:
+                drive_package(args.package, display, server, engine, log, out / "monado.log", env,
+                              edition=args.edition)
+                if engine.wait(timeout=45):
+                    raise RuntimeError(f"Package failed. See {out}")
+            return
+        with child([sys.executable, MOTION, "--log", log, "--timeout", str(timeout)], out / "motion.log", env) as driver:
+            # run_checked handles SIGINT and reaps its Godot process group.
+            probe_env = with_position_layer(env, runtime, log, args.position_layer) if args.position_layer else env
+            with child(runner, out / "checked.log", probe_env, signal.SIGINT) as engine:
+                switch_windows(display, server, engine, log, env, timeout)
+                if engine.wait(timeout=90) or driver.wait(timeout=5):
+                    raise RuntimeError(f"Flight failed. See {out}")
 
 
 def verify_position_loss(text):
@@ -491,16 +517,7 @@ def main(argv=None):
     Path("tmp").mkdir(exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix="vr-check-", dir=ROOT / "tmp"))
     print(f"OpenXR evidence in {out}", flush=True)
-    env = dict(os.environ, OPENRC_TELEMETRY_DISABLE="1", OPENRC_SCENERY="off", OPENRC_RUNWAY_MEADOW="off",
-               OPENRC_SCENERY_BIRDS="off", OPENRC_SCENERY_AUDIO="off", OPENRC_LAKE_LIFE="0",
-               OPENRC_SCENE_DETAIL="low", OPENRC_NATURAL_LIGHT="off")
-    for key in list(env):
-        if key.startswith(("OPENRC_DEBUG_", "OPENRC_VR_")):
-            env.pop(key)
-    for key, name in (("HOME", "home"), ("XDG_DATA_HOME", "profile"), ("XDG_CACHE_HOME", "cache"),
-                      ("XDG_CONFIG_HOME", "config")):
-        (out / name).mkdir(mode=0o700)
-        env[key] = str(out / name)
+    env = private_environment(out)
     inputs = pack_inputs(args.pack, out, spotter=args.spotter) if args.pack else nullcontext()
     with inputs:
         if args.pack:

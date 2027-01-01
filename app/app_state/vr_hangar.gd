@@ -5,10 +5,15 @@ extends Node3D
 
 const Frames := preload("res://render/frames.gd")
 const Pilot := preload("res://app_state/vr_pilot.gd")
+const Renderer := preload("res://app_state/renderer_preference.gd")
 const View := preload("res://render/camera/vr_pilot_view.gd")
 const SIZE := Vector2i(1920, 1080)
 const WIDTH := 2.56
 const DISTANCE := 1.65
+const SCALES := [0.65, 0.8, 1.0, 1.1]
+
+class MenuHand extends XRController3D:
+	var neutral := false
 
 # Quit guards (recordings, unsaved settings, loading) run before XR teardown.
 class HangarApp extends "res://app_root.gd":
@@ -35,17 +40,22 @@ var cursor: Control
 var station: Node3D
 var _xr: OpenXRInterface
 var _bridge: RefCounted
-var _hand: XRController3D
+var _hands: Array[MenuHand] = []
+var _owner_hand: MenuHand
+var _size_index := 2
+var _resize_ready := false
 var _demo: Node
 var _waiting: Label3D
 var _blocked := true
 var _closing := false
 var _gaze := false
+var _look_mouse := false
 var _trigger := false
 var _released := false
 var _buttons_ready := false
 var _scroll_after := 0
 var _previous_mode: ProcessMode
+var _previous_renderer_path := ""
 
 
 func _ready() -> void:
@@ -67,6 +77,15 @@ func _ready() -> void:
 	if not error.is_empty():
 		printerr("VR_HANGAR refused ", error)
 		get_tree().quit(ERR_UNAVAILABLE)
+		return
+	# The exported shell can restart into Forward+ on first Home. That loses
+	# the live OpenXR session and launcher flags. Keep the calibrated radio
+	# and player settings, but isolate this renderer decision from VR Setup.
+	_previous_renderer_path = Renderer.override_path
+	Renderer.override_path = "user://hangar-renderer.cfg"
+	if not Renderer.save_state({mode = "standard"}):
+		printerr("VR_HANGAR cannot store the VR renderer preference.")
+		get_tree().quit(ERR_CANT_CREATE)
 		return
 	_xr = XRServer.primary_interface as OpenXRInterface
 	_bridge = preload("res://app_state/vr_exit.gd").load_bridge()
@@ -90,9 +109,12 @@ func start(simulated := false, profile := "") -> void:
 		_waiting.no_depth_test = true
 		_waiting.text = "Waiting for headset tracking and OpenRC window focus"
 		view.camera.add_child(_waiting)
-		_hand = XRController3D.new()
-		_hand.tracker = &"right_hand"
-		view.camera.get_parent().add_child(_hand)
+		if ProjectSettings.get_setting("xr/openxr/default_action_map") == "res://app_state/vr_hangar_actions.tres":
+			for tracker_name in [&"right_hand", &"left_hand"]:
+				var hand := MenuHand.new()
+				hand.tracker = tracker_name
+				view.camera.get_parent().add_child(hand)
+				_hands.append(hand)
 		if OS.has_feature("windows") and OS.is_debug_build() and OS.get_environment("OPENRC_VR_DEMO_LOOK") == "1":
 			_demo = load("res://app_state/vr_demo_look.gd").attach_to(self, _xr.get_system_info())
 	game = SubViewport.new()
@@ -184,6 +206,9 @@ func _suspend() -> void:
 	if _waiting != null:
 		_waiting.show()
 	_buttons_ready = false
+	_owner_hand = null
+	for hand in _hands:
+		hand.neutral = false
 	if _demo != null:
 		_demo.cancel()
 	show_screen()
@@ -203,7 +228,14 @@ func show_screen() -> void:
 	station = null
 	view.transform = Transform3D.IDENTITY
 	panel.global_transform = view.panel_head().translated_local(Vector3(0, 0, -DISTANCE))
+	panel.scale = Vector3.ONE * SCALES[_size_index]
 	panel.visible = true
+
+
+func _resize(step: int) -> void:
+	if panel.visible and not _trigger:
+		_size_index = clampi(_size_index + step, 0, SCALES.size() - 1)
+		panel.scale = Vector3.ONE * SCALES[_size_index]
 
 
 func _playing() -> Node3D:
@@ -264,28 +296,72 @@ func _process(_delta: float) -> void:
 		Engine.max_fps = 0
 	if not panel.visible and (not is_instance_valid(station) or _playing() != station):
 		show_screen()
-	if _hand != null:
-		if _hand.get_is_active() and can_operate():
-			_controller_input(_hand.get_float(&"trigger"), _hand.get_vector2(&"primary").y,
-				_hand.is_button_pressed(&"ax_button"), _hand.is_button_pressed(&"by_button"))
-		else:
-			_buttons_ready = false
-			if _released or _gaze or _trigger:
-				_reset_pointer()
+	if _look_mouse and panel.visible and can_operate():
+		_move_gaze()
+	elif not _hands.is_empty() and can_operate():
+		for hand in _hands:
+			_sample_hand(hand, hand.get_is_active(), hand.get_float(&"trigger"), hand.get_vector2(&"primary"),
+				hand.is_button_pressed(&"ax_button"), hand.is_button_pressed(&"by_button"))
+
+
+func _sample_hand(hand: MenuHand, active: bool, squeeze: float, stick: Vector2, toggle: bool, back: bool) -> void:
+	if not active:
+		hand.neutral = false
+		if hand == _owner_hand:
+			_owner_hand = null
+			_reset_pointer()
+		return
+	# Only an idle hand can be replaced. A grip already held on arrival,
+	# reconnect or during the other hand's drag cannot take over mid-press.
+	var was_neutral := hand.neutral
+	hand.neutral = squeeze < 0.1 and stick.length() < 0.4 and not toggle and not back
+	if hand != _owner_hand:
+		if not was_neutral or hand.neutral or (_owner_hand != null and not _owner_hand.neutral):
+			return
+		_owner_hand = hand
+		_buttons_ready = true
+		_released = panel.visible
+		_resize_ready = true
+	if stick.length() < 0.4:
+		_resize_ready = true
+	if absf(stick.x) > 0.75 and absf(stick.y) < 0.4:
+		if _resize_ready and squeeze < 0.1 and not toggle and not back:
+			_resize(1 if stick.x > 0 else -1)
+		_resize_ready = false
+	_controller_input(squeeze, stick.y, toggle, back)
 
 
 func _input(event: InputEvent) -> void:
 	if _blocked or not can_operate():
 		return
-	if event is InputEventKey and (event.keycode == KEY_F12 or (event.ctrl_pressed and event.keycode == KEY_END)):
+	if event is InputEventKey and (event.keycode == KEY_F12 or (event.ctrl_pressed
+			and event.keycode in [KEY_END, KEY_G, KEY_PAGEUP, KEY_PAGEDOWN])):
 		if event.pressed and not event.echo:
-			if event.keycode == KEY_F12:
-				toggle_station()
-			else:
-				show_screen()
+			match event.keycode:
+				KEY_F12: toggle_station()
+				KEY_END: show_screen()
+				KEY_G:
+					if panel.visible and _hands.is_empty():
+						_reset_pointer()
+						_look_mouse = not _look_mouse
+				KEY_PAGEUP: _resize(1)
+				KEY_PAGEDOWN: _resize(-1)
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouse:
+		if _look_mouse and panel.visible:
+			get_viewport().set_input_as_handled()
+			if event is InputEventMouseButton:
+				var pos := _move_gaze()
+				if event.button_index == MOUSE_BUTTON_LEFT:
+					if (_trigger and not event.pressed) or (event.pressed and _on_screen(pos)):
+						_click(event.pressed, pos)
+				elif _on_screen(pos):
+					event = event.duplicate()
+					event.position = pos
+					event.global_position = pos
+					game.push_input(event, true)
+			return
 		if _trigger:
 			return
 		_gaze = false
@@ -324,11 +400,35 @@ func _reset_pointer() -> void:
 	# A squeeze begun on a hidden screen must never activate a newly visible
 	# button. Cancel an outstanding virtual press outside the hit area.
 	if _trigger:
+		# BaseButton tests the last motion when it decides to activate on release.
+		_move_pointer(Vector2(-1, -1))
 		_click(false, Vector2(-1, -1))
 	if _gaze:
 		cursor.hide()
 	_gaze = false
 	_released = false
+
+
+func _on_screen(pos: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, Vector2(SIZE)).has_point(pos)
+
+
+func _move_gaze() -> Vector2:
+	_gaze = true
+	var pos := gaze_position(view.panel_head())
+	_move_pointer(pos)
+	return pos
+
+
+func _move_pointer(pos: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = pos
+	motion.global_position = pos
+	motion.relative = pos - cursor.position
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT if _trigger else 0
+	cursor.position = pos
+	cursor.visible = _on_screen(pos)
+	game.push_input(motion, true)
 
 
 func _controller_input(squeeze: float, scroll: float, toggle: bool, back: bool) -> void:
@@ -357,20 +457,12 @@ func _controller_input(squeeze: float, scroll: float, toggle: bool, back: bool) 
 		_gaze = true
 	if not _gaze:
 		return
-	var pos := gaze_position(view.panel_head())
-	var motion := InputEventMouseMotion.new()
-	motion.position = pos
-	motion.global_position = pos
-	motion.relative = pos - cursor.position
-	motion.button_mask = MOUSE_BUTTON_MASK_LEFT if _trigger else 0
-	cursor.position = pos
-	cursor.visible = true
-	game.push_input(motion, true)
+	var pos := _move_gaze()
 	if _trigger and squeeze < 0.25:
 		_click(false, pos)
 	elif not _trigger and _released and squeeze > 0.75:
 		_released = false
-		if Rect2(Vector2.ZERO, Vector2(SIZE)).has_point(pos):
+		if _on_screen(pos):
 			_click(true, pos)
 	if absf(scroll) > 0.6 and Time.get_ticks_msec() >= _scroll_after:
 		_scroll_after = Time.get_ticks_msec() + 160
@@ -407,5 +499,7 @@ func _shutdown() -> void:
 
 
 func _exit_tree() -> void:
+	if not _previous_renderer_path.is_empty():
+		Renderer.override_path = _previous_renderer_path
 	if _bridge != null:
 		_bridge.close_tracking()

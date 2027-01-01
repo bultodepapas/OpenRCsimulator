@@ -23,9 +23,21 @@ func _run() -> void:
 	var actions := load("res://app_state/vr_hangar_actions.tres") as OpenXRActionMap
 	check(actions.get_action_set_count() == 1 and actions.get_interaction_profile_count() == 3, "controller profiles")
 	for profile in actions.interaction_profiles:
-		check(profile.get_binding_count() == 5, "five right controller bindings")
+		var index: bool = profile.interaction_profile_path.contains("/valve/")
+		var paths := {}
 		for binding in profile.bindings:
-			check(binding.binding_path.begins_with("/user/hand/right/input/"), "menu input only")
+			paths[binding.binding_path] = binding.action.resource_name
+		check(profile.get_binding_count() == 10, "five bindings per controller")
+		for side: String in ["left", "right"]:
+			var prefix := "/user/hand/" + side
+			var ab := index or side == "right"
+			for action in actions.action_sets[0].actions:
+				check(action.toplevel_paths.has(prefix), "controller subaction path " + prefix)
+			check(paths.get(prefix + "/input/aim/pose") == "default_pose", "aim")
+			check(paths.get(prefix + "/input/trigger/value") == "trigger", "select")
+			check(paths.get(prefix + "/input/thumbstick") == "primary", "scroll or resize")
+			check(paths.get(prefix + ("/input/a/click" if ab else "/input/x/click")) == "ax_button", "toggle")
+			check(paths.get(prefix + ("/input/b/click" if ab else "/input/y/click")) == "by_button", "back")
 	room = Hangar.new()
 	root.add_child(room)
 	room.start(true, "user://test_hangar_%d.cfg" % OS.get_process_id())
@@ -37,6 +49,7 @@ func _run() -> void:
 	check(app.screens.is_top("home") and room.panel.visible, "Home visible in the visor")
 	check(room.gaze_position(Transform3D.IDENTITY).is_equal_approx(Vector2(960, 540)), "centered gaze")
 	check(room.gaze_position(Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)) == Vector2(-1, -1), "looking away")
+	await _hands_and_screen()
 	await _menus()
 	var routes := [
 		["gp-extra-300s-60", "green_paradise"],
@@ -60,14 +73,88 @@ func _run() -> void:
 	quit(int(errors > 0))
 
 
-func _key(code: Key) -> void:
+func _key(code: Key, control := false) -> void:
 	for pressed in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = code
 		event.physical_keycode = code
+		event.ctrl_pressed = control
 		event.pressed = pressed
 		root.push_input(event, true)
 	await process_frame
+
+
+func _hands_and_screen() -> void:
+	var left := Hangar.MenuHand.new()
+	var right := Hangar.MenuHand.new()
+	room._sample_hand(left, true, 1, Vector2.ZERO, false, false)
+	check(not room._trigger, "ignore held trigger on controller connection")
+	room._sample_hand(left, true, 0, Vector2.ZERO, false, false)
+	room._sample_hand(right, true, 0, Vector2.ZERO, false, false)
+	for i in 3:
+		room._sample_hand(left, true, 0, Vector2.LEFT, false, false)
+	check(is_equal_approx(room.panel.scale.x, 0.8), "one size per stick deflection")
+	room._sample_hand(left, true, 0, Vector2.ZERO, false, false)
+	await _key(KEY_END, true)
+	check(is_equal_approx(room.panel.scale.x, 0.8), "recall preserves size")
+	var pos: Vector2 = app.home.help_button.get_global_rect().get_center()
+	var target := Vector3(pos.x - 960, 540 - pos.y, 0) * Hangar.WIDTH / Hangar.SIZE.x
+	var head := Transform3D.IDENTITY.looking_at(room.panel.to_global(target))
+	check(room.gaze_position(head).distance_to(pos) < 0.1, "scaled panel hit testing")
+	room.view.set_simulated_pose(head)
+	await _key(KEY_G, true)
+	await process_frame
+	check(room.cursor.visible and room.cursor.position.distance_to(pos) < 0.1, "head pointer on scaled Help")
+	for down in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = Vector2.ZERO
+		root.push_input(click, true)
+	await process_frame
+	check(app.screens.is_top("help"), "head pointer overrides mouse coordinates")
+	await _key(KEY_ESCAPE)
+	var drag := InputEventMouseButton.new()
+	drag.button_index = MOUSE_BUTTON_LEFT
+	drag.pressed = true
+	root.push_input(drag, true)
+	check(room._trigger, "head pointer begins a press")
+	await _key(KEY_PAGEUP, true)
+	check(is_equal_approx(room.panel.scale.x, 0.8), "scale stays fixed during press")
+	await _key(KEY_G, true)
+	check(not room.cursor.visible and not room._trigger and app.screens.is_top("home"),
+		"toggling the pointer cancels a press without activation")
+	room._sample_hand(left, true, 0, Vector2.ZERO, false, false)
+	room._sample_hand(left, true, 1, Vector2.ZERO, false, false)
+	room._sample_hand(right, true, 1, Vector2.ZERO, false, false)
+	check(room._trigger and room._owner_hand == left, "second hand cannot steal a press")
+	room._sample_hand(left, false, 0, Vector2.ZERO, false, false)
+	room._sample_hand(right, true, 1, Vector2.ZERO, false, false)
+	await process_frame
+	check(not room._trigger and app.screens.is_top("home"), "disconnect cancels without selecting")
+	room._sample_hand(right, true, 0, Vector2.ZERO, false, false)
+	room._sample_hand(right, true, 1, Vector2.ZERO, false, false)
+	room._sample_hand(right, true, 0, Vector2.ZERO, false, false)
+	await process_frame
+	check(app.screens.is_top("help"), "other hand selects after release")
+	room._sample_hand(left, true, 0, Vector2.ZERO, false, false)
+	room._sample_hand(left, true, 0, Vector2.ZERO, false, true)
+	await process_frame
+	check(app.screens.is_top("home"), "left controller goes back")
+	room._sample_hand(left, false, 0, Vector2.ZERO, false, false)
+	left.free()
+	right.free()
+	room.view.set_simulated_pose(Transform3D.IDENTITY)
+	await _key(KEY_PAGEUP, true)
+	check(is_equal_approx(room.panel.scale.x, 1.0), "restore full size from keyboard")
+	for i in 3:
+		await _key(KEY_PAGEUP, true)
+	check(is_equal_approx(room.panel.scale.x, 1.1), "upper limit")
+	for i in 5:
+		await _key(KEY_PAGEDOWN, true)
+	check(is_equal_approx(room.panel.scale.x, 0.65), "lower limit")
+	await _key(KEY_PAGEUP, true)
+	await _key(KEY_PAGEUP, true)
 
 
 func _click(button: Control) -> void:

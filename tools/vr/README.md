@@ -4,7 +4,7 @@ Use this [X-PERC-9](../../docs/plans/virtual-reality.md) probe with a desktop Op
 
 ## XR Hangar menu add-on
 
-Use [the Hangar guide](hangar/README-Hangar.txt) for installation and controls. The [screen and station](../../app/app_state/vr_hangar.gd) share the Home application and its accepted game world. The add-on selects its own action map at engine startup. Even the original shortcuts in that folder will load that map. Keep an unmodified Pilot 01 installation for comparisons.
+Use [the Hangar guide](hangar/README-Hangar.txt) for installation and controls. The [screen and station](../../app/app_state/vr_hangar.gd) share the Home application and its accepted game world. The default configuration keeps the Pilot action map. The optional `controllers/override.cfg` selects the two-hand map at engine startup for every shortcut in that copy. Keep an unmodified Pilot 01 installation for comparisons.
 
 From an imported checkout, run the focused [menu journey](../../app/tests/test_vr_hangar.gd) through the checked runner. Use a private profile with the lake and scenery enabled. The test injects a simulated headset pose and controller values. It checks menu dispatch, launch, tick progress and holds. It cannot check OpenXR bindings or rendered images.
 
@@ -13,10 +13,24 @@ OPENRC_TELEMETRY_DISABLE=1 python3 -B tools/godot/run_checked.py --timeout 180 \
   --require-text 'VR_HANGAR checks passed' -- "$(app/get-godot.sh)" --headless \
   --path app --audio-driver Dummy --script res://tests/test_vr_hangar.gd
 python3 -B -m unittest tools.vr.test_hangar_kit tools.vr.test_pilot_launchers
-python3 -B -m tools.vr.hangar_kit tmp/OpenRC-XR-Hangar-01.zip
+python3 -B -m tools.vr.hangar_kit tmp/OpenRC-XR-Hangar-02.zip
 ```
 
 The [packager](hangar_kit.py) writes a new ZIP and prints its SHA-256. It bundles only the new scripts, scene, bindings, configuration, shortcuts and instructions. Check the ZIP next to the original executable with `VR Hangar.cmd check` or `./openrc-vr-hangar.sh check`. These commands check the files without launching. Run a headset trial before claiming rendered or controller support. Record each new result against the [Hangar baseline](../../docs/research/virtual-reality/2027-01-01-hangar.md).
+
+### Check the Hangar in both eyes
+
+Use the [Linux host and Monado prerequisites](#automate-the-poses-on-linux) and Pillow. Place the unmodified XR Pilot 01 Linux executable and its matching exit helper on the same filesystem as the checkout's `tmp/`. Use a private, admitted GPU session without input devices.
+
+```sh
+XR_RUNTIME_JSON=/absolute/path/to/openxr_monado.json \
+python3 -B tools/vr/check_hangar.py --package /absolute/path/to/openrc-simulator-vr.x86_64
+python3 -B -m unittest tools.vr.test_check_hangar
+```
+
+The [checker](check_hangar.py) hard-links the trusted binary and helper into a new private folder, builds and extracts the current add-on, then substitutes a [test entry scene](probe_hangar.gd) in that folder only. It uses the normal Hangar scene, private Monado Remote transport, isolated profile, Dummy audio and the checked runner. It enables scenery for the lake, disables optional ambience and requests low detail. No changes go into the executable.
+
+Inspect `result.json`, the run report, both PNGs per stop and the runtime logs. Expect a single process, a focused stereo session, a held tick on Pause and `VR_HANGAR exit running=false`. Check the four panel edges against each eye's projection, including the 80% size. Inspect the device popup, aircraft and shore view manually. Late frames are possible during shader compilation and readback. This check measures neither frame pacing nor legibility through headset optics.
 
 ## Manual flight probe
 
