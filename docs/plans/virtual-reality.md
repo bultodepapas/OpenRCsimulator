@@ -41,12 +41,22 @@ OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
   --xr-mode on --rendering-method mobile --rendering-driver vulkan -- --vr-pilot
 ```
 
-1. For keyboard flight, disconnect all flight devices. For radio flight, connect only the intended transmitter and calibrate it under Controls in the same edition. The controller service selects a connected device again at startup. Check its name on the panel before starting. The headset controls the view only.
+1. For keyboard flight, disconnect all flight devices. For radio flight, connect only the intended transmitter and calibrate it under **Radio & controls** (**Controls** on compact layouts) in the same edition. The controller service selects a connected device again at startup. Check its name on the panel before starting. The headset controls the view only.
 2. Face forward with the OpenRC window focused. Wait for tracking. **Start flight** holds the stock Ugly Stik at tick zero on the Club Field runway until you explicitly select it with controls ready. The weather is calm. Use Up and Down to move, Enter to select, or verified radio menu bindings. With a keyboard, W adds throttle, Down pulls back and Right banks right.
 3. Press Esc to pause. The panel stays where it opened. Press **End** while paused to bring it back into view without moving the station or selecting anything. Choose **Spotting inset** to toggle a fixed screen below and to the right. It hides near the aircraft in either eye. **Recenter** places the current head at the pilot eye in Stage space. In Local, use the runtime's recenter action. **Restart flight** returns to the runway and waits for Resume. A crash requires a restart.
 4. After losing focus or tracking, restore both, provide fresh control input and resume deliberately. If the radio disconnects, reconnect it, choose **Reconnect controller**, lower throttle, center the sticks and choose **Resume**. An unknown or ambiguous device requires desktop setup. Choose **Quit** to exit.
 
 If startup prints `VR_PILOT refused`, check the reported problem. For recovery, use the setup command above or relaunch the source project without XR options. The pilot route uses Low scene detail and fallback daylight. It leaves the system runtime and saved desktop settings alone. See the [rendered checks](../research/virtual-reality/2026-12-29-pilot.md#rendered-checks), [flight probe](../../tools/vr/README.md) and [headless tests](../research/virtual-reality/2026-12-29-pilot.md#repeat-the-headless-checks).
+
+### Report a first trial
+
+If the game stops before takeoff, a short [GitHub report](https://github.com/bultodepapas/OpenRCsimulator/issues) is useful. Search for the same symptom first. Use one report per setup and include the following details.
+
+- Give the pilot release, operating system, GPU and driver. State whether you used a physical headset or a simulated profile. Name the model, connection, active PC runtime and controls.
+- Identify the launcher and the last step that worked. Describe what you saw in each eye and in the desktop window. If an error appeared, quote just the relevant message after removing personal details.
+- Say whether it happened again after quitting and reopening. Skip the repeat if the first attempt was uncomfortable.
+
+Keep raw logs, paths, names and device IDs private. For a longer trial, fill in a copy of `PILOT-CARD.md` from the ZIP for each launch. Mark skipped steps and unknown readings. [The optional local tool](../../tools/vr/README.md#prepare-a-private-headset-trial) can fill in observations from a single trial log.
 
 ### Switch simulated headsets on Windows
 
