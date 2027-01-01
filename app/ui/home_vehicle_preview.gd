@@ -4,6 +4,7 @@
 # The dictionary mirrors the parts of an AirplaneBuilder model that Home uses: {root, aircraft_id, livery, vehicle}.
 extends RefCounted
 
+const LateScripts := preload("res://app_state/late_scripts.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const Presentation := preload("res://ui/home_presentation.gd")
 const InputMemo := preload("res://render/presentation_input_memo.gd")
@@ -11,16 +12,26 @@ const Roster := preload("res://app_state/vehicle_roster.gd")
 const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const MultirotorCatalog := preload("res://vehicles/multirotor/multirotor_catalog.gd")
-const MultirotorData := preload("res://physics/multirotor_data.gd")
-const MultirotorVisual := preload("res://vehicles/multirotor/multirotor_visual.gd")
+## Each family loads its own model code when Home first shows or predicts one of its vehicles.
+static var MultirotorData: GDScript:
+	get: return LateScripts.fetch("res://physics/multirotor_data.gd")
+static var MultirotorVisual: GDScript:
+	get: return LateScripts.fetch("res://vehicles/multirotor/multirotor_visual.gd")
+static var BoatVisual: GDScript:
+	get: return LateScripts.fetch("res://vehicles/boat/visual.gd")
+static var Heron: GDScript:
+	get: return LateScripts.fetch("res://aircraft/heron_110_model.gd")
+static var AirshipVisual: GDScript:
+	get: return LateScripts.fetch("res://vehicles/airship/airship_visual.gd")
+static var NeveModel: GDScript:
+	get: return LateScripts.fetch("res://vehicles/ground/neve_360_model.gd")
+static var SenderoModel: GDScript:
+	get: return LateScripts.fetch("res://vehicles/ground/sendero_318_model.gd")
+static var Mt8Model: GDScript:
+	get: return LateScripts.fetch("res://vehicles/ground/mt8_model.gd")
+static var MonsterCar2Model: GDScript:
+	get: return LateScripts.fetch("res://vehicles/ground/monster_car_2_model.gd")
 const BOAT_CRADLE := "res://assets/vehicles/boat/cradle.glb"
-const BoatVisual := preload("res://vehicles/boat/visual.gd")
-const Heron := preload("res://aircraft/heron_110_model.gd")
-const AirshipVisual := preload("res://vehicles/airship/airship_visual.gd")
-const NeveModel := preload("res://vehicles/ground/neve_360_model.gd")
-const SenderoModel := preload("res://vehicles/ground/sendero_318_model.gd")
-const Mt8Model := preload("res://vehicles/ground/mt8_model.gd")
-const MonsterCar2Model := preload("res://vehicles/ground/monster_car_2_model.gd")
 
 
 static func handles(id: String) -> bool:
@@ -92,7 +103,7 @@ static func build(id: String, skin := "") -> Dictionary:
 			var cradle := load(_cradle_path(id)) as PackedScene
 			if cradle == null:
 				return {}
-			var boat := BoatVisual.new()
+			var boat: Node3D = BoatVisual.new()
 			boat.vehicle_id = id
 			boat.skin = Roster.resolve_skin(id, skin)
 			boat.add_child(cradle.instantiate())
@@ -110,7 +121,7 @@ static func build(id: String, skin := "") -> Dictionary:
 		Roster.MULTIROTOR:
 			var loaded: Dictionary = MultirotorData.load_file(MultirotorCatalog.DATA_PATH)
 			var prepared: Dictionary = MultirotorData.prepare(loaded.data, str(loaded.sha256)) if loaded.get("ok", false) else {}
-			var visual := MultirotorVisual.new()
+			var visual: RefCounted = MultirotorVisual.new()
 			# The parked quad never spins. Keep its blades, avoiding four unused profiles and blur mesh/material sets.
 			if not prepared.get("ok", false) or not visual.build(prepared.prepared, MultirotorVisual.MODEL_PATH, false, false, skin):
 				push_warning("Home preview: the FPV quad model could not be built %s" % visual.error)
@@ -120,7 +131,7 @@ static func build(id: String, skin := "") -> Dictionary:
 			keep = visual
 		Roster.AIRSHIP:
 			var presentation: Variant = _airship_presentation()
-			var visual := AirshipVisual.new()
+			var visual: RefCounted = AirshipVisual.new()
 			if not presentation is Dictionary or not visual.build(presentation, Roster.resolve_skin(id, skin)):
 				push_warning("Home preview: the RC blimp model could not be built %s" % visual.error)
 				if visual.root != null: visual.root.free()
@@ -131,7 +142,7 @@ static func build(id: String, skin := "") -> Dictionary:
 		return {}
 	root.set_meta("aircraft_id", id)
 	return {root = root, aircraft_id = id, livery = skin, vehicle = Roster.family(id), visual = keep,
-		wheel_contacts = wheel_contacts, paint_motion = keep.paint_motion if keep is AirshipVisual else null}
+		wheel_contacts = wheel_contacts, paint_motion = keep.paint_motion if keep != null and Roster.family(id) == Roster.AIRSHIP else null}
 
 
 ## The five-metre blimp has no worktop contacts.

@@ -60,6 +60,7 @@ const NIGHT_VISION_LEVELS: Array[String] = ["off", "light", "full"]
 const PARKED_DETAILS: Array[String] = ["auto", "lightweight", "standard", "detailed"]
 const BALLOON_MODELS: Array[String] = ["off", "auto", "classic", "detailed"]
 const TREE_DETAILS: Array[String] = ["off", "simple", "full"]
+const GRASS_LEVELS: Array[String] = ["off", "low", "medium", "high"]
 const GROUND_DETAILS: Array[String] = ["simple", "full", "ultra"]
 const VEHICLE_DIRT_LEVELS: Array[String] = ["off", "low", "medium", "high"]
 const LIGHTING_QUALITY_LEVELS: Array[String] = ["low", "standard", "high"]
@@ -85,7 +86,7 @@ const DEFAULTS := {
 	"daylight": "off",
 	"tree_detail": "full",
 	"ground_detail": "full",
-	"interactive_grass": false,
+	"interactive_grass": "off",
 	"vehicle_dirt": "off",
 	"flag_animation": "auto",
 	"birds": "normal",
@@ -323,6 +324,12 @@ func save_adapter_review(candidate: Dictionary, undo: bool) -> Error:
 	return err
 
 
+# Old profiles stored a switch, including in the GPU ownership and undo records.
+static func _upgrade_grass(values: Variant) -> void:
+	if values is Dictionary and values.get("interactive_grass") is bool:
+		values.interactive_grass = "high" if values.interactive_grass else "off"
+
+
 static func _matching_gpu_defaults(candidate: Dictionary, previous: Variant) -> Dictionary:
 	var owned := {}
 	if previous is Dictionary:
@@ -436,7 +443,9 @@ static func _with_first_run_defaults(result: Dictionary) -> Dictionary:
 			result[key] = value
 		elif key in LENS_FILE_KEYS and _valid_lens_value(key, value):
 			result[key] = value
-		elif key in ["aircraft_lighting_show_vfx", "mountain_rainbow", "advanced_glass", "interactive_grass"] and value is bool:
+		elif key in ["aircraft_lighting_show_vfx", "mountain_rainbow", "advanced_glass"] and value is bool:
+			result[key] = value
+		elif key == "interactive_grass" and value is String and value in GRASS_LEVELS:
 			result[key] = value
 		elif key == "birds" and value in BIRD_LEVELS:
 			result[key] = value
@@ -488,6 +497,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.tree_detail = cfg.get_value("graphics", "tree_detail", DEFAULTS.tree_detail)
 	raw.ground_detail = cfg.get_value("graphics", "ground_detail", DEFAULTS.ground_detail)
 	raw.interactive_grass = cfg.get_value("graphics", "interactive_grass", DEFAULTS.interactive_grass)
+	_upgrade_grass(raw)
 	raw.vehicle_dirt = cfg.get_value("graphics", "vehicle_dirt", DEFAULTS.vehicle_dirt)
 	raw.flag_animation = cfg.get_value("graphics", "flag_animation", DEFAULTS.flag_animation)
 	raw.mountain_rainbow = cfg.get_value("graphics", "mountain_rainbow", result.mountain_rainbow)
@@ -551,6 +561,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 		result.merge(checked.config, true)
 		if result.writable:
 			var stored_owned: Variant = cfg.get_value("meta", GPU_DEFAULTS_KEY, {})
+			_upgrade_grass(stored_owned)
 			# GFX-IGPU-01: a file that already follows recommendations but predates render_scale never chose it,
 			# so the recommendation may adopt it. Files without ownership metadata keep their values.
 			if stored_owned is Dictionary and not (stored_owned as Dictionary).is_empty() \
@@ -562,6 +573,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 			if review is Dictionary and typeof(review.get("adapter")) == TYPE_STRING:
 				gpu_review.adapter = review.adapter
 				var undo: Variant = review.get("undo")
+				_upgrade_grass(undo)
 				if undo is Dictionary:
 					var candidate: Dictionary = checked.config.duplicate()
 					for key: String in owned_gpu_defaults:
@@ -606,6 +618,7 @@ static func _save_locked(file_path: String, checked: Dictionary, owned_gpu_defau
 		if existing.load(file_path) == OK:
 			if owned_gpu_defaults == null:
 				owned_gpu_defaults = existing.get_value("meta", GPU_DEFAULTS_KEY, {})
+				_upgrade_grass(owned_gpu_defaults)
 			if gpu_review == null:
 				gpu_review = existing.get_value("meta", "gpu_review", {})
 
@@ -737,8 +750,8 @@ static func validate(raw: Variant) -> Dictionary:
 	if typeof(vehicle_dirt) != TYPE_STRING or vehicle_dirt not in VEHICLE_DIRT_LEVELS:
 		errors.append("vehicle_dirt must be off, low, medium or high")
 	var interactive_grass: Variant = raw.get("interactive_grass", DEFAULTS.interactive_grass)
-	if typeof(interactive_grass) != TYPE_BOOL:
-		errors.append("interactive_grass must be boolean")
+	if typeof(interactive_grass) != TYPE_STRING or interactive_grass not in GRASS_LEVELS:
+		errors.append("interactive_grass must be off, low, medium or high")
 	var mountain_rainbow: Variant = raw.get("mountain_rainbow", DEFAULTS.mountain_rainbow)
 	if typeof(mountain_rainbow) != TYPE_BOOL:
 		errors.append("mountain_rainbow must be boolean")

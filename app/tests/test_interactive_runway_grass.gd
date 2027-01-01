@@ -29,10 +29,10 @@ func _check(label: String, passed: bool) -> void:
 
 
 func _run() -> void:
-	_check("a profile without a GPU recommendation starts with grass off", not Display.recommended_defaults().interactive_grass)
+	_check("a profile without a GPU recommendation starts with grass off", Display.recommended_defaults().interactive_grass == "off")
 	var invalid := Display.defaults()
 	invalid.interactive_grass = "true"
-	_check("reject non-boolean preferences", not Display.validate(invalid).ok)
+	_check("reject invalid grass levels", not Display.validate(invalid).ok)
 	_check("lowest main survives rotation", Grass.clearance(PackedFloat64Array([-0.8, -0.1, 0.002])) == 0.0)
 	_check("signed separation", Grass.clearance(PackedFloat64Array([-0.8, -0.2, -0.9])) == 0.2)
 	_check("incomplete observations sleep", is_inf(Grass.clearance(PackedFloat64Array())))
@@ -110,6 +110,19 @@ func _check_mixed_detail(grass: Node3D) -> void:
 	grass._place(0, distant, eye, 2316.0, planes)
 	_check("native 4K keeps dense blades and wheel detail at nine metres",
 		aircraft.multimesh == front.multimesh and grass._place(2, distant, eye, 2316.0, planes))
+	# A sphere around a horizontal patch spends its radius vertically too.
+	# In an overhead view every centre is at least the camera height away.
+	var focus := Vector2(eye.x, eye.z)
+	_check("overhead 6 m skips all three invisible ranks",
+		grass._place(0, focus, Vector3(0, 6, -15), 1158.0, planes)
+		and aircraft.multimesh.instance_count == 497)
+	_check("overhead 5.78 m keeps resolving roots",
+		grass._place(0, focus, Vector3(0, 5.78, -15), 1158.0, planes)
+		and aircraft.multimesh.instance_count == 1988)
+	_check("overhead 8.32 m skips invisible wheel detail",
+		not grass._place(2, focus, Vector3(0, 8.32, -15), 1158.0, planes))
+	_check("overhead 8.26 m keeps wheel detail",
+		grass._place(2, focus, Vector3(0, 8.26, -15), 1158.0, planes))
 
 
 ## Evaluate the production contact functions directly. Frame differences in
@@ -126,6 +139,7 @@ func _check_contact_shader() -> void:
 shader_type canvas_item;
 render_mode unshaded;
 #include "res://render/runway_grass_contact.gdshaderinc"
+uniform float approach = 0.0;
 void fragment() {
 	vec4 tyre = vec4(0.0, 0.0, 0.0, 0.0381);
 	vec4 axle = vec4(1.0, 0.0, 0.0, 0.012);
@@ -156,7 +170,7 @@ void fragment() {
 	}
 	// A straight stem clears the tyre by 9 mm. Only the petals reach it.
 	if ((UV.x > 0.25 && UV.x < 0.375) || (UV.x > 0.625 && UV.x < 0.75)) {
-		vec3 stalk = vec3(0.021 * mirror_x, -0.0381, 0.0);
+		vec3 stalk = vec3((0.021 + approach) * mirror_x, -0.0381, 0.0);
 		vec3 up = vec3(0.0, 1.0, 0.0);
 		vec4 head = vec4(up, 0.0108);
 		if (UV.y < 0.25) {
@@ -172,6 +186,20 @@ void fragment() {
 		} else {
 			hit = brush(stalk + up * 0.01, up * 0.03, up * 0.06, 0.06, true,
 				vec2(0.0095, 0.0), vec4(0.0), tyre, axle);
+		}
+	}
+	// Both cap and tread lie within shading distance, but the root is
+	// outside the old radius + leaf + 40 mm sphere. Test each belt too.
+	if (UV.x > 0.375 && UV.x < 0.625 && UV.y > 0.25 && UV.y < 0.50) {
+		vec3 point = vec3(0.093 * mirror_x, -0.072, 0.0);
+		vec4 wide = vec4(1.0, 0.0, 0.0, 0.084);
+		vec3 shoot = vec3(0.0, 0.012, 0.0);
+		if (UV.y < 0.375) {
+			hit = brush(point, 0.5 * shoot, shoot, 0.012, true, vec2(0.0), vec4(0.0),
+				vec4(0.0, 0.0, 0.0, 0.060), wide);
+		} else {
+			hit = belt_brush(point, 0.5 * shoot, shoot, 0.012, true, vec2(0.0), vec4(0.0),
+				vec4(0.0, 0.0, -0.08, 0.060), vec4(0.0, 0.0, 0.08, 0.060), wide);
 		}
 	}
 	COLOR = vec4(hit.w, hit.x * mirror_x, hit.z, 1.0);
@@ -199,6 +227,10 @@ void fragment() {
 		var shoulder := frame.get_pixel(x, 1)
 		_check("a broad leaflet catches the sidewall", shoulder.r > 0.8 and shoulder.g > 0.8)
 		_check("a parallel leaflet stays clear", frame.get_pixel(x, 6).r < 0.01)
+		for y in [2, 3]:
+			var corner := frame.get_pixel(x, y)
+			_check("wide tread corner shades without pressing", corner.r < 0.01
+				and absf(corner.b - (1.0 - smoothstep(0.0, 0.021, 0.009))) < 0.01)
 	for x in [1, 6]:
 		var oblique := frame.get_pixel(x, 0)
 		var graze := frame.get_pixel(x, 2)
@@ -208,6 +240,19 @@ void fragment() {
 		_check("cap graze gives partial pressure", graze.r > 0.1 and graze.r < 0.9)
 		_check("parallel miss only shades", clear.r < 0.01 and clear.b > 0.8)
 		_check("centre keeps pressure without full sideways flip", centre.r > 0.99 and centre.g < 0.3)
+	# Move the stalk away and return it to the original 9 mm sidewall gap.
+	# The head must release cleanly, with a continuous graze in between.
+	for gap: float in [0.0018, 0.005, 0.0]:
+		material.set_shader_parameter("approach", gap)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var pressure := view.get_texture().get_image().get_pixel(5, 0).r
+		if gap == 0.0:
+			_check("recontact reproduces petal pressure", pressure == frame.get_pixel(5, 0).r)
+		elif gap > 0.002:
+			_check("separating the tyre releases the flower", pressure < 0.01)
+		else:
+			_check("a grazing flower gets partial pressure", pressure > 0.05 and pressure < 0.8)
 	view.free()
 
 
@@ -224,13 +269,13 @@ func _exercise(field: Node3D, camera: Camera3D, ground: ShaderMaterial, spec: Ar
 	airplane.root.position = Vector3(0.0, 0.22, -15.0)
 	Aircraft.prepare_flight_view(airplane)
 	var observer := Gear.attach(airplane, session)
-	Detail.apply(self, {ground_detail = "ultra", interactive_grass = false})
+	Detail.apply(self, {ground_detail = "ultra", interactive_grass = "off"})
 	# Explicit binding exercises presentation without requiring a GPU in CI.
 	observer.bind_runway_grass(field, camera)
 	_check("off allocates no layer", field.get_child_count(true) == 0)
 	var state: PackedFloat64Array = session.sim.state.duplicate()
 	var callbacks: int = session.sim.stepped.get_connections().size()
-	Detail.apply(self, {ground_detail = "ultra", interactive_grass = true})
+	Detail.apply(self, {ground_detail = "ultra", interactive_grass = "high"})
 	var grass := field.get_node_or_null("InteractiveRunwayGrass")
 	_check("%s bound" % spec[1], grass != null)
 	if grass != null:
@@ -254,6 +299,15 @@ func _exercise(field: Node3D, camera: Camera3D, ground: ShaderMaterial, spec: Ar
 			not grass._patches[0].get_instance_shader_parameter(&"wheel_detail")
 			and not grass._patches[1].get_instance_shader_parameter(&"wheel_detail")
 			and grass._patches[2].get_instance_shader_parameter(&"wheel_detail"))
+		var material: ShaderMaterial = grass._material
+		for level: String in ["low", "medium", "high"]:
+			Detail.apply(self, {ground_detail = "ultra", interactive_grass = level})
+			var divisor: int = {"low": 4, "medium": 2, "high": 1}[level]
+			_check(level + " keeps the same material and stable rank prefixes",
+				is_instance_valid(grass) and grass._material == material
+				and grass._broad.visible_instance_count == 1988 / divisor
+				and grass._patches[2].multimesh.visible_instance_count == 388 / divisor
+				and grass._sparse.instance_count == 497)
 		_check_mixed_detail(grass)
 		observer.present_at(1.0)
 		_check("real runway start activates the layer", grass._active and grass._weight == 1.0)
@@ -293,12 +347,12 @@ func _exercise(field: Node3D, camera: Camera3D, ground: ShaderMaterial, spec: Ar
 		grass.present(PackedFloat64Array())
 		_check("invalid data retires an active patch", not grass._active and grass._weight == 0.0)
 		observer.present_at(1.0)
-		Detail.apply(self, {ground_detail = "ultra", interactive_grass = false})
+		Detail.apply(self, {ground_detail = "ultra", interactive_grass = "off"})
 		_check("live off releases all windows and restores the ground", not is_instance_valid(grass)
 			and field.get_child_count(true) == 0 and ground.get_shader_parameter("runway_response") == 0.0)
-		Detail.apply(self, {ground_detail = "ultra", interactive_grass = true})
+		Detail.apply(self, {ground_detail = "ultra", interactive_grass = "high"})
 		_check("live re-enable creates one layer", field.get_child_count(true) == 1)
-		Detail.apply(self, {ground_detail = "full", interactive_grass = true})
+		Detail.apply(self, {ground_detail = "full", interactive_grass = "high"})
 		_check("lowering detail releases the layer", field.get_child_count(true) == 0)
 	airplane.root.free()
 	session.free()
@@ -313,7 +367,7 @@ func _pixels() -> PackedByteArray:
 ## The node state and draw count still look correct if a flipped Vulkan projection
 ## collapses every blade. Hold the model and clock fixed and check actual pixels.
 func _check_pixels(field: Node3D, camera: Camera3D) -> void:
-	Detail.apply(self, {ground_detail = "ultra", interactive_grass = true})
+	Detail.apply(self, {ground_detail = "ultra", interactive_grass = "high"})
 	var ground := Ground.grass_material()
 	ground.set_shader_parameter("club_field_detail", true)
 	ground.set_shader_parameter("tile_m", 1.5)
@@ -578,10 +632,33 @@ func _check_verge(field: Node3D, camera: Camera3D, gear: Dictionary, ground: Sha
 	camera.look_at_from_position(site + Vector3(-0.13, 0.32, 0), site)
 	grass.present(loaded)
 	var plain := await _pixels()
-	var before := _gold_pixels()
+	var before := _gold_pixels().size()
 	meadow.visible = true
 	var flowers := await _pixels()
-	_check("gold heads rise above the verge", _gold_pixels() > before)
+	var gold := _gold_pixels()
+	_check("gold heads rise above the verge", gold.size() > before)
+	# Slide only the foreground window. The lens and clock stay fixed, so
+	# thinning the petals should leave most surviving pixels in place.
+	var front: MultiMeshInstance3D = grass._patches[1]
+	var window: Vector4 = grass._windows[1]
+	var anchored := false
+	for step in range(4, 13):
+		var moving := window
+		moving.x -= 0.04 * step
+		front.set_instance_shader_parameter(&"window", moving)
+		await _pixels()
+		var remaining := _gold_pixels()
+		if remaining.size() < 0.15 * gold.size() or remaining.size() > 0.80 * gold.size():
+			continue
+		var overlap := 0
+		for pixel: Vector2i in remaining:
+			if gold.has(pixel):
+				overlap += 1
+		anchored = overlap >= 0.85 * remaining.size()
+		if anchored:
+			break
+	_check("the moving fringe thins petals without dragging them down", anchored)
+	front.set_instance_shader_parameter(&"window", window)
 	var runway := Vector3(8.03, 0, -15)
 	camera.look_at_from_position(runway + Vector3(-0.13, 0.32, 0), runway)
 	grass.present(loaded)
@@ -598,12 +675,12 @@ func _check_verge(field: Node3D, camera: Camera3D, gear: Dictionary, ground: Sha
 	shaft.free()
 
 
-func _gold_pixels() -> int:
+func _gold_pixels() -> Dictionary:
 	var image := root.get_texture().get_image()
-	var count := 0
+	var pixels := {}
 	for y in range(0, image.get_height(), 4):
 		for x in range(0, image.get_width(), 4):
 			var rgb := image.get_pixel(x, y)
 			if rgb.r > 0.45 and rgb.g > 0.27 and rgb.r > rgb.g and rgb.b < 0.45 * rgb.g:
-				count += 1
-	return count
+				pixels[Vector2i(x, y)] = true
+	return pixels

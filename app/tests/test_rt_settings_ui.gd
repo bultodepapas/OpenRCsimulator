@@ -522,6 +522,18 @@ func _workbench_feedback() -> void:
 	_check("Off also recognizes the workbench owner", Admission.latch_open() and not info.text.contains(instruction))
 	live.retire()
 	Session._last_flight = {}
+	_select(settings, "RayTracing", "full")
+	settings._process(0.51)
+	_check("there is no prior flight to report", info.text.contains("Expected Full")
+		and not info.text.contains("last flight"))
+	_check("a different session claims the marker without prior flight history", live._claim_latch("other", 16) == OK)
+	settings._process(0.51)
+	_check("visible admission reacts to a foreign claim without history", info.text.contains("Expected Off")
+		and info.text.count(instruction) == 1)
+	live.retire()
+	settings._process(0.51)
+	_check("visible admission recovers after release without history", info.text.contains("Expected Full")
+		and not info.text.contains(instruction))
 	settings.queue_free()
 	await process_frame
 	Admission.device_override = {}

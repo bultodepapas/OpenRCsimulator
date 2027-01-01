@@ -461,7 +461,7 @@ static func has_finite_fuel(id: String) -> bool:
 	return _finite_fuel_cache[id]
 
 
-## Whether a runway start is supported (FlightSession validates the aircraft data's gear), cached per stock ID.
+## Whether a runway start is supported (sim/flight_starts.gd validates the aircraft data's gear), cached per stock ID.
 static func runway_supported(id: String) -> bool:
 	return bool(_ground_starts(id).runway)
 
@@ -474,7 +474,7 @@ static func hand_launch_supported(id: String) -> bool:
 ## Both ground-start answers come from one load of the data file.
 static func _ground_starts(id: String) -> Dictionary:
 	if not _ground_start_cache.has(id):
-		_ground_start_cache[id] = load("res://sim/flight_session.gd").ground_start_support(id)
+		_ground_start_cache[id] = load("res://sim/flight_starts.gd").ground_support(id)
 	return _ground_start_cache[id]
 
 

@@ -39,6 +39,7 @@ func run() -> void:
 	_test_inset_while_active()
 	_test_inset_before_bind()
 	_test_composite_handoff()
+	_test_active_source_changes()
 	_test_closed_while_suspended()
 	_test_retired_or_replaced()
 	Controller._claim = null
@@ -255,6 +256,42 @@ func _test_composite_handoff() -> void:
 	controller.retire()
 	_free(objects, [controller])
 	ShadowSettings.apply({})
+
+
+func _test_active_source_changes() -> void:
+	for change: String in ["replace", "remove", "reparent", "hinge", "free"]:
+		var objects := _objects()
+		root.add_child(objects.model)
+		root.add_child(objects.sun)
+		ShadowSettings.apply_sun(objects.sun, true)
+		var controller := _controller(objects, Controller.State.BINDING)
+		controller._registry = TestRegistry.new()
+		controller._bound = true
+		controller._pre_draw()
+		controller._effect.traced_frames = Controller.CONFIRM_FRAMES
+		controller._pre_draw()
+		objects.mesh.notify_property_list_changed()
+		controller._pre_draw()
+		check(change + ": unchanged geometry remains traced after notification",
+			controller.owns_aircraft() and not _casts(objects))
+		match change:
+			"replace": objects.mesh.mesh = SphereMesh.new()
+			"remove": objects.model.remove_child(objects.mesh)
+			"reparent": objects.mesh.reparent(root)
+			"hinge":
+				var hinge := Node3D.new()
+				hinge.name = "elevator_hinge"
+				objects.model.add_child(hinge)
+				objects.mesh.reparent(hinge)
+			"free": objects.mesh.free()
+		controller._pre_draw()
+		check(change + ": an invalid snapshot leaves native casting on before drawing",
+			controller.state == Controller.State.FAILED and not controller._effect.enabled
+			and not controller.owns_aircraft() and (change == "free" or _casts(objects)))
+		controller.retire()
+		if change in ["remove", "reparent"]:
+			objects.mesh.free()
+		_free(objects, [controller])
 
 
 func _test_closed_while_suspended() -> void:

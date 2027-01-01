@@ -35,11 +35,11 @@ def generate():
             neighbours = [at(x + dx, y + dy)
                           for dx, dy in [(-6, 0), (6, 0), (0, -4), (0, 4)]]
             concavity = (sum(neighbours) / 4 - h) / 45
-            # Exposed ribs carry broken rock; concave slopes hold darker vegetation.
+            # Exposed ribs carry broken rock; concave gullies and lower slopes hold darker woodland.
             exposure = slope - 0.12 * min(1.0, max(-1.0, concavity))
-            rock = smooth((exposure - 0.42) / 0.56) * smooth((h - 340) / 560)
-            shelter = smooth(0.30 + concavity) * (1 - smooth((h - 850) / 580))
-            upland = smooth((h - 540) / 650)
+            rock = smooth((exposure - 0.34) / 0.48) * smooth((h - 240) / 480)
+            shelter = smooth(0.38 + concavity * 1.15) * (1 - smooth((h - 680) / 420))
+            upland = smooth((h - 480) / 560)
             pixels.extend(round(v * 255) for v in (rock, shelter, upland))
 
     def chunk(tag, payload):

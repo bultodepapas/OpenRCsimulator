@@ -7,23 +7,26 @@ storm, dawn and sunset, over the club field, Green Paradise and Kyoto.
 
 - **Stability:** the program never crashed in 45 automated runs on the graphics chip. Five of those runs logged one engine error, always the
   same one (P7), and the interface checks found another (P9). Both are fixed.
-- **Speed:** every airplane holds 34 to 98 FPS at 1080p with Low detail. Ground vehicles hold 19 to 34. The slowest is the Heron 110 N120, which
-  runs in slow motion at 15 FPS (P1).
-- **Native physics:** every airplane, car, boat and helicopter used it. The three Herons, the FPV drone and the blimp have none yet.
+- **Speed:** every airplane holds 34 to 98 FPS at 1080p with Low detail. Ground vehicles hold 19 to 34. The slowest was the Heron 110 N120, in
+  slow motion at 15 FPS. It now runs at 46 FPS and full speed (P1).
+- **Native physics:** every airplane, car, boat and helicopter used it. The three Herons got it after this campaign. The FPV drone and the blimp
+  have none yet.
 - **Worst problem for players:** freezes the first time something is drawn. The first crash stopped the game for up to 6 s. That is
-  fixed by day (P12). Long first loads (P5) and the Sendero's first metres (P6) remain.
+  fixed by day (P12). Long first loads (P5) and the first crash at night remain.
+
+The table below and the numbers in "Every vehicle" describe the first campaign. Each finding says what changed later the same day.
 
 | Finding | Severity | State |
 | --- | --- | --- |
-| [P12](#p12-the-first-crash-freezes-the-game-for-up-to-six-seconds) First crash freezes the game | High | **Fixed by day**, open at night |
-| [P2](#p2-freezes-during-the-first-flight-of-an-airplane) First-flight freezes | High | Partly fixed |
-| [P1](#p1-heron-110-n120-flies-in-slow-motion) Heron N120 in slow motion | High | Open |
-| [P5](#p5-starting-the-game-takes-half-a-minute-even-the-second-time) Slow start and first load | High | Open |
-| [P6](#p6-the-sendero-318-freezes-as-it-drives-off) Sendero freezes as it drives off | High | Open |
-| [P8](#p8-a-player-cannot-reverse-a-channel-on-a-radio-that-already-works) Cannot reverse a radio channel | Medium | Open |
-| [P10](#p10-a-landing-light-turns-the-tool-cloth-into-a-white-patch-on-home) White patch on the bench | Medium | Open |
-| [P11](#p11-you-cannot-see-the-airplane-you-are-choosing-on-a-moonless-night) Dark Home screen | Medium | Open |
-| [P4](#p4-the-main-working-copy-flies-on-the-slow-physics) Old native build in one working copy | Medium | Open |
+| [P12](#p12-the-first-crash-freezes-the-game-for-up-to-six-seconds) First crash freezes the game | High | **Fixed by day**, 3 s left at night |
+| [P2](#p2-freezes-during-the-first-flight-of-an-airplane) First-flight freezes | High | **Fixed** |
+| [P1](#p1-heron-110-n120-flies-in-slow-motion) Heron N120 in slow motion | High | **Fixed** on Linux and, after a kernel build, Windows |
+| [P5](#p5-starting-the-game-takes-half-a-minute-even-the-second-time) Slow start and first load | High | Better: 29 s to 22 s. Still over the target |
+| [P6](#p6-the-sendero-318-freezes-as-it-drives-off) Sendero freezes as it drives off | Medium | Better, not solved |
+| [P8](#p8-a-player-cannot-reverse-a-channel-on-a-radio-that-already-works) Cannot reverse a radio channel | Medium | **Fixed** |
+| [P10](#p10-a-landing-light-turns-the-tool-cloth-into-a-white-patch-on-home) White patch on the bench | Medium | **Fixed** |
+| [P11](#p11-you-cannot-see-the-airplane-you-are-choosing-on-a-moonless-night) Dark Home screen | Medium | **Fixed** |
+| [P4](#p4-the-main-working-copy-flies-on-the-slow-physics) Old native build in one working copy | Medium | **Fixed**, returns with the next source change |
 | [P3](#p3-moonrunner-tumbles-for-14-seconds-after-a-spin), [P13](#p13-the-jet-can-tumble-for-300-metres-after-a-snap-roll) Long tumbles | Low | Needs a pilot |
 | [P7](#p7-engine-error-when-a-crash-card-opens-as-the-player-leaves), [P9](#p9-engine-error-when-closing-controls-with-the-keyboard) Engine errors | Low | **Fixed** |
 
@@ -108,6 +111,22 @@ A script profile shows no single hot spot. The largest entries are the water hul
 propeller wash (`physics/slipstream.gd`) and the glow engine (`physics/glow/flight.gd`). Native floatplane support would remove
 all three from GDScript.
 
+**Fixed on Linux.** The native kernel now flies the floatplanes, with the water and pontoon loads inside each integration stage
+([nk_floats.hpp](../../../research/native-kernel/src/nk_floats.hpp)). Both backends flew the three versions through taxi, takeoff, a run beside the shore and
+a touchdown. Every step matched in every bit until the run ended. Time per step on the test machine, with three runs side by side:
+
+| Version | Taxi, reference → native | Takeoff and flight | Beside the shore |
+| --- | --- | --- | --- |
+| N120 | 4.40 → 1.74 ms | 4.09 → 1.55 ms | 5.35 → 2.79 ms |
+| G30 | 2.97 → 0.71 ms | 2.56 → 0.45 ms | 4.08 → 1.79 ms |
+| E6S | 2.76 → 0.77 ms | 2.47 → 0.61 ms | 3.94 → 1.92 ms |
+
+Windows uses the same code but needs its own kernel build. macOS still flies the reference.
+
+Taxiing from Home with a player's settings on the UHD 630: **15 FPS at 0.74 of real speed on the reference, 46 FPS at real speed on the native
+kernel**. Started directly with `--vehicle=`, the same scene runs at 11 FPS on both, because that route draws at full resolution and the graphics
+chip is the limit.
+
 Reproduce: `godtest run heron-taxi --vehicle heron-110-n120 --graphics automatic --scene-detail low`, then read `sim_wall` for
 `floatplane_taxi` in `summary.json`. Evidence: `fleet-day/003` to `005`.
 
@@ -135,6 +154,9 @@ see two things, which the fix does not change:
 
 - The first frame after loading lasts 1.25 to 1.5 s on the first flight (0.1 s on the second).
 - A single freeze of 0.7 to 2.2 s later in the first flight.
+
+**After the fixes here and in P12,** the same flight from a cache that only knew Home had no frame over 90 ms in 26 s, starting about a second after
+takeoff. The very first frame after loading was not measured again.
 
 Reproduce: start with an empty profile and an empty `MESA_SHADER_CACHE_DIR`, and fly the A-10 from Home. Each row is one run.
 
@@ -179,6 +201,29 @@ The window also looks dead for long stretches. Loading an airplane for the first
 then two more for 6 to 7 s each. With a new profile but a warm driver cache, startup has one frame of 8 to 9 s. Windows marks a program that
 stops for that long as "not responding".
 
+**Where the time goes.** Shaders are only part of it: without any graphics, Home still takes about 20 s on the development machine. Loading
+`app_root.gd` takes 11 to 12 s of that. It compiles about 650 scripts with 200,000 lines before the first screen. Pictures and models add less than 4 s.
+No single branch stands out. The largest groups are the world and sky (3.3 s), the Home scene (3.3 s), `app_root.gd` itself (1.5 s) and the airplane
+builder (1.1 s).
+
+**Improved.** Measured on the UHD 630 from launch to a usable Home with warm caches, old and new in turn:
+
+| | Old | New |
+| --- | ---: | ---: |
+| First two pairs | 35.2 s, 28.2 s | 28.5 s, 23.0 s |
+| Two more, in reverse order | 29.0 s, 28.5 s | 22.0 s, 22.0 s |
+
+Home stays as smooth as before, and Settings and Controls open in the same time. Without graphics, the development machine went from 18.7 to 13.5 s.
+What changed:
+
+- Home no longer loads the flight physics, the menus, the Workshop, the ray tracer, the debug bridge and the models of cars, boats and drones. They load on a background
+  thread once Home is on screen, or when first used ([late_scripts.gd](../../../app/app_state/late_scripts.gd)). Scripts before the first Home went from 203,000 to 124,000 lines.
+- The largest scenery files load on worker threads while the scripts compile ([home_prefetch.gd](../../../app/app_state/home_prefetch.gd)).
+- The car circuit's ground mesh is kept between sessions instead of being calculated at every start ([surface_store.gd](../../../app/render/surface_store.gd)).
+
+`app/tests/test_late_scripts.gd` fails if the shell starts loading any of that code early again. The next gains are in the other 124,000 lines and in
+building Home: the aircraft takes 1.3 s, the scenery 1.3 s and the circuit 1.0 s on the development machine.
+
 The first start also needed about 2 GB more memory than later ones. On this 6 GB test container it pushed the host below its
 safety limit. Memory was not profiled further.
 
@@ -189,8 +234,11 @@ quarter of that time, so the truck also moves in slow motion. After that it runs
 has the same kind of heavy frames, but all of them happen behind the loading screen.
 
 With a player's settings and a shader cache that only knew Home, the first drive had freezes of 459, 242, 369, 239 and 151 ms within 12 s and
-then held about 31 FPS, after 34 s of loading. That points to shaders compiled on first use, as in P2 and P12. The exact materials
-were not identified: other work on `app/vehicles/ground/ground_scene.gd`, which prepares the first drive, was in progress in this checkout.
+then held about 31 FPS, after 34 s of loading.
+
+**Later the same day,** after other work on the truck's effects, three runs of the same test had a longest freeze of 405, 444 and 233 ms. In the one run
+that logged each freeze there was a single one, in a turn after 12 s. Preparing the whole view around the trail for every vehicle, as the Névé does, was tried. It
+changed nothing, so it was removed. The cause is still unknown.
 
 Reproduce: `godtest run sendero-drive --graphics automatic --scene-detail low`. Evidence: `fleet-day/014`.
 
@@ -210,9 +258,10 @@ Evidence: `fleet-day/015` to `017`.
 Flight axes page says that Invert or an axis number needs a full calibration. Reversing one channel is among the most common radio
 adjustments.
 
-Cause: `radio_mapping_verified()` in `app/ui/controller_setup.gd` compares the whole mapping, `invert` included, with the saved one.
-The rule is there to stop wrong channel maps, so it was not changed. Two options: accept a change of `invert` alone on a saved
-mapping, or say on the page that the change needs calibration and offer it there.
+Cause: `radio_mapping_verified()` in `app/ui/controller_setup.gd` compared the whole mapping, `invert` included, with the saved one.
+
+**Fixed.** A saved radio can now change the direction of a channel without a new calibration. Moving a stick to another channel, or changing a
+calibration that was never saved, still needs one. Both rules are tested in `app/tests/test_controller_audit_setup.gd`.
 
 Reproduced with a simulated radio through the debug bridge. No physical radio was tested.
 
@@ -233,14 +282,16 @@ Cause: the airplane's own landing light. Its beam leaves the nose almost level, 
 cloth, which sits 1 cm higher and about half a metre away. The light is about 20,000 times stronger than the lamps nearby, so at the night
 exposure the cloth goes pure white. Hiding `NightKit/landing_light` on the displayed airplane removes the patch.
 
-Not fixed: other work on the same bench and its night lights was in progress in this checkout. Dimming or
-switching off landing lights on Home would solve it. Reproduce: choose the F4U Corsair and "Night, full moon" on Home.
+**Fixed.** A parked airplane keeps its landing beam off on Home and still shows its position lights. Reproduce the original: choose the F4U Corsair and "Night, full moon" on Home.
 
 ### P11. You cannot see the airplane you are choosing on a moonless night
 
 **Severity: medium.** With "Night, no moon", Home shows only the airplane's outline, or nothing under clouds, so the player picks an
 airplane and a paint without seeing them. In flight, the pilot's view has the same problem: the Corsair is a few faint dots 400 m away
 (storm, 9 s after an air start). Darkness is realistic in flight, but the Home screen needs a light on the bench.
+
+**Fixed on Home.** The overhead work light that only ray tracing used now lights the bench after dark in every renderer. Low detail uses that
+one lamp. Flight is unchanged.
 
 ### P12. The first crash freezes the game for up to six seconds
 
@@ -251,7 +302,7 @@ P-51 dive into the ground at 1080p with a player's settings, on a shader cache t
 | --- | ---: | ---: |
 | By day, new installation | **5,986 ms** | **28 ms** |
 | By day, later launch | 507 ms | 29 ms |
-| Night without a moon, new installation | not measured | 4,667 ms, with fixes 1 and 2 only |
+| Night without a moon, new installation | 4,667 ms, with fixes 1 and 2 only | 3,065 ms |
 
 The cost is 5 to 6 s more loading before the first flight of a new installation. Later loads take the same 9 to 10 s as before.
 
@@ -264,8 +315,10 @@ Hiding every crash effect and showing them one at a time found three causes:
    renderer uses other versions.
 3. **The flying chips, 0.85 s.** They need the field's own light, so they are now prepared there and not in an isolated scene.
 
-At night the fire does light the field, and its freeze remains. Lighting the whole view during loading was tried: it saved 0.9 s of the
-freeze and added 10 s of loading, so it was removed.
+At night the fire does light its surroundings. Lighting the whole view during loading was tried: it saved 0.9 s of the freeze and added 10 s of
+loading, so it was removed. Instead, smoke, dust, flames and chips are now prepared in the real field, and two small lamps prepare them and the airplane
+for the fire's light. The effects and the wreck no longer stall. What remains is scenery seen close up at the crash site, where no club lamp
+reaches: it needs one version without lamps and one with the fire. It depends on where the airplane falls, so it was left.
 
 Fix: `app/render/crash/effects.gd`, `app/render/crash/shader_warmup.gd` and `app/render/flight_draw_warmup.gd`. The rule for the light is tested at four
 brightness levels in `app/tests/test_crash_energy.gd`. The freeze itself can only be measured on a real graphics chip.
@@ -309,11 +362,11 @@ a player gets 75 % scale with an adaptive target of 30 FPS. That difference hid 
 `--render-scale 75 --dynamic-resolution-fps 30 --dynamic-resolution-source rendered_frame_interval` to play with the player's settings.
 Each case also starts with an empty profile, so its startup and loading times are those of a first launch.
 
-### T4. GodTest marks healthy flights as failed
+### T4. GodTest marked healthy flights as failed
 
-**Severity: low, test tool, open.** Six of the ten runs with adaptive resolution ended with `RESULT FAIL` although the flight, the pictures and
-the engine were fine. One single long frame is enough for GodTest to call the adaptive resolution "not verified", and it reports that the same way as a
-crash. Read the `CAUSE` line before trusting the verdict.
+**Severity: low, test tool. Fixed.** Six of the ten runs with adaptive resolution ended with `RESULT FAIL` although the flight, the pictures and
+the engine were fine. One long frame was enough for GodTest to call the adaptive resolution "not verified". In the vehicle tour
+this is now a `PERF not qualified` note on a flight that passes. Every other controller fault still fails the run.
 
 ### T5. Smaller repairs to the test tools
 

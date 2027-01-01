@@ -39,6 +39,11 @@ static var _fitted_barriers: Dictionary = {}
 ## proxy. This is not a measurement or hard limit of renderer/driver memory. Live scenes own
 ## their meshes independently. Only synchronous main-thread builders access the cache.
 const SURFACE_CACHE_MAX_ENTRIES := 2
+## The meshes also outlive the process (surface_store.gd), under the same terrain key and the scripts that compute them.
+const SurfaceStore := preload("res://render/surface_store.gd")
+const SURFACE_SOURCES: PackedStringArray = ["res://vehicles/ground/airfield_track_view.gd", "res://render/rc_track_field.gd",
+	"res://physics/ground_vehicle/airfield_track.gd", "res://physics/ground_vehicle/vehicle_dynamics.gd",
+	"res://physics/ground_terrain.gd", "res://physics/lake_surface.gd"]
 const SURFACE_CACHE_MAX_GEOMETRY_BYTES := 12 * 1024 * 1024
 const SURFACE_CACHE_MAX_KEY_CHARS := 128
 static var _surface_cache: Dictionary = {}
@@ -208,6 +213,14 @@ static func _dirt_mesh_for_key(track: Dictionary, road: Callable, step: float, c
 		_surface_cache_order.erase(cache_key)
 		_surface_cache_order.append(cache_key)
 		return _surface_cache[cache_key].mesh as ArrayMesh
+	if cacheable_key:
+		var stored := SurfaceStore.fetch("dirt", cache_key, SURFACE_SOURCES)
+		var stored_bytes := _source_geometry_bytes(stored)
+		if stored_bytes > 0:
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, stored)
+			_retain_surface(cache_key, mesh, stored_bytes)
+			return mesh
 	return _dirt_mesh(track, road, step, cache_key if cacheable_key else "", track_bands)
 
 
@@ -420,6 +433,8 @@ static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	if not cache_key.is_empty():
 		_retain_surface(cache_key, mesh, geometry_bytes)
+		if geometry_bytes > 0:
+			SurfaceStore.keep("dirt", cache_key, SURFACE_SOURCES, arrays)
 	return mesh
 
 
@@ -453,7 +468,7 @@ static func _add_relief_shadow(root: Node3D, track: Dictionary, road: Callable, 
 	var entry: Dictionary = _surface_cache.get(cache_key, {})
 	var mesh := entry.get("relief") as ArrayMesh
 	if mesh == null:
-		mesh = _relief_mesh(track, road)
+		mesh = _relief_mesh(track, road, cache_key)
 		if mesh == null:
 			return
 		if not entry.is_empty():
@@ -472,7 +487,12 @@ static func _add_relief_shadow(root: Node3D, track: Dictionary, road: Callable, 
 	root.add_child(caster)
 
 
-static func _relief_mesh(track: Dictionary, road: Callable) -> ArrayMesh:
+static func _relief_mesh(track: Dictionary, road: Callable, cache_key := "") -> ArrayMesh:
+	var stored := SurfaceStore.fetch("relief", cache_key, SURFACE_SOURCES)
+	if not stored.is_empty():
+		var kept := ArrayMesh.new()
+		kept.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, stored)
+		return kept
 	var bounds := _bounds(track)
 	var norths := _coordinates(bounds.north_min_m, bounds.north_max_m, SHADOW_GRID_STEP_M)
 	var easts := _coordinates(bounds.east_min_m, bounds.east_max_m, SHADOW_GRID_STEP_M)
@@ -515,6 +535,7 @@ static func _relief_mesh(track: Dictionary, road: Callable) -> ArrayMesh:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = packed
 	arrays[Mesh.ARRAY_INDEX] = indices
+	SurfaceStore.keep("relief", cache_key, SURFACE_SOURCES, arrays)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh

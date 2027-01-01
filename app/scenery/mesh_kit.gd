@@ -97,10 +97,13 @@ func beam(a: Vector3, b: Vector3, t: float, col: Color) -> void:
 	xf = saved
 
 
-## Cylinder or frustum along +Y from `base`. smooth=false keeps the low-poly facets.
+## Cylinder or frustum along +Y from `base`. Smooth walls keep the cap creases.
 func cylinder(r_bottom: float, r_top: float, height: float, segments: int, base: Vector3, col: Color,
-		cap_top := true, cap_col: Variant = null, cap_bottom := false) -> void:
+		cap_top := true, cap_col: Variant = null, cap_bottom := false, smooth := false) -> void:
 	var cap: Color = cap_col if cap_col != null else col
+	# A cone apex has no unique normal. Keep the original flat triangles there.
+	var rounded := smooth and minf(r_bottom, r_top) > 1e-6 and height > 0.0 and absf(xf.basis.determinant()) > 1e-12
+	var inverse := xf.affine_inverse() if rounded else Transform3D.IDENTITY
 	for i in segments:
 		var a0 := TAU * i / segments
 		var a1 := TAU * (i + 1) / segments
@@ -109,7 +112,15 @@ func cylinder(r_bottom: float, r_top: float, height: float, segments: int, base:
 		var t0 := base + Vector3(cos(a0) * r_top, height, sin(a0) * r_top)
 		var t1 := base + Vector3(cos(a1) * r_top, height, sin(a1) * r_top)
 		if r_top > 1e-6:
+			var first := verts.size()
 			quad(b0, t0, t1, b1, col)
+			if rounded:
+				# Recover the radial direction after tri() has handled mirrored winding.
+				for j in range(first, verts.size()):
+					var radial := inverse * verts[j] - base
+					radial.y = 0.0
+					var wall := radial.normalized() * height + Vector3.UP * (r_bottom - r_top)
+					norms[j] = (inverse.basis.transposed() * wall).normalized()
 		else:
 			tri(b0, t0, b1, col)
 		if cap_top and r_top > 1e-6:

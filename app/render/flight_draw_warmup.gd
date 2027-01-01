@@ -2,6 +2,8 @@ extends RefCounted
 ## Covered draws during staged launch. Disposable cameras leave the pilot view alone.
 const LakeReflection := preload("res://render/lake/lake_reflection.gd")
 const ProfileSmoke := preload("res://render/smoke/profile_smoke.gd")
+const CrashEffects := preload("res://render/crash/effects.gd")
+const CrashWarmup := preload("res://render/crash/shader_warmup.gd")
 const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
 
 ## The first draw can enqueue more surface pipelines. Let the real flight camera
@@ -174,7 +176,7 @@ static func _draw_horizon(candidate: Node, ready: Callable, adaptive: bool = fal
 				sample.global_position = origin + Vector3.FORWARD
 				sample.restart()
 				break
-	_sample_debris(candidate, viewport, origin)
+	_sample_crash(candidate, viewport, origin)
 	# Cover the horizon from the pilot's position. Scaled and native draws
 	# can select different tone mapping specializations on Compatibility.
 	var scales: Array[float] = [output.scaling_3d_scale]
@@ -195,25 +197,29 @@ static func _draw_horizon(candidate: Node, ready: Callable, adaptive: bool = fal
 	return passes
 
 
-## Crash chips need the field's own light and reflections: an isolated sample compiles another shader variant, and the
-## first crash then freezes for most of a second.
-static func _sample_debris(candidate: Node, viewport: SubViewport, origin: Vector3) -> void:
+## Draw what a crash adds where it will be seen. After dark the fire also lights the wreck, and the first lamp on a
+## material compiles one more variant of it: one small lamp covers a second set of samples and another the airplane.
+static func _sample_crash(candidate: Node, viewport: SubViewport, origin: Vector3) -> void:
 	var director: Variant = candidate.get(&"_crash_director")
-	if director == null or director.effects == null or director.effects.fragments == null:
+	if director == null or director.effects == null:
 		return
-	var live: MultiMeshInstance3D = director.effects.fragments
-	for turn in 3:
-		var chip := MultiMeshInstance3D.new()
-		chip.multimesh = MultiMesh.new()
-		chip.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		chip.multimesh.use_colors = live.multimesh.use_colors
-		chip.multimesh.mesh = live.multimesh.mesh
-		chip.multimesh.instance_count = 1
-		chip.multimesh.set_instance_transform(0, Transform3D.IDENTITY)
-		chip.multimesh.set_instance_color(0, Color.WHITE)
-		chip.cast_shadow = live.cast_shadow
-		viewport.add_child(chip)
-		chip.global_position = origin + Vector3.FORWARD.rotated(Vector3.UP, turn * TAU / 3.0)
+	var ahead := origin + Vector3.FORWARD.rotated(Vector3.UP, TAU / 3.0) * 1.5
+	_add_at(viewport, CrashWarmup.field_samples(director.effects), ahead)
+	if director.effects.light == null or not CrashEffects.shows(CrashEffects.fire_lamp):
+		return
+	ahead = origin + Vector3.FORWARD.rotated(Vector3.UP, -TAU / 3.0) * 1.5
+	_add_at(viewport, CrashWarmup.field_samples(director.effects), ahead)
+	var airplane: Node3D = director.context.model_bindings.root if director.context != null else null
+	for at: Vector3 in [ahead] + ([airplane.global_position] if is_instance_valid(airplane) else []):
+		var lamp := OmniLight3D.new()
+		lamp.omni_range = 2.0
+		lamp.light_energy = 0.000001
+		_add_at(viewport, lamp, at)
+
+
+static func _add_at(viewport: SubViewport, node: Node3D, at: Vector3) -> void:
+	viewport.add_child(node)
+	node.global_position = at
 
 
 static func _draw(viewport: SubViewport, ready: Callable, frames := 2) -> bool:

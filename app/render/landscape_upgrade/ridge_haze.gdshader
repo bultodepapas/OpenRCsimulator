@@ -73,20 +73,33 @@ void fragment() {
 	// World coordinates keep all chunk edges continuous. Different orientations
 	// and footprints break alignment between the vegetation and scree patterns.
 	vec3 grass = texture(grass_rock, world_pos.xz / 125.0).rgb;
+	vec3 forest_detail = texture(grass_rock, world_pos.xz / 42.0 + vec2(0.37, 0.71)).rgb;
 	vec2 rock_uv = vec2(world_pos.x * 0.8 + world_pos.z * 0.6,
 		-world_pos.x * 0.6 + world_pos.z * 0.8) / 180.0;
 	vec3 stone = texture(rocks, rock_uv).rgb;
 	float grass_value = dot(grass, vec3(0.299, 0.587, 0.114));
+	float canopy_mottle = dot(forest_detail, vec3(0.299, 0.587, 0.114));
 	float stone_value = dot(stone, vec3(0.299, 0.587, 0.114));
-	vec3 meadow = mix(vec3(0.17, 0.24, 0.095), vec3(0.29, 0.275, 0.15), biome.b);
-	vec3 vegetation = mix(meadow, vec3(0.065, 0.13, 0.075), biome.g * 0.8);
-	vegetation *= clamp(grass_value * 3.0, 0.55, 1.45);
-	vec3 outcrop = vec3(0.24, 0.225, 0.20) * clamp(stone_value * 2.6, 0.6, 1.4);
-	float rock_cover = smoothstep(0.18, 0.8, biome.r + (stone_value - 0.3) * 0.3);
+	// Stratified biomes: valley pasture -> dark mottled mountain woodland -> alpine meadow -> rock/scree crests.
+	vec3 meadow = mix(vec3(0.16, 0.23, 0.095), vec3(0.29, 0.275, 0.145), biome.b);
+	vec3 woodland = vec3(0.052, 0.105, 0.062) * mix(0.72, 1.32, clamp(canopy_mottle * 2.4, 0.0, 1.0));
+	vec3 vegetation = mix(meadow, woodland, biome.g * 0.86);
+	vegetation *= clamp(grass_value * 3.0, 0.56, 1.44);
+	float slope_rock = 1.0 - clamp(terrain_normal.y, 0.0, 1.0);
+	vec3 outcrop = mix(vec3(0.22, 0.21, 0.19), vec3(0.33, 0.31, 0.28), smoothstep(700.0, 1080.0, world_pos.y));
+	outcrop *= clamp(stone_value * 2.8, 0.54, 1.48);
+	float rock_cover = smoothstep(0.14, 0.72, biome.r + slope_rock * 0.32 + (stone_value - 0.3) * 0.34);
+	// Subtle dry alpine scree lightening on high exposed shoulders.
+	float crest_fade = smoothstep(720.0, 1120.0, world_pos.y);
+	outcrop = mix(outcrop, vec3(0.39, 0.37, 0.34) * clamp(stone_value * 2.4, 0.75, 1.25), crest_fade * 0.30);
+	// Blend the lowest mountain base softly into valley pasture tones so no hard seam meets the plain.
+	float base_blend = 1.0 - smoothstep(0.0, 88.0, world_pos.y);
+	vegetation = mix(vegetation, vec3(0.27, 0.34, 0.17) * clamp(grass_value * 2.8, 0.74, 1.22), base_blend * 0.65);
+	rock_cover *= 1.0 - base_blend * 0.85;
 	// Low, sheltered spurs merge with the brighter valley grass.
 	if (curved) {
 		float pasture = 1.0 - smoothstep(32.0, 178.0, world_pos.y);
-		vegetation = mix(vegetation, vec3(0.32, 0.39, 0.20) * clamp(grass_value * 3.0, 0.68, 1.26), pasture * 0.76);
+		vegetation = mix(vegetation, vec3(0.31, 0.38, 0.19) * clamp(grass_value * 3.0, 0.68, 1.26), pasture * 0.74);
 		rock_cover *= 1.0 - pasture;
 	}
 	ALBEDO = mix(vegetation, outcrop, rock_cover) * detail.a;

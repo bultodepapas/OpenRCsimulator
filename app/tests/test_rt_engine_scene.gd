@@ -595,6 +595,11 @@ func _test_stik_marks() -> void:
 		and registry_triangles == int(shape.triangles), "%d %d %d" % [int(intake.triangles), int(shape.triangles), registry_triangles])
 	check("Stik: the engine caster set is the registry's set", _rids(casters) == _rids(registry_nodes),
 		"%d vs %d" % [casters.size(), registry_nodes.size()])
+	var lamp_box := EngineScene.caster_bounds(model, casters)
+	var projected_box: AABB = shape.bounds
+	check("Stik: the engine lamp box stays within one millimetre of the collected faces",
+		lamp_box.grow(0.001).encloses(projected_box) and projected_box.grow(0.001).encloses(lamp_box),
+		"%s vs %s" % [lamp_box, projected_box])
 
 	var harness := _harness(model)
 	var controller: FakeEngineController = harness.controller
@@ -1681,14 +1686,39 @@ func _test_night_maintenance() -> void:
 		var reads := controller.status_reads
 		var sun_frames := controller._frames_submitted
 		var queries := controller.count(EngineScene.IS_TRACED)
+		controller.enable_frame_costs()
 		_health_check(controller)
 		_frames(controller, 5)
+		var profile: Dictionary = controller._costs.report()
+		check("%s: one timed scene check independent of sun cue polling" % mode,
+			profile.health_checks == 1 and profile.microseconds.health.max >= profile.microseconds.status_wait.max
+			and profile.microseconds.poll.max == 0)
 		check("%s: one slow read repairs both bases and checks the previous lamp buffer" % mode,
 			controller.status_reads == reads + 1 and controller.marks.has(wing.get_instance())
 			and controller.marks.has(silhouette) and controller._lamps_confirmed == controller.lit)
 		check("%s: no sun takeover" % mode, controller.state == Controller.State.SUSPENDED
 			and not controller.owns_aircraft() and controller._frames_submitted == sun_frames
 			and controller._submitted_light == null and controller.count(EngineScene.IS_TRACED) == queries)
+		var original := wing.mesh
+		wing.mesh = SphereMesh.new()
+		controller.marks.erase(wing.get_instance())
+		wing.mesh = original
+		_health_check(controller)
+		check("%s: restoring the old mesh between checks repairs its mark" % mode,
+			controller.marks.has(wing.get_instance()) and controller._scene_restarts == 0)
+		if mode == "night":
+			var status := controller.engine_status
+			status.merge({"enabled": false, "active": false, "traced_instances": 0, "engine_error": "TLAS build failed"}, true)
+			_health_check(controller)
+			check("one lost draw clears lamp confirmation", not controller._lamps_confirmed and controller._scene_restarts == 0)
+			status.merge({"enabled": true, "active": true, "traced_instances": 1}, true)
+			_health_check(controller)
+			check("a healthy match recovers despite the retained TLAS diagnostic",
+				controller._lamps_confirmed and controller._scene_restarts == 0 and controller._lost_tlas_checks == 0)
+			status.engine_error = "pipeline unavailable"
+			_health_check(controller)
+			check("an unrelated error still blocks lamp confirmation", not controller._lamps_confirmed)
+			status.engine_error = ""
 		var lost := "engine_shadow_ownership" if mode == "sunset" else "engine_scene"
 		controller.engine_status[lost] = false
 		_health_check(controller)
@@ -1900,6 +1930,14 @@ func _test_mark_refresh() -> void:
 			and harness.scene.remarks >= 1 and controller.state == Controller.State.ACTIVE, Controller.State.keys()[controller.state])
 		var replacement := wing.mesh
 		var before: int = harness.scene.remarks
+		wing.mesh = BoxMesh.new()
+		controller.marks.erase(wing.get_instance())
+		wing.mesh = replacement
+		controller._engine_check_due_ms = 0
+		_frames(controller, 1)
+		check("refresh %s: a repair between checks re-marks the original mesh" % mode,
+			controller.marks.has(wing.get_instance()) and harness.scene.remarks == before + 1)
+		before = harness.scene.remarks
 		wing.mesh = null
 		controller.marks.erase(wing.get_instance()) # instance_set_base clears the mark, even for an invalid base.
 		controller._engine_check_due_ms = 0

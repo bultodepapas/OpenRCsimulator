@@ -26,6 +26,7 @@ Most surprises in the first campaign came from the test. Rule it out before repo
 | A long frame in one run only | First use of a shader: every GodTest case starts with an empty game profile. Measure it cold and warm, as below. |
 | An airplane hits the trees or never recovers | The pilot. Trace angle of attack, rates and height every 0.3 s with `research/performance/godtest/test_workout.gd`, and try the same manoeuvre with the sticks released. |
 | A picture that does not match the settings | Time. Home needs about 4 s to apply a new time of day. |
+| No gain after a physics or script fix | The route. `--vehicle=` and other direct starts draw at full resolution; start from Home to get a player's settings, then compare simulated with real time. |
 | A suite fails only here | A stale import or another session's half-finished edit. Run it on a clean copy. |
 
 ## Find the cause of a first-use freeze
@@ -37,7 +38,8 @@ On Compatibility, the driver compiles a shader the first time something is drawn
 3. Hide all the parts that appear at that moment (`visible`, or `layers = 0` when the game sets `visible` itself). Trigger it. Then show them one at a time and read `frames` after each.
 4. Warm the guilty part behind the loading screen, in the **real scene**, at the **same 3D scale**, with the **same lights**. Anything else compiles a different variant and fixes nothing.
 5. Ask whether it needs to be drawn at all. A light that nobody can see by day still costs a shader for every material it reaches.
-6. Measure what the fix adds to loading. Drop it if it costs more than it saves.
+6. For a particle, draw a `MultiMesh` of one with the emitter's mesh, colours and custom data. A copied emitter does not run while loading holds the flight, so it draws nothing.
+7. Measure what the fix adds to loading. Drop it if it costs more than it saves.
 
 A completely empty cache needs over 5 GB of memory. On a 6 GB guest, start once to reach Home, quit, and start again.
 

@@ -8,7 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       android_trial:
-        description: 'Build Android ARM64 test packages without publishing'
+        description: 'Build Android ARM64 test packages and run a virtual phone without publishing'
+        type: boolean
+        default: false
+      android_extended:
+        description: 'Build the Android preview and test all virtual devices, splits and repeated flights'
         type: boolean
         default: false
       vr_trial:
@@ -1473,9 +1477,12 @@ jobs:
   android-preview:
     name: Android ARM64 preview (APK and AAB)
     needs: scope
-    if: inputs.android_trial || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.scope.outputs.tag_object != '')
+    if: inputs.android_trial || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.scope.outputs.tag_object != '') || inputs.android_extended
     runs-on: ubuntu-24.04
     timeout-minutes: 75
+    outputs:
+      apk_id: ${{ steps.apk.outputs.artifact-id }}
+      aab_id: ${{ steps.aab.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -1506,6 +1513,10 @@ jobs:
           OPENRC_EXPECTED_TAG_OBJECT: ${{ needs.scope.outputs.tag_object }}
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt" || sdkmanager --install 'build-tools;35.0.0'
+          test -x "$ANDROID_HOME/build-tools/36.1.0/apksigner" || sdkmanager --install 'build-tools;36.1.0'
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar" || sdkmanager --install 'platforms;android-36'
           python3 -B tools/android/preview.py --out "$RUNNER_TEMP/android-preview"
           {
             echo '### Android test packages · Device verification pending'
@@ -1514,14 +1525,121 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: apk
         with:
-          name: android-preview-${{ github.sha }}-${{ github.run_attempt }}
+          name: android-preview-apk-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/android-preview/*.apk
+            ${{ runner.temp }}/android-preview/preview.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: aab
+        with:
+          name: android-preview-aab-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
             ${{ runner.temp }}/android-preview/*.aab
             ${{ runner.temp }}/android-preview/preview.json
           if-no-files-found: error
           compression-level: 0
+          retention-days: 3
+
+  # AND-01 / AND-03: observe the installed preview, separate from the desktop gates.
+  android-virtual:
+    name: Android virtual flight (${{ matrix.case }})
+    needs: android-preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.case == 'cycles' && 125 || 45 }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        case: ${{ fromJSON((github.event_name == 'push' || inputs.android_extended) && '["phone","minimum","page16k","wide","splits","cycles"]' || '["phone"]') }}
+    env:
+      ARTIFACT_ID: ${{ needs.android-preview.outputs[matrix.case == 'splits' && 'aab_id' || 'apk_id'] }}
+      IMAGE_API: ${{ matrix.case == 'minimum' && '30' || '36' }}
+      MULTITOUCH: ${{ matrix.case == 'wide' || matrix.case == 'splits' || matrix.case == 'cycles' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            tools/android
+            tools/ci
+            tools/companions
+            tools/graphics
+            tools/release
+      - name: Check the assigned runner and package identity
+        run: |
+          # Preserve host evidence even if a prerequisite or the AVD boot fails.
+          {
+            echo "commit=$GITHUB_SHA artifact=$ARTIFACT_ID image_api=$IMAGE_API"
+            df -h "$RUNNER_TEMP"
+          } | tee "$RUNNER_TEMP/android-host.log"
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -c /dev/kvm
+          sudo chgrp "$(id -g)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          [[ -r /dev/kvm && -w /dev/kvm ]]
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ env.ARTIFACT_ID }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/android-preview
+      - name: Prepare the test client
+        timeout-minutes: 5
+        run: |
+          df -h "$RUNNER_TEMP" | tee -a "$RUNNER_TEMP/android-host.log"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/virtual-venv"
+          echo "$RUNNER_TEMP/virtual-venv/bin" >> "$GITHUB_PATH"
+          packages=(Pillow==12.3.0)
+          if [[ "$MULTITOUCH" == true ]]; then packages+=(uiautomator2==3.17.0); fi
+          "$RUNNER_TEMP/virtual-venv/bin/python" -m pip install --only-binary=:all: "${packages[@]}"
+      - name: Launch one fresh accelerated Android device and fly offline
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          system-image-api-level: ${{ env.IMAGE_API }}
+          target: ${{ matrix.case == 'page16k' && 'google_apis_ps16k' || 'google_apis' }}
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 4096M
+          disk-size: 8G
+          emulator-port: 5554
+          emulator-boot-timeout: 360
+          disable-linux-hw-accel: false
+          emulator-options: -accel on -no-window -no-snapshot -gpu software -noaudio -no-boot-anim
+          pre-emulator-launch-script: |
+            test -x "$ANDROID_HOME/build-tools/36.1.0/apksigner" || sdkmanager --install 'build-tools;36.1.0'
+            "$ANDROID_HOME/emulator/emulator" -version >> "$RUNNER_TEMP/android-host.log"
+            "$ANDROID_HOME/emulator/emulator" -accel-check >> "$RUNNER_TEMP/android-host.log"
+            df -h "$RUNNER_TEMP" | tee -a "$RUNNER_TEMP/android-host.log"
+          script: >-
+            adb -s emulator-5554 shell wm size ${{ matrix.case == 'wide' && '1080x2400' || '1080x1920' }} &&
+            python3 -B tools/android/virtual.py --artifact "$RUNNER_TEMP/android-preview"
+            --commit "$GITHUB_SHA" --serial emulator-5554 --out "$RUNNER_TEMP/android-virtual"
+            --api "$IMAGE_API" --mode ${{ matrix.case == 'splits' && 'splits' || 'apk' }}
+            ${{ matrix.case == 'wide' && '--width 2400' || '' }}
+            ${{ matrix.case == 'page16k' && '--page-size 16384' || '' }}
+            ${{ env.MULTITOUCH == 'true' && '--extended' || '' }}
+            ${{ matrix.case == 'cycles' && '--cycles 10' || '' }}
+      - name: Require the virtual flight report
+        run: test -s "$RUNNER_TEMP/android-virtual/summary.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: android-virtual-${{ matrix.case }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/android-host.log
+            ${{ runner.temp }}/android-virtual/**/*.json
+            ${{ runner.temp }}/android-virtual/**/*.png
+            ${{ runner.temp }}/android-virtual/**/*.log
+          if-no-files-found: error
           retention-days: 3
 
   # PT1: release builds. On main (which also warms the template cache: tag runs can only restore caches made on the

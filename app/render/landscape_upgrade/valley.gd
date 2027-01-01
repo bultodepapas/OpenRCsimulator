@@ -24,7 +24,7 @@ func _enter_tree() -> void:
 
 
 func refresh() -> void:
-	var enabled := Detail.ground_detail() == "ultra"
+	var enabled := Detail.ground_detail() != "simple"
 	if enabled == (get_child_count() > 0):
 		return
 	if not enabled:
@@ -47,20 +47,20 @@ static func _sector_mesh(sector: int) -> ArrayMesh:
 	var indices := PackedInt32Array()
 	for col in COLUMNS + 1:
 		var u := float(sector * COLUMNS + col) / (SECTORS * COLUMNS)
-		var azimuth := deg_to_rad(49.0 + 262.0 * u)
+		var azimuth := deg_to_rad(40.0 + 280.0 * u)
 		var axis := Vector2(cos(azimuth), sin(azimuth))
-		# Let the north range show through at both ends. Bring the east
-		# foothills forward, with a low saddle opening onto the south plain.
-		var edge := smoothstep(0.0, 0.095, minf(u, 1.0 - u))
-		var height := edge * (0.52 + 0.17 * cos(azimuth * 3.0) + 0.075 * sin(azimuth * 7.0))
-		var foot := 2550.0 + 580.0 * sin(azimuth * 4.0) + 240.0 * sin(azimuth * 9.0)
+		# Blend smoothly behind the east/west flanks of the northern SRTM range
+		# so the mountain ends never drop sharply to a flat horizon.
+		var edge := smoothstep(0.0, 0.11, minf(u, 1.0 - u))
+		var height := edge * (0.58 + 0.18 * cos(azimuth * 3.0) + 0.08 * sin(azimuth * 7.0))
+		var foot := 2450.0 + 560.0 * sin(azimuth * 4.0) + 230.0 * sin(azimuth * 9.0)
 		var east := lerpf(Ridges.EAST_MIN, Ridges.EAST_MAX, u)
 		for row in ROWS + 1:
 			var v := float(row) / ROWS
 			var north := lerpf(Ridges.NORTH_MIN, Ridges.NORTH_MAX, v)
 			var h := Ridges.height_at(north, east)
 			# Fold the front spurs down into a second valley before the main crest.
-			var dip := 1.0 - 0.65 * smoothstep(0.22, 0.39, v) * (1.0 - smoothstep(0.39, 0.62, v))
+			var dip := 1.0 - 0.62 * smoothstep(0.22, 0.39, v) * (1.0 - smoothstep(0.39, 0.62, v))
 			var radius := lerpf(foot, 9600.0, v)
 			vertices.append(Vector3(axis.y * radius, h * height * dip - 1.0, -axis.x * radius))
 			samples.append(Vector2(u, v))

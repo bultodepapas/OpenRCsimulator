@@ -956,6 +956,7 @@ func _sync() -> void:
 		warning_switches[key].set_pressed_no_signal(bool(settings.get(key, Settings.WARNING_DEFAULTS[key])))
 	warning_test_button.disabled = not bool(settings.get("warning_sound", true)) or volume <= 0.0
 	for id: String in Settings.IDS:
+		switches[id].visible = manager.overlay_available(id)
 		switches[id].set_pressed_no_signal(settings.visible.has(id))
 	lock_switch.set_pressed_no_signal(bool(settings.get("layout_locked", false)))
 	units_picker.select(Settings.Units.SYSTEMS.find(settings.units))

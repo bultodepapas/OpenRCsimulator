@@ -137,6 +137,11 @@ void shape_blade(inout vec3 vertex, vec3 base, vec3 eye, float ppm, int id, out 
 	float side = vertex.x;
 	float row = vertex.y;
 	float leaf = vertex.z;
+	vertex = vec3(0.0);
+	normal_out = vec3(0.0, 1.0, 0.0);
+	colour_out = vec3(0.0);
+	if (ppm * 0.003 <= (wheel_detail ? 0.42 : 0.2)) return;
+	if (!wheel_detail && id >= sparse_count && ppm <= dense_ppm) return;
 	// Interleave the foreground with the aircraft instead of fading both
 	// out over the same roots when the camera comes up to a wheel.
 	vec2 cell = base.xz * 32.0 + (foreground ? vec2(5.7, 9.1) : vec2(0.0));
@@ -144,6 +149,10 @@ void shape_blade(inout vec3 vertex, vec3 base, vec3 eye, float ppm, int id, out 
 	vec2 point = base.xz + (seed.xy - 0.5) * window.z * 1.16;
 	float fringe = border(point - window.xy, window.w, seed.z);
 	if (!wheel_detail && id >= sparse_count) fringe *= smoothstep(dense_ppm, 2.4 * dense_ppm, ppm);
+	// Since lod <= 1, a crown outside its coverage interval cannot
+	// survive the later per-leaf test. Skip both noise fields there.
+	float start = foreground ? 0.55 * fract(seed.y * 37.1 + seed.x * 17.7) : 0.0;
+	if (fringe <= start) return;
 	float mask = foreground ? 1.0 : fringe;
 	// Club's consolidated turf is flat. Keep clear of the rotor pad, threshold
 	// lights and both rows of edge stakes (20 m spacing). No blades on the pad.
@@ -162,10 +171,7 @@ void shape_blade(inout vec3 vertex, vec3 base, vec3 eye, float ppm, int id, out 
 		mask *= smoothstep(0.035, 0.11, length(vec3(point.x, 0.0, point.y) - eye));
 	}
 
-	vertex = vec3(0.0);
-	normal_out = vec3(0.0, 1.0, 0.0);
-	colour_out = vec3(0.0);
-	if (fringe <= 0.0 || mask <= 0.0 || ppm * 0.003 <= (wheel_detail ? 0.42 : 0.2)) return;
+	if (mask <= 0.0) return;
 
 	// Neighbouring plants share a broad growth habit and form smaller clumps
 	// within it. Individual cuts stay irregular even in a newly mown patch.
@@ -237,8 +243,7 @@ void shape_blade(inout vec3 vertex, vec3 base, vec3 eye, float ppm, int id, out 
 	// Moving the camera must not shorten foreground plants or pull them
 	// out of contact. Stagger coverage by crown, independent of the species.
 	if (foreground) {
-		float rank = fract(seed.y * 37.1 + seed.x * 17.7);
-		visibility = smoothstep(0.55 * rank, 0.55 * rank + 0.45, fringe * lod);
+		visibility = smoothstep(start, start + 0.45, fringe * lod);
 		if (visibility <= 0.0) return;
 		lod = 1.0;
 	}
@@ -304,11 +309,13 @@ void shape_blade(inout vec3 vertex, vec3 base, vec3 eye, float ppm, int id, out 
 	if (belt_contact) {
 		contact = belt_brush(root, joint, tip, h * scale, straight, shoulder, corolla, tyre_a, tyre_c, axle_a)
 			+ belt_brush(root, joint, tip, h * scale, straight, shoulder, corolla, tyre_b, tyre_d, axle_b);
-	} else if (wheel_count > 0) {
-		contact = brush(root, joint, tip, h * scale, straight, shoulder, corolla, tyre_a, axle_a)
-			+ brush(root, joint, tip, h * scale, straight, shoulder, corolla, tyre_b, axle_b)
-			+ brush(root, joint, tip, h * scale, straight, shoulder, corolla, tyre_c, axle_c);
-		if (wheel_count == 4) contact += brush(root, joint, tip, h * scale, straight, shoulder, corolla, tyre_d, axle_d);
+	} else {
+		// Uniform trip count. Keep the segment solver in one loop body.
+		for (int i = 0; i < wheel_count; i++) {
+			vec4 tyre = i == 0 ? tyre_a : (i == 1 ? tyre_b : (i == 2 ? tyre_c : tyre_d));
+			vec4 axle = i == 0 ? axle_a : (i == 1 ? axle_b : (i == 2 ? axle_c : axle_d));
+			contact += brush(root, joint, tip, h * scale, straight, shoulder, corolla, tyre, axle);
+		}
 	}
 	bend += contact.xy * 4.5;
 	float press = min(max(contact.w, laid), 1.0);
@@ -396,7 +403,11 @@ void vertex() {
 	vec3 centre = (VIEW_MATRIX * vec4(base, 1.0)).xyz;
 	vec4 clip = PROJECTION_MATRIX * vec4(centre, 1.0);
 	vec2 lens = abs(vec2(PROJECTION_MATRIX[0][0], PROJECTION_MATRIX[1][1]));
-	vec2 reach = (0.102 + 1.65 * window.z) * (1.0 + lens + abs(PROJECTION_MATRIX[2].xy));
+	// Support of a sphere against the two clip planes of each axis.
+	// A root jitters by at most sqrt(2)*0.58 pitches, then spreads
+	// radially by 2.5*0.23 pitches. Allow another 102 mm for the leaf.
+	vec2 depth = 1.0 + abs(PROJECTION_MATRIX[2].xy);
+	vec2 reach = (0.102 + 1.40 * window.z) * sqrt(lens * lens + depth * depth);
 	blade_colour = vec3(0.0);
 	blade_normal = vec3(0.0, 1.0, 0.0);
 	if (all(lessThanEqual(abs(clip.xy), vec2(clip.w) + reach))) {

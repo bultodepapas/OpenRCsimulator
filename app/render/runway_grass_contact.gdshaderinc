@@ -48,11 +48,13 @@ vec2 flower_gap(vec3 tip_delta, vec4 head, vec4 tyre, vec4 axle) {
 vec4 brush(vec3 root, vec3 joint, vec3 tip, float reach, bool straight,
 		vec2 shoulder, vec4 head, vec4 tyre, vec4 axle) {
 	vec3 delta = root - tyre.xyz;
-	// Bound the actual leaf, including its LOD fade, before either segment test.
-	float bound = reach + tyre.w + 0.040;
-	if (dot(delta, delta) > bound * bound || abs(dot(delta, axle.xyz)) > reach + axle.w + 0.021) {
-		return vec4(0.0);
-	}
+	// Expand both parts of the finite cylinder by the leaf and shade
+	// reach. A sphere with a fixed margin can miss wide tyre corners.
+	float span_m = reach + 0.021 + max(1.04 * head.w, length(shoulder));
+	float axial = dot(delta, axle.xyz);
+	vec3 radial = delta - axle.xyz * axial;
+	float limit = tyre.w + span_m;
+	if (abs(axial) > axle.w + span_m || dot(radial, radial) > limit * limit) return vec4(0.0);
 	vec2 nearest = tyre_gap(delta, straight ? tip : joint, tyre, axle);
 	if (!straight) {
 		vec2 upper = tyre_gap(delta + joint, tip - joint, tyre, axle);
@@ -82,14 +84,11 @@ vec4 brush(vec3 root, vec3 joint, vec3 tip, float reach, bool straight,
 vec4 belt_brush(vec3 root, vec3 joint, vec3 tip, float reach, bool straight, vec2 shoulder, vec4 head,
 		vec4 front, vec4 rear, vec4 axle) {
 	vec3 offset = root - front.xyz;
-	if (abs(dot(offset, axle.xyz)) > reach + axle.w + 0.021) return vec4(0.0);
 	vec3 run = rear.xyz - front.xyz;
 	vec3 along = run / max(dot(run, run), 1e-10);
 	float start = dot(offset, along);
 	float at = clamp(start, 0.0, 1.0);
 	vec3 base = offset - run * at;
-	float bound = reach + front.w + 0.040;
-	if (dot(base, base) > bound * bound) return vec4(0.0);
 	tip -= run * (clamp(start + dot(tip, along), 0.0, 1.0) - at);
 	if (!straight) joint -= run * (clamp(start + dot(joint, along), 0.0, 1.0) - at);
 	return brush(base, joint, tip, reach, straight, shoulder, head, vec4(0.0, 0.0, 0.0, front.w), axle);

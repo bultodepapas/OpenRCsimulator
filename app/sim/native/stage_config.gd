@@ -21,7 +21,11 @@ static func config_for(session: Node) -> Dictionary:
 	var prop: Dictionary = model.propulsion
 	var lake: Dictionary = session._lake
 	var weather: RefCounted = session._weather
-	var constants: Dictionary = session.get_script().get_script_constant_map()
+	# A script lists only its own constants: the floatplane's layout indices belong to its base session.
+	var owner: Script = session.get_script()
+	var constants: Dictionary = owner.get_script_constant_map()
+	if not constants.has("AUX_RPM") and owner.get_base_script() != null:
+		constants = owner.get_base_script().get_script_constant_map()
 	var stage_method: StringName = sim.model.stage.get_method() if sim.model.stage.is_valid() else &""
 	return {
 		model = model,

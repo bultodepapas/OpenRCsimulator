@@ -30,7 +30,8 @@ const Magnifier := preload("res://render/camera/magnifier.gd")
 const Showcase := preload("res://ui/home_showcase.gd")
 const Workbench := preload("res://ui/home_workbench.gd")
 const BenchSignals := preload("res://ui/home_bench_signals.gd")
-const RayTracingSession := preload("res://render/ray_tracing/flight_session.gd")
+const LateScripts := preload("res://app_state/late_scripts.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
 const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
 const Presentation := preload("res://ui/home_presentation.gd")
 const PreviewGeometry := preload("res://ui/home_preview_geometry.gd")
@@ -101,7 +102,7 @@ var _scene_mask := 0
 var _inspection_model := 0
 var _inspection_aircraft := ""
 var _bench: Workbench
-var _workbench_rt: RayTracingSession
+var _workbench_rt: RefCounted # render/ray_tracing/flight_session.gd, loaded for the first traced bench
 var _workbench_quality := ""
 var _traced_aircraft := false
 var _showcase_area := Rect2(0.36, 0.15, 0.58, 0.70)
@@ -622,6 +623,12 @@ func _seat_preview() -> void:
 	var yaw := Frames.attitude_to_render(deg_to_rad(PARKED_YAW_DEG), 0.0, 0.0)
 	var pit: Vector2 = Workbench.PITS[_source_landscape]
 	_bench.place(airplane.root, _presentation, yaw, Vector3(pit.x, 0, pit.y))
+	_light_table()
+
+
+func _light_table() -> void:
+	if _bench != null and _bench.visible:
+		_bench.light_table(night_options, World.aircraft_sun_elevation(_lighting if lighting_config.get("mode", "legacy") != "legacy" else {}))
 
 
 ## One renderer owner for the displayed model, never the hidden preview cache.
@@ -631,12 +638,12 @@ func sync_workbench_rt(quality: String, delta: float) -> void:
 	if quality.is_empty() or _bench == null or not _bench.is_visible_in_tree() \
 			or family not in ["", VehiclePreview.Roster.GLIDER, VehiclePreview.Roster.FLOATPLANE] \
 			or showcase == null or showcase.isolated or not camera.is_current() or get_viewport() != get_tree().root \
-			or get_viewport().use_xr or not RayTracingSession.ShadowSettings.native_enabled():
+			or get_viewport().use_xr or not ShadowSettings.native_enabled():
 		_stop_workbench_rt()
 		return
 	if _workbench_quality != quality:
 		_stop_workbench_rt()
-		_workbench_rt = RayTracingSession.new()
+		_workbench_rt = LateScripts.fetch("res://render/ray_tracing/flight_session.gd").new()
 		_workbench_quality = quality
 		_workbench_rt.start({"host": self, "vehicle": airplane, "camera": camera, "sun": _world.sun,
 			"environment": _environment, "world_root": get_node_or_null("Field"), "workbench": _bench,
@@ -647,7 +654,7 @@ func sync_workbench_rt(quality: String, delta: float) -> void:
 				_workbench_rt.controller.retiring.connect(owner_environment.stored_light.detach, CONNECT_ONE_SHOT)
 			var sky := _lighting if lighting_config.get("mode", "legacy") != "legacy" else {}
 			_bench.prepare_tracing(night_options, World.aircraft_sun_elevation(sky))
-	var tracer := _workbench_rt.poll_workbench()
+	var tracer: Node = _workbench_rt.poll_workbench()
 	var traced: bool = is_instance_valid(tracer) and tracer.traces_workbench()
 	_bench.set_traced(traced)
 	_sync_bench_signals(traced, delta)
@@ -696,7 +703,7 @@ func _refresh_preview_shadow() -> void:
 	var snapshot_lighting: bool = lighting_config.get("mode", "legacy") != "legacy"
 	var celestial: float = Atmosphere.shadow_strength(_lighting) if snapshot_lighting else Atmosphere.shadow_strength() # FW-MOON-03
 	var strength := Shadow.cue_strength("auto", celestial) # SA-09: the saved Vertical aid matches flight
-	if _traced_aircraft and RayTracingSession.ShadowSettings.aircraft_cue() != "vertical":
+	if _traced_aircraft and ShadowSettings.aircraft_cue() != "vertical":
 		strength = 0.0
 	_shadow.visible = strength > 0.0
 	# SA-06: the same bounded planar direction as flight and the field cues, in fixed and flowing time.
@@ -783,6 +790,7 @@ func _parked_geometry(built: Dictionary, pose: Dictionary, source: Dictionary, s
 
 
 func refresh_aircraft_lighting() -> void:
+	_light_table()
 	if airplane.is_empty() or airplane.has("vehicle"): return # UI-39: aircraft navigation kits only
 	var kit: Node3D = airplane.root.get_node_or_null("HelicopterNightKit")
 	if kit != null:
@@ -807,9 +815,11 @@ func refresh_aircraft_lighting() -> void:
 						layout = cached.get("light_layout", {})
 						break
 		kit = World.dress_aircraft(airplane.root, _lighting, layout)
-		# A parked airplane shows its position lights. The landing beam would burn a white patch on the table at night.
-		if kit != null and str(kit.get_meta("mode", "")) == "all":
-			World.AircraftLights.set_mode(kit, "nav")
+		# A parked airplane keeps its landing beam off: a few centimetres away it burns a white patch on the table.
+		if kit != null:
+			for label: String in ["landing_light", "landing_light_right"]:
+				var beam := kit.get_node_or_null(label) as SpotLight3D
+				if beam != null: beam.visible = false
 		if kit != null and kit != _navigation_kit and _inspection_model == airplane.root.get_instance_id():
 			Magnifier.tag(kit)
 		_navigation_kit = kit

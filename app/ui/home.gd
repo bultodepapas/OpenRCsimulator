@@ -32,7 +32,7 @@ const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const LakeWorld := preload("res://render/lake/lake_world.gd")
 const Scenery := preload("res://scenery/scenery.gd")
 const Roster := preload("res://app_state/vehicle_roster.gd")
-const FlightSession := preload("res://sim/flight_session.gd")
+const FlightStarts := preload("res://sim/flight_starts.gd")
 const OutOfTrim := preload("res://sim/out_of_trim.gd")
 const UpdateNotice := preload("res://ui/update_notice.gd")
 const CompanionConfig := preload("res://ai/companions/config.gd")
@@ -231,6 +231,7 @@ var _page_buttons: Array[Button] = []
 var _scroll: ScrollContainer
 var _flight_device_name := ""
 var _menu_device_name := ""
+var _touch_mode := 0 # Desktop has no touch transmitter.
 var _controller_state_received := false
 var _legend_rows: Array = []
 var _left_layout: VBoxContainer
@@ -2431,7 +2432,7 @@ func set_start_choice(choice: String) -> void:
 ## Saved starts by vehicle family, applied to the selected vehicle.
 func set_start_preferences(airplane: String, rotorcraft: String, airship := "runway") -> void:
 	# D6e-R4: the former explicit 50 % choice is the trimmed airborne start.
-	_airplane_start_preference = "airborne" if airplane == FlightSession.START_HALF_POWER else airplane
+	_airplane_start_preference = "airborne" if airplane == FlightStarts.HALF_POWER else airplane
 	_rotorcraft_start_preference = rotorcraft
 	airship_start_preference = airship
 	reapply_start_preference()
@@ -2513,14 +2514,14 @@ func _show_start_choice(choice: String) -> void:
 	var hand: bool = Catalog.hand_launch_supported(aircraft_id)
 	# D6e-R4: every airplane launches trimmed for level flight at 50 % throttle, in the air or after the runway
 	# takeoff, so the former explicit "50% throttle" choice is this airborne start and is shown as such.
-	var airborne: bool = choice == "airborne" or choice == FlightSession.START_HALF_POWER
-	start_choice = "runway" if supported and not airborne else FlightSession.START_HAND_LAUNCH if hand and not airborne else "airborne"
+	var airborne: bool = choice == "airborne" or choice == FlightStarts.HALF_POWER
+	start_choice = "runway" if supported and not airborne else FlightStarts.HAND_LAUNCH if hand and not airborne else "airborne"
 	start_button.disabled = not supported and not hand
 	start_button.text = tr("Start: runway") if start_choice == "runway" else tr("Start: hand launch") \
-		if start_choice == FlightSession.START_HAND_LAUNCH else tr("Start: in the air")
+		if start_choice == FlightStarts.HAND_LAUNCH else tr("Start: in the air")
 	limits_label.text = "Starts on the runway, trimmed for level flight at 50% throttle. Experimental ground handling." if start_choice == "runway" \
 		else "Thrown by hand into the wind at full throttle, trimmed for level flight at 50% throttle." \
-		if start_choice == FlightSession.START_HAND_LAUNCH else "Starts in level flight at 50% throttle. Trim stays fixed while you fly."
+		if start_choice == FlightStarts.HAND_LAUNCH else "Starts in level flight at 50% throttle. Trim stays fixed while you fly."
 	start_button.tooltip_text = tr(limits_label.text)
 	_update_launch_caption()
 	if start_choice != previous:
@@ -2770,7 +2771,7 @@ func _cycle_start_choice() -> void:
 	if Catalog.runway_supported(aircraft_id) and runway_available:
 		choices.append("runway")
 	elif Catalog.hand_launch_supported(aircraft_id):
-		choices.append(FlightSession.START_HAND_LAUNCH)
+		choices.append(FlightStarts.HAND_LAUNCH)
 	choices.append("airborne")
 	start_requested.emit(choices[(choices.find(start_choice) + 1) % choices.size()])
 
@@ -2939,7 +2940,14 @@ func set_stock_selection_notice(id: String) -> void:
 		_queue_responsive_layout()
 
 
-## Displays the explicitly selected flight and menu devices. Empty names mean keyboard/no controller.
+## Android offers the touch transmitter only on ordinary airplane flights.
+func set_touch_mode(mode: int) -> void:
+	_touch_mode = mode
+	if is_node_ready():
+		_update_control()
+
+
+## An explicit selection takes priority over the keyboard or touch controls.
 func set_controller_devices(flight_name: String, menu_name: String) -> void:
 	_flight_device_name = flight_name.strip_edges()
 	_menu_device_name = menu_name.strip_edges()
@@ -3254,15 +3262,22 @@ func _current_wind_id() -> String:
 ## Show the explicit flight selection. A connected device alone never takes control.
 func _update_control() -> void:
 	# The legend shows airplane/helicopter keys; other vehicles show their own controls in their activity.
-	keys_legend.visible = _flight_device_name.is_empty() and activity_id.is_empty()
-	if _flight_device_name.is_empty():
+	var touch := _touch_mode != 0 and _flight_device_name.is_empty() and _airplane_selected()
+	keys_legend.visible = not touch and _flight_device_name.is_empty() and activity_id.is_empty()
+	var source := _flight_device_name
+	if touch:
+		source = tr("Touch") + " · " + (tr("Mode 1") if _touch_mode == 1 else tr("Mode 2"))
+		control_label.text = tr("Flight input: %s") % source
+		control_label.tooltip_text = tr("Touch") + " · " + (tr("Mode 1 (throttle right)") if _touch_mode == 1 else tr("Mode 2 (throttle left)"))
+	elif _flight_device_name.is_empty():
+		source = tr("Keyboard")
 		control_label.text = tr("Flight input: Keyboard")
 		control_label.tooltip_text = tr("Flight: keyboard (no controller selected).")
 	else:
 		control_label.text = tr("Flight input: %s") % _flight_device_name
 		control_label.tooltip_text = tr("Flight controller: %s. Review your bindings in Controls.") % _flight_device_name
 	if input_chip != null:
-		var chip_text := "● " + (tr("Keyboard") if _flight_device_name.is_empty() else _flight_device_name)
+		var chip_text := "● " + source
 		var chip_changed := chip_text != input_chip.text
 		input_chip.text = chip_text
 		input_chip.tooltip_text = control_label.tooltip_text
@@ -3273,7 +3288,10 @@ func _update_control() -> void:
 			input_chip.add_theme_color_override("font_color", UiTheme.FOCUS) # a selected device reads as ready
 		if chip_changed and is_inside_tree():
 			_queue_responsive_layout()
-	if _menu_device_name.is_empty():
+	if _menu_device_name.is_empty() and _touch_mode != 0:
+		controller_prompt_label.text = tr("Menu input: %s") % tr("Touch")
+		controller_prompt_label.tooltip_text = controller_prompt_label.text
+	elif _menu_device_name.is_empty():
 		controller_prompt_label.text = tr("Menu input: Keyboard")
 		controller_prompt_label.tooltip_text = tr("Press A / Cross to claim gamepad menu controls.")
 	else:

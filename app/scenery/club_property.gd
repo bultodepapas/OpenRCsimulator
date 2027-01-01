@@ -14,8 +14,11 @@ extends RefCounted
 const RcTrackOption := preload("res://scenery/rc_track_option.gd")
 
 const FORMAT := "openrc-club-property v1"
-const RECORD_VERSION := 1
-const PATHS := {1: "res://data/scenery/property.json"}
+const RECORD_VERSION := 2
+const PATHS := {
+	1: "res://data/scenery/property.json",
+	2: "res://data/scenery/property_v2.json",
+}
 const PINNED_LAUNCHES: Array[String] = ["trace", "native-qualification", "flight-log-cli"]
 const LISTS: Array[String] = ["replaces", "hedges", "outer_hedges", "fences", "gates", "trees", "shrubs", "bales", "poles", "lane", "parcels",
 	"tracks", "verges"]

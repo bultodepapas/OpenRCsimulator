@@ -10,7 +10,7 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const VehicleRoster := preload("res://app_state/vehicle_roster.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const Landscapes := preload("res://landscapes/catalog.gd")
-const FlightSession := preload("res://sim/flight_session.gd")
+const FlightStarts := preload("res://sim/flight_starts.gd")
 const Conditions := preload("res://render/world/conditions.gd")
 const WeatherPresets := preload("res://environment/weather_presets.gd")
 const WeatherSettings := preload("res://physics/wind_config.gd")
@@ -226,11 +226,11 @@ static func _load_locked(path: String) -> Dictionary:
 	# The catalog caches both ground-start answers from one load of the stock data.
 	var runway: bool = Catalog.runway_supported(prefs.aircraft) or Catalog.is_rotorcraft(prefs.aircraft)
 	var hand_launch: bool = Catalog.hand_launch_supported(prefs.aircraft)
-	prefs.start_choice = "runway" if runway else FlightSession.START_HAND_LAUNCH if hand_launch else "airborne"
+	prefs.start_choice = "runway" if runway else FlightStarts.HAND_LAUNCH if hand_launch else "airborne"
 	if typeof(start_choice) == TYPE_STRING:
 		if start_choice == "airborne" or (start_choice == "runway" and runway) \
-				or (start_choice == FlightSession.START_HAND_LAUNCH and hand_launch) \
-				or (start_choice == FlightSession.START_HALF_POWER and FlightSession.half_power_start_supported(prefs.aircraft)):
+				or (start_choice == FlightStarts.HAND_LAUNCH and hand_launch) \
+				or (start_choice == FlightStarts.HALF_POWER and FlightStarts.half_power_supported(prefs.aircraft)):
 			prefs.start_choice = start_choice
 	var rotorcraft_start: Variant = cfg.get_value("flight", "rotorcraft_start_choice", DEFAULTS.rotorcraft_start_choice)
 	if typeof(rotorcraft_start) == TYPE_STRING and rotorcraft_start in ["runway", "airborne"]:

@@ -32,6 +32,7 @@ const LandscapeOptions = preload("res://render/landscape_upgrade/options.gd")
 const Valley := preload("res://render/landscape_upgrade/valley.gd")
 const DistantRidges = preload("res://render/landscape_upgrade/ridges.gd")
 const Countryside = preload("res://render/landscape_upgrade/countryside.gd")
+const River = preload("res://render/landscape_upgrade/river.gd")
 const RcTrackField = preload("res://render/rc_track_field.gd")
 const RaceVenueView = preload("res://render/race_venue/race_venue_view.gd")
 const PropertyView = preload("res://render/property/property_view.gd")
@@ -472,6 +473,10 @@ static func _advance_build(context: _BuildContext) -> void:
 				context.result.add_child(countryside)
 				if countryside.has_meta("lighting_material"):
 					context.materials.append(countryside.get_meta("lighting_material") as ShaderMaterial)
+				var river := River.build(context.lighting)
+				context.result.add_child(river)
+				for mat: ShaderMaterial in river.get_meta("lighting_materials", []):
+					context.materials.append(mat)
 			context.phase = _BuildPhase.CLUB_PROPERTY
 		_BuildPhase.CLUB_PROPERTY:
 			var fields := context.result.get_node_or_null("Countryside")

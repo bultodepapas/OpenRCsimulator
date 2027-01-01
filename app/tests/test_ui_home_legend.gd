@@ -35,9 +35,18 @@ func _run() -> void:
 	_check("hidden unchanged legend does not rebuild or become visible", not home.keys_legend.visible and _ids(home.keys_legend) == initial)
 	home.set_controller_devices("", "")
 	_check("keyboard selection reveals retained legend", home.keys_legend.visible and _ids(home.keys_legend) == initial)
+	_check("desktop still describes keyboard flight and menus", home.input_chip.text == "● Keyboard"
+		and home.control_label.text == "Flight input: Keyboard" and home.controller_prompt_label.text == "Menu input: Keyboard")
+	home.set_touch_mode(2)
+	home.set_controller_devices("Flight Radio", "Menu Pad")
+	_check("explicit controllers take precedence over touch", home.input_chip.text == "● Flight Radio"
+		and home.input_chip.accessibility_name == "Flight input: Flight Radio" and home.controller_prompt_label.text == "Menu input: Menu Pad")
+	home.set_controller_devices("", "")
+	_check("unselecting a radio restores the touch transmitter", not home.keys_legend.visible and home.input_chip.text == "● Touch · Mode 2")
 	var old_row: WeakRef = weakref(home.keys_legend.get_child(0))
 	home.set_aircraft("xcell-60-research")
 	var rotor_ids := _ids(home.keys_legend)
+	_check("rotorcraft have no touch transmitter", home.keys_legend.visible and home.input_chip.text == "● Keyboard")
 	_check("rotorcraft replaces action rows", rotor_ids != initial and _actions(home) == ["Cyclic roll", "Cyclic pitch", "Yaw", "Collective"])
 	home._fill_legend()
 	_check("unchanged rotorcraft legend is reused", _ids(home.keys_legend) == rotor_ids)
@@ -45,6 +54,8 @@ func _run() -> void:
 	await process_frame
 	_check("retired rows are freed after the frame", old_row.get_ref() == null)
 	home.set_aircraft("jensen-das-ugly-stik-60")
+	_check("returning to airplane restores touch", not home.keys_legend.visible and home.input_chip.text == "● Touch · Mode 2")
+	home.set_touch_mode(0)
 	_check("returning to airplane restores actions", _actions(home) == ["Roll", "Pitch", "Rudder", "Throttle"])
 	var restored_ids := _ids(home.keys_legend)
 	home.set_aircraft("unknown-test-aircraft")

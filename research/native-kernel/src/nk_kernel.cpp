@@ -2941,7 +2941,7 @@ public:
 
 	Dictionary math_control_state() const {
 		Dictionary out;
-#if defined(NK_MATH_APPLE_ARM64)
+#if defined(NK_MATH_ARM64)
 		std::uint64_t fpcr = 0;
 		__asm__ __volatile__("mrs %0, fpcr" : "=r"(fpcr) : : "memory");
 		out["available"] = true;

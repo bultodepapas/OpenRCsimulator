@@ -13,6 +13,8 @@ class TestFlight extends Node:
 	signal resetting
 	signal paused_changed(paused: bool)
 	var paused := false
+	var tick := 0
+	var commands := {throttle = 0.0}
 	var input_enabled := true
 	var radio := {connected = false}
 	var holds := {}
@@ -71,12 +73,34 @@ func _run() -> void:
 	root.add_child(flight)
 	var controls := TouchFlight.new(flight)
 	controls.pause_requested.connect(flight.pause)
+	var hud_areas: Array[Rect2] = []
+	controls.hud_area_changed.connect(func(area: Rect2) -> void: hud_areas.append(area))
 	flight.add_child(controls)
+	await process_frame
+	root.size = Vector2i(1920, 1080)
 	await process_frame
 	var left := controls.left
 	var right := controls.right
 	var sticks := controls.sticks
+	_check("the HUD receives the space between buttons and gimbals",
+		hud_areas.back().has_area() and hud_areas.back().position.y == controls._buttons[0].get_rect().end.y
+		and is_equal_approx(hud_areas.back().end.y, left.position.y))
 	_check("starts at idle", sticks.read_raw().throttle == 0.0 and not sticks.has_capture())
+	for mode in [1, 2]:
+		flight.pause()
+		controls.set_mode(mode)
+		flight.paused = false
+		flight.paused_changed.emit(false)
+		for launch in [0.0, 0.5, 1.0]:
+			flight.commands.throttle = launch
+			controls.sync_launch()
+			var stick: Vector2 = sticks.left if mode == 2 else sticks.right
+			_check("Mode %d launch at %.1f" % [mode, launch], sticks.read_raw().throttle == launch
+				and stick.y == 1.0 - 2.0 * launch and not sticks.has_capture())
+		flight.pause()
+		flight.paused = false
+		flight.paused_changed.emit(false)
+		_check("Mode %d Continue never restores launch power" % mode, sticks.read_raw().throttle == 0.0)
 	_touch(5, _at(left, Vector2.DOWN))
 	_touch(8, _at(right, Vector2.ZERO))
 	_drag(5, _at(left, Vector2(-0.4, -0.5)))
@@ -156,6 +180,7 @@ func _run() -> void:
 	flight.paused_changed.emit(false)
 	_touch(5, _at(left, Vector2.DOWN))
 	_check("hardware radio excludes touch", not controls.visible and not sticks.has_capture())
+	_check("hardware radio releases the touch HUD layout", hud_areas.back() == Rect2())
 	flight.free()
 	print("Android touch: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)

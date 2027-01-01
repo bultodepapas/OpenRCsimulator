@@ -5,6 +5,7 @@ extends SceneTree
 
 const Ambience = preload("res://scenery/ambience.gd")
 const AmbiencePlayer = preload("res://scenery/ambience_player.gd")
+const SoundscapeScript = preload("res://audio/soundscape.gd")
 
 
 class SynthesisCounter extends RefCounted:
@@ -100,6 +101,11 @@ func _run() -> void:
 	_check("the loop point is seamless (step %d ≤ the largest of 2000 neighbouring steps, %d)" % [seam, typical], seam <= typical)
 	var wav := Ambience.stream(1253)
 	_check("a looping 16-bit mono stream", wav.format == AudioStreamWAV.FORMAT_16_BITS and not wav.stereo and wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and wav.loop_end == a.size())
+	var boundary := wav.loop_end * 2
+	var guard := SoundscapeScript.LOOP_GUARD_FRAMES * 2
+	_check("the last PCM sample is unchanged and the mixer can read through the wrap",
+		wav.data.size() == boundary + guard and wav.data.decode_s16(boundary - 2) == a[-1]
+		and wav.data.slice(boundary) == wav.data.slice(0, guard))
 	var p := Ambience.player(1253)
 	_check("the player is quiet and pausable", p.volume_db <= -12.0 and p.process_mode == Node.PROCESS_MODE_PAUSABLE)
 	p.free()

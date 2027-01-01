@@ -144,7 +144,7 @@ var _flag_animation_picker: OptionButton
 ## LENS-01: one OptionButton per lens preference, by DisplayPreferences key.
 var _lens_pickers: Dictionary = {}
 var _mountain_rainbow_toggle: CheckButton
-var _interactive_grass_toggle: CheckButton
+var _interactive_grass_picker: OptionButton
 var _morning_mist_picker: OptionButton
 var _night_vision_picker: OptionButton
 var _parked_enabled_toggle: CheckButton
@@ -169,6 +169,8 @@ var _ray_tracing_picker: OptionButton
 var _ray_tracing_quality_picker: OptionButton
 var _ray_tracing_info: Label
 var _ray_tracing_outcome := {}
+var _ray_tracing_watch_latch := false
+var _ray_tracing_blocked := false
 var _lighting_quality_picker: OptionButton
 var _lighting_vfx_toggle: CheckButton
 var _lighting_flashes_toggle: CheckButton
@@ -266,10 +268,10 @@ func _process(delta: float) -> void:
 		if _current_reconstruction_failure_key() != _reconstruction_failure_key:
 			_sync_reconstruction_controls()
 		_refresh_graphics_info()
-		# The controller can finish binding, fail or yield while this screen is open.
-		# Recheck admission only when the flight result or its recovery instruction changes.
+		# Another session may claim or release its marker without changing our flight history.
 		if _ray_tracing_info != null and _ray_tracing_info.is_visible_in_tree() \
-				and _ray_tracing_outcome != RayTracingSession.menu_result():
+				and (_ray_tracing_outcome != RayTracingSession.menu_result() \
+				or (_ray_tracing_watch_latch and _ray_tracing_blocked != RayTracingSession.preview_latch_open())):
 			_refresh_ray_tracing_info()
 	if _trial_deadline_msec <= 0:
 		return
@@ -515,9 +517,10 @@ func _build() -> void:
 	_vehicle_dirt_picker = _camera_picker("VehicleDirt", "vehicle_dirt", DisplayPreferences.VEHICLE_DIRT_LEVELS)
 	_add_row(_shadow_group, "Vehicle dirt and tracks", _vehicle_dirt_picker)
 	_set_localized_tooltip(_vehicle_dirt_picker, "Adjust dirt, tire tracks and splashes on RC cars. This does not affect handling.")
-	_interactive_grass_toggle = _camera_toggle("InteractiveGrass", "interactive_grass",
+	_interactive_grass_picker = _camera_picker("InteractiveGrass", "interactive_grass", DisplayPreferences.GRASS_LEVELS)
+	_set_localized_tooltip(_interactive_grass_picker,
 		"Experimental for high-end PCs. Wheels and rotor wash bend the grass near the ground at Club. Requires Ultra ground, Forward+ and a supported vehicle.")
-	_add_row(_shadow_group, "3D runway grass (experimental)", _interactive_grass_toggle)
+	_add_row(_shadow_group, "3D runway grass (experimental)", _interactive_grass_picker)
 	_mountain_rainbow_toggle = _camera_toggle("MountainRainbow", "mountain_rainbow",
 		"Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky.")
 	_add_row(_shadow_group, "Mountain rainbow", _mountain_rainbow_toggle)
@@ -1071,6 +1074,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 		"balloon_model": return {off = tr("Off"), auto = tr("Automatic"), classic = tr("Lightweight"), detailed = tr("Detailed 3D")}.get(value, str(value))
 		"morning_mist", "night_vision": return {off = tr("Off"), light = tr("Faint"), full = tr("Normal")}.get(value, str(value))
 		"birds": return {off = tr("Off"), few = tr("Few"), normal = tr("Normal"), many = tr("Many")}.get(value, str(value))
+		"interactive_grass": return {off = tr("Disabled"), low = tr("Low"), medium = tr("Medium"), high = tr("High")}.get(value, str(value))
 		"vehicle_dirt": return tr(str(value).capitalize())
 		"tree_detail", "ground_detail": return {off = tr("Off"), simple = tr("Simple"), full = tr("Full"), ultra = tr("Ultra")}.get(value, str(value))
 		"runway_meadow": return {off = tr("Off"), on = tr("On")}.get(value, str(value))
@@ -1460,8 +1464,15 @@ func _refresh_ray_tracing_info() -> void:
 		lines.append(tr("Changes apply at the next flight."))
 		if expected == "full":
 			lines.append(tr("Full can also take effect on supported workbenches when you return to the main menu."))
-	var outcome := RayTracingSession.menu_result(resolved)
+	var outcome := RayTracingSession.menu_result()
 	_ray_tracing_outcome = outcome
+	# Reuse admission's owner-aware observation. Off has no admission check and
+	# only needs to watch the marker if the previous flight asked for recovery.
+	var recovery: bool = outcome.get("reason") == "crash_latch_open"
+	_ray_tracing_watch_latch = request.ray_tracing != "off" or recovery
+	_ray_tracing_blocked = "crash_latch_open" in resolved.reasons
+	if request.ray_tracing == "off" and recovery:
+		_ray_tracing_blocked = RayTracingSession.preview_latch_open()
 	if not outcome.is_empty():
 		var actual := tr("Unconfirmed") if outcome.reason == "unconfirmed" else _choice_caption("ray_tracing", outcome.mode)
 		if not outcome.quality.is_empty():
@@ -1469,7 +1480,7 @@ func _refresh_ray_tracing_info() -> void:
 				_choice_caption("ray_tracing_quality", outcome.quality))
 		var caption := tr("Ray tracing this flight: %s") if outcome.get("current", false) else tr("Ray tracing last flight: %s")
 		lines.append(caption % actual)
-		if outcome.reason not in ["", "unconfirmed", receipt.reason]:
+		if outcome.reason not in ["", "unconfirmed", receipt.reason] and (not recovery or _ray_tracing_blocked):
 			lines.append(tr(RayTracingSettings.reason_text(outcome.reason)))
 	_ray_tracing_info.text = "\n".join(lines)
 
@@ -1885,7 +1896,7 @@ func _sync_controls() -> void:
 	for key: String in _lens_pickers:
 		_select_metadata(_lens_pickers[key], _draft.get(key, DisplayPreferences.DEFAULTS[key]))
 	_mountain_rainbow_toggle.set_pressed_no_signal(_draft.get("mountain_rainbow", DisplayPreferences.DEFAULTS.mountain_rainbow))
-	_interactive_grass_toggle.set_pressed_no_signal(_draft.get("interactive_grass", DisplayPreferences.DEFAULTS.interactive_grass))
+	_select_metadata(_interactive_grass_picker, _draft.get("interactive_grass", DisplayPreferences.DEFAULTS.interactive_grass))
 	_parked_enabled_toggle.set_pressed_no_signal(_draft.get("parked_enabled", DisplayPreferences.DEFAULTS.parked_enabled))
 	_select_metadata(_parked_detail_picker, _draft.get("parked_detail", DisplayPreferences.DEFAULTS.parked_detail))
 	_select_metadata(_balloon_model_picker, _draft.get("balloon_model", DisplayPreferences.DEFAULTS.balloon_model))
@@ -2296,7 +2307,7 @@ func _refresh_translated_text() -> void:
 	_refresh_update_status_text()
 	_refresh_telemetry_status_text()
 	for entry: Array in [[_resolution_picker, "window_resolution"], [_fps_picker, "max_fps"], [_vsync_picker, "vsync_mode"], [_msaa_picker, "msaa_3d"], [_render_scale_picker, "render_scale"], [_reconstruction_picker, "reconstruction"], [_reflex_picker, "nvidia_reflex"], [_scene_lights_picker, "scene_lights"], [_scene_detail_picker, "scene_detail"], [_aircraft_detail_picker, "aircraft_detail"], [_flag_animation_picker, "flag_animation"], [_birds_picker, "birds"], [_balloon_model_picker, "balloon_model"], [_parked_detail_picker, "parked_detail"], [_runway_meadow_picker, "runway_meadow"], [_tree_detail_picker, "tree_detail"], [_ground_detail_picker, "ground_detail"], [_rc_track_picker, "rc_track"],
-			[_vehicle_dirt_picker, "vehicle_dirt"], [_daylight_picker, "daylight"], [_morning_mist_picker, "morning_mist"], [_night_vision_picker, "night_vision"], [_skin_quality_picker, "skin_quality"], [_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
+			[_interactive_grass_picker, "interactive_grass"], [_vehicle_dirt_picker, "vehicle_dirt"], [_daylight_picker, "daylight"], [_morning_mist_picker, "morning_mist"], [_night_vision_picker, "night_vision"], [_skin_quality_picker, "skin_quality"], [_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
 			[_shadow_cue_picker, "shadow_aircraft_cue"], [_shadow_distance_picker, "shadow_distance"], [_shadow_softness_picker, "shadow_softness"], [_shadow_cloud_picker, "shadow_cloud"],
 			[_ray_tracing_picker, "ray_tracing"], [_ray_tracing_quality_picker, "ray_tracing_quality"],
 			[_lighting_quality_picker, "aircraft_lighting_quality"], [_home_camera_picker, "home_camera_motion"],

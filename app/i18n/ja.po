@@ -1136,6 +1136,9 @@ msgstr "送信機"
 msgid "Radio appearance"
 msgstr "送信機の外観"
 
+msgid "Touch"
+msgstr "タッチ"
+
 msgid "Stick mode"
 msgstr "スティックモード"
 

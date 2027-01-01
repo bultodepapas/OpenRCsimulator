@@ -36,24 +36,7 @@ static func prepare(owner_node: Node3D, effects: Node3D, shadow_source: MeshInst
 	lamp.visible = false
 	viewport.add_child(lamp)
 	lamp.position = Vector3(0, 3, 0)
-	var index := 0
-	for emitter: CPUParticles3D in effects.emitters:
-		# Same mesh/material and particle vertex format, with one visible sample.
-		# Private emission state prevents warmup from consuming the live pool's seeds.
-		var sample := emitter.duplicate(0) as CPUParticles3D
-		sample.amount = 1
-		sample.explosiveness = 1.0
-		sample.color_ramp = null
-		sample.color = Color.WHITE
-		sample.scale_amount_min = 1.0
-		sample.scale_amount_max = 1.0
-		sample.scale_amount_curve = null
-		sample.visible = true
-		viewport.add_child(sample)
-		sample.position = Vector3(index % 4 * 2 - 3, 0, index / 4 * 2 - 2)
-		sample.restart()
-		index += 1
-	# The chips are drawn in the real field instead: render/flight_draw_warmup.gd.
+	# Particles and chips are drawn in the real field instead: field_samples, render/flight_draw_warmup.gd.
 	_sample_mesh(viewport, effects.marks[0], Vector3(-2, 0, 3))
 	if not effects.mark_decals.is_empty():
 		var decal := effects.mark_decals[0].duplicate(0) as Decal
@@ -81,7 +64,36 @@ static func prepare(owner_node: Node3D, effects: Node3D, shadow_source: MeshInst
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	RenderingServer.force_draw(false)
 	viewport.free()
-	return {drawn = true, usec = Time.get_ticks_usec() - began, particle_samples = index, draws = 2}
+	return {drawn = true, usec = Time.get_ticks_usec() - began, draws = 2}
+
+## One visible copy of every particle and chip, for the loading draws in the real field. Their shader variant follows the
+## lights around them: the moon and the field lamps of a night never reach an isolated scene. A particle emitter draws
+## its mesh as a batch with colours and custom data, so a batch of one needs no simulation while the flight is held.
+static func field_samples(effects: Node3D) -> Node3D:
+	var samples := Node3D.new()
+	for emitter: CPUParticles3D in effects.emitters:
+		samples.add_child(_sample_batch(emitter.mesh, emitter.material_override, emitter.cast_shadow, true))
+	if effects.fragments != null:
+		samples.add_child(_sample_batch(effects.fragments.multimesh.mesh, null, effects.fragments.cast_shadow, false))
+	for index in samples.get_child_count():
+		samples.get_child(index).position = Vector3(index % 4 * 0.2 - 0.3, index / 4 * 0.2, 0.0)
+	return samples
+
+
+static func _sample_batch(mesh: Mesh, material: Material, shadow: GeometryInstance3D.ShadowCastingSetting, custom_data: bool) -> MultiMeshInstance3D:
+	var sample := MultiMeshInstance3D.new()
+	sample.multimesh = MultiMesh.new()
+	sample.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	sample.multimesh.use_colors = true
+	sample.multimesh.use_custom_data = custom_data
+	sample.multimesh.mesh = mesh
+	sample.multimesh.instance_count = 1
+	sample.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.2), Vector3.ZERO))
+	sample.multimesh.set_instance_color(0, Color.WHITE)
+	sample.material_override = material
+	sample.cast_shadow = shadow
+	return sample
+
 
 static func _sample_mesh(viewport: SubViewport, source: MeshInstance3D, at: Vector3) -> void:
 	var sample := MeshInstance3D.new()

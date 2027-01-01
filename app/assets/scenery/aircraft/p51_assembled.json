@@ -118,8 +118,8 @@
 	"source_identity": {
 		"manifest": {
 			"path": "res://data/aircraft_models/p51d-mustang-120.json",
-			"sha256": "e45b2d92ccedbbdd8ca50c71741ff03f1ee37e89d8d5e10179bc0c24cf8b830e",
-			"pinned_sha256": "e45b2d92ccedbbdd8ca50c71741ff03f1ee37e89d8d5e10179bc0c24cf8b830e",
+			"sha256": "f9ce3e3e5c35063fdf00aa2dd142cd09e3792cce5a661009acd21093af6ffc1d",
+			"pinned_sha256": "f9ce3e3e5c35063fdf00aa2dd142cd09e3792cce5a661009acd21093af6ffc1d",
 			"matches_pin": true
 		},
 		"builder": {

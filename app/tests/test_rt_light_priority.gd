@@ -118,6 +118,7 @@ func run() -> void:
 	_test_scaling()
 	_test_sixteen()
 	_test_view()
+	_test_moving_observer()
 	_test_field_fallback()
 	_test_fixture_families()
 	print("RT light priority: %d passed, %d failed" % [checks - failures, failures])
@@ -429,6 +430,36 @@ func _test_view() -> void:
 		and _ids(Lights.select_ranked([_lamp("mid", Lights.Kind.FIELD, Vector3(0, 3, 100), 5.0, 20.0)], runway_aircraft, eye, [], 16, false, distant).list) == ["mid"])
 	check("N2 view: an aircraft light takes no view score",
 		float(Lights.select_ranked([_lamp("nav", Lights.Kind.NAV, Vector3(0, 2, 15), 1.0, 3.0)], Vector3(0, 2, 15), eye, [], 16, false, pavilion).list[0].view_score) == 0.0)
+
+
+func _test_moving_observer() -> void:
+	# The camera moved since the controller last refreshed the view. Only the
+	# pool's apparent size still uses that old origin.
+	var view := _view(Vector3.ZERO, Vector3.FORWARD)
+	var eye := Vector3(0, 0, -8)
+	var lamp := _lamp("spot@1", Lights.Kind.FIELD, Vector3(0, 0, -10), 2.0, 5.0, Vector3.BACK * 3.0, 20.0)
+	lamp.color = Color.RED
+	lamp.fixture_id = "spot"
+	lamp.binding_revision = 1
+	var first := Lights.select_ranked([lamp], Vector3.ZERO, eye, [], 1, true, view)
+	var spot: Dictionary = first.list[0]
+	check("moving observer uses current near distance and cached view distance",
+		is_equal_approx(spot.near_score, 2.0 * 0.2126 * 0.6 * 0.6 / 4.0)
+		and is_equal_approx(spot.view_score, 2.0 * 0.2126 * 4.0 * 0.5 * 0.5)
+		and spot.distance == 10.0)
+
+	# Rebind the same sample and follow the aircraft with the camera.
+	lamp.id = "spot@2"
+	lamp.binding_revision = 2
+	lamp.direction = Vector3.FORWARD
+	lamp.color = Color.BLUE
+	var second := Lights.select_ranked([lamp], eye, eye, first.ids, 1, true, view)
+	var rebound: Dictionary = second.list[0]
+	check("a rebound spot samples its new beam and color without inheriting the old rank",
+		second.ids == ["spot@2"] and rebound.fixture_id == "spot" and rebound.binding_revision == 2
+		and rebound.rank == rebound.score and rebound.distance == 2.0
+		and is_equal_approx(rebound.near_score, 2.0 * 0.0722 * 0.6 * 0.6 * Lights.CONE_FLOOR / 4.0)
+		and spot.binding_revision == 1 and spot.id == "spot@1")
 
 
 func _test_field_fallback() -> void:

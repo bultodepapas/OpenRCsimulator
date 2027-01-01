@@ -59,6 +59,21 @@ class RenderingEvidenceTests(unittest.TestCase):
             phase["dynamic_resolution"] = [dict(first, status=incomplete)]
             info = check(False)
             self.assertEqual(info["status"], "observed_unverified")
+            # The vehicle tour keeps such a flight and limits its timing. Any other controller fault still fails it.
+            def tour(name, state):
+                for file in ("manifest.requested.json", "manifest.resolved.json"):
+                    write_json(path / file, dict(json.loads((path / file).read_text()), id=name))
+                phase["dynamic_resolution"] = [dict(first, status=state)]
+                write_json(path / "runtime.json", runtime)
+                return report(path, write=False)
+            named = manifest["id"]
+            toured = tour("workout-jensen-das-ugly-stik-60", incomplete)
+            self.assertFalse([issue for issue in toured["issues"] if "dynamic resolution" in issue], toured["issues"])
+            self.assertIn("dynamic resolution not measured", " ".join(toured["performance_issues"]))
+            self.assertEqual(toured["performance"], "not_qualified")
+            fault = tour("workout-jensen-das-ugly-stik-60", dict(status, session_id=8))
+            self.assertIn("dynamic resolution not verified", " ".join(fault["issues"]))
+            tour(named, incomplete)
             self.assertNotIn("final_pct", info)
             pacing = dict(cadence=info)
             self.assertIn("3 accepted, 16 discarded", frame_pacing.section(pacing))

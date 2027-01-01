@@ -1261,6 +1261,9 @@ msgstr "Radiocommande"
 msgid "Radio appearance"
 msgstr "Apparence de la radiocommande"
 
+msgid "Touch"
+msgstr "Tactile"
+
 msgid "Stick mode"
 msgstr "Mode des manches"
 

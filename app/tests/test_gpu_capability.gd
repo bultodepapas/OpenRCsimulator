@@ -5,6 +5,7 @@ const GpuCapability := preload("res://render/gpu_capability.gd")
 const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
+const ANDROID_SWIFTSHADER := "Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))"
 
 var _checks := 0
 var _failures := 0
@@ -109,6 +110,7 @@ func _test_lookup() -> void:
 		"AMD Custom GPU 0405": "steam_deck",
 		"Mesa DRI Intel(R) HD Graphics 5500 (Broadwell GT2)": "hd_5500_igpu",
 		"llvmpipe (LLVM 15.0.7, 256 bits)": "software", "Microsoft Basic Render Driver": "software",
+		ANDROID_SWIFTSHADER: "software",
 	}
 	for raw: String in cases:
 		var found := GpuCapability.lookup(raw)
@@ -288,13 +290,13 @@ func _test_runway_grass() -> void:
 		DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run(adapter, "Windows")
 		var config := DisplayPreferences.recommended_defaults()
 		_check(adapter + " recommends the complete grass bundle before renderer selection",
-			config.ground_detail == "ultra" and config.interactive_grass)
+			config.ground_detail == "ultra" and config.interactive_grass == "high")
 	for model: String in ["6800", "6800 XT", "6900 XT", "6950 XT", "7800 XT", "7900 GRE", "7900 XT", "7900 XTX",
 			"9070 GRE", "9070", "9070 XT"]:
 		var adapter := "AMD Radeon RX " + model + " (RADV)"
 		var result := AutoGraphicsPolicy.decide({adapter = adapter, os = "Linux", forward_plus = true,
 			cpu_threads = 6, output_pixels = 3840 * 2160})
-		_check(adapter + " recommends grass independently of Extreme", result.first_run.get("interactive_grass") == true
+		_check(adapter + " recommends grass independently of Extreme", result.first_run.get("interactive_grass") == "high"
 			and result.first_run.get("ground_detail") == "ultra" and result.scene_detail != "extreme")
 	for adapter: String in ["NVIDIA GeForce RTX 3060 Ti", "RTX 4070 SUPER", "RTX 5070 Ti", "RTX 5090 Laptop GPU",
 			"RTX 3080 Ti Laptop GPU", "AMD Radeon RX 6800M", "AMD Radeon RX 7700 XT", "AMD Radeon Graphics (navi31)",
@@ -302,7 +304,7 @@ func _test_runway_grass() -> void:
 		DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run(adapter, "Linux", 1.0, 60.0,
 			{forward_plus = true, cpu_threads = 16})
 		var config := DisplayPreferences.recommended_defaults()
-		_check(adapter + " keeps grass optional", not config.interactive_grass and config.ground_detail != "ultra")
+		_check(adapter + " keeps grass optional", config.interactive_grass == "off" and config.ground_detail != "ultra")
 	_check("the desktop policy excludes other platforms",
 		not AutoGraphicsPolicy.first_run("RTX 4090", "macOS").has("interactive_grass")
 		and not AutoGraphicsPolicy.first_run("RTX 4090", "Windows", 1.0, 60.0, {arm64 = true}).has("interactive_grass"))
@@ -312,10 +314,10 @@ func _test_runway_grass() -> void:
 	hardware.forward_plus = true
 	var high := AutoGraphicsPolicy.decide(hardware)
 	_check("a renderer restart preserves the requested bundle",
-		standard.first_run.get("interactive_grass") == true and standard.first_run.get("ground_detail") == "ultra"
-		and high.first_run.get("interactive_grass") == true and high.first_run.get("ground_detail") == "ultra")
+		standard.first_run.get("interactive_grass") == "high" and standard.first_run.get("ground_detail") == "ultra"
+		and high.first_run.get("interactive_grass") == "high" and high.first_run.get("ground_detail") == "ultra")
 	DisplayPreferences.first_run_defaults = {"interactive_grass": "true"}
-	_check("the recommendation requires a real boolean", not DisplayPreferences.recommended_defaults().interactive_grass)
+	_check("reject invalid recommended level", DisplayPreferences.recommended_defaults().interactive_grass == "off")
 	DisplayPreferences.first_run_defaults = previous
 
 
@@ -328,6 +330,7 @@ func _test_first_run() -> void:
 	var cases := {"NVIDIA GeForce RTX 3090": {}, "NVIDIA GeForce GTX 1650": {"msaa_3d": Viewport.MSAA_2X, "shadow_quality": "medium"},
 		"Example Accelerator 9000": basic, "NVIDIA GeForce RTX 6060": basic, "NVIDIA RTX A2000": basic,
 		"Intel(R) UHD Graphics 630": basic_scaled, "llvmpipe (LLVM 15.0.7, 256 bits)": basic_scaled,
+		ANDROID_SWIFTSHADER: basic_scaled, "Android Emulator OpenGL ES Translator (Example GPU)": basic,
 		"Apple M1 (Apple7)": {"msaa_3d": Viewport.MSAA_2X}, "Apple M1 Pro (Apple7)": {}, "Apple M2 (Apple8)": {}, "Qualcomm(R) Adreno(TM) X1-85 GPU": basic_scaled,
 		"AMD Radeon Graphics (radeonsi, gfx9999, LLVM 21.0.0)": basic,
 		"AMD Radeon(TM) 890M Graphics": {"msaa_3d": Viewport.MSAA_2X, "shadow_quality": "low"}}

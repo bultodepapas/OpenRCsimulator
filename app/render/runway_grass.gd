@@ -2,6 +2,7 @@
 ## snap to the same world lattice so only transforms and a few uniforms ever move.
 extends Node3D
 
+const Detail := preload("res://render/field_detail_preferences.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const Layers := preload("res://scenery/ambient/layers.gd")
@@ -151,6 +152,8 @@ static func _attach(grass: Node3D, field: Node3D, camera: Camera3D, track: Dicti
 	grass._camera = camera
 	grass._ground = ground
 	grass._build(pitch)
+	grass.add_to_group(Detail.GRASS_LAYERS)
+	grass.set_grass_level(Detail.grass_level)
 	var launch: Rect2 = grass._launch
 	if launch.has_area():
 		grass._material.set_shader_parameter(&"launch_bounds", Vector4(launch.position.x, launch.position.y, launch.end.x, launch.end.y))
@@ -213,7 +216,8 @@ static func _grid(mesh: ArrayMesh, side: int, pitch: float, prefix: MultiMesh = 
 	data.resize(12 * side * side)
 	var i := 0
 	# Four mirrored, equal-size lattices. The first is a complete sparse LOD.
-	for rank in 4:
+	# Opposite parities first give Medium a checkerboard instead of stripes.
+	for rank: int in [0, 3, 1, 2]:
 		for z in range(rank >> 1, side, 2):
 			for x in range(rank & 1, side, 2):
 				var p := Vector2(x + 0.5, z + 0.5) - Vector2.ONE * (side * 0.5)
@@ -276,6 +280,16 @@ func _build(aircraft_pitch: float) -> void:
 		patch.set_instance_shader_parameter(&"wheel_detail", i >= 2)
 		_patches.append(patch)
 		_windows.append(Vector4.ZERO)
+
+
+## Both grids keep the same roots and material across live quality changes.
+## The distant prefix already contains just the first quarter.
+func set_grass_level(level: String) -> void:
+	var divisor := 4 if level == "low" else (2 if level == "medium" else 1)
+	_broad.visible_instance_count = _broad.instance_count / divisor
+	if _patches.size() > 2:
+		var close := _patches[2].multimesh
+		close.visible_instance_count = close.instance_count / divisor
 
 
 func _exit_tree() -> void:
@@ -529,12 +543,19 @@ func _place(index: int, focus: Vector2, eye: Vector3, focal: float, planes: Arra
 	# A two-row snap keeps all four density ranks anchored to the same world points.
 	var stride := 2.0 * pitch
 	var at := Vector3(snappedf(focus.x, stride), 0, snappedf(focus.y, stride))
-	var distance := maxf(0.01, eye.distance_to(at) - extent * 1.42)
-	var limit := 0.003 / (0.42 if close else 0.2)
+	# The shader computes pixels/metre at the lattice centre, before jitter.
+	# Bound all centres by the outer half-cell on each axis. Unlike a sphere,
+	# this keeps the full vertical separation for a camera above the grid.
+	var outer := extent - 0.5 * pitch
+	var dx := maxf(0.0, absf(eye.x - at.x) - outer)
+	var dz := maxf(0.0, absf(eye.z - at.z) - outer)
+	var nearest_sq := dx * dx + dz * dz + eye.y * eye.y
+	# Round the cutoff outwards to cover differences in GPU view transforms.
+	var limit := focal * 0.003 / (0.42 if close else 0.2) + 0.001
 	# border() fades out before the extent. No root can survive inside a
 	# fully covered window. Leave partial overlaps to the per-tuft mask.
 	var apron := _launch.has_area() and _launch.grow(extent).has_point(focus)
-	if distance > focal * limit or (not apron and not BLADE_AREA.grow(extent).has_point(focus)) \
+	if nearest_sq > limit * limit or (not apron and not BLADE_AREA.grow(extent).has_point(focus)) \
 			or (apron and _pad.encloses(Rect2(focus, Vector2.ZERO).grow(extent))) \
 			or (_access.size.x > 0.0 and _access.encloses(Rect2(focus, Vector2.ZERO).grow(extent))) \
 			or not ShadowCore.intersects_frustum(planes, Transform3D(patch.basis, at) * patch.multimesh.custom_aabb):
@@ -542,7 +563,8 @@ func _place(index: int, focus: Vector2, eye: Vector3, focal: float, planes: Arra
 		return false
 	if not close:
 		# One near window must not force the other to submit all four ranks.
-		var grid := _broad if distance < focal / DENSE_PIXELS_PER_M else _sparse
+		var dense := focal / DENSE_PIXELS_PER_M + 0.001
+		var grid := _broad if nearest_sq < dense * dense else _sparse
 		if patch.multimesh != grid:
 			patch.multimesh = grid
 	if patch.position != at:

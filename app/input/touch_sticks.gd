@@ -77,12 +77,14 @@ func cut() -> void:
 		right.y = 1.0
 
 
-func reset() -> void:
+func reset(launch_throttle := 0.0) -> void:
 	_left_id = -1
 	_right_id = -1
-	left = Vector2.ZERO
-	right = Vector2.ZERO
-	cut()
+	_tracking_throttle = false
+	_cut_until_lift = false
+	var handle := Vector2(0.0, 1.0 - 2.0 * clampf(launch_throttle, 0.0, 1.0))
+	left = handle if throttle_left else Vector2.ZERO
+	right = Vector2.ZERO if throttle_left else handle
 
 
 func read_raw() -> Dictionary:

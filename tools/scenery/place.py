@@ -15,6 +15,11 @@ import re
 import sys
 from pathlib import Path
 
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import valley_plan as vp
+
 ROOT = Path(__file__).resolve().parents[2]
 FIELD = ROOT / "app/data/fields/default.json"
 LAKE = ROOT / "app/data/fields/lake.json"
@@ -519,78 +524,80 @@ def build():
     inst("sheep", "countryside", ["sheep"], animals[5:], "estimated", "A few sheep (SC-14)")
     inst("bale-stacks", "countryside", ["bale_stack"], [(-34.0, 318.0, 90), (-31.0, 321.5, 0)], "estimated", "Big square bales by the paddock gate")
     inst("tractor", "countryside", ["tractor"], [(-27.0, 326.0, 250)], "estimated", "A tractor by the bale stacks")
-    # farmstead through the NNE gap (az 30 deg), beyond the treeline ring
-    fn, fe = polar(690.0, 30.0)
-    farm = [(fn, fe, 205.0, "barn"), (fn + 14.0, fe + 6.0, 0.0, "silo"), (fn - 6.0, fe - 24.0, 200.0, "farmhouse"), (fn - 12.0, fe + 4.0, 120.0, "tractor")]
+    # --- NNE farmstead (north of the North Valley River, courtyard L-layout) ---
+    nne = vp.NNE_FARM
+    farm = [(*nne["barn"], "barn"), (*nne["silo"], "silo"),
+            (*nne["farmhouse"], "farmhouse"), (*nne["tractor"], "tractor")]
     for n, e, hd, prefab in farm:
         inst("farm-" + prefab, "horizon" if math.hypot(n, e) >= 1000 else "countryside", [prefab], [(n, e, hd)], "estimated",
-             "Farmstead seen through the treeline's NNE gap (az 30 deg)")
-    # Small southern hamlet facing the countryside rural road; driveways share its layout.
-    hamlet = [
-        (-650.0, -900.0, 180.0), (-710.0, -835.0, 0.0),
-        (-650.0, -770.0, 180.0), (-710.0, -705.0, 0.0),
-        (-650.0, -640.0, 180.0), (-710.0, -575.0, 0.0),
-        (-650.0, -510.0, 180.0), (-710.0, -455.0, 0.0),
-    ]
+             "NNE farmstead north of the river, linked by the farm spine road (valley_plan.py)")
+    # Southern hamlet: two organic rural clusters + one cottage following the smoothed village road.
+    hamlet = [(n, e, hd) for n, e, hd, _ in vp.HAMLET_HOUSES]
     inst("countryside-hamlet", "countryside", ["village_house"], hamlet, "estimated",
-         "Eight village houses along the rural road south of the club; estimated layout, driveways supplied by the road layout")
-    # A second compact yard sits on the eastern rural-road branch; the older NNE farm above stays in place.
-    inst("countryside-farm-barn", "countryside", ["barn"], [(780.0, 650.0, 205.0)], "estimated",
-         "Secondary small farmyard at the eastern rural-road branch; estimated placement")
-    inst("countryside-farmhouse", "countryside", ["farmhouse"], [(750.0, 625.0, 20.0)], "estimated",
-         "Farmhouse beside the eastern barn; estimated placement")
-    inst("countryside-farm-silo", "countryside", ["silo"], [(795.0, 660.0, 0.0)], "estimated",
-         "Silo beside the eastern barn; estimated placement")
-    inst("countryside-farm-tractor", "countryside", ["tractor"], [(805.0, 630.0, 250.0)], "estimated",
-         "Parked tractor by the eastern farmyard; static scenery placement")
-    inst("countryside-farm-bales", "countryside", ["round_bale"],
-         [(793.5, 642.0, 0.0), (794.75, 644.25, 0.0), (796.0, 646.5, 0.0)], "estimated",
+         "Eight village houses in two organic clusters along the smoothed village road; driveways follow valley_plan.py")
+    # Secondary eastern farmyard on the north bank, sharing a working boundary with its cow paddock.
+    east = vp.EAST_FARM
+    inst("countryside-farm-barn", "countryside", ["barn"], [east["barn"]], "estimated",
+         "Eastern farmyard barn north of the river; valley_plan.py layout")
+    inst("countryside-farmhouse", "countryside", ["farmhouse"], [east["farmhouse"]], "estimated",
+         "Farmhouse beside the eastern barn; valley_plan.py layout")
+    inst("countryside-farm-silo", "countryside", ["silo"], [east["silo"]], "estimated",
+         "Silo beside the eastern barn; valley_plan.py layout")
+    inst("countryside-farm-tractor", "countryside", ["tractor"], [east["tractor"]], "estimated",
+         "Parked tractor inside the eastern farmyard; static scenery placement")
+    inst("countryside-farm-bales", "countryside", ["round_bale"], list(east["bales"]), "estimated",
          "Three small round bales beside the eastern barn")
-    # Three-sided farmyard boundaries leave the east-side driveways open; short fence ends mark each gate gap.
-    original_fence_source = "Estimated wire fence around the existing farmyard; east-side driveway gate kept open"
+    # Three-sided farmyard boundaries leave the east-side driveway gates open.
+    ny0, ny1 = nne["yard_bounds_ne"][0], nne["yard_bounds_ne"][2]
+    ne0, ne1 = nne["yard_bounds_ne"][1], nne["yard_bounds_ne"][3]
+    ng0, ng1 = nne["gate_north_span"]
+    original_fence_source = "Estimated wire fence around the NNE farmyard; east-side driveway gate kept open"
     fence("countryside-existing-farm-fence-west-north", "wire",
-          [[578.0, 300.0], [625.0, 300.0], [625.0, 374.0]], original_fence_source)
+          [[ny0, ne0], [ny1, ne0], [ny1, ne1]], original_fence_source)
     fence("countryside-existing-farm-fence-south", "wire",
-          [[578.0, 300.0], [578.0, 374.0]], original_fence_source)
+          [[ny0, ne0], [ny0, ne1]], original_fence_source)
     fence("countryside-existing-farm-fence-gate-south", "wire",
-          [[578.0, 374.0], [603.0, 374.0]], original_fence_source)
+          [[ny0, ne1], [ng0, ne1]], original_fence_source)
     fence("countryside-existing-farm-fence-gate-north", "wire",
-          [[616.0, 374.0], [625.0, 374.0]], original_fence_source)
+          [[ng1, ne1], [ny1, ne1]], original_fence_source)
+    ey0, ey1 = east["yard_bounds_ne"][0], east["yard_bounds_ne"][2]
+    ee0, ee1 = east["yard_bounds_ne"][1], east["yard_bounds_ne"][3]
+    eg0, eg1 = east["gate_north_span"]
     east_fence_source = "Estimated rail fence around the eastern farmyard; east-side driveway gate kept open"
     fence("countryside-east-farm-fence-west-north", "rail",
-          [[732.0, 600.0], [818.0, 600.0], [818.0, 685.0]], east_fence_source)
+          [[ey0, ee0], [ey1, ee0], [ey1, ee1]], east_fence_source)
     fence("countryside-east-farm-fence-south", "rail",
-          [[732.0, 600.0], [732.0, 685.0]], east_fence_source)
+          [[ey0, ee0], [ey0, ee1]], east_fence_source)
     fence("countryside-east-farm-fence-gate-north", "rail",
-          [[744.0, 685.0], [818.0, 685.0]], east_fence_source)
-    # Compact 3 × 4 low berry rows use the existing downloaded shrub, spaced for their crop height.
-    orchard = [(n, e, h01(n, e) * 360.0)
-               for n in (650.0, 654.0, 658.0) for e in (450.0, 453.0, 456.0, 459.0)]
+          [[eg1, ee1], [ey1, ee1]], east_fence_source)
+    # Compact 3 x 4 berry/kitchen garden directly beside the NNE farmhouse.
+    on0, oe0 = nne["orchard_origin_ne"]
+    orchard = [(on0 + i * 8.0, oe0 + j * 6.0, h01(on0 + i * 8.0, oe0 + j * 6.0) * 360.0)
+               for i in range(3) for j in range(4)]
     for n, e, _heading in orchard:
         assert clear_of_trees(trees, n, e, SAPLING_FOOTPRINT_RADIUS_M + TREE_CLEARANCE_M), (n, e)
     inst("countryside-orchard", "countryside", ["bush"], orchard, "estimated",
-         "Twelve existing downloaded forest leafy shrubs arranged in compact low berry rows (~0.7–0.85 m); estimated placement")
-    # Four decorative cows occupy a separate 40 × 40 m wire paddock east of the farms.
-    cow_paddock = [[850.0, 600.0], [890.0, 600.0], [890.0, 640.0], [850.0, 640.0], [850.0, 600.0]]
-    for n, e in ((860.0, 610.0), (860.0, 630.0), (880.0, 610.0), (880.0, 630.0)):
+         "Twelve existing downloaded forest leafy shrubs arranged as a kitchen berry garden beside the NNE farmhouse")
+    # Four decorative cows occupy a paddock directly adjoining the eastern farmyard's west side.
+    pn0, pe0, pn1, pe1 = east["paddock_bounds_ne"]
+    cow_paddock = [[pn0, pe0], [pn1, pe0], [pn1, pe1], [pn0, pe1], [pn0, pe0]]
+    for n, e, _hd in east["cows"]:
         assert clear_of_trees(trees, n, e, 5.0), (n, e)
     fence("countryside-cows-paddock-fence", "wire", cow_paddock,
-          "Estimated wire fence enclosing a small eastern cow paddock")
-    inst("countryside-cows", "countryside", ["cow"],
-         [(860.0, 610.0, 30.0), (860.0, 630.0, 210.0), (880.0, 610.0, 155.0), (880.0, 630.0, 340.0)],
-         "estimated", "Four grazing cows in the small eastern wire paddock")
-    # LU-22 downloaded Maples broaden the woodland color beyond the club without adding pines.
-    # The stable IDs are chosen against the runtime shade_tree alias so each singleton is a Maple.
+          "Estimated wire fence enclosing the cattle paddock adjoining the eastern farmyard")
+    inst("countryside-cows", "countryside", ["cow"], list(east["cows"]),
+         "estimated", "Four grazing cows in the paddock adjoining the eastern farmyard")
+    # LU-22 downloaded Maples frame the NNE farm windbreak and southwest hamlet bend.
     farm_maples = [
-        ("maple-farm-south", 555.0, 295.0),
-        ("maple-farm-west", 580.0, 280.0),
+        ("maple-farm-south", 636.0, 294.0),
+        ("maple-farm-west", 696.0, 268.0),
     ]
     for base, n, e in farm_maples:
         inst(maple_group_id(base), "countryside", ["shade_tree"], [(n, e, h01(n, e) * 360)], "estimated",
-             "LU-22 downloaded Maple on the southwest farm edge; irregularly grouped with its neighbor")
+             "LU-22 downloaded Maple forming a windbreak corner behind the NNE farmstead")
     inst(maple_group_id("maple-forest-southwest"), "countryside", ["shade_tree"],
-         [(-480.0, -770.0, h01(-480.0, -770.0) * 360)], "estimated",
-         "LU-22 downloaded Maple in a southwest forest-edge gap, separated from the farm pair")
+         [(-748.0, -968.0, h01(-748.0, -968.0) * 360)], "estimated",
+         "LU-22 downloaded Maple framing the western hamlet bend")
     # --- horizon landmarks where the skyline is low ---
     def lowest(az0, az1):
         best = None
@@ -602,27 +609,28 @@ def build():
             a += 0.5
         return best
     v_az, v_sky = lowest(262.0, 300.0)
-    vn, ve = polar(2100.0, v_az)
-    village = [(vn, ve, 0.0, "church")]
-    for i in range(7):
-        a = v_az + (h01(i, 21) - 0.5) * 5.0
-        r = 2100.0 + (h01(i, 22) - 0.5) * 260.0
-        n, e = polar(r, a)
-        village.append((n, e, h01(i, 23) * 360, "village_house"))
-    inst("church", "horizon", ["church"], [village[0][:3]], "estimated", "Village church in the low-skyline west sector")
-    inst("village", "horizon", ["village_house"], [v[:3] for v in village[1:]], "estimated", "Village around the church")
+    vn, ve = (-130.0, -2100.0)
+    # Coherent village street meeting west-village-road around the church square.
+    village = [
+        (vn, ve, 225.0, "church"),
+        (vn - 34.0, ve + 38.0, 135.0, "village_house"),
+        (vn - 72.0, ve + 76.0, 135.0, "village_house"),
+        (vn + 24.0, ve + 36.0, 315.0, "village_house"),
+        (vn - 16.0, ve + 84.0, 315.0, "village_house"),
+        (vn - 52.0, ve + 122.0, 315.0, "village_house"),
+        (vn - 106.0, ve + 114.0, 135.0, "village_house"),
+        (vn + 44.0, ve - 22.0, 225.0, "village_house"),
+    ]
+    inst("church", "horizon", ["church"], [village[0][:3]], "estimated", "Village church at the head of the west village street")
+    inst("village", "horizon", ["village_house"], [v[:3] for v in village[1:]], "estimated", "Village houses aligned along the west village street")
     t_az, t_sky = lowest(70.0, 110.0)
     turbines = []
     for i in range(4):
         n, e = polar(3900.0 + i * 220.0, t_az - 6.0 + i * 4.0)
         turbines.append((n, e, 250.0))
     inst("turbines", "horizon", ["turbine"], turbines, "estimated", "Wind farm in the east corridor; rotors face the SW breeze (and the pilot)")
-    # LU-30-R1: closer east line in the low-skyline corridor, beyond the flight box and clear of tree rows.
-    pylon_points = [
-        (50.0, 650.0), (50.0, 770.0), (50.0, 890.0),
-        (50.0, 1010.0), (50.0, 1130.0), (50.0, 1250.0),
-        (50.0, 1370.0), (50.0, 1490.0), (50.0, 1610.0),
-    ]
+    # Transmission line across the eastern valley, spanning cleanly over highway and river.
+    pylon_points = list(vp.PYLON_POINTS)
     # Local -Z follows the conductors; local X crossarms span the corridor.
     # Endpoint/centered tangents keep neighboring source-mesh sockets aligned.
     pylons = [

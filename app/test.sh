@@ -585,7 +585,7 @@ for t in "${unit_tests[@]}"; do
     test_rcv_passivity.gd) test_timeout=300 ;; # RK-stage drive/reversal and 240/480 Hz checks took 52 s on a shared Windows host.
     test_session_reach_bounds.gd) test_timeout=180 ;; # NK-6e fleet reach sweeps (propeller, probe, takeoff pairs): 58.3 s on hosted Linux at 8d4169f8, over 60 s at c84c2f8b.
     # Full scene transitions and subprocess startup can exceed 60 s; benchmark tools own timing gates.
-    test_flight_loading.gd|test_flight_loading_cancel_wait.gd|test_ui_pause.gd|test_ui_screen_stack.gd|test_ui_time_of_day.gd|test_landing_variations.gd) test_timeout=180 ;;
+    test_android_preview.gd|test_flight_loading.gd|test_flight_loading_cancel_wait.gd|test_ui_pause.gd|test_ui_screen_stack.gd|test_ui_time_of_day.gd|test_landing_variations.gd) test_timeout=180 ;;
     test_input_report_cli.gd) test_timeout=300 ;; # F1: thirteen app starts, 172 s on hosted Linux for v0.8.1 and over 180 s at e52f4731.
     test_workshop_name_integrity.gd|test_rcv_scenery_collision.gd) test_timeout=120 ;; # 52 s and 47 s on hosted Linux for v0.8.1.
     test_latency_patch_cli.gd) test_timeout=420 ;; # F6a: thirteen app starts, 138 s on a usual hosted runner and 234 s at e52f4731.

@@ -37,6 +37,11 @@
   "python": {
     "minimum": "3.9"
   },
+  "android": {
+    "ndk_version": "29.0.14206865",
+    "min_sdk": 30,
+    "floating_point_flags": ["-fno-fast-math", "-ffp-contract=off"]
+  },
   "linux": {
     "compiler": "g++",
     "compiler_version": "13.3.0",

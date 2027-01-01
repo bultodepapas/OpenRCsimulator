@@ -64,7 +64,8 @@ float footprint(vec2 p, vec2 half_size, float softness) {
 
 void fragment() {
 	vec3 color = vertex_color_to_linear(COLOR.rgb);
-	bool metal = COLOR.a > 0.87 && COLOR.a < 0.94;
+	bool tool = COLOR.a > 0.82 && COLOR.a < 0.86;
+	bool metal = tool || (COLOR.a > 0.87 && COLOR.a < 0.94);
 	float roughness = metal ? 0.36 : 0.64;
 	float pores = 0.0;
 	if (COLOR.a < 0.7) {
@@ -138,8 +139,9 @@ void fragment() {
 		color *= 1.0 - 0.42 * shade;
 	}
 	ALBEDO = color;
-	// Only the tagged fasteners and tool steel, including the shelf's baked steel.
-	METALLIC = traced && metal ? 1.0 : 0.0;
-	ROUGHNESS = traced && metal ? 0.20 : roughness;
+	// Worn tool steel has a broader highlight and a diffuse component from
+	// its surface finish. A mirror here mostly sees the unlit field.
+	METALLIC = traced && metal ? (tool ? 0.68 : 1.0) : 0.0;
+	ROUGHNESS = traced && metal ? (tool ? 0.31 : 0.20) : roughness;
 	SPECULAR = metal ? 0.7 : 0.27;
 }

@@ -1247,6 +1247,9 @@ msgstr "Transmissor"
 msgid "Radio appearance"
 msgstr "Aparência do transmissor"
 
+msgid "Touch"
+msgstr "Toque"
+
 msgid "Stick mode"
 msgstr "Modo das alavancas"
 

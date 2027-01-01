@@ -52,7 +52,7 @@ const RETAINED_PAINT := {
 	"guaro3d-twin-porter": ["e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
 		"e5de9f48b8f5bc68aa449c2706350738355ce668caeedb455de8f212ccfdf02f"],
 	"p51d-mustang-120": ["6d16ecac9f9a259cff685875f4fdf9a286e81865e91d7448204bcd366154ea70",
-		"221aab1beb04ffa3cbb048f5d9cbe5c36b126083c5a99e19f2b13847808e1638"],
+		"94c17b576789fe466ac6ea1a9b464852606c9aea4ce9c5be7fa38a8953b0fdb7"],
 }
 const ROOT := "user://skins/"
 const ARCHIVE_LIMIT := 32 * 1024 * 1024

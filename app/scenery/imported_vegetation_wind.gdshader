@@ -3,6 +3,7 @@ render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_g
 
 #include "res://render/wheel_impressions.gdshaderinc"
 varying float wheel_mud;
+varying float blade_height;
 global uniform float sim_clock;
 #include "res://render/rotor/surface_wash.gdshaderinc"
 global uniform vec3 wind_vec;
@@ -32,6 +33,7 @@ uniform bool meadow_grass = false;
 void vertex() {
 	float raw_height = (VERTEX.y - plant_base_y) / max(plant_height, 0.001);
 	float normalized_height = clamp(raw_height, 0.0, 1.0);
+	blade_height = normalized_height;
 	vec3 local_wind = transpose(mat3(MODEL_MATRIX)) * vec3(wind_vec.x, 0.0, wind_vec.z);
 	float wind_speed = length(wind_vec.xz);
 	vec2 direction = local_wind.xz / max(length(local_wind.xz), 0.001);
@@ -94,6 +96,11 @@ void fragment() {
 		if (use_alpha_scissor) {
 			// One card spans many blades. Its upright face carries the texture, not the lawn slope.
 			NORMAL = normalize(VIEW_MATRIX[1].xyz);
+			// Keep straw tips, but seat the dense bases in the turf. Use plant
+			// height rather than atlas UVs so wind and wheel lean keep the tint.
+			vec3 shade = mix(vec3(0.43, 0.55, 0.62), vec3(0.85, 0.93, 1.0),
+					smoothstep(0.0, 0.9, blade_height));
+			ALBEDO *= OUTPUT_IS_SRGB ? sqrt(shade) : shade;
 		} else if (!FRONT_FACING) {
 			// The opaque meshes already have canopy normals. Keep those authored
 			// directions on both sides of the blade as the camera passes it.

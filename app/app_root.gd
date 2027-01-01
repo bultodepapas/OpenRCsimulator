@@ -26,22 +26,12 @@ const FieldLoader = preload("res://data/field_loader.gd")
 const Landscapes = preload("res://landscapes/catalog.gd")
 const UiInput := preload("res://ui/ui_input.gd")
 const ControllerService := preload("res://input/controller_service.gd")
-const ControllerSetup := preload("res://ui/controller_setup.gd")
 const ControllerActions := preload("res://input/controller_actions.gd")
 const ControllerPrompts := preload("res://ui/controller_prompts.gd")
 const Preferences := preload("res://app_state/preferences.gd")
-const PauseMenu := preload("res://ui/pause_menu.gd")
 const TraceRecovery := preload("res://ui/trace_recovery.gd")
 const HeldKeys := preload("res://ui/held_keys.gd")
-const HelpScreen := preload("res://ui/help_screen.gd")
-const WeatherDialog := preload("res://ui/weather_dialog.gd")
-const TimeOfDayDialog := preload("res://ui/time_of_day_dialog.gd")
 const WindPresets := preload("res://ui/wind_presets.gd") # UI-40q
-const OverlaysDialog := preload("res://ui/overlays_dialog.gd")
-const ActiveAlerts := preload("res://ui/active_alerts.gd")
-const FirstFlightHint := preload("res://ui/first_flight_hint.gd")
-const CalibrationCard := preload("res://ui/calibration_card.gd")
-const RadioCalibrationSetup := preload("res://ui/radio_calibration_setup.gd")
 const RadioMenu := preload("res://input/radio_menu.gd")
 const RadioMenuInput := preload("res://ui/radio_menu_input.gd")
 const RadioMenuSetup := preload("res://ui/radio_menu_setup.gd")
@@ -62,12 +52,10 @@ const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
 const AutoCalibration := preload("res://render/auto_calibration.gd")
 const FrameDiagnostics := preload("res://render/frame_diagnostics.gd")
 const AutoGraphicsReport := preload("res://render/auto_graphics_report.gd")
+const LateScripts := preload("res://app_state/late_scripts.gd")
+const FlightStarts := preload("res://sim/flight_starts.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const VehicleRoster := preload("res://app_state/vehicle_roster.gd")
-const FlightSession := preload("res://sim/flight_session.gd")
-const CreatorTrial := preload("res://workshop/creator/trial.gd")
-const HeliDonor := preload("res://workshop/creator/clearview/heli_donor.gd")
-const FixedWingDonor := preload("res://workshop/creator/clearview/donor.gd")
 const Conditions := preload("res://render/world/conditions.gd")
 const WeatherSettings := preload("res://physics/wind_config.gd")
 const TimeOfDay := preload("res://environment/time_of_day_config.gd")
@@ -77,9 +65,7 @@ const Atmosphere := preload("res://render/atmosphere.gd")
 const World := preload("res://render/world/world.gd")
 const FailureConfig := preload("res://failures/config.gd")
 const FailureCatalog := preload("res://failures/catalog.gd")
-const StatisticsRecordView := preload("res://statistics/record_view.gd")
 const AircraftData := preload("res://physics/aircraft_data.gd")
-const FailureMenu := preload("res://ui/failures_menu.gd")
 const OutOfTrim := preload("res://sim/out_of_trim.gd")
 const TrimPracticeMenu := preload("res://ui/trim_practice_menu.gd")
 const CompanionConfig := preload("res://ai/companions/config.gd")
@@ -87,14 +73,11 @@ const CompanionsDialog := preload("res://ui/companions_dialog.gd")
 const HomePaints := preload("res://app_state/home_paints.gd")
 const LiveryPicker := preload("res://ui/livery_picker.gd")
 const VariantPicker := preload("res://ui/variant_picker.gd")
-const ExplorerScreen := preload("res://explore/explorer_screen.gd")
 const SkinTools := preload("res://ui/skin_tools.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
 const FLIGHT_SCENE := "res://main.tscn"
 const InputReport = preload("res://input/input_report.gd")
-const NaturalRandom = preload("res://scenarios/natural_random.gd")
 const ScenarioConfig = preload("res://scenarios/scenario_config.gd")
-const NaturalRandomScreen = preload("res://ui/natural_random_screen.gd")
 const HELICOPTER_MAIN_SCRIPT := "res://helicopter_main.gd"
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const SceneLightPolicy := preload("res://render/lighting/scene_light_policy.gd")
@@ -105,7 +88,6 @@ const RayTracingAdmission := preload("res://render/ray_tracing/admission.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const FlightDynamicResolution := preload("res://render/flight_dynamic_resolution.gd")
 const FlightCompatibilityResolution := preload("res://render/flight_compatibility_resolution.gd")
-const FlightDrawWarmup := preload("res://render/flight_draw_warmup.gd")
 const FieldDetailPreferences := preload("res://render/field_detail_preferences.gd")
 const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
@@ -120,13 +102,58 @@ const FlagIdentity := preload("res://app_state/flag_identity.gd")
 var _flag_identity: RefCounted = FlagIdentity.shared()
 const RunwayMeadow := preload("res://scenery/runway_meadow.gd")
 const RcTrackOption := preload("res://scenery/rc_track_option.gd")
-const SettingsScreen := preload("res://ui/settings_screen.gd")
-const DebugBridge := preload("res://debug/debug_bridge.gd")
 const AccessibleLabels := preload("res://ui/accessible_labels.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
 const UiScale := preload("res://ui/ui_scale.gd")
 const UiSurface := preload("res://ui/screen.gd")
 const MenuSounds := preload("res://ui/menu_audio.gd")
+
+## Loaded after the first Home, or when first used (app_state/late_scripts.gd).
+static var ControllerSetup: GDScript:
+	get: return LateScripts.fetch("res://ui/controller_setup.gd")
+static var DebugBridge: GDScript:
+	get: return LateScripts.fetch("res://debug/debug_bridge.gd")
+static var FlightDrawWarmup: GDScript:
+	get: return LateScripts.fetch("res://render/flight_draw_warmup.gd")
+static var SettingsScreen: GDScript:
+	get: return LateScripts.fetch("res://ui/settings_screen.gd")
+static var CreatorTrial: GDScript:
+	get: return LateScripts.fetch("res://workshop/creator/trial.gd")
+static var FirstFlightHint: GDScript:
+	get: return LateScripts.fetch("res://ui/first_flight_hint.gd")
+static var HeliDonor: GDScript:
+	get: return LateScripts.fetch("res://workshop/creator/clearview/heli_donor.gd")
+static var FixedWingDonor: GDScript:
+	get: return LateScripts.fetch("res://workshop/creator/clearview/donor.gd")
+static var WeatherDialog: GDScript:
+	get: return LateScripts.fetch("res://ui/weather_dialog.gd")
+static var ExplorerScreen: GDScript:
+	get: return LateScripts.fetch("res://explore/explorer_screen.gd")
+static var OverlaysDialog: GDScript:
+	get: return LateScripts.fetch("res://ui/overlays_dialog.gd")
+static var PauseMenu: GDScript:
+	get: return LateScripts.fetch("res://ui/pause_menu.gd")
+static var RadioCalibrationSetup: GDScript:
+	get: return LateScripts.fetch("res://ui/radio_calibration_setup.gd")
+static var CalibrationCard: GDScript:
+	get: return LateScripts.fetch("res://ui/calibration_card.gd")
+static var NaturalRandom: GDScript:
+	get: return LateScripts.fetch("res://scenarios/natural_random.gd")
+static var StatisticsRecordView: GDScript:
+	get: return LateScripts.fetch("res://statistics/record_view.gd")
+static var TimeOfDayDialog: GDScript:
+	get: return LateScripts.fetch("res://ui/time_of_day_dialog.gd")
+static var HelpScreen: GDScript:
+	get: return LateScripts.fetch("res://ui/help_screen.gd")
+static var FailureMenu: GDScript:
+	get: return LateScripts.fetch("res://ui/failures_menu.gd")
+static var ActiveAlerts: GDScript:
+	get: return LateScripts.fetch("res://ui/active_alerts.gd")
+static var NaturalRandomScreen: GDScript:
+	get: return LateScripts.fetch("res://ui/natural_random_screen.gd")
+static var FlightSession: GDScript:
+	get: return LateScripts.fetch("res://sim/flight_session.gd")
+
 var menu_audio: Node
 var _popup_realign_pending := false
 ## Test seam. Production restart is temporary: a normal launch always retains Compatibility.
@@ -216,6 +243,8 @@ var _next_preview_poll_msec := 0
 ## UI-39-S9: the first helicopter selection compiled the rotorcraft session to check its weather admission
 ## (0.4–0.8 s before the card updated on a 5900X). Load that script on a loader thread once Home is idle.
 const ROTORCRAFT_SESSION := "res://sim/helicopter_flight_session.gd"
+var _late_scripts_started := false
+var _late_loader: Node
 var _rotorcraft_prewarm := 0 # 0 not started, 1 loading, 2 finished
 var _rotorcraft_session_script: Script
 var _home_preview_startup := {}
@@ -235,7 +264,8 @@ var home_flight_preparation: Dictionary:
 		if not is_instance_valid(_home_flight_preparation):
 			return _last_home_preparation.duplicate(true)
 		var result: Dictionary = _home_flight_preparation.snapshot()
-		result.trim_cache = FlightSession.launch_trim_cache_stats()
+		# No physics in memory means no trim was ever asked for.
+		result.trim_cache = FlightSession.launch_trim_cache_stats() if LateScripts.held("res://sim/flight_session.gd") else {loaded = false}
 		return result
 var _last_home_preparation := {mode = "off", drained = true, scene_active = false, trim_active = false}
 var _home_flight_preparation: Node
@@ -414,7 +444,7 @@ func _ready() -> void:
 	# only the original, strictly checked CLI options and never attach XR.
 	if OS.has_feature(BuildInfo.VR_VARIANT) and DisplayServer.get_name() == "headless" \
 			and OS.get_cmdline_user_args().has("--flight-log-cli"):
-		var log_host := preload("res://tools/flight_log_cli_host.gd").new()
+		var log_host: Node = LateScripts.fetch("res://tools/flight_log_cli_host.gd").new()
 		add_child(log_host)
 		log_host.start(OS.get_cmdline_user_args())
 		return
@@ -450,8 +480,8 @@ func _ready() -> void:
 		load("res://render/frame_generation.gd").install(self)
 	# UI-28-R5: the staged first Home attaches the bridge once Home exists, so "bridge answers" keeps
 	# meaning a usable route for agents that act right after launch.
-	_debug_bridge_deferred = not android_preview and DebugBridge.requested() and _first_home_staged_requested()
-	if not android_preview and DebugBridge.requested() and not _debug_bridge_deferred: # PT1h-R7: opt-in agent debug bridge
+	_debug_bridge_deferred = not android_preview and _debug_bridge_requested() and _first_home_staged_requested()
+	if not android_preview and _debug_bridge_requested() and not _debug_bridge_deferred: # PT1h-R7: opt-in agent debug bridge
 		add_child(DebugBridge.new())
 	if InputReport.requested(user_args):
 		var options: Dictionary = InputReport.options(user_args)
@@ -491,8 +521,10 @@ func _ready() -> void:
 			return
 		start_ground_vehicle(user_args[0].trim_prefix("--vehicle="))
 		return
-	if user_args.size() == 1 and user_args[0].begins_with("--vehicle="):
-		var requested := user_args[0].trim_prefix("--vehicle=")
+	# A floatplane flies the aircraft kernel, so its route also takes the aircraft's --physics-backend (heron.gd reads it).
+	var floatplane_args := Array(user_args).filter(func(arg: String) -> bool: return not arg.begins_with("--physics-backend="))
+	if floatplane_args.size() == 1 and floatplane_args[0].begins_with("--vehicle="):
+		var requested: String = floatplane_args[0].trim_prefix("--vehicle=")
 		if VehicleRoster.family(requested) == VehicleRoster.FLOATPLANE:
 			TranslationServer.set_locale("en")
 			_start_dedicated_activity(requested)
@@ -863,7 +895,21 @@ func _tick_preview_stream() -> void:
 	if now - _preview_stream.context_since_msec >= HomeScene.IDLE_QUICK_MSEC:
 		if not home_scene.warm_detached_preview():
 			home_scene.flush_geometry_cache() # UI-39-S6
+	_load_late_scripts(now)
 	_prewarm_rotorcraft_session(now)
+
+
+## The bridge is a large developer tool: an ordinary start must not load it to learn that nobody asked for it.
+static func _debug_bridge_requested() -> bool:
+	return OS.is_debug_build() and OS.has_environment("OPENRC_DEBUG_BRIDGE") and DebugBridge.requested()
+
+
+func _load_late_scripts(now: int) -> void:
+	if _late_scripts_started or now - _preview_stream.context_since_msec < HomePreviewStream.IDLE_MSEC or home_scene.preview_pending:
+		return
+	_late_scripts_started = true
+	_late_loader = preload("res://app_state/late_script_loader.gd").new()
+	get_tree().root.add_child(_late_loader)
 
 
 func _prewarm_rotorcraft_session(now: int) -> void:
@@ -1048,9 +1094,10 @@ func _tick_home_flight_preparation() -> void:
 			return
 		_home_flight_preparation = HomeFlightPreparation.new()
 		_home_flight_preparation.configure(self, _home_preview_resources)
-		_home_flight_preparation.trim_prepare = Callable(FlightSession, "prepare_menu_trim")
-		_home_flight_preparation.trim_poll = Callable(FlightSession, "poll_menu_trim")
-		_home_flight_preparation.trim_abandon = Callable(FlightSession, "abandon_menu_trim")
+		# The trim starts after the flight scene, which brings the physics with it. Naming FlightSession here would load it now.
+		_home_flight_preparation.trim_prepare = func(path: String, id: String) -> Dictionary: return FlightSession.prepare_menu_trim(path, id)
+		_home_flight_preparation.trim_poll = func() -> Dictionary: return FlightSession.poll_menu_trim()
+		_home_flight_preparation.trim_abandon = func() -> void: FlightSession.abandon_menu_trim()
 		_home_flight_preparation.tree_exiting.connect(_remember_home_preparation, CONNECT_ONE_SHOT)
 		get_tree().root.add_child(_home_flight_preparation)
 	if not enabled:
@@ -1377,6 +1424,8 @@ func _install_home(setup: Dictionary) -> void:
 	var lighting_config: Dictionary = setup.lighting_config
 	var world_preset: String = setup.world_preset
 	var home := Home.new(not android_preview and online_factory.is_valid())
+	if android_preview:
+		home.set_touch_mode(preferences.get("touch_stick_mode", 2))
 	if home.online_button:
 		home.online_requested.connect(_start_online)
 	home.boat_waves = _boat_waves
@@ -1941,7 +1990,7 @@ func set_aircraft(id: String) -> bool:
 	home.set_livery(_home_paint_for(id, home.livery_choices()))
 	# UI-32 (UI-30 AS-3): show and fly a rotorcraft without turbulence; never remove it from the saved weather.
 	home.set_weather_config(weather_for_aircraft(id, preferences.get("weather_config", WeatherSettings.defaults())))
-	if preferences.start_choice == FlightSession.START_HALF_POWER:
+	if preferences.start_choice == FlightStarts.HALF_POWER:
 		preferences.start_choice = "airborne" # D6e-R4: the former explicit choice is Home's airborne start
 	if home_scene != null:
 		home_scene.request_aircraft(id, home.livery_id)
@@ -2165,7 +2214,7 @@ func open_explorer(from: Control = null) -> void:
 	var translated: Array = []
 	for source: Dictionary in sources:
 		translated.append({label = tr(str(source.label)), path = str(source.path)})
-	var screen := ExplorerScreen.new(translated, tr(VehicleRoster.short_name(home.aircraft_id)), home.theme)
+	var screen: CanvasLayer = ExplorerScreen.new(translated, tr(VehicleRoster.short_name(home.aircraft_id)), home.theme)
 	screen.close_requested.connect(func() -> void: if screens.is_top("explorer"): screens.pop())
 	if not screens.push("explorer", screen, from): screen.free()
 
@@ -2514,7 +2563,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	var aircraft: String = departing_home.aircraft_id if departing_home != null else ""
 	var chosen_start: String = departing_home.start_choice if departing_home != null else "airborne"
 	if not imported_landscape.is_empty():
-		chosen_start = FlightSession.START_RUNWAY
+		chosen_start = FlightStarts.RUNWAY
 	var chosen_battery: String = departing_home.battery_mode if departing_home != null else ""
 	var chosen_fuel: float = departing_home.fuel_start_fill if departing_home != null else 1.0
 	# UI-32: the pilot's preferences (not the per-aircraft effective values) are what a successful Fly saves.
@@ -2548,7 +2597,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		chosen_lighting = request.lighting_config.duplicate(true)
 	if lesson:
 		aircraft = Catalog.DEFAULT_ID
-		chosen_start = FlightSession.START_AIRBORNE
+		chosen_start = FlightStarts.AIRBORNE
 		chosen_weather = WeatherSettings.defaults()
 		chosen_lighting = TimeOfDay.defaults()
 	var route_aircraft_id := aircraft
@@ -2701,7 +2750,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	flight.aircraft_id = route_aircraft_id if has_home or is_random or helicopter_route else ""
 	flight.start_choice = chosen_start
 	if (has_home or is_random) and not lesson and not helicopter_route and imported_landscape.is_empty():
-		flight.trim_throttle = FlightSession.CRUISE_TRIM_THROTTLE # D6e-R4: Home's launches fly trimmed for 50 % throttle
+		flight.trim_throttle = FlightStarts.CRUISE_TRIM_THROTTLE # D6e-R4: Home's launches fly trimmed for 50 % throttle
 	if "battery_mode" in flight: # BAT-13: Home's battery choice; random and direct routes use the aircraft default or --battery=
 		flight.battery_mode = chosen_battery if has_home and not is_random and not lesson else ""
 	if "fuel_start_fill" in flight: # FUEL-07: Home's fuel choice; random and direct routes start full or use --fuel=
@@ -2870,11 +2919,15 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 			if flight.has_signal("scenario_changed"):
 				flight.scenario_changed.connect(_on_scenario_changed)
 		if android_preview and has_home and not helicopter_route and not lesson and flight.session.input_enabled:
-			var touch := preload("res://ui/touch_flight.gd").new(flight.session)
+			var touch: CanvasLayer = LateScripts.fetch("res://ui/touch_flight.gd").new(flight.session)
 			touch.set_mode(preferences.get("touch_stick_mode", 2))
 			touch.pause_requested.connect(open_pause)
+			if flight.get("_overlays") != null:
+				touch.hud_area_changed.connect(flight._overlays.set_touch_area)
 			flight.add_child(touch)
 			flight.session.read_raw = touch.sticks.read_raw
+			if not staged:
+				touch.sync_launch()
 			flight.session.sim.stepped.connect(_android_first_tick.unbind(5), CONNECT_ONE_SHOT)
 		_keyboard_reader = flight.session.read_raw
 		if _vr_pilot == null:
@@ -2968,9 +3021,16 @@ func _finish_controller_launch(target: Node) -> void:
 		# D6-GP-10: with the radio's throttle cut on, Pause says why the engine would not run.
 		if target.can_resume() and _radio_menu_flight_centered() and target.switch_warning().is_empty():
 			HeldKeys.mask(target, _keyboard_reader)
-			target.resume()
+			_resume_launch(target)
 			return
 	open_pause()
+
+
+## Seed absolute touch input after the keyboard mask and the unpause reset.
+func _resume_launch(session: Node) -> void:
+	session.resume()
+	if android_preview and flight.has_node("TouchFlight"):
+		flight.get_node("TouchFlight").sync_launch()
 
 
 ## UI-31: the radio calibration steps stay visible whatever overlay preset is active (UI-30 PS-1).
@@ -3172,7 +3232,7 @@ func _cancel_loading_before_candidate(departing_home: Control, error := "", rest
 	_finish_flight_loading("cancelled" if error.is_empty() else "failed")
 
 
-func _configure_ray_tracing_preview(settings: SettingsScreen, id: String) -> void:
+func _configure_ray_tracing_preview(settings: CanvasLayer, id: String) -> void:
 	var family := VehicleRoster.family(id)
 	match family:
 		VehicleRoster.AIRCRAFT:
@@ -3188,7 +3248,7 @@ func open_settings(from: Control = null, review_gpu := false) -> void:
 	if not has_home or not (screens.is_top("home") or screens.is_top("pause")):
 		return
 	_automatic_window_size = get_window().size if _display_window_mode == "windowed" else _windowed_size
-	var settings := SettingsScreen.new(display_preferences, preferences.get("language", "en"))
+	var settings: CanvasLayer = SettingsScreen.new(display_preferences, preferences.get("language", "en"))
 	if android_preview:
 		settings.configure_android_preview(preferences.get("touch_stick_mode", 2))
 		settings.touch_mode_changed.connect(_set_touch_mode)
@@ -3243,6 +3303,8 @@ func _set_touch_mode(mode: int) -> void:
 	if is_instance_valid(flight) and flight.has_node("TouchFlight"):
 		flight.get_node("TouchFlight").set_mode(mode)
 	preferences.touch_stick_mode = mode
+	if is_instance_valid(home):
+		home.set_touch_mode(mode)
 	var err := Preferences.save_to(preferences_path, preferences)
 	if err != OK:
 		_menu_feedback(&"reject")
@@ -3547,7 +3609,7 @@ func open_controls(from: Control = null) -> void:
 	if controllers == null or not (screens.is_top("home") or screens.is_top("pause") or screens.is_top("settings")):
 		return
 	_clear_controller_actions(false)
-	var setup := ControllerSetup.new()
+	var setup: CanvasLayer = ControllerSetup.new()
 	setup.calibration_saves_first = flight != null
 	setup.save_and_apply = func(candidate: Dictionary, flight_id: int, ui_id: int) -> Dictionary:
 		return controllers.save_settings_from_setup(candidate, flight_id, ui_id, setup.connection_leases())
@@ -4331,7 +4393,7 @@ func open_natural_random(from: Control = null) -> void:
 		return
 	if not home.is_club_field():
 		return # UI-34d (UI-30 AS-6): the briefing draws its own airplane; only the field limits it
-	var briefing := NaturalRandomScreen.new()
+	var briefing: CanvasLayer = NaturalRandomScreen.new()
 	briefing.fly_requested.connect(start_flight)
 	briefing.reroll_requested.connect(_draw_random_scenario)
 	briefing.repeat_requested.connect(_repeat_random_scenario)
@@ -4380,11 +4442,11 @@ func _prepare_random_briefing(scenario: Dictionary) -> void:
 	if not loaded.ok:
 		natural_random_screen.show_error(tr("Could not prepare random flight: %s") % "; ".join(loaded.errors))
 		return
-	var candidate := FlightSession.new()
+	var candidate: Node = FlightSession.new()
 	candidate.input_enabled = false
 	candidate.physics_enabled = false
 	candidate.start_choice = scenario.start_choice
-	candidate.trim_throttle = FlightSession.CRUISE_TRIM_THROTTLE # D6e-R4: qualify the trim the flight will use
+	candidate.trim_throttle = FlightStarts.CRUISE_TRIM_THROTTLE # D6e-R4: qualify the trim the flight will use
 	var default_battery_mode: String = Catalog.default_battery_mode(str(scenario.aircraft_id))
 	var aircraft_data_path: String = Catalog.data_for(str(scenario.aircraft_id), default_battery_mode)
 	var error: String = ""
@@ -4446,7 +4508,7 @@ func _refresh_first_flight_hint() -> void:
 		return
 	if bool(seen.get(key, seen.is_empty() and source == "keyboard" and preferences.get("first_flight_hint_seen", false))):
 		return
-	var hint := FirstFlightHint.new(flight.session, family, source)
+	var hint: CanvasLayer = FirstFlightHint.new(flight.session, family, source)
 	hint.done.connect(_on_first_flight_hint_done.bind(key))
 	flight.add_child(hint)
 
@@ -4716,8 +4778,8 @@ func _telemetry_context() -> Dictionary:
 		return {}
 	if _telemetry_graphics_values.is_empty():
 		# Admission can happen inside Settings while a preview is applied but not yet saved.
-		var settings := screens.get_screen("settings") as SettingsScreen
-		var config := settings.presentation_snapshot() if is_instance_valid(settings) else display_preferences.config
+		var settings := screens.get_screen("settings")
+		var config: Dictionary = settings.presentation_snapshot() if is_instance_valid(settings) else display_preferences.config
 		_remember_telemetry_graphics(config)
 	var mode := "other"
 	var vehicle := ""
@@ -4763,7 +4825,7 @@ func _telemetry_context() -> Dictionary:
 		fixed_wing = activity == flight and statistics_service != null and statistics_service.has_method("observing") \
 			and statistics_service.observing(session)
 		if fixed_wing and statistics_service.has_method("observed_airborne_seconds"):
-			runway_start = session.get("start_choice") == FlightSession.START_RUNWAY
+			runway_start = session.get("start_choice") == FlightStarts.RUNWAY
 			airborne_seconds = statistics_service.observed_airborne_seconds(session)
 	elif not _workshop_screens.is_empty():
 		mode = "workshop" # editing in the Workshop: measured, but not a vehicle activity
@@ -5039,7 +5101,7 @@ func open_pause() -> void:
 		_vr_pilot.open_pause()
 		return
 	var trial_pause := not _workshop_screens.is_empty()
-	var pause_menu := PauseMenu.new(has_home, trial_pause)
+	var pause_menu: CanvasLayer = PauseMenu.new(has_home, trial_pause)
 	var helicopter_route: bool = Catalog.is_rotorcraft(str(flight.get("aircraft_id")))
 	pause_menu.collective_control = helicopter_route
 	pause_menu.continue_requested.connect(continue_flight)
@@ -5106,7 +5168,7 @@ func open_help(from: Control = null) -> void:
 	var family := VehicleRoster.family(id)
 	if family == VehicleRoster.AIRCRAFT:
 		family = "rotorcraft" if Catalog.is_rotorcraft(id) else "airplane"
-	var help := HelpScreen.new(from, family, _help_controls_text.bind(id))
+	var help: CanvasLayer = HelpScreen.new(from, family, _help_controls_text.bind(id))
 	if controllers != null:
 		controllers.flight_selection_changed.connect(help._refresh_controls_text)
 	if family in ["rotorcraft", "airplane"]:
@@ -5130,25 +5192,25 @@ func _help_controls_text(vehicle_id: String) -> String:
 			return tr("Keyboard only. Use arrows for roll and pitch, A and D for rudder, Space to start or pause.")
 		VehicleRoster.AIRSHIP:
 			var toys := _controls_capabilities() if is_instance_valid(ground_vehicle) else {}
-			return preload("res://vehicles/airship/airship_hud.gd").controls_help(profile, device, toys)
+			return LateScripts.fetch("res://vehicles/airship/airship_hud.gd").controls_help(profile, device, toys)
 		VehicleRoster.GROUND:
 			var gamepad := device if device.get("kind", "") == "gamepad" and device.get("known") == true else {}
 			var car := VehicleRoster.GroundCatalog.entry(vehicle_id)
-			return preload("res://vehicles/ground/ground_dashboard.gd").controls_help(
+			return LateScripts.fetch("res://vehicles/ground/ground_dashboard.gd").controls_help(
 				bool(car.get("nitro", false)), gamepad)
 		VehicleRoster.MULTIROTOR:
 			var bindings: Dictionary
 			if is_instance_valid(ground_vehicle):
 				bindings = ground_vehicle.input.bindings()
 			else:
-				var adapter := preload("res://input/multirotor_input.gd").new()
+				var adapter: RefCounted = LateScripts.fetch("res://input/multirotor_input.gd").new()
 				if id >= 0 and device.get("connected", false):
 					if profile.is_empty():
 						device = device.duplicate()
 						device.known = false
 					adapter.connect_device(id, device, profile)
 				bindings = adapter.bindings()
-			return "\n".join(preload("res://vehicles/multirotor/multirotor_hud.gd").controls_help_lines(bindings))
+			return "\n".join(LateScripts.fetch("res://vehicles/multirotor/multirotor_hud.gd").controls_help_lines(bindings))
 	if id < 0 or profile.is_empty():
 		return ""
 	if Catalog.is_rotorcraft(vehicle_id):
@@ -5266,7 +5328,7 @@ func _start_workshop_trial(payload: Dictionary) -> void:
 		return
 	var selected_weather: Dictionary = (installed.weather as Dictionary).duplicate(true) if installed.has("weather") \
 		else preferences.get("weather_config", WeatherSettings.defaults()).duplicate(true)
-	var qualified: Dictionary = CreatorTrial.check_start(trial, selected_field.field, selected_weather, chosen_start) if creator_request 		else preload("res://workshop/start_qualification.gd").qualify(trial, selected_field.field, selected_weather, chosen_start)
+	var qualified: Dictionary = CreatorTrial.check_start(trial, selected_field.field, selected_weather, chosen_start) if creator_request 		else LateScripts.fetch("res://workshop/start_qualification.gd").qualify(trial, selected_field.field, selected_weather, chosen_start)
 	if not qualified.get("ok", false) or not qualified.get("available", false):
 		editor.set_note(str(qualified.get("reason", "The selected trial start is unavailable.")))
 		_menu_feedback(&"reject")
@@ -5290,7 +5352,7 @@ func _start_workshop_trial(payload: Dictionary) -> void:
 	if "toy_load" in candidate:
 		candidate.toy_load = trial.get("toy_parachutes", {}).duplicate(true)
 	candidate.start_choice = chosen_start
-	candidate.trim_throttle = FlightSession.CRUISE_TRIM_THROTTLE # D6e-R4: workshop flights launch with Home's trim
+	candidate.trim_throttle = FlightStarts.CRUISE_TRIM_THROTTLE # D6e-R4: workshop flights launch with Home's trim
 	candidate.interactive_start = true
 	candidate.external_controller_selection = controllers != null
 	candidate.weather_config = selected_weather.duplicate(true)
@@ -5371,7 +5433,7 @@ func _start_creator_helicopter_trial(editor: Node, payload: Dictionary) -> void:
 	var donor_id: String = HeliDonor.DONOR_ID
 	if not heli:
 		donor_id = str(request.get("donor_id", "")) if request is Dictionary else ""
-	var valid: bool = request is Dictionary and typeof(chosen_start) == TYPE_STRING 		and request.get("source") is HeliDonor.InspectedSource and typeof(request.get("name", "")) == TYPE_STRING
+	var valid: bool = request is Dictionary and typeof(chosen_start) == TYPE_STRING 		and is_instance_of(request.get("source"), HeliDonor.InspectedSource) and typeof(request.get("name", "")) == TYPE_STRING
 	if valid and heli:
 		valid = HeliDonor.is_helicopter(request.get("source")) and chosen_start in ["airborne", "ground"]
 	elif valid:
@@ -5699,7 +5761,7 @@ func open_active_alerts(from: Control = null) -> void:
 	var manager: Object = flight.get("_overlays")
 	if not is_instance_valid(manager) or not manager.has_method("warning_snapshot"):
 		return
-	var dialog := ActiveAlerts.new(manager.warning_snapshot())
+	var dialog: CanvasLayer = ActiveAlerts.new(manager.warning_snapshot())
 	dialog.closed.connect(close_active_alerts)
 	if not screens.push("active_alerts", dialog, from if from != null else pause_menu.active_alerts_button):
 		dialog.free()
@@ -5714,7 +5776,7 @@ func close_active_alerts() -> void:
 func open_overlays(from: Control = null, focus_radio := false) -> void:
 	if not screens.is_top("pause") or flight == null or flight.get("_overlays") == null:
 		return
-	var dialog := OverlaysDialog.new(flight.get("_overlays"), flight, focus_radio)
+	var dialog: CanvasLayer = OverlaysDialog.new(flight.get("_overlays"), flight, focus_radio)
 	dialog.closed.connect(close_overlays)
 	if screens.push("overlays", dialog, from if from != null else pause_menu.overlays_button):
 		# The player sees each switch act on the paused picture; the suspended pause column steps aside so the
@@ -5862,7 +5924,7 @@ func open_time_of_day(from: Control = null) -> void:
 	if not flight.session.sim.paused:
 		return
 	from = from if from != null else pause_menu.time_of_day_button
-	var time_of_day_dialog := TimeOfDayDialog.new(
+	var time_of_day_dialog: CanvasLayer = TimeOfDayDialog.new(
 		flight.lighting_config.duplicate(true),
 		flight.get("night_options"),
 		bool(flight.get("_field_world_lighting")),
@@ -5975,7 +6037,7 @@ func open_failures_settings(from: Control = null) -> void:
 		preferences.get("failure_config", FailureConfig.defaults())
 	)
 	var current: Dictionary = checked.config if checked.get("ok", false) else FailureConfig.defaults()
-	var menu := FailureMenu.new(current, _failure_availability())
+	var menu: CanvasLayer = FailureMenu.new(current, _failure_availability())
 	menu.current_flight_settings = opened_from_pause
 	menu.applied.connect(_on_failures_applied)
 	menu.cancelled.connect(close_failures_settings)
@@ -6200,7 +6262,7 @@ func open_weather(from: Control = null) -> void:
 	if not screens.is_top("home"):
 		return
 	from = from if from != null else home.weather_button
-	var weather_dialog := WeatherDialog.new(
+	var weather_dialog: CanvasLayer = WeatherDialog.new(
 		weather_for_aircraft(home.aircraft_id, preferences.get("weather_config", WeatherSettings.defaults())),
 		preferences.get("lighting_config", TimeOfDay.defaults()),
 		_night_options_from_preferences(),
@@ -6585,7 +6647,7 @@ func _commit_restart_flight() -> void:
 		pause_menu.continue_button.grab_focus()
 	else:
 		_close_pause()
-		session.resume()
+		_resume_launch(session)
 
 
 ## UI-34a (UI-30 AS-1): the End-flight transaction (trace save or explicit decision), then the aircraft catalog.
@@ -6701,6 +6763,8 @@ func _commit_app_quit() -> void:
 
 ## Only for final exit. A launch or Home replacement still owns its queued preview.
 func shutdown_home_for_exit() -> Dictionary:
+	if is_instance_valid(_late_loader):
+		_late_loader.cancel()
 	if is_instance_valid(home_scene):
 		home_scene.suspend_preview()
 	await shutdown_home_flight_preparation()
@@ -6717,7 +6781,8 @@ func shutdown_home_for_exit() -> Dictionary:
 
 
 func _preview_jobs_pending() -> bool:
-	return (is_instance_valid(_home_preview_resources) and _home_preview_resources.is_busy()) \
+	return (is_instance_valid(_late_loader) and _late_loader.busy()) \
+		or (is_instance_valid(_home_preview_resources) and _home_preview_resources.is_busy()) \
 		or (is_instance_valid(_home_preview_geometry) and _home_preview_geometry.busy())
 
 

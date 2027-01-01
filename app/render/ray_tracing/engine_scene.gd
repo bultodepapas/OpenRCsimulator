@@ -544,10 +544,19 @@ func _refresh_mark(node: GeometryInstance3D, kind: Kind) -> void:
 	_refresh_color(node)
 
 
+## Patch 0006 forgets the mark on the first base change, even if the original
+## mesh returns before refresh. Remember the loss until a new mark is sent.
+func _on_base_changed(id: int) -> void:
+	var record: Dictionary = _marks[id]
+	var node := (record.node as WeakRef).get_ref() as GeometryInstance3D
+	if node != null and record.mesh != _base(node):
+		record.mesh = RID()
+
+
 ## Whether `node` has no mark or one that covers another base than its current one.
 func _stale(node: GeometryInstance3D) -> bool:
 	var known: Variant = _marks.get(node.get_instance_id())
-	return known == null or (known as Dictionary).mesh != _base(node)
+	return known == null or not (known.mesh as RID).is_valid() or known.mesh != _base(node)
 
 
 ## Before patch 0011 a single healthy TLAS instance could confirm the whole aircraft.
@@ -806,6 +815,8 @@ func _mark(node: GeometryInstance3D, kind: Kind) -> void:
 	var exiting: Callable = known.exiting if known != null else _on_node_exiting.bind(id)
 	if known == null:
 		node.tree_exiting.connect(exiting)
+		if node is MeshInstance3D:
+			node.property_list_changed.connect(_on_base_changed.bind(id))
 	var record := {"node": weakref(node), "mesh": mesh, "kind": kind, "exiting": exiting}
 	_marks[id] = record
 	if kind == Kind.AIRCRAFT:
@@ -850,6 +861,8 @@ func _unmark(id: int) -> void:
 		engine.call(&"instance_set_openrc_rt_caster_emission", [node.get_instance(), Color.BLACK, 0.0, false])
 	if node.tree_exiting.is_connected(known.exiting):
 		node.tree_exiting.disconnect(known.exiting)
+	if node is MeshInstance3D:
+		node.property_list_changed.disconnect(_on_base_changed.bind(id))
 
 
 ## Lane patch 0015: sets the coverage of a marked static node or batch that has one (never the aircraft's); kept in

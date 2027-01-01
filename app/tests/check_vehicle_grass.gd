@@ -17,6 +17,7 @@ var failures := 0
 var rendered := false
 var mud_pass := false
 var measure_tracks := false
+var measure_bundle := false
 
 
 func _initialize() -> void:
@@ -34,18 +35,23 @@ func _check(ok: bool, label: String) -> bool:
 func _run() -> void:
 	rendered = DisplayServer.get_name() != "headless"
 	measure_tracks = "--grass-track-cost" in OS.get_cmdline_user_args()
+	measure_bundle = "--grass-bundle" in OS.get_cmdline_user_args()
 	mud_pass = measure_tracks or "--grass-mud" in OS.get_cmdline_user_args()
-	if measure_tracks:
+	if measure_bundle and mud_pass:
+		printerr("Run bundle and mud comparisons separately")
+		quit(2)
+		return
+	if measure_tracks or measure_bundle:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps = 0
 		if not _check(rendered and root.size == Vector2i(1920, 1080) and root.scaling_3d_scale == 1.0,
-				"track comparison requires a 1920 x 1080 desktop window at 100% scale"):
+				"grass comparison requires a 1920 x 1080 desktop window at 100% scale"):
 			quit(1)
 			return
 	if not rendered:
 		root.size = Vector2i(1920, 1080)
 	if not rendered or _check(RenderingServer.get_current_rendering_method() == "forward_plus", "Forward+ required"):
-		Detail.apply(self, {ground_detail = "ultra", interactive_grass = true})
+		Detail.apply(self, {ground_detail = "ultra", interactive_grass = "high"})
 		if not mud_pass:
 			await _quad(true)
 			await _quad(false)
@@ -78,9 +84,24 @@ func _bind(scene: Node) -> bool:
 	return _check(is_instance_valid(scene._grass), scene.name + " installed")
 
 
+func _check_levels(grass: Node, label: String) -> void:
+	var material: ShaderMaterial = grass._material
+	var previous := 0
+	for level: String in ["low", "medium", "high"]:
+		Detail.apply(self, {ground_detail = "ultra", interactive_grass = level, vehicle_dirt = Detail.vehicle_dirt})
+		if not _check(is_instance_valid(grass) and grass._material == material, label + " retains bindings at " + level):
+			return
+		var count: int = grass.snapshot().visible_tufts
+		_check(count > previous, label + " increases nearby density at " + level)
+		previous = count
+
+
 func _compare(scene: Node, label: String) -> void:
+	_check_levels(scene._grass, label)
 	if not rendered:
 		return
+	if measure_bundle:
+		await _bundle_cost(scene, label)
 	var captures := OS.get_environment("OPENRC_GRASS_CAPTURES")
 	var first: Image
 	for enabled in [false, true]:
@@ -128,6 +149,7 @@ func _quad(racing: bool) -> void:
 		_check(not grass._pad.has_point(Vector2(grass._windows[1].x, grass._windows[1].y)), "FPV patch beyond pad")
 	print("Quad racing=", racing, " spawn=", pos, " lens=", scene.camera.position, " fov=", scene.camera.fov, " size=", root.size, " tilt=", scene.view.tilt_deg, " patches=", grass.snapshot())
 	await _compare(scene, "race" if racing else "free")
+	grass = scene._grass
 	var lifted := false
 	var peak := 0.0
 	for i in 240:
@@ -138,6 +160,7 @@ func _quad(racing: bool) -> void:
 				peak = maxf(peak, Clock.last_wash.w)
 				if i == 59 and not racing:
 					await _compare(scene, "liftoff")
+					grass = scene._grass
 			if scene.visual.root.position.y > 1.1:
 				lifted = true
 				break
@@ -168,7 +191,7 @@ func _drive(id: String) -> void:
 	_check(not scene._grass._active, id + " garage sleeps")
 	scene.handle_action("resume")
 	if tracks:
-		Detail.apply(self, {ground_detail = "ultra", interactive_grass = true, vehicle_dirt = "medium"})
+		Detail.apply(self, {ground_detail = "ultra", interactive_grass = "high", vehicle_dirt = "medium"})
 		scene._process(0.0)
 	var sample := {throttle = 0.0, steering = 0.0, brake = 0.0, reverse = false, armed = true}
 	var valid := true
@@ -219,19 +242,20 @@ func _drive(id: String) -> void:
 		state = scene.session.state_snapshot()
 	else:
 		await _compare(scene, id)
+		grass = scene._grass
 	var tier := "medium" if tracks else "off"
 	if tracks:
 		_check(scene._dirt.tracks._soil.region.z > 0.0 and grass._material.get_shader_parameter("wheel_region") == scene._dirt.tracks._soil.region,
 			id + " grass and ground share a live track map")
-	Detail.apply(self, {ground_detail = "full", interactive_grass = true, vehicle_dirt = tier})
+	Detail.apply(self, {ground_detail = "full", interactive_grass = "high", vehicle_dirt = tier})
 	_check(not is_instance_valid(grass), id + " lower ground tier frees grass")
-	Detail.apply(self, {ground_detail = "ultra", interactive_grass = true, vehicle_dirt = tier})
+	Detail.apply(self, {ground_detail = "ultra", interactive_grass = "high", vehicle_dirt = tier})
 	_check(is_instance_valid(scene._grass), id + " Ultra reinstalls grass")
 	if tracks:
 		_check(scene._dirt.tracks._soil.viewport != null and
 			scene._grass._material.get_shader_parameter("wheel_marks") == scene._dirt.tracks._soil.viewport.get_texture(),
 			"reinstalled grass binds the existing map")
-		Detail.apply(self, {ground_detail = "ultra", interactive_grass = true})
+		Detail.apply(self, {ground_detail = "ultra", interactive_grass = "high"})
 		scene._process(0.0)
 		_check(scene._grass._material.get_shader_parameter("wheel_marks") == null, "dirt off clears the map independently")
 	_check(scene.session.state_snapshot() == state, id + " presentation leaves state intact")
@@ -277,9 +301,9 @@ func _mud_trail(scene: Node, id: String, sample: Dictionary) -> void:
 		" native transfer steps=", dirt.transport.native_steps)
 	_check(grass._active and marks._soil.writes > 0, id + " visible marked turf")
 	if measure_tracks:
-		await _track_cost(marks, id, "recovering")
+		await _sample_cost(id, "recovering", 180, marks)
 		marks.draw(7.0)
-		await _track_cost(marks, id, "settled")
+		await _sample_cost(id, "settled", 360, marks)
 	elif rendered:
 		await _trail_frame(id + "-fresh")
 		# Same frame without the map on either ground or blades. Preserve
@@ -295,15 +319,33 @@ func _mud_trail(scene: Node, id: String, sample: Dictionary) -> void:
 	_check(scene.session.state_snapshot() == saved and dirt.transport.stocks == stocks, id + " visual aging is isolated")
 
 
-## Fixed inspection view. Advance the impression map by four accepted ticks
-## per frame. Count actual redraw requests separately from whole-view timings.
-func _track_cost(marks: Node3D, id: String, phase: String) -> void:
+## Use the real quality switch with a fixed lens and pose. Rebinding the
+## presenter invalidates old references. Leave it active for the pixel check.
+func _bundle_cost(scene: Node, label: String) -> void:
+	var config := {vehicle_dirt = Detail.vehicle_dirt}
+	for enabled in [true, false, false, true]:
+		config.interactive_grass = "high" if enabled else "off"
+		config.ground_detail = "ultra" if enabled else "full"
+		Detail.apply(self, config)
+		if not _check(is_instance_valid(scene._grass) == enabled, label + " effective grass setting"):
+			return
+		if enabled:
+			if scene is Quad:
+				scene._grass.present_rotor(scene.visual.root.global_position, scene.session.data.start.rest_height_m)
+			else:
+				scene._grass.present_drive(scene.visual.root.global_position)
+			_check(scene._grass.snapshot().visible_batches > 0, label + " submits grass")
+		await _sample_cost(label, config.ground_detail, 160)
+
+
+## The separate track comparison advances only the impression map by four
+## accepted ticks per frame and counts actual redraw requests.
+func _sample_cost(id: String, phase: String, frames: int, marks: Node3D = null) -> void:
 	var timing := preload("res://render/render_timing_lease.gd")
-	var lease := timing.acquire(root, "Drive track comparison")
+	var lease := timing.acquire(root, "Vehicle grass comparison")
 	var rid := root.get_viewport_rid()
 	for i in 45:
 		await RenderingServer.frame_post_draw
-	var frames := 180 if phase == "recovering" else 360
 	var wall := PackedFloat64Array()
 	var gpu := PackedFloat64Array()
 	wall.resize(frames)
@@ -312,10 +354,11 @@ func _track_cost(marks: Node3D, id: String, phase: String) -> void:
 	var before := Time.get_ticks_usec()
 	var last := before
 	for i in frames:
-		var drawn: float = marks._soil.last_draw
-		marks.draw(1.0 / 60.0)
-		if marks._soil.last_draw > drawn:
-			updates += 1
+		if marks != null:
+			var drawn: float = marks._soil.last_draw
+			marks.draw(1.0 / 60.0)
+			if marks._soil.last_draw > drawn:
+				updates += 1
 		await RenderingServer.frame_post_draw
 		var now := Time.get_ticks_usec()
 		wall[i] = (now - last) * 0.001
@@ -326,9 +369,13 @@ func _track_cost(marks: Node3D, id: String, phase: String) -> void:
 	gpu.sort()
 	_check(gpu[0] > 0.0 and gpu[-1] > gpu[0] and is_finite(gpu[-1]), "valid GPU timing")
 	_check(DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED, "uncapped presentation")
-	print("TRACK_SAMPLE ", JSON.stringify({id=id, phase=phase, frames=frames, updates=updates,
-		width=marks._soil.viewport.size.x, fps=frames * 1e6 / (last - before),
-		wall95=wall[ceili(0.95 * frames) - 1], gpu=gpu[frames >> 1], gpu95=gpu[ceili(0.95 * frames) - 1]}))
+	var result := {id=id, phase=phase, frames=frames, fps=frames * 1e6 / (last - before),
+		wall95=wall[ceili(0.95 * frames) - 1], wall99=wall[ceili(0.99 * frames) - 1], worst=wall[-1],
+		gpu=gpu[frames >> 1], gpu95=gpu[ceili(0.95 * frames) - 1]}
+	if marks != null:
+		result.updates = updates
+		result.width = marks._soil.viewport.size.x
+	print("TRACK_SAMPLE " if marks != null else "BUNDLE_SAMPLE ", JSON.stringify(result))
 
 
 func _trail_frame(label: String) -> void:
@@ -355,6 +402,7 @@ func _helicopter() -> void:
 		flight._camera.look_at_from_position(Vector3(0, 0.5, -14), Vector3(0, 0, -15))
 		grass.present_skids(Vector3(0, 0.3, -15), Basis.IDENTITY, flight.session.aircraft.skids)
 		_check(grass._active, "low runway pass uses skid height")
+		_check_levels(grass, "helicopter")
 		grass.present_skids(Vector3(0, 2, -15), Basis.IDENTITY, flight.session.aircraft.skids)
 		_check(not grass._active, "high skid pass sleeps")
 	flight.free()

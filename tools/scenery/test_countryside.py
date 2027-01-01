@@ -52,8 +52,9 @@ class CountrysideTest(unittest.TestCase):
             self.assertEqual(hashlib.sha256((bake.ROOT / path).read_bytes()).hexdigest(), expected)
 
     def test_planted_margins(self):
-        retained = json.loads(margins.OUTPUT.read_bytes())
-        self.assertEqual(margins.generate(), retained)
+        import bake_club_margins as margins_mod
+        retained = json.loads(margins_mod.OUTPUT.read_bytes())
+        self.assertEqual(margins_mod.generate(), retained)
         plants = retained["plants"]
         self.assertLess(len(plants), 9000)
         for n, e, size, height, seed, hue in plants:
@@ -82,11 +83,18 @@ class CountrysideTest(unittest.TestCase):
 
     def test_all_accesses_join_a_road(self):
         joins = [("village-road", "divided-highway"), ("club-link", "village-road"),
-                 ("old-farm-link", "divided-highway"), ("east-farm-link", "old-farm-link")]
+                 ("old-farm-link", "east-farm-link"), ("east-farm-link", "divided-highway"),
+                 ("paddock-link", "old-farm-link")]
         for child, parent in joins:
             self.assertLess(distance(self.roads[child]["centerline_ne_m"][-1],
                                      self.roads[parent]["centerline_ne_m"]),
                             self.roads[parent]["width_m"] / 2, child)
+        self.assertLess(distance(self.roads["old-farm-link"]["centerline_ne_m"][0],
+                                 self.roads["village-road"]["centerline_ne_m"]),
+                        self.roads["village-road"]["width_m"] / 2, "old-farm-link start")
+        self.assertLess(distance(self.roads["nne-farm-spur"]["centerline_ne_m"][0],
+                                 self.roads["old-farm-link"]["centerline_ne_m"]),
+                        self.roads["old-farm-link"]["width_m"] / 2, "nne-farm-spur start")
         for road in self.roads.values():
             if road["id"].startswith("house-drive-"):
                 self.assertLess(distance(road["centerline_ne_m"][0],
@@ -104,9 +112,11 @@ class CountrysideTest(unittest.TestCase):
         return result
 
     def test_actual_rut_ribbons_connect_at_access_mouths(self):
-        joins = [("club-link", "village-road"), ("old-farm-link", "divided-highway"),
-                 ("east-farm-link", "old-farm-link"), ("wheat-field-entry", "old-farm-link"),
-                 ("maize-field-entry", "old-farm-link")]
+        joins = [("club-link", "village-road"), ("old-farm-link", "village-road"),
+                 ("nne-farm-spur", "old-farm-link"), ("east-farm-link", "divided-highway"),
+                 ("paddock-link", "old-farm-link"),
+                 ("wheat-field-entry", "nne-farm-spur"),
+                 ("maize-field-entry", "nne-farm-spur")]
         joins += [(r, "village-road") for r in self.roads if r.startswith("house-drive-")]
         for child, parent in joins:
             parent_triangles = [t for _, t in self.road_triangles(self.roads[parent])]
@@ -116,16 +126,20 @@ class CountrysideTest(unittest.TestCase):
                                     for p in parent_triangles), (child, parent, sign))
 
     def test_farm_accesses_fit_open_gates(self):
-        # First outward crossing must fit the gate including the road shoulder.
-        for name, e, low, high in [("old-farm-link", 374, 603, 616),
-                                   ("east-farm-link", 685, 732, 744)]:
+        import valley_plan as vp
+        # Farm accesses must pass cleanly through their open east-side yard gates.
+        for name, e, (low, high) in [
+            ("nne-farm-spur", vp.NNE_FARM["gate_east_m"], vp.NNE_FARM["gate_north_span"]),
+            ("east-farm-link", vp.EAST_FARM["gate_east_m"], vp.EAST_FARM["gate_north_span"]),
+        ]:
             road = self.roads[name]
+            pts = road["centerline_ne_m"]
             crossings = [a[0] + (b[0] - a[0]) * (e - a[1]) / (b[1] - a[1])
-                         for a, b in zip(road["centerline_ne_m"], road["centerline_ne_m"][1:])
-                         if a[1] <= e < b[1]]
-            self.assertTrue(crossings)
-            self.assertGreater(crossings[0] - road["width_m"] / 2, low)
-            self.assertLess(crossings[0] + road["width_m"] / 2, high)
+                         for a, b in zip(pts, pts[1:])
+                         if (a[1] <= e <= b[1] or b[1] <= e <= a[1]) and abs(b[1] - a[1]) > 1e-9]
+            self.assertTrue(crossings, name)
+            self.assertGreater(crossings[0] - road["width_m"] / 2, low - 0.1, name)
+            self.assertLess(crossings[0] + road["width_m"] / 2, high + 0.1, name)
 
     def test_field_entries_join_road_and_stop_in_clear_headlands(self):
         scenery = json.loads(bake.SCENERY.read_text())

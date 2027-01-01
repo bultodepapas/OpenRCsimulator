@@ -46,12 +46,14 @@ CORRIDOR_CORE_HALF_WIDTH = 80  # 20° at four samples per degree.
 CORRIDOR_FEATHER = 60  # a further 15° with integer smoothstep.
 
 # [bearing and half-width in quarter-degrees, crest and back slope end in mm, added height in q].
-# Place the low, irregular shoulders beside the north view and across the south meadow.
-# All rises start beyond the flat central disk and share the existing horizon grid.
+# Five asymmetric rolling foothills frame the valley around the north range and south plain,
+# leaving natural lower saddles where the river enters (NW) and exits (SE) and keeping E/W corridors flat.
 FOOTHILLS = (
-    (321 * 4, 12 * 4, 1_875_000, 2_062_500, 33 * HEIGHT_SCALE),
-    (35 * 4, 6 * 4, 1_687_500, 1_950_000, 30 * HEIGHT_SCALE),
-    (183 * 4, 14 * 4, 1_875_000, 2_437_500, 34 * HEIGHT_SCALE),
+    (316 * 4, 15 * 4, 1_875_000, 2_250_000, 38 * HEIGHT_SCALE),
+    (36 * 4, 10 * 4, 1_687_500, 2_062_500, 33 * HEIGHT_SCALE),
+    (138 * 4, 14 * 4, 2_062_500, 2_625_000, 30 * HEIGHT_SCALE),
+    (190 * 4, 16 * 4, 1_875_000, 2_437_500, 38 * HEIGHT_SCALE),
+    (226 * 4, 13 * 4, 2_062_500, 2_625_000, 31 * HEIGHT_SCALE),
 )
 
 

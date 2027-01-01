@@ -7,9 +7,12 @@ const NativePackage := preload("res://app_state/native_package.gd")
 const RendererGuard := preload("res://app_state/renderer_guard.gd")
 const RendererPreference := preload("res://app_state/renderer_preference.gd")
 const HighGraphics := preload("res://render/high_graphics_profile.gd")
-const Session := preload("res://render/ray_tracing/flight_session.gd")
+const LateScripts := preload("res://app_state/late_scripts.gd")
 const World := preload("res://render/world/world.gd")
 const PATH := "user://rt-smoke.jsonl"
+## Only the experimental package records anything, so only it loads the tracer before a flight.
+static var Session: GDScript:
+	get: return LateScripts.fetch("res://render/ray_tracing/flight_session.gd")
 
 
 static func enabled() -> bool:
@@ -45,9 +48,9 @@ static func _flight_draw(flight: Node) -> Dictionary:
 		return _draw(null)
 	if not &"aircraft_id" in flight:
 		return {}
-	var rt := flight.get("_ray_tracing_session") as Session
+	var rt := _session(flight.get("_ray_tracing_session"))
 	if rt == null:
-		rt = flight.get("_ray_tracing") as Session
+		rt = _session(flight.get("_ray_tracing"))
 	if rt == null:
 		return {}
 	var draw := _draw(rt)
@@ -66,8 +69,12 @@ static func _flight_draw(flight: Node) -> Dictionary:
 
 ## Keep admission and the observed draw together. An Off flight has no controller or admission.
 ## Read the engine independently in that case and on Home to catch a scene left behind.
-static func _draw(rt: Session) -> Dictionary:
-	var status := rt.status() if rt != null else {}
+static func _session(value: Variant) -> RefCounted:
+	return value if is_instance_of(value, Session) else null
+
+
+static func _draw(rt: RefCounted) -> Dictionary:
+	var status: Dictionary = rt.status() if rt != null else {}
 	var result := {}
 	if rt != null:
 		result.route = rt.route

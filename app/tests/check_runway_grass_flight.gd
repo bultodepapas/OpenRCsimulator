@@ -72,23 +72,25 @@ func _enable() -> void:
 	settings.find_child("ShadowGroupToggle", true, false).button_pressed = true
 	await ui.settle()
 	var ground: OptionButton = settings.find_child("GroundDetail", true, false)
-	var toggle: CheckButton = settings.find_child("InteractiveGrass", true, false)
-	_check("grass control reflects the current profile", toggle.is_visible_in_tree()
-		and toggle.button_pressed == app.display_preferences.config.interactive_grass)
-	# Eligible desktops can start with both options enabled.
-	if toggle.button_pressed:
-		toggle.button_pressed = false
-		await ui.settle()
+	var picker: OptionButton = settings.find_child("InteractiveGrass", true, false)
+	_check("grass control reflects the current profile", picker.is_visible_in_tree()
+		and picker.get_selected_metadata() == app.display_preferences.config.interactive_grass)
+	picker.select(0)
+	picker.item_selected.emit(0)
+	await ui.settle()
 	_check("explicit opt-out works", not Detail.interactive_grass)
 	var ultra := Display.GROUND_DETAILS.find("ultra")
 	ground.select(ultra)
 	ground.item_selected.emit(ultra)
 	_check("Ultra alone leaves grass off", not Detail.interactive_grass)
-	toggle.button_pressed = true
-	await ui.settle()
+	for i in range(1, 4):
+		picker.select(i)
+		picker.item_selected.emit(i)
+		await ui.settle()
+		_check("live grass level", Detail.grass_level == Display.GRASS_LEVELS[i])
 	settings.keep_changes()
 	var kept := Display.load_from(app.preferences_path + ".display")
-	_check("kept both choices", kept.interactive_grass and kept.ground_detail == "ultra" and Detail.interactive_grass)
+	_check("kept both choices", kept.interactive_grass == "high" and kept.ground_detail == "ultra" and Detail.interactive_grass)
 	settings.close()
 	await ui.settle()
 
@@ -177,7 +179,7 @@ func _wheel_view(flight: Node, grass: Node) -> void:
 			flight._airplane.root.get_node("GroundGearMotion").present_at(1.0)
 	var state: PackedFloat64Array = sim.state.duplicate()
 	var config: Dictionary = app.display_preferences.config.duplicate(true)
-	config.interactive_grass = false
+	config.interactive_grass = "off"
 	Detail.apply(self, config)
 	_check("off releases layer without changing physics", not is_instance_valid(grass) and sim.state == state)
 	# Let the incremental skyline continue after the transient field layer is freed.

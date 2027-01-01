@@ -109,6 +109,19 @@ func pit_clearance() -> void:
 
 
 func shelf_and_frame() -> void:
+	# A tapered cap and a mirrored tool must shade continuously around the
+	# axis. A flat cap must still have a separate normal at the same rim.
+	var kit := Bench.Kit.new()
+	kit.xf.basis = Basis.from_scale(Vector3(-2, 1, 1))
+	Bench._turned(kit, 0.04, 0.03, 0.02, 12, 0.0, Color.WHITE)
+	var radial := Vector3(-0.5, 0.5, 0.0).normalized()
+	var wall_count := 0
+	var cap_count := 0
+	for i in kit.verts.size():
+		if kit.verts[i].is_equal_approx(Vector3(-0.06, 0.02, 0)):
+			wall_count += int(kit.norms[i].is_equal_approx(radial))
+			cap_count += int(kit.norms[i].is_equal_approx(Vector3.UP))
+	check(wall_count == 3 and cap_count == 2, "turned parts keep smooth walls and sharp cap creases")
 	var shelf := load(Bench.Shelf.PATH) as Bench.Shelf
 	var count := shelf.positions.size()
 	check(count > 0 and count % 3 == 0 and count <= 3 * 8000
@@ -503,6 +516,21 @@ func run() -> void:
 		and bench._work_light.light_energy > 0.0, "confirmed table replaces its shade and lights the model")
 	check(bench._rim_light.is_visible_in_tree() and bench._rim_light.light_energy > 0.0
 		and bench._rim_light.light_energy < bench._task_light.light_energy, "night adds a weaker cross-light")
+	var original_size := bench.deck_size
+	for length_m in [2.0, 2.65, 3.3]:
+		bench.deck_size.x = length_m
+		bench.prepare_tracing(lighting, -18.0)
+		var rim := bench._lantern.position + bench._rim_light.position
+		var key := bench._lantern.position + bench._task_light.position
+		var target := Vector3.UP * (Bench.HEIGHT + 0.18)
+		check(key.z * rim.z < 0.0 and absf(rim.z) > bench.deck_size.y * 0.5
+			and key.y > target.y and (-bench._task_light.basis.z).is_equal_approx((target - key).normalized()),
+			"night beams cross from opposite sides with the low lamp beyond the %.2f m deck" % length_m)
+		check(rim.y > Bench.HEIGHT and rim.y < Bench.HEIGHT + 0.25
+			and (-bench._rim_light.basis.z).is_equal_approx((target - rim).normalized()),
+			"night rim grazes the gear on a %.2f m deck" % length_m)
+	bench.deck_size = original_size
+	bench.prepare_tracing(lighting, -18.0)
 	bench.set_traced(false)
 	check(not bench._lantern.visible and bench._shade.visible, "releasing the table restores raster lighting")
 	bench.prepare_tracing(lighting, -4.0)
@@ -514,6 +542,25 @@ func run() -> void:
 	bench.set_traced(true)
 	check(not bench._lantern.visible, "the field lights switch also disables work lights")
 	bench.set_traced(false)
+	bench.light_table(lighting, -18.0)
+	check(not bench._lantern.visible, "the field lights switch keeps a raster table dark too")
+	lighting.field_activation = "auto"
+	bench.light_table(lighting, -18.0)
+	check(bench._lantern.visible and bench._task_light.light_energy > 0.0 and bench._shade.visible, "after dark a raster table lights the model")
+	var policy := bench.ScenePolicy
+	var level: int = policy.level
+	for detail in [1, 2, 3, 4, 5]:
+		policy.level = detail
+		bench.light_table(lighting, -18.0)
+		bench.prepare_tracing(lighting, -18.0)
+		for traced in [true, false]:
+			bench.set_traced(traced)
+			check(bench._lantern.visible and bench._task_light.visible and bench._task_light.light_energy > 0.0
+				and bench._work_light.visible == (detail >= 3) and bench._rim_light.visible == (detail >= 4),
+				"detail %d keeps its overhead, lantern and rim policy across ownership changes (traced %s)" % [detail, traced])
+	policy.level = level
+	bench.light_table(lighting, 45.0)
+	check(not bench._lantern.visible, "by day the raster table has no lamps")
 	Settings.apply({})
 	await driver.close_app(app)
 	for suffix in ["", ".display", ".controllers", ".legacy_rc"]:

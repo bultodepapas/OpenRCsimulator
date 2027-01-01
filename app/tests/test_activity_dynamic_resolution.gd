@@ -2,6 +2,7 @@
 extends SceneTree
 
 const AppRoot := preload("res://app_root.gd")
+const Warmup := preload("res://render/flight_draw_warmup.gd")
 const DisplayPrefs := preload("res://app_state/display_preferences.gd")
 const PlaneRoute := preload("res://main.gd")
 const Helicopter := preload("res://helicopter_main.gd")
@@ -129,7 +130,7 @@ func test_covered_entry() -> void:
 func test_field_warmup(view: SubViewport, launch: Shell, camera: Camera3D) -> void:
 	var budgets := {0: 20000, 30: 40000, 60: 20000, 90: 13334, 120: 10000, 240: 10000}
 	for cap: int in budgets:
-		if AppRoot.FlightDrawWarmup._reflection_frame_budget_usec(cap) != budgets[cap]:
+		if Warmup._reflection_frame_budget_usec(cap) != budgets[cap]:
 			printerr("Unexpected covered reflection frame budget at ", cap, " FPS")
 			failures += 1
 	var candidate := Node3D.new()
@@ -150,42 +151,42 @@ func test_field_warmup(view: SubViewport, launch: Shell, camera: Camera3D) -> vo
 		if preview == null or preview.use_hdr_2d != view.use_hdr_2d or preview.msaa_3d != view.msaa_3d:
 			printerr("Horizon warmup must use the pilot target format and sample count")
 			failures += 1, CONNECT_ONE_SHOT)
-	var horizon := await AppRoot.FlightDrawWarmup._draw_horizon(candidate, launch._covered_view_ready)
+	var horizon := await Warmup._draw_horizon(candidate, launch._covered_view_ready)
 	view.use_hdr_2d = original_hdr
 	if horizon != 3 or candidate.get_child_count() != 1 or view.get_camera_3d() != camera or pool.emitting:
 		printerr("The Metal horizon passes must leave the pilot camera and live pool alone")
 		failures += 1
-	var fixed := await AppRoot.FlightDrawWarmup._prepare(candidate, launch._warmup_ready, false)
+	var fixed := await Warmup._prepare(candidate, launch._warmup_ready, false)
 	if fixed.passes != 3 or pool.emitting or candidate.get_child_count() != 1:
 		printerr("A lake-free field must warm its own smoke without touching the live pool")
 		failures += 1
 	# An electric airplane away from the lake has neither smoke nor a reflection to prime.
 	var smoke_node := candidate.get_node("Smoke")
 	candidate.remove_child(smoke_node)
-	var electric := await AppRoot.FlightDrawWarmup._prepare(candidate, launch._warmup_ready, false)
+	var electric := await Warmup._prepare(candidate, launch._warmup_ready, false)
 	if electric.get("passes", 0) != 3 or candidate.get_child_count() != 0:
 		printerr("An airplane without smoke must still draw its horizon under cover")
 		failures += 1
 	candidate.add_child(smoke_node)
-	var adaptive := await AppRoot.FlightDrawWarmup._prepare(candidate, launch._warmup_ready, true)
+	var adaptive := await Warmup._prepare(candidate, launch._warmup_ready, true)
 	if adaptive.passes != 6 or view.get_camera_3d() != camera or view.scaling_3d_scale != 1.0:
 		printerr("Covered native and scaled draws must preserve the pilot viewport")
 		failures += 1
 	process_frame.connect(func() -> void: launch._loading_focus_lost = true, CONNECT_ONE_SHOT)
-	var stopped := await AppRoot.FlightDrawWarmup._prepare(candidate, launch._warmup_ready, true)
+	var stopped := await Warmup._prepare(candidate, launch._warmup_ready, true)
 	if stopped.passes != 0 or candidate.get_child_count() != 1:
 		printerr("Focus loss must dispose the temporary camera and particle pool")
 		failures += 1
 	launch._loading_focus_lost = false
 	var start := Engine.get_process_frames()
 	process_frame.connect(func() -> void: launch._loading_focus_lost = true, CONNECT_ONE_SHOT)
-	await AppRoot.FlightDrawWarmup.settle_flight(candidate, launch._covered_view_ready)
+	await Warmup.settle_flight(candidate, launch._covered_view_ready)
 	if not launch._loading_focus_lost or Engine.get_process_frames() - start > 1:
 		printerr("Covered flight draws must stop on focus loss")
 		failures += 1
 	launch._loading_focus_lost = false
 	start = Engine.get_process_frames()
-	await AppRoot.FlightDrawWarmup.settle_flight(candidate, launch._covered_view_ready)
+	await Warmup.settle_flight(candidate, launch._covered_view_ready)
 	if Engine.get_process_frames() - start > 10 or view.get_camera_3d() != camera or pool.emitting:
 		printerr("The covered flight must bound its wait and preserve the camera and live emitters")
 		failures += 1
@@ -195,7 +196,7 @@ func test_field_warmup(view: SubViewport, launch: Shell, camera: Camera3D) -> vo
 func test_exhaust_warmup(view: SubViewport, launch: Shell, camera: Camera3D) -> void:
 	var candidate := ExhaustFlight.new()
 	view.add_child(candidate)
-	var smoke := AppRoot.FlightDrawWarmup.ProfileSmoke.new()
+	var smoke := Warmup.ProfileSmoke.new()
 	smoke.name = "Smoke"
 	candidate.add_child(smoke)
 	var entry := PlaneRoute.StockSmoke._entry("source_exhaust", 0.22, 1.25)
@@ -210,7 +211,7 @@ func test_exhaust_warmup(view: SubViewport, launch: Shell, camera: Camera3D) -> 
 			printerr("The paused flight must submit a private exhaust sample")
 			failures += 1
 		launch._loading_focus_lost = true, CONNECT_ONE_SHOT)
-	await AppRoot.FlightDrawWarmup.settle_flight(candidate, launch._covered_view_ready)
+	await Warmup.settle_flight(candidate, launch._covered_view_ready)
 	if camera.get_child_count() != children or smoke.has_smoke() or smoke._last_tick != -1:
 		printerr("Focus loss must retire the sample without advancing live smoke")
 		failures += 1

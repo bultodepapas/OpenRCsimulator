@@ -1,12 +1,13 @@
-## VQ-RT-E4 probe: engine-owned shadow ownership (lane patch 0011).
+## VQ-RT-E4 probe: engine-owned shadow ownership (lane patches 0011, 0015 and 0024).
 ## Run with the application as project on a lane engine started with
 ## rendering/openrc/ray_tracing/scene_queries=true:
 ##   <lane godot> --path app --rendering-method forward_plus --rendering-driver vulkan --resolution 1920x1080 \
 ##       --script <absolute path to this file> -- --out=<dir> [--samples=8]
-## Three boxes keep their own shadow casting ON and are marked; the sun casts shadow maps. The script never switches
+## Four boxes keep their own shadow casting enabled and are marked; the sun casts shadow maps. The script never switches
 ## casting off: the engine decides per instance which casters leave the sun's shadow maps. Every phase compares the
 ## shadow under each box with a reference capture taken before the engine scene is enabled, so a missing shadow (or a
 ## darker one) shows as a different ratio. Phases: reference (engine scene off), owned (engine scene and ownership on),
+## covered (the fourth box's protruding alpha-scissor card gets a foliage mark for this phase only),
 ## swapped (box A gets a new mesh, which drops its mark: it must keep a native shadow), deformed (box C, a blend-shape
 ## mesh traced while its weight is zero, gets a non-zero weight: it must keep a native shadow), disabled (engine scene
 ## off again: all native).
@@ -17,7 +18,10 @@ const HEIGHT := 1.5
 ## Ratios of shadowed to lit ground under the same box may differ by this much between the shadow map and the traced
 ## shadow (different penumbra and filtering); a missing shadow differs by far more.
 const TOLERANCE := 0.1
-const BOXES := {"a": Vector3(-3.0, HEIGHT, 0.0), "b": Vector3(3.0, HEIGHT, 0.0), "c": Vector3(0.0, HEIGHT, -3.0)}
+const BOXES := {"a": Vector3(-3.0, HEIGHT, 0.0), "b": Vector3(3.0, HEIGHT, 0.0), "c": Vector3(0.0, HEIGHT, -3.0),
+	"mixed": Vector3(-1.5, HEIGHT, 2.6)}
+const CARD_CENTER := Vector3(2.0, 0.0, 0.0)
+const CARD_WIDTH := 3.0
 
 var _out := ""
 var _samples := 8
@@ -25,6 +29,7 @@ var _frame := 0
 var _camera: Camera3D
 var _sun: DirectionalLight3D
 var _nodes := {}
+var _points := BOXES.duplicate()
 var _failed := ""
 var _checks := {}
 var _report := {"step": "VQ-RT-E4 shadow ownership probe", "format": 1}
@@ -53,6 +58,9 @@ func _process(_delta: float) -> bool:
 		if not RenderingServer.has_method(&"openrc_rt_set_engine_shadow_ownership"):
 			_failed = "this engine has no engine-owned shadow ownership (lane patch 0011)"
 			return _finish()
+		if not RenderingServer.has_method(&"instance_set_openrc_rt_caster_coverage"):
+			_failed = "this engine has no caster coverage (lane patch 0015)"
+			return _finish()
 		if not bool(RenderingServer.call(&"openrc_rt_is_available")):
 			_failed = "scene queries are not enabled on this engine"
 			return _finish()
@@ -64,39 +72,62 @@ func _process(_delta: float) -> bool:
 	var scenario := root.get_world_3d().scenario
 	if _frame == 3 + SETTLE:
 		_capture("reference")
-		for box: String in BOXES:
-			_expect("reference_" + box + "_shadow", _ratio("reference", box) < 0.85)
+		for point: String in _points:
+			var ratio := _ratio("reference", point)
+			if point == "gap":
+				_expect("reference_gap_lit", ratio > 0.9)
+			else:
+				_expect("reference_" + point + "_shadow", ratio >= 0.0 and ratio < 0.85)
 		RenderingServer.call(&"openrc_rt_set_engine_shadow_ownership", true)
 		RenderingServer.call(&"openrc_rt_set_engine_scene", scenario, true)
 	elif _frame == 3 + SETTLE * 2:
 		var status := _status("owned")
-		_compare("owned", ["a", "b", "c"])
+		_compare("owned")
 		_expect("owned_ownership", bool(status.get("engine_shadow_ownership", false)))
 		_expect_status(status, "traced_instances", 3)
 		_expect_status(status, "excluded_from_shadow_maps", 3)
-		_expect_status(status, "instances_partial", 0)
-		for box: String in BOXES:
+		_expect_status(status, "instances_partial", 1)
+		_expect_status(status, "skipped_alpha_tested", 1)
+		_expect_status(status, "tlas_instances", 4) # The mixed box's opaque surface still participates.
+		_expect("owned_mixed_not_traced", not _is_traced("mixed"))
+		for box: String in ["a", "b", "c"]:
 			_expect("owned_" + box + "_is_traced", _is_traced(box))
+		_set_mixed_coverage(0.5)
+	elif _frame == 3 + SETTLE * 3:
+		var status := _status("covered")
+		# A foliage mark substitutes fixed dapple for the actual holes. Compare only the opaque surfaces.
+		_compare("covered")
+		_expect("covered_mixed_is_traced", _is_traced("mixed"))
+		_expect_status(status, "traced_instances", 4)
+		_expect_status(status, "excluded_from_shadow_maps", 4)
+		_expect_status(status, "instances_partial", 0)
+		_expect_status(status, "skipped_alpha_tested", 0)
+		_expect_status(status, "alpha_tested_traced_coverage", 1)
+		_expect_status(status, "coverage_tlas_instances", 1)
+		_expect_status(status, "tlas_instances", 5)
+		_set_mixed_coverage(-1.0)
 		# A new mesh replaces box A's base, which drops its mark: it must cast natively at once.
 		var replacement := BoxMesh.new()
 		(_nodes["a"] as MeshInstance3D).mesh = replacement
-	elif _frame == 3 + SETTLE * 3:
+	elif _frame == 3 + SETTLE * 4:
 		var status := _status("swapped")
-		_compare("swapped", ["a", "b", "c"])
+		_compare("swapped")
 		_expect("swapped_a_not_traced", not _is_traced("a"))
+		_expect("swapped_mixed_not_traced", not _is_traced("mixed"))
 		_expect_status(status, "traced_instances", 2)
+		_expect_status(status, "skipped_alpha_tested", 1)
 		# A non-zero blend weight deforms box C; the engine skips it and its shadow must come from the shadow maps.
 		(_nodes["c"] as MeshInstance3D).set_blend_shape_value(0, 0.5)
-	elif _frame == 3 + SETTLE * 4:
+	elif _frame == 3 + SETTLE * 5:
 		var status := _status("deformed")
-		_compare("deformed", ["a", "b", "c"])
+		_compare("deformed")
 		_expect("deformed_c_not_traced", not _is_traced("c"))
 		_expect_status(status, "traced_instances", 1)
 		_expect_status(status, "skipped_skinned", 1)
 		RenderingServer.call(&"openrc_rt_set_engine_scene", scenario, false)
-	elif _frame == 3 + SETTLE * 5:
+	elif _frame == 3 + SETTLE * 6:
 		var status := _status("disabled")
-		_compare("disabled", ["a", "b", "c"])
+		_compare("disabled")
 		_expect("disabled_engine_scene", not bool(status.get("engine_scene", true)))
 		return _finish()
 	return false
@@ -133,10 +164,17 @@ func _build_scene() -> void:
 
 	for box: String in BOXES:
 		var node := MeshInstance3D.new()
-		node.mesh = _blend_shape_box() if box == "c" else BoxMesh.new()
+		if box == "mixed":
+			node.mesh = _mixed_box()
+			# Keep all three ground samples in view, including the one just behind the box.
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			_points["gap"] = BOXES[box] + CARD_CENTER
+			_points["cutout"] = _points["gap"] + Vector3.RIGHT * (CARD_WIDTH * 0.375)
+		else:
+			node.mesh = _blend_shape_box() if box == "c" else BoxMesh.new()
 		node.position = BOXES[box]
 		world.add_child(node)
-		# Shadow casting stays on: ownership is the engine's.
+		# Shadow casting stays enabled. The engine decides ownership.
 		RenderingServer.call(&"instance_set_openrc_rt_caster", node.get_instance(), true)
 		_nodes[box] = node
 
@@ -146,6 +184,31 @@ func _build_scene() -> void:
 	_camera.current = true
 	_camera.look_at_from_position(Vector3(0.0, 6.0, 10.0), Vector3(0.0, 0.3, 0.0), Vector3.UP)
 	_report["scene"] = {"boxes": BOXES.keys(), "samples": _samples}
+
+
+## A single instance with two casting surfaces. The card's outer quarters cast, its middle half is open.
+func _mixed_box() -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, BoxMesh.new().get_mesh_arrays())
+	var card := PlaneMesh.new()
+	card.size = Vector2(CARD_WIDTH, 1.5)
+	card.center_offset = CARD_CENTER
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, card.get_mesh_arrays())
+	var mask := Image.create(4, 1, false, Image.FORMAT_RGBA8)
+	mask.fill(Color.WHITE)
+	mask.set_pixel(1, 0, Color.TRANSPARENT)
+	mask.set_pixel(2, 0, Color.TRANSPARENT)
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	material.alpha_scissor_threshold = 0.5
+	material.albedo_texture = ImageTexture.create_from_image(mask)
+	mesh.surface_set_material(1, material)
+	return mesh
+
+
+func _set_mixed_coverage(coverage: float) -> void:
+	RenderingServer.call(&"instance_set_openrc_rt_caster_coverage", (_nodes["mixed"] as MeshInstance3D).get_instance(),
+			coverage, 8)
 
 
 ## A unit box with one blend shape (all weights zero at first: drawn undeformed, so the engine traces it).
@@ -178,8 +241,8 @@ func _status(phase: String) -> Dictionary:
 
 
 ## One shadow under each box: the same ratio as in the reference capture, within the tolerance.
-func _compare(phase: String, boxes: Array) -> void:
-	for box: String in boxes:
+func _compare(phase: String) -> void:
+	for box: String in (BOXES if phase == "covered" else _points):
 		var difference := absf(_ratio(phase, box) - _ratio("reference", box))
 		_expect(phase + "_" + box + "_one_shadow", difference <= TOLERANCE)
 
@@ -206,8 +269,8 @@ func _capture(phase: String) -> void:
 	# Lit reference in front of the boxes: this sun throws their shadows toward -x and -z.
 	var lit := _luminance(image, Vector3(0.0, 0.0, 4.0))
 	var entry := {"lit_luminance": lit}
-	for box: String in BOXES:
-		var position: Vector3 = BOXES[box]
+	for box: String in _points:
+		var position: Vector3 = _points[box]
 		var shadow_point := Vector3(position.x, 0.0, position.z) - toward_sun * (position.y / maxf(toward_sun.y, 0.05))
 		shadow_point.y = 0.0
 		var shadow := _luminance(image, shadow_point)

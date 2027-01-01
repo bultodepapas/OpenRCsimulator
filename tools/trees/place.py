@@ -9,7 +9,13 @@ import json
 import math
 from pathlib import Path
 import random
+import sys
 from typing import Any
+
+_SCENERY_TOOLS = Path(__file__).resolve().parents[1] / "scenery"
+if str(_SCENERY_TOOLS) not in sys.path:
+    sys.path.insert(0, str(_SCENERY_TOOLS))
+import valley_plan as _vp
 
 
 # L6b placement is frozen: do not change this seed, count, spacing or rejection order.
@@ -596,6 +602,7 @@ def _make_grove(
     semi_minor: float,
     orientation: float,
     dominant: int,
+    max_attempts: int = GROVE_ATTEMPTS,
 ) -> list[list[float | int]] | None:
     """An irregular closed-canopy wood; committed to the canopy only when it fills."""
     phase, notch_angle = rng.random() * math.tau, rng.random() * math.tau
@@ -603,7 +610,7 @@ def _make_grove(
     cos_orientation, sin_orientation = math.cos(orientation), math.sin(orientation)
     local = _Canopy()
     placed: list[tuple[float, float, float]] = []
-    for _ in range(GROVE_ATTEMPTS):
+    for _ in range(max_attempts):
         angle = rng.random() * math.tau
         relative = math.sqrt(rng.random())
         scale = _habitat_outline_scale(angle, phase, notch_angle, notch_width, notch_depth)
@@ -834,6 +841,285 @@ def generate_grove_far(
     return far, groups
 
 
+GROVE_V3_NEAR_SEED = 630101
+GROVE_V3_FAR_SEED = 630102
+GROVE_V3_RIPARIAN_TARGET = 460
+GROVE_V3_PIEDMONT_TARGET = 300
+
+
+class _ValleyKeepout:
+    """Shared road, river, creek, bridge and farm-compound clearance checks for groves-v3."""
+
+    CELL_M = 80.0
+
+    def __init__(self) -> None:
+        self.river = _vp.main_river_path(28.0)
+        self.creek = _vp.creek_path(18.0)
+        self.roads = list(_vp.road_centerlines().values())
+        self.bridges = _vp.find_bridges()
+        self.compounds = _vp.farm_compound_boxes()
+        self.pylons = list(_vp.PYLON_POINTS)
+        self._seg_grid: dict[tuple[int, int], list[tuple[float, float, float, float, float]]] = {}
+        self._index_path(self.river, _vp.MAIN_RIVER_BASE_WIDTH_M * 0.5 + 7.5, True)
+        self._index_path(self.creek, _vp.CREEK_BASE_WIDTH_M * 0.5 + 4.5, False)
+        for path, width_m in self.roads:
+            margin = width_m * 0.5 + (10.5 if width_m > 12.0 else 8.5)
+            self._index_path(path, margin, False)
+
+    def _index_path(self, path: list[tuple[float, float]], clearance: float, _is_river: bool) -> None:
+        for a, b in zip(path, path[1:]):
+            seg = (a[0], a[1], b[0], b[1], clearance)
+            c0 = math.floor((min(a[0], b[0]) - clearance) / self.CELL_M)
+            c1 = math.floor((max(a[0], b[0]) + clearance) / self.CELL_M)
+            r0 = math.floor((min(a[1], b[1]) - clearance) / self.CELL_M)
+            r1 = math.floor((max(a[1], b[1]) + clearance) / self.CELL_M)
+            for cn in range(c0, c1 + 1):
+                for ce in range(r0, r1 + 1):
+                    self._seg_grid.setdefault((cn, ce), []).append(seg)
+
+    def clear_of_hydrology_and_roads(self, north: float, east: float) -> bool:
+        for n0, e0, n1, e1, clearance in self._seg_grid.get((math.floor(north / self.CELL_M), math.floor(east / self.CELL_M)), ()):
+            dn, de = n1 - n0, e1 - e0
+            len2 = dn * dn + de * de
+            t = 0.0 if len2 <= 1e-12 else max(0.0, min(1.0, ((north - n0) * dn + (east - e0) * de) / len2))
+            if (north - n0 - t * dn) ** 2 + (east - e0 - t * de) ** 2 < clearance * clearance:
+                return False
+        for bridge in self.bridges:
+            radius = max(float(bridge["span_m"]), float(bridge["width_m"])) * 0.5 + 8.0
+            if (north - float(bridge["north_m"])) ** 2 + (east - float(bridge["east_m"])) ** 2 < radius * radius:
+                return False
+        for n0, e0, n1, e1 in self.compounds:
+            if n0 - 8.0 < north < n1 + 8.0 and e0 - 8.0 < east < e1 + 8.0:
+                return False
+        for pn, pe in self.pylons:
+            if (north - pn) ** 2 + (east - pe) ** 2 < 324.0:
+                return False
+        return True
+
+
+class _ValleyNearSite(_GroveSite):
+    def __init__(self, field: dict[str, Any], valley: _ValleyKeepout, keepout: list[tuple[float, float]]) -> None:
+        super().__init__(field, keepout)
+        self.valley = valley
+
+    def allowed(self, north: float, east: float) -> bool:
+        return super().allowed(north, east) and self.valley.clear_of_hydrology_and_roads(north, east)
+
+
+class _ValleyFarSite:
+    def __init__(self, field: dict[str, Any], valley: _ValleyKeepout, scenery_keepout: list[tuple[float, float]]) -> None:
+        self.pilot_north = float(field["pilot"]["north"]["value"])
+        self.strips = [s for s in field["surfaces"] if s["type"] in ("runway", "mown")]
+        self.valley = valley
+        self.keepout = [(n, e, SCENERY_KEEPOUT_M) for n, e in scenery_keepout]
+
+    def allowed(self, north: float, east: float) -> bool:
+        radius = math.hypot(north, east)
+        if not FAR_RADIUS_MIN_M + 1.5 <= radius <= FAR_RADIUS_MAX_M:
+            return False
+        if _inside_protected_gap(north, east) or _in_skyline_anchor(north, east, CROWN_RADIUS_M):
+            return False
+        if _inside_flight_corridor(north, self.pilot_north, self.strips, 0.0):
+            return False
+        if any((north - kn) ** 2 + (east - ke) ** 2 < kr * kr for kn, ke, kr in self.keepout):
+            return False
+        return self.valley.clear_of_hydrology_and_roads(north, east)
+
+
+def _valley_scenery_keepout() -> list[tuple[float, float]]:
+    """Keepouts derived directly from valley_plan.py so tree & scenery updates have no circular dependency."""
+    pts: list[tuple[float, float]] = []
+    for farm in (_vp.NNE_FARM, _vp.EAST_FARM):
+        for key in ("barn", "silo", "farmhouse", "tractor"):
+            pts.append((float(farm[key][0]), float(farm[key][1])))
+    for n, e, *_ in _vp.HAMLET_HOUSES:
+        pts.append((n, e))
+    pts.extend(_vp.PYLON_POINTS)
+    return pts
+
+
+def _place_along_path(
+    rng: random.Random,
+    site: Any,
+    canopy: _Canopy,
+    path: list[tuple[float, float]],
+    side: float,
+    offset_range: tuple[float, float],
+    target_count: int,
+    spacing_factor: float = 0.62,
+    avoid_conifer: bool = False,
+    attempts: int = 80000,
+) -> list[list[float | int]]:
+    total = _vp.polyline_length(path)
+    placed: list[list[float | int]] = []
+    for _ in range(attempts):
+        if len(placed) >= target_count:
+            break
+        s = rng.uniform(0.0, total)
+        (n, e), (tn, te) = _vp.sample_polyline(path, s)
+        ln, le = -te, tn
+        off = rng.uniform(*offset_range) * side
+        tn_p = _snap(n + ln * off)
+        te_p = _snap(e + le * off)
+        if not site.allowed(tn_p, te_p):
+            continue
+        species, _ = tree_identity(tn_p, te_p)
+        if avoid_conifer and species == 2:
+            continue
+        radius = _card_crown_radius(tn_p, te_p)
+        if not canopy.clear(tn_p, te_p, radius, spacing_factor):
+            continue
+        canopy.add(tn_p, te_p, radius)
+        placed.append([tn_p, te_p, 0])
+    return placed
+
+
+def generate_grove_v3_near(field: dict[str, Any], valley: _ValleyKeepout) -> tuple[list[list[float | int]], list[dict[str, Any]]]:
+    """480 near trees: frozen L6b anchors, corner woods, creek/road-aligned tree lines and edge specimens."""
+    rng = random.Random(GROVE_V3_NEAR_SEED)
+    site = _ValleyNearSite(field, valley, _valley_scenery_keepout())
+    canopy = _Canopy()
+    near = [list(point) for point in generate_near(field) if _in_skyline_anchor(point[0], point[1])]
+    for point in near:
+        canopy.add(point[0], point[1], _card_crown_radius(point[0], point[1]))
+    groups: list[dict[str, Any]] = [{"kind": "skyline-anchor", "count": len(near)}]
+
+    # Near corner/margin woods tucked away from the runway corridor and main open approaches.
+    near_wood_specs = (
+        (375.0, -345.0, 44, 62.0, 38.0, 0.4, 0),
+        (430.0, -185.0, 40, 56.0, 34.0, -0.3, 1),
+        (295.0, -370.0, 36, 52.0, 32.0, 0.2, 0),
+        (-360.0, -375.0, 42, 60.0, 36.0, -0.2, 1),
+        (-420.0, 145.0, 44, 62.0, 38.0, 0.3, 0),
+        (-330.0, 340.0, 38, 54.0, 34.0, -0.5, 2),
+        (285.0, 370.0, 42, 58.0, 36.0, 0.1, 1),
+        (-255.0, -455.0, 36, 50.0, 30.0, 0.6, 2),
+    )
+    for cn, ce, count, semi_a, semi_b, orient, dom in near_wood_specs:
+        for grow_step in range(16):
+            grow = 1.0 + 0.1 * grow_step
+            pts = _make_grove(rng, site, canopy, (cn, ce), count, semi_a * grow, semi_b * grow, orient, dom, 80000)
+            if pts is not None:
+                near += pts
+                share = sum(tree_identity(n, e)[0] == dom for n, e, _ in pts) / count
+                groups.append({"kind": "wood", "count": count, "north_m": cn, "east_m": ce,
+                               "semi_major_m": round(semi_a * grow, 2), "semi_minor_m": round(semi_b * grow, 2),
+                               "dominant_species": dom, "dominant_share": round(share, 3)})
+                break
+        else:
+            raise ValueError(f"groves-v3 near wood at {(cn, ce)} exhausted growth steps")
+
+    # Tree lines aligned strictly with real geographic features (creek valley and main river banks).
+    creek_line = _place_along_path(rng, site, canopy, valley.creek, 1.0, (5.5, 11.0), 14, 0.6, True)
+    creek_line += _place_along_path(rng, site, canopy, valley.creek, -1.0, (5.5, 11.0), 14, 0.6, True)
+    river_near = _place_along_path(rng, site, canopy, valley.river, -1.0, (14.5, 26.0), 28, 0.58, True)
+    near += creek_line + river_near
+    groups.append({"kind": "riparian", "count": len(creek_line) + len(river_near)})
+
+    # Fill remainder with natural solitary / hedgerow specimens outside roads and corridor.
+    solitary = 0
+    for _ in range(2000000):
+        if len(near) == NEAR_COUNT:
+            break
+        north = _snap(rng.uniform(-NEAR_RADIUS_MAX_M, NEAR_RADIUS_MAX_M))
+        east = _snap(rng.uniform(-NEAR_RADIUS_MAX_M, NEAR_RADIUS_MAX_M))
+        if not site.allowed(north, east) or tree_identity(north, east)[0] == 2:
+            continue
+        # Leave SC-26's four cultivated near-club fields clear of random solitary trees.
+        if ((-322.0 < north < -74.0 and -192.0 < east < 216.0)
+                or (-102.0 < north < 110.0 and -290.0 < east < -154.0)
+                or (-550.0 < north < -334.0 and -318.0 < east < -130.0)):
+            continue
+        radius = _card_crown_radius(north, east)
+        if not canopy.clear(north, east, radius, 1.4):
+            continue
+        canopy.add(north, east, radius)
+        near.append([north, east, 0])
+        solitary += 1
+    if len(near) != NEAR_COUNT:
+        raise ValueError(f"groves-v3 near trees reached {len(near)} != {NEAR_COUNT}")
+    groups.append({"kind": "solitary", "count": solitary})
+    near.sort()
+    return near, groups
+
+
+def generate_grove_v3_far(
+    field: dict[str, Any],
+    near_points: list[list[float | int]],
+    valley: _ValleyKeepout,
+) -> tuple[list[list[float | int]], list[dict[str, Any]]]:
+    """1,200 far trees: frozen skyline anchors, riparian gallery forest, northern piedmont woods, windbreaks."""
+    rng = random.Random(GROVE_V3_FAR_SEED)
+    site = _ValleyFarSite(field, valley, _valley_scenery_keepout())
+    canopy = _Canopy()
+    for north, east, _ in near_points:
+        canopy.add(north, east, _card_crown_radius(north, east))
+    habitat_far, _ = generate_habitat_far(field)
+    far = [list(point) for point in habitat_far if _in_skyline_anchor(point[0], point[1])]
+    for point in far:
+        canopy.add(point[0], point[1], _card_crown_radius(point[0], point[1]))
+    groups: list[dict[str, Any]] = [{"kind": "skyline-anchor", "count": len(far)}]
+
+    # 1. Riparian gallery forest winding along both banks of the North Valley River.
+    half_rip = GROVE_V3_RIPARIAN_TARGET // 2
+    rip_left = _place_along_path(rng, site, canopy, valley.river, 1.0, (14.5, 42.0), half_rip, 0.56, False, 180000)
+    rip_right = _place_along_path(rng, site, canopy, valley.river, -1.0, (14.5, 42.0), half_rip, 0.56, False, 180000)
+    far += rip_left + rip_right
+    groups.append({"kind": "riparian", "count": len(rip_left) + len(rip_right)})
+
+    # 2. Northern piedmont woodland softening the base of the mountain range.
+    piedmont_specs = (
+        (1170.0, -780.0, 60, 112.0, 56.0, 0.25, 2),
+        (1240.0, -450.0, 62, 116.0, 58.0, 0.15, 0),
+        (1265.0, -130.0, 60, 114.0, 58.0, -0.1, 1),
+        (1225.0, 220.0, 60, 116.0, 58.0, 0.08, 2),
+        (1045.0, 995.0, 58, 108.0, 56.0, -0.35, 0),
+    )
+    piedmont_count = 0
+    for cn, ce, count, semi_a, semi_b, orient, dom in piedmont_specs:
+        for grow_step in range(20):
+            grow = 1.0 + 0.1 * grow_step
+            pts = _make_grove(rng, site, canopy, (cn, ce), count, semi_a * grow, semi_b * grow, orient, dom, 80000)
+            if pts is not None:
+                far += pts
+                piedmont_count += len(pts)
+                groups.append({"kind": "piedmont", "count": count, "north_m": cn, "east_m": ce, "dominant_species": dom})
+                break
+        else:
+            raise ValueError(f"groves-v3 piedmont wood at {(cn, ce)} exhausted growth steps")
+
+    # 3. Farm windbreaks, hamlet-edge copses, and outer corner woodlots (remainder to hit exact 1,200).
+    woodlot_specs = (
+        (785.0, 285.0, 34, 62.0, 34.0, 0.1, 2),    # NNE farm windbreak
+        (855.0, 810.0, 36, 62.0, 34.0, -0.05, 0),  # East farm windbreak
+        (-925.0, -965.0, 38, 66.0, 38.0, 0.25, 1), # SW hamlet copse
+        (-865.0, 420.0, 42, 70.0, 42.0, -0.3, 0),  # SE road bend wood
+        (-960.0, 820.0, 46, 76.0, 46.0, 0.15, 2),  # SE highway flank wood
+        (-1020.0, -240.0, 44, 74.0, 44.0, -0.2, 1),# S woodlot
+        (260.0, -980.0, 48, 80.0, 46.0, 0.35, 0),  # W woodlot
+        (820.0, -780.0, 48, 78.0, 46.0, -0.25, 2), # NW woodlot
+    )
+    remaining = FAR_COUNT - len(far)
+    spec_total = sum(s[2] for s in woodlot_specs)
+    counts = [round(s[2] * remaining / spec_total) for s in woodlot_specs]
+    counts[-1] += remaining - sum(counts)
+    for (cn, ce, _c, semi_a, semi_b, orient, dom), count in zip(woodlot_specs, counts):
+        for grow_step in range(25):
+            grow = 1.0 + 0.1 * grow_step
+            pts = _make_grove(rng, site, canopy, (cn, ce), count, semi_a * grow, semi_b * grow, orient, dom, 80000)
+            if pts is not None:
+                far += pts
+                groups.append({"kind": "wood", "count": count, "north_m": cn, "east_m": ce, "dominant_species": dom})
+                break
+        else:
+            raise ValueError(f"groves-v3 far woodlot at {(cn, ce)} exhausted growth steps")
+
+    if len(far) != FAR_COUNT:
+        raise ValueError(f"groves-v3 far trees reached {len(far)} != {FAR_COUNT}")
+    far.sort()
+    return far, groups
+
+
 PRODUCTION_SCENERY = Path(__file__).resolve().parents[2] / "app/data/scenery/default.json"
 PRODUCTION_COUNTRYSIDE = Path(__file__).resolve().parents[2] / "app/data/scenery/countryside.json"
 PRODUCTION_WOODLAND_EDGES = Path(__file__).resolve().parents[2] / "app/data/woodland_edges.json"
@@ -841,26 +1127,32 @@ PRODUCTION_WOODLAND_EDGES = Path(__file__).resolve().parents[2] / "app/data/wood
 
 def generate(
     field: dict[str, Any],
-    recipe: str = "groves-v2",
+    recipe: str = "groves-v3",
     scenery_path: Path = PRODUCTION_SCENERY,
     countryside_path: Path = PRODUCTION_COUNTRYSIDE,
     woodland_path: Path = PRODUCTION_WOODLAND_EDGES,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     near_groups: list[dict[str, Any]] = []
     far_groups: list[dict[str, Any]] = []
-    if recipe in ("groves-v1", "groves-v2"):
-        near_points, near_groups = generate_grove_near(field, scenery_path)
-    else:
-        near_points = generate_near(field)
-    if recipe == "existing":
-        far_points, patches = generate_far(field)
-    elif recipe in ("habitat-v1", "groves-v1"):
-        far_points, patches = generate_habitat_far(field)
-    elif recipe == "groves-v2":
-        far_points, far_groups = generate_grove_far(field, near_points, scenery_path, countryside_path, woodland_path)
+    if recipe == "groves-v3":
+        valley = _ValleyKeepout()
+        near_points, near_groups = generate_grove_v3_near(field, valley)
+        far_points, far_groups = generate_grove_v3_far(field, near_points, valley)
         _, patches = generate_habitat_far(field)
     else:
-        raise ValueError(f"Unknown placement recipe: {recipe}")
+        if recipe in ("groves-v1", "groves-v2"):
+            near_points, near_groups = generate_grove_near(field, scenery_path)
+        else:
+            near_points = generate_near(field)
+        if recipe == "existing":
+            far_points, patches = generate_far(field)
+        elif recipe in ("habitat-v1", "groves-v1"):
+            far_points, patches = generate_habitat_far(field)
+        elif recipe == "groves-v2":
+            far_points, far_groups = generate_grove_far(field, near_points, scenery_path, countryside_path, woodland_path)
+            _, patches = generate_habitat_far(field)
+        else:
+            raise ValueError(f"Unknown placement recipe: {recipe}")
     points = near_points + far_points
     if len(points) != NEAR_COUNT + FAR_COUNT:
         raise ValueError("Combined placement count does not match the L6b/L7 contract")
@@ -887,7 +1179,26 @@ def generate(
         near_hash = _positions_sha256(near_points)
         far_hash = _positions_sha256(far_points)
         combined_hash = _positions_sha256(points)
-        if recipe in ("groves-v1", "groves-v2"):
+        if recipe == "groves-v3":
+            kinds = {kind: sum(g["count"] for g in near_groups if g["kind"] == kind)
+                     for kind in ("skyline-anchor", "wood", "riparian", "solitary")}
+            near_text = (
+                f"groves-v3 tools/trees/place.py. Estimated ecological composition from valley_plan.py: "
+                f"480 near trees from seed {GROVE_V3_NEAR_SEED} in "
+                f"{sum(1 for g in near_groups if g['kind'] == 'wood')} corner woods ({kinds['wood']} trees), "
+                f"creek/river margins ({kinds['riparian']}), {kinds['solitary']} edge specimens "
+                f"and {kinds['skyline-anchor']} frozen L6b trees in the landmark skyline sectors; plus "
+            )
+            far_kinds = {kind: sum(g["count"] for g in far_groups if g["kind"] == kind)
+                         for kind in ("skyline-anchor", "riparian", "piedmont", "wood")}
+            far_text = (
+                f"{len(far_points)} far trees from seed {GROVE_V3_FAR_SEED}: "
+                f"riparian gallery forest ({far_kinds['riparian']}), northern piedmont woodland "
+                f"({far_kinds['piedmont']}), farm windbreaks and woodlots ({far_kinds['wood']}), plus "
+                f"{far_kinds['skyline-anchor']} frozen habitat-v1 trees in the landmark skyline sectors; "
+                "clear of valley roads, river channel, bridges and farm compounds; "
+            )
+        elif recipe in ("groves-v1", "groves-v2"):
             kinds = {kind: sum(g["count"] for g in near_groups if g["kind"] == kind)
                      for kind in ("skyline-anchor", "wood", "hedgerow", "solitary")}
             near_text = (
@@ -903,7 +1214,9 @@ def generate(
                 "L7-R1 habitat-v1 tools/trees/place.py. Estimated visual composition, not surveyed "
                 f"or an ecological simulation: 480 frozen near trees from seed {NEAR_SEED}, plus "
             )
-        if recipe == "groves-v2":
+        if recipe == "groves-v3":
+            pass
+        elif recipe == "groves-v2":
             far_text = (
                 f"L7-R4 {len(far_points)} far trees from seed {FAR_GROVE_SEED}: the {len(patches)} habitat-v1 "
                 f"patch centres and orientations compacted to woods at {FAR_GROVE_AREA_PER_TREE_M2:.0f} m2 per tree "
@@ -937,9 +1250,9 @@ def generate(
             "patch_counts": patch_counts,
             "patches": patches,
         }
-        if recipe in ("groves-v1", "groves-v2"):
+        if recipe in ("groves-v1", "groves-v2", "groves-v3"):
             return_manifest["near_groups"] = near_groups
-        if recipe == "groves-v2":
+        if recipe in ("groves-v2", "groves-v3"):
             return_manifest["far_groups"] = far_groups
     return {
         "id": "treeline",
@@ -959,9 +1272,9 @@ def main() -> None:
     parser.add_argument("--field", type=Path, help="field JSON to verify or update")
     parser.add_argument(
         "--recipe",
-        choices=("existing", "habitat-v1", "groves-v1", "groves-v2"),
-        default="groves-v2",
-        help="L7-R4 groves with far woods (default), L7-R3 near groves, the L7-R1 habitat layout or the historical existing layout",
+        choices=("existing", "habitat-v1", "groves-v1", "groves-v2", "groves-v3"),
+        default="groves-v3",
+        help="Ecological groves-v3 with riparian and piedmont woods (default), groves-v2, groves-v1, habitat-v1 or existing",
     )
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
@@ -977,8 +1290,8 @@ def main() -> None:
         field["objects"] = objects
         # .gitattributes keeps this file CRLF; write those bytes on every OS so raw-byte pins agree.
         field_path.write_text(json.dumps(field, indent=2) + "\n", encoding="utf-8", newline="\r\n")
-    seed_far = {"existing": FAR_SEED, "groves-v2": FAR_GROVE_SEED}.get(args.recipe, HABITAT_FAR_SEED)
-    seed_near = GROVE_SEED if args.recipe in ("groves-v1", "groves-v2") else NEAR_SEED
+    seed_far = {"existing": FAR_SEED, "groves-v2": FAR_GROVE_SEED, "groves-v3": GROVE_V3_FAR_SEED}.get(args.recipe, HABITAT_FAR_SEED)
+    seed_near = GROVE_V3_NEAR_SEED if args.recipe == "groves-v3" else (GROVE_SEED if args.recipe in ("groves-v1", "groves-v2") else NEAR_SEED)
     print(json.dumps({"seed_near": seed_near, "seed_far": seed_far, **manifest}, indent=2))
 
 

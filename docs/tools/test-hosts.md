@@ -8,6 +8,7 @@
 | --- | --- | --- | --- |
 | **DEVIL** | Windows · RTX 3090 | Primary Windows builds, packages, tests, NVIDIA benchmarks and heavy Blender work. Follow the [Windows storage rules](../TOOLS.md#scratch-and-caches). | `windows` |
 | **Uranio** | Linux · RTX 3060 Ti, 8 GiB | Linux builds, NVIDIA rendering, ray tracing and benchmarks. The GPU is shared. Check competing load and record it with results. | Use the GPU guest below |
+| **Uranio Android** | Debian CT 616 · 4 CPUs · 14 GiB · KVM | [Trusted Android preview tests](../../tools/android/README.md#run-a-virtual-device). One disposable AVD and software graphics. Leave it stopped between sessions. | Standalone, shares the Uranio node reservation |
 | **Primis** | Linux · Intel UHD 630 | Low-end coverage, headless checks and [1080p Vulkan or OpenGL checks](primis-testlab.md). Use a separate performance run for timing. | `primis` |
 | **Ángela** | macOS · M1 MacBook Air, 8 GiB | First choice for native Apple builds, tests, visible sessions, Metal profiling and M1 benchmarks. | `angela` |
 | **Megatrón** | Linux development VM | **Light checks only**, when a better host is not available. Short unit tests and smoke checks are fine. Heavy load can freeze the whole host, so keep benchmarks, stress tests, full suites and heavy builds off it, including its other guests. | `linux` |
@@ -39,6 +40,12 @@ Leave other people's sessions alone, even when they are slowing you down.
 - **Managed hosts:** submit through the supported adapter; the [queue](../../tools/testqueue/README.md#parallel-and-exclusive-admission) orders the jobs. The [GOD TEST adapter](../../tools/godtest/PERFORMANCE_TOUR.md#managed-host-admission) runs locally on Windows. If a managed host has no adapter for your workload, report that instead of bypassing its queue.
 - **Standalone hosts:** the pool cannot reserve them. Agree who goes next, and confirm the machine is free before starting.
 - Report every requested target as finished, still waiting, or blocked with the reason.
+
+### Uranio Android admission
+
+Use the [Android launcher](../../tools/android/uranio.sh) to retest a prepared package. Check competing workloads first. The launcher waits for the CT 603 pool lock if that guest is running, then the node benchmark lock. It refuses an already running CT 616. Keep both reservations through shutdown. Follow this same order for maintenance and builds in an owned session. Check available memory, temperature, storage and backups before starting. Do not run during a benchmark.
+
+Verify `openrc-android`, use the unprivileged `openrc` account and keep tools and evidence inside CT 616. The [guest configuration](https://pve.proxmox.com/pve-docs/pct.conf.5.html) passes only the KVM device needed for CPU virtualization. Keep SSH and network ADB listeners off in the guest. Leave the GPU guest, its devices and the Proxmox host configuration alone.
 
 ## Dispatch and SSH
 

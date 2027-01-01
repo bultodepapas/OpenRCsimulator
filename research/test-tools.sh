@@ -5,6 +5,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export PYTHONDONTWRITEBYTECODE=1
 for test in \
   native-kernel/test_verification.py \
+  native-kernel/test_build_android.py \
+  native-kernel/test_android_probe.py \
   native-kernel/test_verification_families.py \
   native-kernel/test_fleet_campaign.py \
   native-kernel/test_package.py \

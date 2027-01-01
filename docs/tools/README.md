@@ -93,7 +93,7 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | Export or release | [Release sequence](../TOOLS.md#release-sequence); `app/export.sh` reserves a fresh output directory and preserves previous runs. |
 | Prepare/resume a release and wait for CI efficiently | [Patient release automation](../../tools/release/README.md#patient-release-automation); `tools/release/watch.py` observes one pinned tag run, sleeps between polls and alerts on failures. |
 | Build and qualify Windows Setup alongside the ZIP | [Windows Setup](../../tools/release/README.md#windows-setup) |
-| Build Android test packages alongside PC | [Android preview](../../tools/android/README.md) from the same source, with one bundle and a derived APK. |
+| Build Android test packages alongside PC and test a virtual phone | [Android preview](../../tools/android/README.md) with one bundle, a derived APK and [offline installed-game checks](../../tools/android/README.md#run-a-virtual-device). |
 | Release artifact integrity or Linux ABI inventory | [Release tools](../../tools/release/README.md): input capture, final ZIP inspection, manifest and exact transferred-file verification. |
 
 ## Rules for every tool

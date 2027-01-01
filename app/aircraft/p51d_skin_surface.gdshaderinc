@@ -225,7 +225,7 @@ Skin skin(vec3 p, vec3 n, vec3 vertex, vec3 normal, vec3 sheet) {
 	// Resolved bare sheet takes a sharper reflection. As the pixel footprint grows,
 	// return to the authored broad highlight. Paint and grime still cover the metal below.
 	if (fine_detail && sheet.x < 0.0 && (part == FUSELAGE || part == TAIL_H || part == TAIL_V)) {
-		rough *= mix(0.55, 1.0, smoothstep(0.0025, 0.008, pixel));
+		rough *= mix(0.37, 1.0, smoothstep(0.0025, 0.008, pixel));
 	}
 	float metal = metallic_value * (1.0 - 0.45 * cloth);
 	if (cloth > 0.0) rough = 0.52;

@@ -1049,6 +1049,9 @@ msgstr "遥控器"
 msgid "Radio appearance"
 msgstr "遥控器外观"
 
+msgid "Touch"
+msgstr "触控"
+
 msgid "Stick mode"
 msgstr "摇杆模式"
 

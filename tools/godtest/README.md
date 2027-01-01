@@ -87,7 +87,9 @@ every airplane flies the same calm, clear day, so their frame times can be compa
 weather, sky and camera. Explicit options such as `--time night` win over both.
 
 The stick positions are not calibrated per airplane. A stunt that an airplane cannot complete is reported and does not fail the
-run. A phase fails when the airplane crashes, drops below 35 m or does not fly level within 25 seconds of a stunt. Check the
+run. A phase fails when the airplane crashes, drops below 35 m or does not fly level within 25 seconds of a stunt. With
+adaptive resolution on, one long frame can leave too few clean frames to judge the controller. The flight still passes and the
+report adds `PERF not qualified`; any other controller fault fails the run. Check the
 maneuvers without a display first, with any airplane ids after the last `--`:
 
 ```sh

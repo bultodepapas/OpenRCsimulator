@@ -36,13 +36,22 @@ func _run() -> void:
 	app.user_args = PackedStringArray()
 	app.preferences_path = PREFS
 	app.home_flight_prefetch_mode = "off"
-	app.flight_loading_enabled = false
+	app.flight_loading_enabled = true
+	app.window_focus_probe = func() -> bool: return true
 	app.update_check_url = "http://127.0.0.1:1/unused"
 	root.add_child(app)
+	await ui.settle()
+	# The headless display initially forces a 64 x 64 window.
+	root.size = Vector2i(1920, 1080)
 	await ui.settle()
 	app.controllers.enumerate_devices = func() -> Array: return []
 	app.controllers.refresh()
 	_check("Home uses the ordinary interactive route", app.screens.is_top("home") and app.user_args.is_empty())
+	_check("Home describes Mode 2 touch flight and menus", app.home.input_chip.text == "● Touch · Mode 2"
+		and app.home.control_label.text == "Flight input: Touch · Mode 2" and not app.home.keys_legend.visible
+		and app.home.input_chip.accessibility_name == app.home.control_label.text
+		and app.home.input_chip.tooltip_text == "Touch · Mode 2 (throttle left)"
+		and app.home.controller_prompt_label.text == "Menu input: Touch")
 	app.check_updates_now()
 	_check("automatic and manual updates, telemetry and desktop restart stay off", app.update_checker == null
 		and app.telemetry == null and app._update_source_url().is_empty() and not app._can_restart_graphics())
@@ -59,6 +68,9 @@ func _run() -> void:
 	root.go_back_requested.emit()
 	await ui.settle()
 	_check("Back dismisses Settings", app.screens.is_top("home"))
+	_check("Home updates the transmitter immediately", app.home.input_chip.text == "● Touch · Mode 1"
+		and app.home.input_chip.accessibility_name == "Flight input: Touch · Mode 1"
+		and app.home.input_chip.tooltip_text == "Touch · Mode 1 (throttle right)")
 	root.go_back_requested.emit()
 	await ui.settle()
 	var dialogs: Array[Node] = app.home.find_children("*", "ConfirmationDialog", true, false)
@@ -68,16 +80,36 @@ func _run() -> void:
 	_check("Back dismisses the exit decision", not app.home.find_children("*", "ConfirmationDialog", true, false).any(
 		func(dialog: Node) -> bool: return dialog.visible))
 	# A staged launch can be cancelled without touching the live scene.
-	app.flight_loading_enabled = true
 	app.start_flight()
 	root.go_back_requested.emit()
 	var returned := await ui.wait_until(func() -> bool: return not app._loading_active)
 	_check("Back cancels loading and returns to Home", returned and app.screens.is_top("home") and app.flight == null)
-	app.flight_loading_enabled = false
 	app.start_flight()
-	await ui.settle()
+	app.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	app.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	var loaded := await ui.wait_until(func() -> bool: return not app._loading_active, 60000)
+	_check("an interruption during loading opens Pause before takeoff", loaded and app.screens.is_top("pause")
+		and app.flight.session.sim.paused and app.flight.session.sim.tick == 0)
 	if is_instance_valid(app.flight) and app.flight.has_node("TouchFlight"):
+		app.continue_flight()
 		await _fly(app, ui)
+		await ui.settle()
+		if app.screens.is_top("home"):
+			app.home.set_start_choice("airborne")
+			await _powered_start(app, ui, "airborne", 0.5)
+		if app.screens.is_top("home"):
+			# Cover the direct launch path too, with the other stick mode and a gearless aircraft.
+			app.open_settings()
+			await ui.settle()
+			settings = app.screens.top()
+			settings._touch_mode.select(1)
+			settings._touch_mode.item_selected.emit(1)
+			root.go_back_requested.emit()
+			await ui.settle()
+			app.flight_loading_enabled = false
+			app.home.set_aircraft("moonrunner-x99")
+			app.home.set_start_choice("runway")
+			await _powered_start(app, ui, "hand_launch", 1.0)
 	else:
 		_check("touch flight started", false)
 	await ui.close_app(app)
@@ -85,6 +117,31 @@ func _run() -> void:
 	_clear_prefs()
 	print("Android preview: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _powered_start(app: Node, ui: UiDriver, start: String, power: float) -> void:
+	app.start_flight()
+	var active := await ui.wait_until(func() -> bool:
+		return not app._loading_active and is_instance_valid(app.flight) and app.flight.session.sim.tick > 0, 60000)
+	_check(start + " keeps launch power without a finger", active and app.flight.session.start_choice == start
+		and app.flight.has_node("TouchFlight") and is_equal_approx(app.flight.session.commands.throttle, power))
+	if not active:
+		return
+	app.open_pause()
+	app.restart_flight()
+	await physics_frame
+	await physics_frame
+	_check(start + " restart seeds launch power again", not app.flight.session.sim.paused
+		and app.flight.session.sim.tick > 0 and is_equal_approx(app.flight.session.commands.throttle, power))
+	app.open_pause()
+	app.continue_flight()
+	await physics_frame
+	await physics_frame
+	_check(start + " Continue stays disarmed", app.flight.session.commands.throttle == 0.0)
+	app.open_pause()
+	app.end_flight()
+	_check(start + " returns to Home", await ui.wait_until(func() -> bool: return app.screens.is_top("home") and app.flight == null))
+	await ui.settle()
 
 
 func _fly(app: Node, ui: UiDriver) -> void:
@@ -96,6 +153,16 @@ func _fly(app: Node, ui: UiDriver) -> void:
 	_check("no keyboard tutorial over the touch controls", not app.flight.has_node("FirstFlightHint"))
 	_check("accepted an initial runway tick", await ui.wait_until(func() -> bool: return session.sim.tick > 0)
 		and session.start_choice == "runway" and touch.visible)
+	var hud: CanvasLayer = app.flight._overlays
+	_check("touch replaces the keyboard guide and duplicate transmitter", not hud.frames.controls.visible
+		and not hud.frames.transmitter.visible and not hud.needs_radio_controls())
+	_check("the touch layout keeps the pilot's saved HUD", hud.settings.visible.has("transmitter")
+		and hud.settings.visible.has("controls") and hud.frames.flight.visible and hud.frames.wind.visible)
+	for panel: Control in [hud.frames.flight, hud.frames.wind]:
+		_check(panel.name + " clears the action row and both touch sticks",
+			panel.get_rect().position.y >= touch._buttons[0].get_rect().end.y
+			and not panel.get_rect().intersects(touch.left.get_rect())
+			and not panel.get_rect().intersects(touch.right.get_rect()))
 	_check("the saved Mode 1 reaches flight", touch.right.one_ended_y and not touch.left.one_ended_y)
 	var throttle: Gimbal = touch.right
 	var finger := InputEventScreenTouch.new()
@@ -131,5 +198,12 @@ func _fly(app: Node, ui: UiDriver) -> void:
 		and session.commands.throttle == 0.0 and session.holds.is_empty() and touch.visible)
 	root.go_back_requested.emit()
 	_check("Back in flight opens Pause", app.screens.is_top("pause") and session.sim.paused)
+	app.open_overlays()
+	await ui.settle()
+	var dialog: Node = app.screens.top()
+	_check("Pause previews the touch HUD without unavailable switches", app.screens.is_top("overlays")
+		and dialog.switches.flight.visible and not dialog.switches.controls.visible
+		and not dialog.switches.transmitter.visible and not hud.frames.controls.visible)
+	app.close_overlays()
 	app.end_flight()
 	_check("End flight returns to Home", await ui.wait_until(func() -> bool: return app.screens.is_top("home") and app.flight == null))

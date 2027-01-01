@@ -5,6 +5,7 @@
 extends RefCounted
 
 const AmbiencePlayer = preload("res://scenery/ambience_player.gd")
+const SoundscapeScript = preload("res://audio/soundscape.gd")
 
 const RATE := 22050
 const LOOP_S := 24 # gust frequencies are whole cycles per loop, so the loop is seamless
@@ -92,10 +93,9 @@ static func stream(seed: int = 1253) -> AudioStreamWAV:
 	wav.mix_rate = RATE
 	wav.stereo = false
 	wav.data = bytes
-	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	wav.loop_begin = 0
-	wav.loop_end = pcm.size()
-	return wav
+	# The WAV mixer can read the frame at loop_end before it wraps. Keep the
+	# 24-second loop intact and give it the same guard as the recorded ambience.
+	return SoundscapeScript.seamless_loop(wav)
 
 
 static func player(seed: int = 1253) -> AudioStreamPlayer:

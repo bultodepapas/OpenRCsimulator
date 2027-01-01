@@ -38,6 +38,12 @@ func _run() -> void:
 		_check("warmup leaves live pools and seeds untouched %d" % repeat, before == _pool_state(fx, wreck))
 		_check("warmup removes temporary nodes and owns no audio %d" % repeat, owner_node.get_child_count() == original_children and AudioServer.bus_count == original_buses)
 		_check("warmup preserves the active flight camera %d" % repeat, root.get_camera_3d() == camera and camera.global_transform == camera_pose and camera.fov == 47)
+	var samples := Warmup.field_samples(fx)
+	_check("the field draws one visible sample of every particle and the chips", samples.get_child_count() == fx.emitters.size() + 1
+		and samples.get_children().all(func(sample): return sample is MultiMeshInstance3D and sample.visible and sample.multimesh.instance_count == 1))
+	_check("each sample has its emitter's mesh", range(fx.emitters.size()).all(func(i): return samples.get_child(i).multimesh.mesh == fx.emitters[i].mesh))
+	_check("sampling the field leaves live pools untouched", before == _pool_state(fx, wreck))
+	samples.free()
 	fx.start(Vector3.ZERO, Vector3(12, -20, 0), {"class": 0}, 0, false, Vector3.ZERO)
 	_check("C0 starts no particle draw", fx.emitters.all(func(p): return not p.visible and not p.emitting))
 	fx.start(Vector3.ZERO, Vector3(12, -20, 0), {"class": 4, "severity": 1.0, "surface": "grass"}, 0, false, Vector3.ZERO)

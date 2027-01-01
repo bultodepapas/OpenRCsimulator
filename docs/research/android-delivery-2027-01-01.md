@@ -1,6 +1,21 @@
 # Android distribution research
 
-**1 January 2027 · Proposal evidence.** Build a private APK for early device work and an Android App Bundle (AAB) for Google Play as soon as the same flight runs. Try the pinned engine’s existing install-time asset pack first. A successful APK alone leaves split installation, size and update behavior untested. The [current presets](../../app/export_presets.cfg) cover desktops. This review examined source and platform documentation. No Android package, store account or device was tested.
+**1 January 2027 · Proposal evidence.** Build a private APK for early device work and an Android App Bundle (AAB) for Google Play as soon as the same flight runs. Try the pinned engine’s existing install-time asset pack first. A successful APK alone leaves split installation, size and update behavior untested. The [current presets](../../app/export_presets.cfg) cover desktops. This review examined source, platform documentation and a small packaging fixture. The full simulator, store account and devices remain untested on Android.
+
+## ARM64 packaging check
+
+On 1 January 2027 the [SDK test](../../tools/android/README.md#check-packaging-without-a-full-export) passed on Linux x86-64 with Temurin 17, Android platform 36, Build Tools 36.1.0 and [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3). The [official Godot 4.8-beta2 release](https://github.com/godotengine/godot-builds/releases/tag/4.8-beta2) supplied `godot-lib.4.8.beta2.template_release.aar`. Its SHA-256 matched the [release metadata](https://api.github.com/repos/godotengine/godot-builds/releases/tags/4.8-beta2) at `38727b581e80b58605d7c8d89ea78cf11edeace46c2d24f038bfe114cf5c9c12`.
+
+| ARM64 library | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `libgodot_android.so` | 64,818,536 | `120b97bb6474c5662c68dff313a9ca7dd9e3dedd0204cc9ead156a44283c3fd6` |
+| `libc++_shared.so` | 1,374,336 | `c4c2fe5cbcb1fba0003a31fc7ab29a9bb12df6cc187ec45a806462540e83d93b` |
+
+For each library, `readelf -Wl` and the [archive inspector](../../tools/android/native.py) found three load segments with 16,384-byte alignment. Each RELRO region ended at the boundary of its containing load segment. Both hashes matched across the AAB, universal APK and ARM64 split. The fixture explicitly requested [16 KB alignment](https://developer.android.com/guide/practices/page-sizes). APK signature and ZIP alignment checks passed for both delivery paths. The API 36 ARM64 profile received a separate install-time asset split with the expected test identity and aircraft fixture.
+
+The universal APK declared minimum API 30. The base split generated for API 36 declared minimum 32. Repeating the split check with `sdkVersion` set to 30 in the device specification produced a base split with minimum 30. All three targeted API 36. The [manifest check](../../tools/android/preview.py) requires the advertised minimum on the universal APK. A targeted split may raise its minimum up to the selected device's API level.
+
+The test used a minimal manifest and synthetic assets. It exercised packaging without the Godot Gradle export, flight kernel, Play processing, emulator or hardware. It gives no estimate of the simulator's download size or runtime performance.
 
 ## Measure the right package
 

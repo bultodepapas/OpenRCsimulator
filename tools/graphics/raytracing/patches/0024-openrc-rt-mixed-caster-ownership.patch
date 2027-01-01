@@ -1,0 +1,51 @@
+OpenRC ray-tracing lane, patch 0024 (VQ-RT-E4)
+
+Keep a native sun shadow when an alpha-tested casting surface lacks a
+coverage mark. Opaque siblings stay in the TLAS for other ray queries.
+Apply the same rule to a MultiMesh even when all its items fit.
+Surfaces without a native shadow pass do not affect ownership.
+
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -6375,7 +6375,8 @@
+ 			}
+ 		}
+ 
+-		// An instance joins the TLAS only once every traced surface has its BLAS.
++		// Supported surfaces can join the TLAS once built. Sun ownership also requires every casting surface and batch item.
++		bool whole = true;
+ 		const uint32_t first = engine.instances.size();
+ 		bool complete = true;
+ 		engine.multimesh_surfaces.clear();
+@@ -6387,6 +6388,7 @@
+ 			if (!(casts & OPENRC_RT_SURFACE_CASTS_SOLID) && !admitted_alpha_tested) {
+ 				if (casts & OPENRC_RT_SURFACE_CASTS_ALPHA_TESTED) {
+ 					engine.skipped_alpha_tested++;
++					whole = false; // Keep the native shadow for the cutout even if an opaque sibling is traced.
+ 				} else {
+ 					engine.skipped_surfaces++; // Casts nothing natively (alpha-blended, depth draw off, ...).
+ 				}
+@@ -6429,11 +6431,10 @@
+ 			as_instance.blas = surface.blas;
+ 			(is_multimesh ? engine.multimesh_surfaces : engine.instances).push_back(as_instance);
+ 		}
+-		bool whole = true; // Every item of a batch is in the TLAS.
+ 		if (is_multimesh && complete) {
+ 			const uint32_t dropped = engine.multimesh_items_dropped;
+ 			_openrc_rt_engine_add_multimesh(ginstance, multimesh.items, multimesh.stride, multimesh.count, multimesh.version);
+-			whole = engine.multimesh_items_dropped == dropped;
++			whole = whole && engine.multimesh_items_dropped == dropped;
+ 		}
+ 
+ 		if (!complete) {
+@@ -6463,8 +6464,7 @@
+ 			(coverage != 0 && !emission_only ? engine.alpha_tested_traced_coverage : engine.alpha_tested_traced_solid) += alpha_tested_traced; // 0016: emission-only is traced solid.
+ 			engine.discard_traced_coverage += discard_traced;
+ 			engine.spheres.push_back(_openrc_rt_sphere_from_box(ginstance->transform, ginstance->data->aabb));
+-			// Traced in full, so the engine may own its sun shadow; a batch with dropped items keeps its native shadow too, and
+-			// so does a partially covering instance while sun rays pass through it (0015).
++			// Keep the native shadow for incomplete casters and when sun rays pass through coverage (0015).
+ 			engine.caster_traced[i] = whole && (coverage_entries == 0 || (openrc_rt.coverage_rays & 1u)) ? 1 : 0;
+ 			// 0016: sun rays do not meet an emission-only instance, so it keeps its shadow-map shadow.
+ 			engine.caster_traced[i] = emission_only ? 0 : engine.caster_traced[i];

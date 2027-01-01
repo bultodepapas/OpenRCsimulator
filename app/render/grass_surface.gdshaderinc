@@ -163,11 +163,23 @@ vec3 club_turf(vec3 grass_colour, vec2 p, bool enabled) {
 	vec2 pixel = fwidth(p);
 	float footprint = max(pixel.x, pixel.y);
 	vec2 d = abs(p - vec2(0.0, -15.0));
-	if (d.x >= 63.0 || d.y >= 20.0) return grass_colour;
+	// Full detail carries the apron mottling into the rough. Let the
+	// filtered patches survive after the individual blades disappear.
+	// Simple keeps its old cost and Ultra has its own pasture layers.
+	bool rough = !openrc_ground_simple && !openrc_ground_ultra;
+	if (!rough && (d.x >= 63.0 || d.y >= 20.0)) return grass_colour;
 	vec2 delta = d - vec2(50.0, 6.0);
 	float edge = length(max(delta, vec2(0.0))) + min(max(delta.x, delta.y), 0.0);
-	if (edge >= 13.0) return grass_colour;
+	// At grazing angles each patch flattens into a horizontal stripe well
+	// before the noise cell itself becomes subpixel.
+	float detail = 1.0 - smoothstep(0.04, 0.38, footprint);
+	if (edge >= 13.0 && (!rough || detail <= 0.0)) return grass_colour;
 	float mottling = filtered_vnoise(p / 3.7 + 19.0, openrc_ground_simple ? 0.0 : footprint / 3.7) - 0.5;
+	if (rough) {
+		float variation = detail * mottling * smoothstep(1.0, 9.0, edge) * (GRASS_IS_SRGB ? 0.5 : 1.0);
+		grass_colour *= vec3(1.0) + variation * vec3(0.37, 0.23, 0.09);
+		if (edge >= 13.0) return grass_colour;
+	}
 	float apron = 1.0 - smoothstep(2.6, 6.0, edge + mottling * 1.6);
 	vec3 result = grass_colour * mix(vec3(1.0), vec3(1.045, 1.065, 1.025), apron);
 	if (openrc_ground_simple) return result;

@@ -4699,7 +4699,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "p51d-mustang-120",
-      "model_manifest_sha256": "e45b2d92ccedbbdd8ca50c71741ff03f1ee37e89d8d5e10179bc0c24cf8b830e",
+      "model_manifest_sha256": "f9ce3e3e5c35063fdf00aa2dd142cd09e3792cce5a661009acd21093af6ffc1d",
       "paint_slots": [
         {
           "id": "body",
@@ -5237,7 +5237,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "1decbd5d874cfcc4e5a4a1461474a024d5ad0885ffbc9557229fc01294367cdf"
+      "slots_sha256": "4919028dfb6441cae585194010979ab0462110e1417ebdcd206683ca1413bc88"
     },
     {
       "format": "openrc-aircraft-customization-bindings",

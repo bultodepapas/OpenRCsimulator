@@ -6,6 +6,7 @@ const NightEyes := preload("res://render/world/night_eyes.gd")
 const RcGroundMaterial := preload("res://render/rc_ground_material.gd")
 const FLIGHT_TRACKS := &"openrc_flight_tracks"
 const GROUND_CONSUMERS := &"openrc_ground_consumers"
+const GRASS_LAYERS := &"openrc_runway_grass_layers"
 const GRASS_HOSTS := &"openrc_runway_grass_hosts"
 const TREES := &"openrc_visual_trees"
 const GROUND_SIMPLE := &"openrc_ground_simple"
@@ -16,7 +17,9 @@ const LIGHT_VECTORS := {&"openrc_blend_fill": Vector4.ZERO, &"openrc_blend_sun":
 	&"openrc_air_mist": Vector4.ZERO, &"openrc_air_glow2": Vector4.ZERO, &"openrc_air_glow2_at": Vector4(1.0, 0.0, 0.0, 1.0)}
 
 static var mountain_rainbow := true
-static var interactive_grass := false
+static var grass_level := "off"
+static var interactive_grass: bool:
+	get: return grass_level != "off"
 static var vehicle_dirt := "off"
 static var _parked_enabled := true
 static var _parked_detail := "auto"
@@ -58,10 +61,15 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 	var ground: String = config.get("ground_detail", "full")
 	var previous_ground := _ground_detail
 	_ground_detail = ground # Visibility callbacks must see the final ground tier.
-	var grass_enabled := ground == "ultra" and bool(config.get("interactive_grass", false))
-	if grass_enabled != interactive_grass:
-		interactive_grass = grass_enabled
-		tree.call_group(GRASS_HOSTS, &"refresh_runway_grass")
+	var requested: Variant = config.get("interactive_grass", "off")
+	var level: String = requested if ground == "ultra" and requested in ["low", "medium", "high"] else "off"
+	if level != grass_level:
+		var was_enabled := interactive_grass
+		grass_level = level
+		if was_enabled != interactive_grass:
+			tree.call_group(GRASS_HOSTS, &"refresh_runway_grass")
+		else:
+			tree.call_group(GRASS_LAYERS, &"set_grass_level", level)
 	var tree_changed := detail != _tree_detail
 	if tree_changed:
 		_tree_detail = detail

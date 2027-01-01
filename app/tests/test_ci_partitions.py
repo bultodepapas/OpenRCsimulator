@@ -235,7 +235,8 @@ esac
             "test_p51_handling.gd",
             "test_rcv_handling.gd",
         }
-        for name in slow_gates | {"test_p51_envelope.gd", "test_trim_throttle.gd", "test_half_power_start.gd", "test_ui_home_layout.gd", "test_ui_modal_responsive.gd"}:
+        for name in slow_gates | {"test_p51_envelope.gd", "test_trim_throttle.gd", "test_half_power_start.gd",
+                                  "test_ui_home_layout.gd", "test_ui_modal_responsive.gd", "test_android_preview.gd"}:
             (self.root / "tests" / name).touch()
         result = self.run_partition(0, 1)
         self.assertEqual(result.returncode, 0, result.stdout)
@@ -253,6 +254,7 @@ esac
         self.assertEqual(budgets["test_trim_throttle.gd"], 300)
         self.assertEqual(budgets["test_half_power_start.gd"], 600)
         self.assertEqual(budgets["test_ui_home_layout.gd"], 180)
+        self.assertEqual(budgets["test_android_preview.gd"], 180)
         self.assertEqual(budgets["test_ui_modal_responsive.gd"], 600)
         self.assertEqual(budgets["test_probe_00.gd"], 60)
 

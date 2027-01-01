@@ -65,6 +65,10 @@ static func normalize(adapter: String) -> String:
 ## ANGLE wraps the device: "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 Direct3D11 vs_5_0 ps_5_0)" or
 ## "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)". Returns the device part.
 static func _angle_device(text: String) -> String:
+	# AND-01. The Android emulator nests the software device inside ANGLE's Vulkan
+	# details. Preserve it before trimming parentheses, even with host acceleration available.
+	if text.begins_with("android emulator opengl es translator (") and text.contains("swiftshader"):
+		return "swiftshader"
 	if not text.begins_with("angle ("):
 		return text
 	var inner := text.trim_prefix("angle (").trim_suffix(")")

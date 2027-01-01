@@ -181,6 +181,78 @@ Uranio ran Godot 4.8 beta 2 on Linux under Weston, RTX 3060 Ti, Vulkan Forward+,
 
 The native stage library was unavailable. Both runs used the GDScript reference and reported the ambient sky refusal. The live pilot view also ran at about 19 FPS with the interactive layer off. GPU clocks varied over the run. These short samples do not establish a speedup or native gameplay performance. Airborne frames submitted zero grass batches. The rendered grass checks passed 149 assertions on Uranio and software Vulkan. The controlled two-vehicle mud check passed 57.
 
+## Flower contact and moving foreground
+
+**1 January 2027 · L11a-R5.** The [GPU fixture](../../app/tests/test_interactive_runway_grass.gd) uses a 38.1 mm tyre radius and a 12 mm half-width. A stalk at 21 mm clears the sidewall while a 10.8 mm projected flower radius reaches it. The test covers both sides, an edge-on miss, basal leaves, the lower belt run, approach and release. The fixed-lens check moves only the window. At partial coverage at least 85% of the remaining sampled gold pixels must coincide with their original positions. It passed on software Vulkan. This detects the old geometric shrink, though it cannot judge flicker during playback.
+
+Uranio ran Godot 4.8 beta 2, Linux, Weston, RTX 3060 Ti, Vulkan Forward+, 1920 × 1080 at 100% scale without VSync. The Stik comparison used the existing native test snapshot with the updated grass files. Both launches confirmed the native stage v2 backend (binary SHA-256 prefix `be47f7bd`). The snapshot refused ambient sky. Each cell averages the corresponding metric from two 160-frame arms. The [benchmark](../../app/tests/bench_runway_grass.gd) ran off/on/on/off. The live pilot and the moving camera are separate tests. Only the camera moves during the traverse.
+
+| View | Full off → Ultra on FPS | Full off → Ultra on wall p95 ms | Full off → Ultra on wall p99 ms | Grass alone, Ultra off → on GPU p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Pilot | 102.6 → 97.3 | 10.52 → 11.10 | 11.47 → 11.89 | 4.59 → 4.60 |
+| Wheel | 132.2 → 118.5 | 7.76 → 8.84 | 7.95 → 9.29 | 5.44 → 6.13 |
+| Verge | 159.8 → 138.4 | 6.47 → 7.80 | 6.63 → 8.07 | 4.70 → 5.29 |
+| Traverse | 138.9 → 123.9 | 7.64 → 8.42 | 7.93 → 8.61 | 5.50 → 6.19 |
+| Airborne | 327.6 → 331.3 | 3.33 → 3.21 | 3.54 → 3.37 | 1.39 → 1.39 |
+
+Four live takeoffs covered 25.19–25.35 m each. Full off reached 104.0 and 107.6 FPS, Ultra on reached 99.2 and 102.7 FPS. The mean wall p95 went from 10.42 to 11.24 ms. Both enabled departures disarmed the layer. The airborne view submitted zero grass batches.
+
+The same native comparison passed 128 checks at each higher resolution. Each pair below compares Full off with Ultra on. The isolated layer comparison and live takeoffs were only measured at 1080p.
+
+| View | 2560 × 1440 FPS | 2560 × 1440 wall p95 ms | 3840 × 2160 FPS | 3840 × 2160 wall p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Pilot | 85.5 → 82.5 | 12.70 → 13.09 | 56.3 → 56.6 | 19.36 → 18.78 |
+| Wheel | 97.1 → 86.2 | 10.88 → 12.23 | 54.8 → 48.6 | 18.92 → 21.35 |
+| Verge | 115.2 → 101.6 | 9.16 → 10.36 | 64.3 → 58.0 | 16.08 → 17.90 |
+| Traverse | 104.6 → 90.7 | 9.86 → 11.78 | 61.3 → 54.3 | 16.65 → 19.15 |
+| Airborne | 259.7 → 259.5 | 4.17 → 4.24 | 181.1 → 189.6 | 6.24 → 5.53 |
+
+The final contact and coverage fixture passed 161 checks on the RTX 3060 Ti and software Vulkan. Adapter policy checks passed 258 assertions on simulated inputs. Neither check substitutes for performance measurements on the recommended cards.
+
+The [vehicle comparison](../../app/tests/check_vehicle_grass.gd) passed 219 checks in a separate reference snapshot. It timed fixed poses in on/off/off/on order, including the first powered rise. Drive did no extra simulation steps during the timing loop.
+
+| Pose | Full off → Ultra on FPS | Full off → Ultra on GPU p95 ms |
+| --- | ---: | ---: |
+| Bisonte | 164.9 → 141.4 | 4.77 → 5.51 |
+| Monster Car 2 | 133.2 → 118.7 | 5.44 → 6.20 |
+| Sendero | 169.4 → 146.0 | 4.55 → 5.25 |
+| Névé | 190.8 → 162.8 | 4.18 → 4.89 |
+| Quad race start | 305.1 → 232.8 | 2.01 → 2.25 |
+| Quad free start | 291.9 → 266.0 | 2.38 → 2.46 |
+| Quad lifting | 270.5 → 258.0 | 2.62 → 2.78 |
+
+The full combination exceeded the shared +0.5 ms wall p95 allowance in several views on this host. Clock rates and frame pacing varied. The RTX 3060 Ti remains outside the automatic list. The [target hardware protocol](../plans/grass-quality.md#experiments-and-stop-conditions) still needs enrolled NVIDIA and AMD devices. The Windows workstation was unreachable during these checks.
+
+## Visibility and component costs
+
+**1 January 2027 · L11a-R5.** On the same Linux RTX 3060 Ti host, the [benchmark](../../app/tests/bench_runway_grass.gd) ran with `--grass-require-native --grass-motion --grass-breakdown`. Godot 4.8 beta 2 used Vulkan Forward+, 1920 × 1080, 100% scale, Ultra and no VSync. Both comparisons used the Stik native snapshot above (binary prefix `be47f7bd`) with the respective grass sources. The new version ran first. Each paused view used 45 warmup frames and 160 measured frames per sample. Each column averages two samples per configuration.
+
+| View | Tufts submitted before → after | Complete FPS before → after | Complete wall p95 ms before → after | Blade GPU ms before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Wheel | 5,140 → 5,140 | 114.8 → 116.6 | 9.34 → 8.81 | 0.585 → 0.595 |
+| Verge | 1,988 → 1,988 | 141.5 → 141.8 | 7.34 → 7.34 | 0.469 → 0.461 |
+| Traverse | 1,988 → 1,988 | 123.2 → 123.2 | 8.50 → 8.44 | 0.605 → 0.590 |
+| Overhead at 6 m | 5,140 → 2,158 | 195.1 → 193.9 | 5.34 → 5.54 | 0.042 → 0.023 |
+
+Blade GPU time estimates the difference between the complete and ground-only median main viewport times. The ground response alone added 0.10–0.14 ms in the new close views. At 6 m the near texture is out of range and the new distance bound saves 35,784 submitted triangles per frame. The change in overall FPS is inconclusive. Even the wheel view without grass differed by eight scene draw calls between launches. An experimental variant interpolating cloud transmission across leaves showed little benefit under clear skies and was dropped.
+
+Four live Stik departures with the updated renderer held Ultra fixed. The two disabled runs averaged 98.6 FPS and the two enabled runs averaged 95.9 FPS. Mean wall p95 was 11.56 ms off and 11.92 ms on. The enabled runs recorded 337 and 336 active frames before disarming. This measures the cost of enabling the option on this host. The four runs cannot establish a general performance budget.
+
+In a separate rendered fixture, all 63 fixed-state image readbacks matched the original byte for byte on this GPU. These include repeated states. The expanded fixture passed 173 checks on the RTX and on software Vulkan, including shading at wide tyre and belt corners. The [vehicle check](../../app/tests/check_vehicle_grass.gd) passed 120 checks in the reference snapshot, including both quad starts, helicopter, Bisonte, Monster Car 2, Sendero and Neve. Both quad climbs submitted zero batches past one metre. The surface track test also passed. These are presentation checks. Windows and recommended-tier GPU performance remain unverified.
+
+## Four grass levels
+
+**1 January 2027 · L11a-R5.** The [Stik benchmark](../../app/tests/bench_runway_grass.gd) ran with `--grass-require-native --grass-motion --grass-levels` on Uranio. The existing Linux native test snapshot used the new grass grids and selector with the previous native kernel (binary prefix `be47f7bd`). Godot 4.8 beta 2 ran Vulkan Forward+ on an RTX 3060 Ti at 1920 × 1080, 100% scale, Ultra ground and no VSync. Each view ran from Disabled through High and back. Each cell gives the average of two 160-frame samples after 45 warmup frames each. The flight was paused during measurement.
+
+| Level | Wheel tufts | Wheel FPS | Wheel GPU ms | Verge GPU ms | Traverse GPU ms | Overhead GPU ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Disabled | 0 | 114.1 | 5.228 | 4.442 | 5.238 | 3.260 |
+| Low | 1,285 | 108.7 | 5.517 | 4.695 | 5.534 | 3.266 |
+| Medium | 2,570 | 109.6 | 5.666 | 4.800 | 5.688 | 3.266 |
+| High | 5,140 | 105.9 | 5.911 | 5.000 | 5.948 | 3.264 |
+
+GPU figures are median main viewport times. Subtract the disabled value in the same view to estimate incremental cost. Near the wheel, Low saved about 0.39 ms against High. Both broad windows had already reached their common sparse grid at 6 m. Frame pacing varied enough to put Medium ahead of Low in FPS. This run does not establish performance on Windows or on the recommended GPU families.
+
 ## Reference choices
 
 | Evidence | Design consequence for Club |

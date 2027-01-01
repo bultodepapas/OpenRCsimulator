@@ -31,7 +31,7 @@ func _run() -> void:
 func _direct_route() -> bool:
 	TranslationServer.set_locale("es")
 	var app := AppRoot.new()
-	app.user_args = PackedStringArray(["--vehicle=" + ID])
+	app.user_args = PackedStringArray(["--vehicle=" + ID, "--physics-backend=gdscript_reference"])
 	app.preferences_path = "user://test_heron_activity.cfg"
 	root.add_child(app)
 	for i in 30:

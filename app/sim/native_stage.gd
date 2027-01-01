@@ -488,7 +488,7 @@ func prepare(session: Node) -> Dictionary:
 		if not boundary.get("ok", false): return _refuse(str(boundary.get("reason", "helicopter configuration refused")))
 		result = _native.prepare_heli_stage(boundary.snapshot, boundary.weather)
 		_config = boundary.snapshot
-	elif session.get_script() == load("res://sim/flight_session.gd") or session.has_method("native_float_plan"):
+	elif session.get_script() in [load("res://sim/flight_session.gd"), load("res://sim/floatplane_session.gd")]:
 		# A floatplane is an ordinary fixed-wing stage plus the loads of its floats, which the kernel owns.
 		float_plan = session.native_float_plan() if session.has_method("native_float_plan") else {}
 		if session.has_method("native_float_plan") and (is_macos or float_plan.is_empty()):

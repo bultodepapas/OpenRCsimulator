@@ -1245,6 +1245,9 @@ msgstr "Trasmittente"
 msgid "Radio appearance"
 msgstr "Aspetto della radio"
 
+msgid "Touch"
+msgstr "Touch"
+
 msgid "Stick mode"
 msgstr "Modalità stick"
 

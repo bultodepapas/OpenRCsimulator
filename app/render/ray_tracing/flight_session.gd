@@ -408,20 +408,13 @@ func _player_result() -> Dictionary:
 		{"reason": admission.get("configure_error", "")})
 
 
-static func menu_result(resolved: Dictionary = {}) -> Dictionary:
+static func menu_result() -> Dictionary:
 	var session: Object = _menu_session.get_ref() if _menu_session != null else null
-	var result: Dictionary = session._player_result().merged({"current": true}) if session != null else _last_flight.duplicate()
-	# Keep the flight's Off result, but show recovery only while a foreign marker blocks the preview.
-	# Polls and Off requests have no admission check to reuse.
-	if result.get("reason") == "crash_latch_open":
-		var blocked: bool
-		if resolved.is_empty() or resolved.requested.ray_tracing == "off":
-			blocked = Admission.latch_open(_preview_owner())
-		else:
-			blocked = "crash_latch_open" in resolved.reasons
-		if not blocked:
-			result.reason = ""
-	return result
+	return session._player_result().merged({"current": true}) if session != null else _last_flight.duplicate()
+
+
+static func preview_latch_open() -> bool:
+	return Admission.latch_open(_preview_owner())
 
 
 static func _preview_owner() -> String:

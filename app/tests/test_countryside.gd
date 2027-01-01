@@ -111,7 +111,11 @@ func _check_valley(field: Dictionary, built: Node3D) -> void:
 	var cover := built.get_node("TreelineGround")
 	var trees := built.get_node(NodePath(field.objects[0].id)) as Node3D
 	var mat: ShaderMaterial = built.get_node("Countryside").get_meta("lighting_material")
-	check("Full omits extra geometry", valley.get_child_count() == 0 and cover.get_child_count() == 0)
+	check("Full enables valley foothills while omitting extra understory",
+		valley.get_child_count() == Valley.SECTORS and cover.get_child_count() == 0)
+	Detail.apply(self, {ground_detail = "simple"})
+	check("Simple omits valley foothills and understory",
+		valley.get_child_count() == 0 and cover.get_child_count() == 0)
 	Detail.apply(self, {ground_detail = "ultra"})
 	var ridges: ShaderMaterial = built.get_node("DistantRidges").get_meta("lighting_material")
 	var faces := valley.get_child_count() == Valley.SECTORS
@@ -165,8 +169,12 @@ func _check_valley(field: Dictionary, built: Node3D) -> void:
 	root.remove_child(built)
 	Detail.apply(self, {ground_detail = "full"})
 	root.add_child(built)
-	check("leaving Ultra releases the terrain and foliage on return",
-		cover.get_child_count() == 0 and valley.get_child_count() == 0 and mat.get_shader_parameter("grove_map") == null)
+	check("leaving Ultra releases understory while keeping valley foothills on Full",
+		cover.get_child_count() == 0 and valley.get_child_count() == Valley.SECTORS
+		and mat.get_shader_parameter("grove_map") == null)
+	Detail.apply(self, {ground_detail = "simple"})
+	check("switching to Simple releases valley foothills", valley.get_child_count() == 0)
+	Detail.apply(self, {ground_detail = "full"})
 
 
 func _check_crop_proxies(field: Dictionary, scenery: Node3D) -> void:

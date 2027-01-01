@@ -869,6 +869,7 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
     problems.extend(graphics["issues"])
     shadows = validate_shadows(manifest, runtime.get("identity", {}), phase_records) if manifest_valid else {"issues": []}
     problems.extend(shadows["issues"])
+    performance_issues = []  # valid data that cannot stand for target hardware
     cadence_sessions = set()
     measured_sessions = set()
     for phase in phase_records:
@@ -888,7 +889,11 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
             problems.append(f"unexpected controller evidence in fixed control at {phase.get('id')}")
         if measured_flight and manifest.get("dynamic_resolution_fps", 0):
             issue = _dynamic_resolution_problem(phase, manifest)
-            if issue:
+            if issue.startswith("insufficient cadence evidence") and str(manifest.get("id", "")).startswith("workout-"):
+                # The vehicle tour looks for faults in each vehicle. One long frame leaves the controller too few clean
+                # frames to judge; that limits the timing and says nothing against the flight.
+                performance_issues.append(f"dynamic resolution not measured at {phase.get('id')}: {issue}")
+            elif issue:
                 problems.append(f"dynamic resolution not verified at {phase.get('id')}: {issue}")
             elif manifest.get("dynamic_resolution_source") == "rendered_frame_interval":
                 session = phase["dynamic_resolution_session_id"]
@@ -947,7 +952,6 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
             problems.append("runtime adaptive ceiling differs from the manifest")
     requested_rendered = rendering["requested_headless"] is False
     rendered = requested_rendered and rendering["status"] == "complete"
-    performance_issues = []  # valid data that cannot stand for target hardware
     display_ok = runtime.get("metrics", {}).get("requested_resolution_match") is True
     if requested_rendered and not display_ok:
         problems.append("actual window dimensions differ from requested workload")

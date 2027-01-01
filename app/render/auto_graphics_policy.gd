@@ -280,7 +280,7 @@ static func first_run(adapter: String, os_name: String = "", screen_scale: float
 	# The requested preference survives renderer restarts. Flight still requires desktop Forward+.
 	if os_name in AUTO_HIGH_OSES and not arm64 and gpu_class == "discrete" and gpu.id in RUNWAY_GRASS_GPUS:
 		settings["ground_detail"] = "ultra"
-		settings["interactive_grass"] = true
+		settings["interactive_grass"] = "high"
 	var passes_extreme := bool(extreme({adapter = adapter, os = os_name, pixels = target_pixels, arm64 = arm64,
 		cpu_threads = int(facts.get("cpu_threads", 0)), forward_plus = bool(facts.get("forward_plus", false))}).extreme)
 	if passes_extreme:

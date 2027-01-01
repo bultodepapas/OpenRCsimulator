@@ -1257,6 +1257,9 @@ msgstr "Sender"
 msgid "Radio appearance"
 msgstr "Senderdarstellung"
 
+msgid "Touch"
+msgstr "Touch"
+
 msgid "Stick mode"
 msgstr "Knüppelmodus"
 

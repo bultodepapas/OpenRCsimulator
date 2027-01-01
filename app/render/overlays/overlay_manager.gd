@@ -86,6 +86,7 @@ var _peak_time := -INF
 var _battery_reading := {}
 var _player_theme: Theme
 var _settings_applied := false
+var _touch_area := Rect2()
 var _player_layout_pending := false
 var navigation_data := NavigationData.new()
 var flight_metrics := FlightMetrics.new()
@@ -316,6 +317,12 @@ func _dock_diagnostics() -> void:
 
 func _place(overlay: Control, preset: Control.LayoutPreset) -> void:
 	root.add_child(overlay)
+	_anchor(overlay, preset)
+	overlay.close_requested.connect(func(id: String) -> void: set_overlay_visible(id, false))
+	frames[overlay.get("id")] = overlay
+
+
+func _anchor(overlay: Control, preset: Control.LayoutPreset) -> void:
 	overlay.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, int(MARGIN))
 	# Grow away from the anchored edges so a longer text never pushes an overlay off screen.
 	match preset:
@@ -332,8 +339,28 @@ func _place(overlay: Control, preset: Control.LayoutPreset) -> void:
 			overlay.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		_:
 			overlay.grow_horizontal = Control.GROW_DIRECTION_END
-	overlay.close_requested.connect(func(id: String) -> void: set_overlay_visible(id, false))
-	frames[overlay.get("id")] = overlay
+
+
+func overlay_available(id: String) -> bool:
+	return not _touch_area.has_area() or id not in ["controls", "transmitter"]
+
+
+## Use the space between the touch buttons and gimbals without rewriting saved HUD choices.
+func set_touch_area(area: Rect2) -> void:
+	if _touch_area == area:
+		return
+	_touch_area = area
+	for id: String in ["controls", "transmitter"]:
+		frames[id].visible = overlay_available(id) and settings.visible.has(id)
+	_anchor(frames.flight, Control.PRESET_TOP_LEFT if area.has_area() else Control.PRESET_BOTTOM_LEFT)
+	_anchor(frames.wind, Control.PRESET_TOP_RIGHT)
+	_anchor(frames.warnings, Control.PRESET_CENTER_TOP)
+	if area.has_area():
+		frames.flight.position = area.position + Vector2.ONE * MARGIN
+		frames.wind.position = Vector2(area.end.x - frames.wind.size.x - MARGIN, area.position.y + MARGIN)
+		frames.warnings.position = Vector2(area.get_center().x - frames.warnings.size.x * 0.5, area.position.y + MARGIN)
+	_ensure_radio_face()
+	_since_text = INF
 
 
 ## Applies changed settings only. A no-op neither redraws widgets nor asks the owner to save again.
@@ -359,7 +386,7 @@ func apply(value: Variant, announce := true) -> void:
 	var statistics_scope_changed: bool = first or previous.get("session_stats_scope", "all") != settings.get("session_stats_scope", "all")
 	if visibility_changed:
 		for id: String in IDS:
-			var on: bool = settings.visible.has(id)
+			var on: bool = overlay_available(id) and settings.visible.has(id)
 			if id == "warnings":
 				continue # the rail also owns the short exit of a cleared card
 			elif id == "battery":

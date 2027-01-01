@@ -32,8 +32,8 @@
 ##
 ## VQ-RT-E4 engine ownership (lane patch 0011, when the engine has `openrc_rt_set_engine_shadow_ownership`): the engine
 ## leaves an instance out of the sun's shadow maps only in frames in which it traced it fully. The controller then
-## writes no cast setting at all, and the aggregate confirmation is no longer an ownership gate (a slow health check
-## fails only on `engine_error`). `owns_aircraft()` (which hides the projected Sun cue) follows the engine's
+## writes no cast setting at all. A slow health check recovers lost ownership or sustained scene failure.
+## A failed part keeps its own raster shadow. `owns_aircraft()` (which hides the projected Sun cue) follows the engine's
 ## per-instance answers for the aircraft's largest casters, one query per frame with hysteresis; the projected cues
 ## of SHARED static sources follow the same rule, one query per frame.
 ##
@@ -108,11 +108,12 @@ signal retiring
 class FrameCosts:
 	const CAPACITY := 512
 	enum { TOTAL, WORLD, LIGHTS, CLOTH, RECONCILE, MARKS, SUBMIT, STATUS, POLL,
-		LIGHT_DISCOVERY, LIGHT_SAMPLING, LIGHT_RANKING, STRIDE }
+		LIGHT_DISCOVERY, LIGHT_SAMPLING, LIGHT_RANKING, HEALTH, STRIDE }
 	const NAMES := ["pre_draw", "static_world", "light_selection", "cloth", "reconcile",
-		"marks", "submission", "status_wait", "poll", "light_discovery", "light_sampling", "light_ranking"]
+		"marks", "submission", "status_wait", "poll", "light_discovery", "light_sampling", "light_ranking", "health"]
 	var values := PackedInt64Array()
 	var frames := 0
+	var health_checks := 0
 	var _row := -1
 
 	func _init() -> void:
@@ -134,7 +135,7 @@ class FrameCosts:
 
 	func report() -> Dictionary:
 		var count := mini(frames, CAPACITY)
-		var result := {"frames": frames, "retained": count, "microseconds": {}}
+		var result := {"frames": frames, "health_checks": health_checks, "retained": count, "microseconds": {}}
 		if count == 0:
 			return result
 		for i in STRIDE:
@@ -256,6 +257,7 @@ var _effect: CompositorEffect
 var _owned: Array = []
 ## The script BLAS retain their original geometry across a yield. Keep the same sources on the main thread.
 var _script_sources: Dictionary = {}
+var _script_sources_dirty := false
 var _bind_error := ""
 var _bound := false
 var _commit_failed := false
@@ -587,6 +589,7 @@ func retire() -> void:
 	if state == State.RETIRED:
 		return
 	retiring.emit()
+	_forget_sources()
 	_end_engine_scene()
 	_restore_casting()
 	_drop_static()
@@ -658,6 +661,7 @@ func _exit_tree() -> void:
 
 
 func _refuse(why: String) -> bool:
+	_forget_sources()
 	state = State.FAILED
 	reason = why
 	return false
@@ -1047,6 +1051,8 @@ func _prepare_draw() -> void:
 		if _scene_live:
 			_stop_tracing()
 		return
+	if _script_sources_dirty and not _validate_sources():
+		return
 	# Ray tracing refines the native sun shadow; it does not override the player's shadow choice.
 	var caster: DirectionalLight3D = ShadowSettings.casting_sun(_sun.get_world_3d()) if _sun.is_inside_tree() else null
 	var casting := sun_casts(_sun, caster)
@@ -1069,14 +1075,14 @@ func _prepare_draw() -> void:
 		state = State.READY
 		_confirmed_from = -1
 	_submit_frame(caster)
-	if _costs != null:
-		started = Time.get_ticks_usec()
 	if state == State.ACTIVE and _engine_scene != null:
 		_recheck_engine_scene()
 	if state == State.ACTIVE and _engine_ownership:
+		if _costs != null:
+			started = Time.get_ticks_usec()
 		_poll_traced()
-	if _costs != null:
-		_costs.add(FrameCosts.POLL, started)
+		if _costs != null:
+			_costs.add(FrameCosts.POLL, started)
 	var traced: int = _frames_submitted if integrated else int(_effect.traced_frames)
 	if state == State.READY:
 		# A2 traces without writing colour until the aircraft leaves the shadow maps.
@@ -1158,6 +1164,14 @@ func _recheck_engine_scene() -> void:
 		return
 	_last_health_draw = drawn
 	_engine_check_due_ms = now + ENGINE_CHECK_MS
+	var started := Time.get_ticks_usec() if _costs != null else 0
+	_check_scene_health()
+	if _costs != null:
+		_costs.health_checks += 1
+		_costs.add(FrameCosts.HEALTH, started)
+
+
+func _check_scene_health() -> void:
 	var status := _engine_status()
 	if _engine_ownership:
 		# Lane patch 0011: a health check only; the engine owns each instance's shadow frame by frame.
@@ -1247,9 +1261,13 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 
 ## A match confirms selection in the scene, not a particular pixel.
 func _check_lamp_scene(status: Dictionary) -> void:
+	# Patch 0006 keeps a failed build's diagnostic until the scene is disabled.
+	# A later active, populated draw with matched lights proves the TLAS recovered.
+	var error := str(status.get("engine_error", ""))
+	var tlas_error := error == "TLAS build failed" or error.begins_with("TLAS creation failed (capacity ")
 	_lamps_confirmed = _lights_live and status.get("enabled") == true and status.get("active") == true \
 		and status.get("engine_scene") == true and status.get("engine_shadow_ownership") == true \
-		and status.get("engine_error", "") == "" and int(status.get("tlas_instances", 0)) > 0 \
+		and (error.is_empty() or tlas_error) and int(status.get("tlas_instances", 0)) > 0 \
 		and int(status.get("traced_instances", 0)) > 0 and int(status.get("light_count", 0)) == _lamps.size() \
 		and int(status.get("light_samples", 0)) == Lights.light_samples(samples) and int(status.get("lights_matched", 0)) > 0
 
@@ -1885,6 +1903,42 @@ func _update_light() -> void:
 
 func _remember_source(mesh: MeshInstance3D) -> void:
 	_script_sources[mesh] = mesh.mesh.get_rid()
+	# MeshInstance3D refreshes its surface properties when set_mesh changes the base.
+	# Recheck only after a notification, never by scanning every part on each draw.
+	mesh.property_list_changed.connect(_sources_changed)
+	mesh.tree_exiting.connect(_source_exited.bind(mesh))
+
+
+func _sources_changed() -> void:
+	_script_sources_dirty = true
+
+
+func _source_exited(mesh: MeshInstance3D) -> void:
+	# The registry bakes each mesh into its original part. A new parent
+	# can be a moving hinge inside the same model, even with the same RID.
+	_script_sources[mesh] = RID()
+	_script_sources_dirty = true
+
+
+func _forget_sources() -> void:
+	for item: Variant in _script_sources:
+		if is_instance_valid(item):
+			item.property_list_changed.disconnect(_sources_changed)
+			item.tree_exiting.disconnect(_source_exited.bind(item))
+	_script_sources.clear()
+	_script_sources_dirty = false
+
+
+## The registry's fixed triangles cannot follow a new mesh. Return the native
+## shadow before submitting an obsolete snapshot, even after initial takeover.
+func _validate_sources() -> bool:
+	_script_sources_dirty = false
+	for item: Variant in _script_sources:
+		if not is_instance_valid(item) or item.mesh == null or item.mesh.get_rid() != _script_sources[item] \
+				or (item != _model and not _model.is_ancestor_of(item)):
+			_fail("aircraft caster changed after binding")
+			return false
+	return true
 
 
 ## Only withdraw a mesh whose triangles entered the bound scene. Hubs and drives excluded
@@ -1904,12 +1958,9 @@ func _take_casting() -> bool:
 			_fail("aircraft marks changed before confirmation")
 			return false
 	else:
+		if not _validate_sources():
+			return false
 		sources = _script_sources.keys()
-		for item: Variant in sources:
-			if not is_instance_valid(item) or item.mesh == null or item.mesh.get_rid() != _script_sources[item] \
-					or (item != _model and not _model.is_ancestor_of(item)):
-				_fail("aircraft caster changed after binding")
-				return false
 	for item: Variant in sources:
 		var mesh := item as MeshInstance3D
 		if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
@@ -2514,6 +2565,7 @@ func _describe_batches(status: Dictionary) -> Dictionary:
 
 
 func _fail(why: String) -> void:
+	_forget_sources()
 	_end_engine_scene()
 	_restore_casting()
 	_drop_static()

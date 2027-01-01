@@ -199,30 +199,52 @@ static func reserved_field(limit: int) -> int:
 	return limit >> 2
 
 
+## Reuse one scratch sample across a selection. Read each lamp once for all three scoring points.
+class Photometry:
+	var power: float
+	var reach: float
+	var axis: Vector3
+	var cone: float
+
+	func read(candidate: Dictionary) -> void:
+		var color: Color = candidate.get("color", Color.WHITE)
+		var luminance := 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b
+		power = maxf(float(candidate.get("energy", 1.0)), 0.0) * luminance
+		reach = float(candidate.get("range", 0.0))
+		axis = candidate.get("direction", Vector3.ZERO)
+		cone = deg_to_rad(float(candidate.get("cone_deg", 0.0))) if axis.length_squared() > 1e-12 else 0.0
+		if cone > 0.0:
+			axis = axis.normalized()
+
+	func at(toward: Vector3, distance: float) -> float:
+		var score := power
+		if reach > 0.0:
+			if distance >= reach:
+				return 0.0
+			var window := 1.0 - distance / reach
+			score *= window * window
+		if cone > 0.0 and toward.length_squared() > 1e-8 and axis.angle_to(toward) > cone:
+			score *= CONE_FLOOR
+		var clamped := maxf(distance, MIN_DISTANCE_M)
+		return score / (clamped * clamped)
+
+	func in_view(toward: Vector3, camera_distance: float) -> float:
+		var score := at(toward, toward.length())
+		if reach > 0.0 and camera_distance > reach:
+			var share := reach / camera_distance
+			score *= share * share
+		return score
+
+
 ## FW-95: contribution of one light at `point`: energy x luminance x cone x (1 / d^2) x (1 - d / range)^2, with d clamped
 ## to MIN_DISTANCE_M. The last factor is a simple range window (an inverse-square falloff that reaches zero at the
 ## range); a missing or non-positive range means unlimited. `direction` (beam axis, zero for omni) and `cone_deg`
 ## (half angle) give the spot cone: 1 toward a point inside it, CONE_FLOOR outside. 0 when the range does not reach.
 static func contribution(candidate: Dictionary, point: Vector3) -> float:
-	var position: Vector3 = candidate.position
-	var distance := position.distance_to(point)
-	var reach := float(candidate.get("range", 0.0))
-	if reach > 0.0 and distance >= reach:
-		return 0.0
-	var color: Color = candidate.get("color", Color.WHITE)
-	var luminance := 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b
-	var score := maxf(float(candidate.get("energy", 1.0)), 0.0) * luminance
-	if reach > 0.0:
-		var window := 1.0 - distance / reach
-		score *= window * window
-	var axis: Vector3 = candidate.get("direction", Vector3.ZERO)
-	var cone := float(candidate.get("cone_deg", 0.0))
-	var toward := point - position
-	if axis.length_squared() > 1e-12 and cone > 0.0 and toward.length_squared() > 1e-8:
-		if axis.normalized().angle_to(toward) > deg_to_rad(cone):
-			score *= CONE_FLOOR
-	var clamped := maxf(distance, MIN_DISTANCE_M)
-	return score / (clamped * clamped)
+	var lamp := Photometry.new()
+	lamp.read(candidate)
+	var toward := point - (candidate.position as Vector3)
+	return lamp.at(toward, toward.length())
 
 
 ## VQ-RT-N2: the camera's view volume for `view_contribution`, from its rendered transform, vertical field of view in
@@ -265,13 +287,9 @@ static func view_contribution(candidate: Dictionary, view: Dictionary) -> float:
 	if view.is_empty():
 		return 0.0
 	var position: Vector3 = candidate.position
-	var score := contribution(candidate, nearest_in_view(view, position))
-	var reach := float(candidate.get("range", 0.0))
-	var distance := position.distance_to(view.origin)
-	if reach > 0.0 and distance > reach:
-		var share := reach / distance
-		score *= share * share
-	return score
+	var lamp := Photometry.new()
+	lamp.read(candidate)
+	return lamp.in_view(nearest_in_view(view, position) - position, position.distance_to(view.origin))
 
 
 ## Chooses up to `limit` of `candidates` ({kind, position, stop, active, optional energy, color (linear), range,
@@ -298,28 +316,45 @@ static func select(candidates: Array, aircraft: Vector3, reference: Variant = nu
 ## the input index. Managed reserves landing lights and up to three aircraft spills, then ranks every remaining role.
 static func select_ranked(candidates: Array, aircraft: Vector3, reference: Variant = null, previous: Array = [],
 		limit: int = -1, managed := false, view: Dictionary = {}, all_active := false, audit: SlotAudit = null) -> Dictionary:
+	var pool: Array[Dictionary] = []
+	if candidates.is_empty() and audit == null:
+		return {"list": pool, "ids": [], "dropped": 0, "reserved": 0}
 	var most := candidates.size() if limit < 0 else limit
 	var previous_ids := {}
 	for id: Variant in previous:
 		previous_ids[id] = true
 	var observer: Vector3 = reference if reference is Vector3 and (reference as Vector3).is_finite() else aircraft
 	var seen := not view.is_empty()
-	var pool: Array[Dictionary] = []
+	# The view can be several draws older than the observer.
+	var view_origin: Vector3 = view.origin if seen else observer
+	var same_view := view_origin == observer
+	var same_observer := observer == aircraft
+	var lamp := Photometry.new() if not candidates.is_empty() else null
 	var dropped := 0
 	var fields := 0
 	for index in candidates.size():
 		var candidate: Dictionary = candidates[index]
-		var position: Variant = candidate.get("position")
-		if not bool(candidate.get("active", false)) or not (position is Vector3) or not (position as Vector3).is_finite():
+		var point: Variant = candidate.get("position")
+		if not bool(candidate.get("active", false)) or not (point is Vector3) or not (point as Vector3).is_finite():
 			continue
 		var kind := int(candidate.get("kind", Kind.FIELD))
-		var distance := (position as Vector3).distance_to(aircraft)
-		if kind < Kind.LANDING or kind > Kind.FIELD or (not all_active and kind == Kind.FIELD and distance > FIELD_RADIUS_M
-				and (position as Vector3).distance_to(observer) > FIELD_RADIUS_M
-				and not (seen and (position as Vector3).distance_to(view.origin) <= VIEW_RADIUS_M)):
+		if kind < Kind.LANDING or kind > Kind.FIELD:
 			continue
-		var near := maxf(contribution(candidate, observer), contribution(candidate, aircraft))
-		var in_view := view_contribution(candidate, view) if seen and kind == Kind.FIELD else 0.0
+		var position: Vector3 = point
+		var to_aircraft := aircraft - position
+		var to_observer := observer - position
+		var distance := to_aircraft.length()
+		var observer_distance := distance if same_observer else to_observer.length()
+		var score_view := seen and kind == Kind.FIELD
+		var view_distance := position.distance_to(view_origin) if score_view and not same_view else observer_distance
+		if not all_active and kind == Kind.FIELD and distance > FIELD_RADIUS_M and observer_distance > FIELD_RADIUS_M \
+				and not (score_view and view_distance <= VIEW_RADIUS_M):
+			continue
+		lamp.read(candidate)
+		var near := lamp.at(to_aircraft, distance)
+		if not same_observer:
+			near = maxf(lamp.at(to_observer, observer_distance), near)
+		var in_view := lamp.in_view(nearest_in_view(view, position) - position, view_distance) if score_view else 0.0
 		var score := maxf(near, in_view)
 		if not is_finite(score) or (score <= 0.0 and not all_active):
 			dropped += 1

@@ -9,6 +9,8 @@ Light is presentation only. It reads accepted simulation state, never writes it,
 
 ## Choose the light
 
+**On Home.** After dark the workbench has its own overhead lamp in every renderer, so the chosen airplane can be seen. Higher light levels add a lantern and a cross-light. The parked airplane shows its position lights with the landing beam off. Turning the field lights off turns the bench lamps off too.
+
 **In the game.** Home stores the time of day. **Pause → Time of day & sky** edits it in flight where the route allows it. The sky card (clear, overcast, storm…) is a separate choice and does not change the wind. **Random sky at startup** is on by default, so any of the nine cards can meet any hour. Check a lighting change under a heavy card too.
 
 | Choice | What happens |

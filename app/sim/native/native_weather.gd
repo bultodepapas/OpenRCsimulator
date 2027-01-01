@@ -73,10 +73,10 @@ class Identity:
 ## A detached snapshot for the native decoder and an independent live guard.
 ## Rebuilding/serializing validated reference weather is allowed only here.
 static func prepare(session: Node) -> Dictionary:
-	# This adapter covers the fixed-wing owner. Rotorcraft use a different
-	# session and layout contract and need their own explicit admission.
+	# This adapter covers the fixed-wing owner and its floatplane. Rotorcraft use a
+	# different session and layout contract and need their own explicit admission.
 	if session == null or not is_instance_valid(session) \
-			or session.get_script() != load("res://sim/flight_session.gd") \
+			or session.get_script() not in [load("res://sim/flight_session.gd"), load("res://sim/floatplane_session.gd")] \
 			or session.sim == null or session.sim.get_script() != load("res://sim/simulation.gd") \
 			or session.sim.model == null or session.sim.model.get_script() != load("res://sim/vehicle_model.gd"):
 		return {ok = false, reason = "unsupported fixed-wing session or simulation provider"}

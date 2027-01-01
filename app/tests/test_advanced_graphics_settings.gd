@@ -102,15 +102,21 @@ func _run() -> void:
 	glass_toggle.button_pressed = false
 	settings._show_category(3)
 	var rainbow: CheckButton = settings.find_child("MountainRainbow", true, false)
-	var grass: CheckButton = settings.find_child("InteractiveGrass", true, false)
-	_check("private profiles start without runway grass", not grass.button_pressed and not FieldDetail.interactive_grass)
-	grass.button_pressed = true
+	var grass: OptionButton = settings.find_child("InteractiveGrass", true, false)
+	_check("private profiles start without runway grass", grass.get_selected_metadata() == "off" and not FieldDetail.interactive_grass)
+	_check("four ordered grass choices", grass.item_count == 4)
+	for index in 4:
+		grass.select(index)
+		grass.item_selected.emit(index)
+		_check("preview grass level %d" % index, settings._draft.interactive_grass == ["off", "low", "medium", "high"][index])
+	grass.select(2)
+	grass.item_selected.emit(2)
 	_check("mountain rainbows are enabled on a new profile", rainbow.button_pressed and FieldDetail.mountain_rainbow)
 	rainbow.button_pressed = false
 	settings.keep_changes()
 	_check("Keep saves vehicle dirt", FieldDetail.vehicle_dirt == "medium" and DisplayPreferences.load_from(PREFS + ".display").vehicle_dirt == "medium")
 	_check("runway grass choice persists independently of the ground tier",
-		DisplayPreferences.load_from(PREFS + ".display").interactive_grass)
+		DisplayPreferences.load_from(PREFS + ".display").interactive_grass == "medium")
 	_check("disabling the mountain rainbow is saved for the next flight",
 		not FieldDetail.mountain_rainbow and not DisplayPreferences.load_from(PREFS + ".display").mountain_rainbow)
 	var parked_toggle := settings.find_child("ParkedAircraft", true, false) as CheckButton
@@ -205,7 +211,7 @@ func _run() -> void:
 	_check("graphics defaults restore the mountain rainbow", rainbow.button_pressed and FieldDetail.mountain_rainbow)
 	_check("graphics defaults turn vehicle dirt off", dirt.get_selected_metadata() == "off" and FieldDetail.vehicle_dirt == "off"
 		and DisplayPreferences.load_from(PREFS + ".display").vehicle_dirt == "off")
-	_check("generic graphics defaults turn interactive grass off", not grass.button_pressed and not FieldDetail.interactive_grass)
+	_check("generic graphics defaults turn interactive grass off", grass.get_selected_metadata() == "off" and not FieldDetail.interactive_grass)
 	_check("graphics defaults restore advanced glass", glass_toggle.button_pressed and UiTheme.advanced_glass)
 	_check("restoring graphics defaults returns the balloon to Automatic",
 		balloon_picker.get_selected_metadata() == "auto" and FieldDetail.balloon_model("low") == "off"
@@ -214,14 +220,14 @@ func _run() -> void:
 	DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run("AMD Radeon RX 7900 XTX", "Windows")
 	settings._restore_graphics_defaults()
 	_check("high-end Restore previews Ultra grass without writing it",
-		grass.button_pressed and FieldDetail.interactive_grass and settings._draft.ground_detail == "ultra"
-		and not DisplayPreferences.load_from(PREFS + ".display").interactive_grass)
+		grass.get_selected_metadata() == "high" and FieldDetail.interactive_grass and settings._draft.ground_detail == "ultra"
+		and DisplayPreferences.load_from(PREFS + ".display").interactive_grass == "off")
 	settings._revert()
-	_check("cancelling the preview recovers the saved grass choice", not grass.button_pressed and not FieldDetail.interactive_grass)
+	_check("cancelling the preview recovers the saved grass choice", grass.get_selected_metadata() == "off" and not FieldDetail.interactive_grass)
 	settings._restore_graphics_defaults()
 	settings.keep_changes()
 	var kept_grass := DisplayPreferences.load_from(PREFS + ".display")
-	_check("Keep saves both high-end grass settings", kept_grass.interactive_grass and kept_grass.ground_detail == "ultra")
+	_check("Keep saves both high-end grass settings", kept_grass.interactive_grass == "high" and kept_grass.ground_detail == "ultra")
 	DisplayPreferences.first_run_defaults = previous_recommendation
 	settings._restore_graphics_defaults()
 	settings.keep_changes()

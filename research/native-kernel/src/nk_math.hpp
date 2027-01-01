@@ -3,9 +3,8 @@
 // Scalar type R. Every simulation value in the port is an IEEE-754 double. The x86 + - * / use single SSE2
 // instructions with the LEFT operand as the first source (inline asm), so GCC cannot commute, reassociate,
 // contract or fold them. The pinned x86 GDScript evaluator's operand order is covered by the malformed-input
-// oracle. Apple ARM64 uses separate scalar instructions with the same explicit source order; its full arithmetic,
-// helper and GDExtension parity remain unqualified until tested against the exact ARM64 engine. Comparisons and
-// unary minus use the double.
+// oracle. Apple and Android ARM64 use separate scalar instructions with the same explicit source order.
+// Each platform needs its own engine oracle. Comparisons and unary minus use the double.
 //
 // Transcendentals (NK-1 hazards): matching a libm symbol does not by itself prove the engine uses identical code.
 // asin clamps like math3d.asin_; pow never sees a literal exponent. Helpers follow the engine's definitions
@@ -20,10 +19,10 @@
 
 #if defined(__GNUC__) && defined(__x86_64__)
 #define NK_MATH_X86_64 1
-#elif defined(__APPLE__) && defined(__clang__) && (defined(__aarch64__) || defined(__arm64__))
-#define NK_MATH_APPLE_ARM64 1
+#elif defined(__clang__) && (defined(__APPLE__) || defined(__ANDROID__)) && (defined(__aarch64__) || defined(__arm64__))
+#define NK_MATH_ARM64 1
 #else
-#error "NK-3 research build: left-first scalar operations support GCC-compatible x86_64 or Apple Clang ARM64."
+#error "NK-3 supports GCC-compatible x86_64 or Clang ARM64 on Apple and Android."
 #endif
 
 #if defined(NK_ENGINE_SQRT_SSE2) && !defined(NK_MATH_X86_64)
@@ -139,8 +138,8 @@ inline R tanh_(R a) { return ::tanh(a.v); }
 
 inline R pow_(R base, R exponent) {
 	double e = exponent.v;
-#if defined(NK_MATH_APPLE_ARM64)
-	__asm__("" : "+w"(e)); // opaque to constant propagation: libSystem pow, never a folded multiply
+#if defined(NK_MATH_ARM64)
+	__asm__("" : "+w"(e)); // Keep the platform pow call even for constant exponents.
 #else
 	__asm__("" : "+x"(e)); // opaque to constant propagation: libm pow, never a folded multiply
 #endif
@@ -163,7 +162,8 @@ inline R absf(R x) { return x.v == 0 ? R(0.0) : (x.v < 0 ? -x : x); }
 // The pinned Apple engine's math-shim oracle selects `from` first in the sum
 // (the Linux ordering produced 17 NaN-payload mismatches in the initial M1 run).
 // Finite results are unchanged by this operand order (IEEE + and * commute exactly).
-#if defined(NK_MATH_APPLE_ARM64)
+// AND-02 starts with source order. Android NaN priority still needs the matching engine oracle.
+#if defined(NK_MATH_ARM64)
 inline R lerpf(R from, R to, R weight) { return from + (to - from) * weight; }
 #elif defined(NK_ENGINE_LERP_SOURCE_ORDER)
 // NK-4: the pinned Windows (MinGW) engine binary evaluates the product before `from` and keeps `(to - from)`

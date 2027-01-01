@@ -7,6 +7,7 @@ const APP_SCENE := "res://app_root.tscn"
 const Intro := preload("res://ui/brand_intro.gd")
 const SceneLoad := preload("res://ui/flight_scene_load.gd")
 const GraphicsPreparation := preload("res://render/graphics_preparation.gd")
+const HomePrefetch := preload("res://app_state/home_prefetch.gd")
 const CloudShadePrimer := preload("res://render/world/cloud_shade_primer.gd")
 ## UI-28-R5: the staged first Home reports these top-level stages in order (World.build_staged, then
 ## the aircraft). The bar position counts completed milestones: the shell scene load and each stage;
@@ -78,6 +79,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if OS.has_feature("openrc_android_preview"):
+		print("ANDROID_AUDIO ", AudioServer.get_driver_name())
 	# A requested benchmark must prove its private profile before anything can
 	# read preferences, show the intro or start the normal app handoff.
 	if not _start_godtest_observer():
@@ -162,6 +165,8 @@ static func _wait_for_cloud_primer(platform: String, driver: String, vendor: Str
 func _start_home_load() -> void:
 	if _closing or not is_inside_tree() or is_queued_for_deletion():
 		return
+	if _opens_club_field(_presentation_settings_path()):
+		add_child(HomePrefetch.new()) # holds the field's files until this intro leaves
 	# Reuse the dedicated ordinary-load owner: WorkerThreadPool nested script
 	# preloads can leak count-zero LoadTokens on the pinned engine, even after get.
 	_scene_job = _new_startup_scene_load()
@@ -448,6 +453,8 @@ func _commit() -> void:
 		intro.modulate.a = 1.0
 	intro.stop_flyby()
 	_release_handoff_pause()
+	if OS.has_feature("openrc_android_preview") and is_instance_valid(app):
+		app.add_child(load("res://ui/android_preview_observer.gd").new())
 	queue_free()
 
 
@@ -587,6 +594,11 @@ static func should_animate(display: String, args: PackedStringArray) -> bool:
 
 ## Read only presentation keys before the shell loads. Never migrate/write settings here.
 ## Paths/keys mirror Preferences and AppRoot's display companion file without their preload graph.
+static func _opens_club_field(path: String) -> bool:
+	var cfg := ConfigFile.new()
+	return cfg.load(path) != OK or str(cfg.get_value("flight", "landscape", "club_field")) == "club_field"
+
+
 static func read_presentation(path: String) -> Dictionary:
 	var result := {"language": "en", "reduced_motion": false, "ui_scale": 1.0, "intro_gain": 0.35}
 	var cfg := ConfigFile.new()

@@ -949,14 +949,15 @@ const LakeSurface := preload("res://physics/lake_surface.gd")
 const RcTrack := preload("res://physics/ground_vehicle/airfield_track.gd")
 const LakeCollision := preload("res://sim/lake_collision.gd")
 
-const START_AIRBORNE := "airborne"
-const START_RUNWAY := "runway"
-const START_HALF_POWER := "airborne_half_power"
+const FlightStarts := preload("res://sim/flight_starts.gd")
+const START_AIRBORNE := FlightStarts.AIRBORNE
+const START_RUNWAY := FlightStarts.RUNWAY
+const START_HALF_POWER := FlightStarts.HALF_POWER
 ## X8-07: a standing overhand throw from the runway edge in front of the pilot, for airplanes without landing gear. The
 ## airplane is placed at the release: wings level, body along the throw (angle of attack zero to it), slightly nose up,
 ## moving along the runway into its wind component at a ground-relative throw speed, motor already at full throttle.
 ## Estimated and borrowed values with sources: docs/research/skywalker-x8/X8-07/README.md.
-const START_HAND_LAUNCH := "hand_launch"
+const START_HAND_LAUNCH := FlightStarts.HAND_LAUNCH
 const HAND_LAUNCH_RELEASE_HEIGHT_M := 1.9
 const HAND_LAUNCH_SPEED_MPS := 6.5
 const HAND_LAUNCH_CLIMB_RAD := 0.08726646259971647 # 5 degrees
@@ -968,7 +969,7 @@ const EXTERNAL_SPAWN_MAX_HEADING_RAD := 1000000.0
 ## D6e-R4: the throttle Home and Quick Flight trim every airplane for before placing it in the air or on the runway
 ## (level flight at this throttle: below it the airplane descends, above it climbs, and the trim stays until the pilot
 ## moves it). Tests, golden flights and the technical route keep the reference trim (trim_throttle NAN).
-const CRUISE_TRIM_THROTTLE := 0.5
+const CRUISE_TRIM_THROTTLE := FlightStarts.CRUISE_TRIM_THROTTLE
 const PowerTrim := preload("res://physics/cruise_trim.gd")
 const LaunchTrimCache := preload("res://sim/launch_trim_cache.gd")
 const LaunchTrimJob: Script = preload("res://sim/launch_trim_job.gd")
@@ -1013,18 +1014,8 @@ static func launch_trim_cache_stats() -> Dictionary:
 	return _launch_trim_cache.stats()
 
 
-## Menu hints from one load of the accepted data: {runway, hand_launch}. The selected field, equilibrium and clearance
-## are checked on each launch. AircraftCatalog caches the answer per stock ID.
 static func ground_start_support(aircraft_id: String) -> Dictionary:
-	var catalog: Script = load("res://app_state/aircraft_catalog.gd")
-	var entry: Dictionary = catalog.entry(aircraft_id)
-	if entry.is_empty() or catalog.is_rotorcraft(aircraft_id) or str(entry.get("data", "")).is_empty():
-		return {runway = false, hand_launch = false}
-	var data := AircraftData.load_file(str(entry.data))
-	if not data.get("ok", false):
-		return {runway = false, hand_launch = false}
-	var model: Dictionary = data.get("model", {})
-	return {runway = _runway_model_supported(model), hand_launch = _hand_launch_model_supported(model)}
+	return FlightStarts.ground_support(aircraft_id)
 
 
 static func runway_aircraft_supported(aircraft_id: String) -> bool:
@@ -1040,18 +1031,15 @@ static func runway_aircraft_ids() -> PackedStringArray:
 
 
 static func _runway_model_supported(model: Dictionary) -> bool:
-	var gear: Dictionary = model.get("landing_gear", {})
-	return not gear.is_empty() and gear.has("breakaway_factor") and not gear.get("contacts", []).is_empty()
+	return FlightStarts.runway_model(model)
 
 
-## X8-07: a fixed-wing airplane without landing gear starts by hand instead of on the runway.
 static func hand_launch_aircraft_supported(aircraft_id: String) -> bool:
 	return ground_start_support(aircraft_id).hand_launch
 
 
 static func _hand_launch_model_supported(model: Dictionary) -> bool:
-	return not model.is_empty() and model.get("landing_gear", {}).is_empty() \
-		and not Propulsion.is_absent(model.get("propulsion", {}))
+	return FlightStarts.hand_launch_model(model)
 
 
 ## X8-07: where and which way the helper throws: the runway edge nearest the pilot, at the pilot's east coordinate
@@ -1076,14 +1064,8 @@ static func hand_launch_release(field: Dictionary, wind_ned: PackedFloat64Array)
 	return {ok = false, message = "hand launch needs the field's runway to place the throw"}
 
 
-## D6e-R1: explicitly selected operating point, not an aircraft cruise-speed claim. D6e-R3 offers it to every
-## fixed-wing airplane: the bounded six-axis solve (cruise_trim.gd) still refuses a launch whose 50 % equilibrium it
-## cannot bracket, so support here means "this launch may be asked for", never "it exists".
 static func half_power_start_supported(aircraft_id: String) -> bool:
-	if aircraft_id.is_empty():
-		return false
-	var catalog: Script = load("res://app_state/aircraft_catalog.gd")
-	return not catalog.is_rotorcraft(aircraft_id)
+	return FlightStarts.half_power_supported(aircraft_id)
 
 
 func is_unpowered() -> bool:

@@ -6,9 +6,12 @@ const Models := preload("res://scenery/club_parked_models.gd")
 const Equipment := preload("res://scenery/club_pit_equipment.gd")
 const RaceVenue := preload("res://scenery/race_venue.gd")
 const Property := preload("res://scenery/club_property.gd")
+# Read on macOS only.
+static var MacSource: GDScript:
+	get: return load("res://sim/native_macos_admission.gd")
+static var MacPackage: GDScript:
+	get: return load("res://sim/native_macos_package_admission.gd")
 
-const MacSource := preload("res://sim/native_macos_admission.gd")
-const MacPackage := preload("res://sim/native_macos_package_admission.gd")
 
 ## A fixed-inventory flight uses the original field for both visuals and contacts.
 ## Its owner restores this switch before the next Home preview.

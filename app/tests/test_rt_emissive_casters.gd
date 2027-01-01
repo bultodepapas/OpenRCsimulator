@@ -153,6 +153,10 @@ func _test_bench_signals(model: Node3D, kit: Node3D) -> void:
 	var pulse := float(_emission(fake, tip)[1])
 	var green := _emission(fake, nav)
 	var rising := float(_emission(fake, fin)[1])
+	check("Home.5: focus the double flash only, keeping the red beacon and navigation halos",
+		tip.get_active_material(0).get_shader_parameter("double_flash") == true
+		and fin.get_active_material(0).get_shader_parameter("double_flash") == false
+		and nav.get_active_material(0).get_shader_parameter("double_flash") == false)
 	check("Home.5: the dome flashes and only its hardware takes the ray", pulse > 0.0
 		and not Projected.surface_casts(tip, 0) and Projected.surface_casts(tip, 1) and bool(_emission(fake, tip)[2]))
 	signals.advance(18.0 / 240.0)
@@ -184,14 +188,20 @@ func _test_bench_tape(model: Node3D, kit: Node3D) -> void:
 		owner.drive_stock(model, kit, 0.5, 823803.0, 2.0, 1.0, 0)
 		var expected := ["strip_left", "strip_right"] if quality == "high" else ["strip_belly"]
 		var valid := true
+		var total_energy := 0.0
 		var lights := kit.find_children("strip_spill_*", "SpotLight3D", true, false)
 		for light: SpotLight3D in lights:
+			total_energy += light.light_energy
 			var strip := light.get_parent() as MeshInstance3D
 			valid = valid and light.is_visible_in_tree() and light.light_energy > 0.0 \
 				and light.global_basis.z.y > 0.0 and expected.has(str(strip.name)) \
 				and light.light_color == strip.get_active_material(0).get_shader_parameter("light_color")
 		check("Home.6: %s uses the installed tape and keeps both navigation grants" % quality,
 			valid and lights.size() == expected.size() and owner.budget_info().scene_grant.spill_lights == 2 + lights.size())
+		var nominal := BenchSignals.LampWash.spill_energy(823803.0)
+		check("Home.6: %s tape shares a bounded pool, brighter than a single strip only on High" % quality,
+			(total_energy > nominal and total_energy < 2.0 * nominal) if quality == "high" else
+			is_equal_approx(total_energy / nominal, 1.0))
 		KitLights.set_mode(kit, "nav")
 		owner.drive_stock(model, kit, 0.5, 823803.0, 2.0, 1.0, 0)
 		check("Home.6: NAV cuts off the tape", lights.all(func(light: Light3D) -> bool:

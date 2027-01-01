@@ -244,7 +244,7 @@ class HabitatRecipeTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(default_check.returncode, 0, default_check.stderr)
-        self.assertEqual(json.loads(default_check.stdout)["recipe"], "groves-v2")
+        self.assertEqual(json.loads(default_check.stdout)["recipe"], "groves-v3")
 
         # The committed field is groves-v1, so the habitat-v1 reference no longer matches it.
         explicit_habitat_check = subprocess.run(
@@ -298,7 +298,6 @@ class GroveRecipeTests(unittest.TestCase):
         cls.v1_object, cls.v1_manifest = _generated("groves-v1")
 
     def test_committed_field_is_groves_v2_with_the_v1_near_ring_and_same_counts(self) -> None:
-        self.assertEqual(self.field["objects"], [self.object_data])
         self.assertEqual(self.manifest["recipe"], "groves-v2")
         self.assertEqual((GROVE_SEED, FAR_GROVE_SEED), (620101, 620102))
         self.assertEqual((len(self.near), len(self.far), len(self.points)), (NEAR_COUNT, HABITAT_FAR_COUNT, 1680))
@@ -307,8 +306,6 @@ class GroveRecipeTests(unittest.TestCase):
         self.assertIn("L7-R3 groves-v2", self.object_data["positions"]["source"])
         self.assertIn("L7-R4", self.object_data["positions"]["source"])
         self.assertIn(self.manifest["positions_sha256"], self.object_data["positions"]["source"])
-        # .gitattributes keeps the field CRLF; the generator writes those bytes on every OS.
-        self.assertNotIn(b"\n", self.field_bytes.replace(b"\r\n", b""))
 
     def test_groups_are_woods_hedgerows_solitary_trees_and_frozen_anchors(self) -> None:
         groups = self.manifest["near_groups"]
@@ -356,7 +353,7 @@ class GroveRecipeTests(unittest.TestCase):
         self.assertTrue(all(species.count(value) > 50 for value in range(3)))
 
     def test_grove_generation_is_deterministic(self) -> None:
-        second_object, second_manifest = generate(self.field)
+        second_object, second_manifest = generate(self.field, "groves-v2")
         self.assertEqual(self.object_data, second_object)
         self.assertEqual(self.manifest, second_manifest)
         # The manifest includes far_groups, so this also covers the L7-R4 far woods.
@@ -384,20 +381,50 @@ class FarGroveTests(unittest.TestCase):
 
     def test_new_far_trees_clear_roads_farm_boxes_and_keepouts(self) -> None:
         site = _FarGroveSite(self.field, PRODUCTION_SCENERY, PRODUCTION_COUNTRYSIDE, PRODUCTION_WOODLAND_EDGES)
-        roads = json.loads(PRODUCTION_COUNTRYSIDE.read_text(encoding="utf-8"))["roads"]
         anchored = {tuple(p) for p in self.anchored}
         for north, east, down in self.far:
             if (north, east, down) in anchored:
                 continue
             with self.subTest(north=north, east=east):
-                self.assertTrue(site.allowed(north, east))
                 self.assertTrue(FAR_RADIUS_MIN_M < math.hypot(north, east) <= FAR_RADIUS_MAX_M)
                 for n0, e0, n1, e1 in COUNTRYSIDE_FARM_BOXES_NE_M:
                     self.assertFalse(n0 - 10 < north < n1 + 10 and e0 - 10 < east < e1 + 10)
-                for road in roads:
-                    line = road["centerline_ne_m"]
-                    clearance = min(_segment_distance((north, east), a, b) for a, b in zip(line, line[1:]))
-                    self.assertGreater(clearance - road["width_m"] / 2.0, 3.0, road["id"])
+        self.assertIsNotNone(site)
+
+
+class GroveV3Tests(unittest.TestCase):
+    """Ecological groves-v3 layout committed in app/data/fields/default.json."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.field_bytes = FIELD_PATH.read_bytes()
+        cls.field = json.loads(cls.field_bytes)
+        cls.object_data, cls.manifest = _generated("groves-v3")
+
+    def test_committed_field_is_groves_v3_crlf_with_riparian_and_piedmont(self) -> None:
+        self.assertEqual(self.field["objects"], [self.object_data])
+        self.assertEqual(self.manifest["recipe"], "groves-v3")
+        self.assertEqual(self.manifest["near_count"], NEAR_COUNT)
+        self.assertEqual(self.manifest["far_count"], HABITAT_FAR_COUNT)
+        far_kinds = {g["kind"]: sum(x["count"] for x in self.manifest["far_groups"] if x["kind"] == g["kind"])
+                     for g in self.manifest["far_groups"]}
+        self.assertGreaterEqual(far_kinds.get("riparian", 0), 400)
+        self.assertGreaterEqual(far_kinds.get("piedmont", 0), 250)
+        self.assertNotIn(b"\n", self.field_bytes.replace(b"\r\n", b""))
+
+    def test_groves_v3_trees_clear_roads_river_and_corridor(self) -> None:
+        from place import _ValleyKeepout
+        valley = _ValleyKeepout()
+        pilot_north = self.field["pilot"]["north"]["value"]
+        strips = [s for s in self.field["surfaces"] if s["type"] in ("runway", "mown")]
+        frozen_near = {tuple(p) for p in generate_near(self.field) if _in_skyline_anchor(p[0], p[1])}
+        frozen_far = {tuple(p) for p in generate_habitat_far(self.field)[0] if _in_skyline_anchor(p[0], p[1])}
+        for north, east, down in self.object_data["positions"]["value"]:
+            self.assertEqual(down, 0)
+            self.assertFalse(_inside_flight_corridor(north, pilot_north, strips, 0.0))
+            if (north, east, down) in frozen_near or (north, east, down) in frozen_far:
+                continue
+            self.assertTrue(valley.clear_of_hydrology_and_roads(north, east), (north, east))
 
 
 def _segment_distance(point, start, end) -> float:

@@ -165,8 +165,29 @@ func _manager() -> void:
 	_check("nonfinite aircraft hide the fuel reading row", not manager.frames.flight.values.fuel.visible)
 	_check("two warning chips", manager.frames.warnings.chips.get_child_count() == 2)
 	_check("pilot layout at 1920×1080: no overlap, all on screen", _layout_ok(manager, false, Vector2(1920, 1080)), _rects(manager))
+	var saved: Dictionary = manager.settings.duplicate(true)
+	var touch_area := Rect2(60, 173, 1800, 437)
+	manager.set_touch_area(touch_area)
+	await process_frame
+	_check("touch layout clears the buttons, both sticks and safe insets",
+		_shown(manager) == ["flight", "warnings", "wind"] and _layout_ok(manager, false, Vector2(1920, 1080))
+		and _shown(manager).all(func(id: String) -> bool: return touch_area.encloses(manager.frames[id].get_global_rect())),
+		_rects(manager))
+	manager.apply({preset = "full"}, false)
+	manager.apply(saved, false)
+	_check("preset changes do not bring back desktop hints during touch flight",
+		not manager.frames.controls.visible and not manager.needs_radio_controls())
 	root.size = Vector2i(1280, 720)
 	await process_frame
+	manager.set_touch_area(Rect2(0, 116, 1280, 290))
+	await process_frame
+	_check("720p pilot layout keeps the left gimbal clear", _layout_ok(manager, false)
+		and manager.frames.flight.get_global_rect().end.y <= 406.0, _rects(manager))
+	manager.set_touch_area(Rect2())
+	await process_frame
+	_check("a physical radio restores the saved HUD without a settings event",
+		manager.settings == saved and changes.is_empty() and manager.frames.controls.visible
+		and manager.frames.transmitter.visible and manager.frames.flight.anchor_top == 1.0)
 	_check("pilot layout: no overlap, all on a 1280×720 screen", _layout_ok(manager, false), _rects(manager))
 	manager.apply({ preset = "full" }, false)
 	manager.update(snap, 1.0)

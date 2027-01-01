@@ -7,6 +7,7 @@ const Widgets := preload("res://ui/widgets.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
 
 signal pause_requested
+signal hud_area_changed(area: Rect2)
 
 var sticks := Sticks.new()
 var left := Gimbal.new()
@@ -62,12 +63,29 @@ func _reset() -> void:
 	_refresh()
 
 
+## Only Fly and a committed Restart may supply power. Continue always starts at idle.
+func sync_launch() -> void:
+	if visible and not _session.sim.paused and not _session.radio.connected and _session.sim.tick == 0:
+		sticks.reset(_session.commands.throttle)
+		_refresh()
+
+
 func _pause_changed(paused: bool) -> void:
 	_reset()
 	visible = not paused and _session.input_enabled and not _session.radio.connected
 	set_process_input(visible)
 	if visible:
 		_layout()
+	_sync_hud_area()
+
+
+## The paused overlay editor should preview the same layout as the next flight frame.
+func _sync_hud_area() -> void:
+	if _session.radio.connected or not _session.input_enabled:
+		hud_area_changed.emit(Rect2())
+		return
+	var top := _buttons[0].get_rect().end.y
+	hud_area_changed.emit(Rect2(_safe.position.x, top, _safe.size.x, left.position.y - top))
 
 
 ## Safe insets arrive in display pixels. Touch positions and gimbal rectangles use viewport coordinates.
@@ -99,6 +117,7 @@ func _layout() -> void:
 		var button := _buttons[i]
 		button.size = Vector2(width, area.size.y * 0.115)
 		button.position = Vector2(area.get_center().x + (i - 2) * (width + gap) + gap * 0.5, area.position.y + margin)
+	_sync_hud_area()
 	if interrupted:
 		_interrupt()
 

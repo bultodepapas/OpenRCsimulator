@@ -1683,7 +1683,7 @@ func _test_club_census() -> void:
 			_check_people_census(technique, field, plan)
 			_check_vegetation_census(technique, field, observer, plan)
 			_check_whole_field_census(technique, field, observer, plan)
-			# The default reach leaves the far front trees out and keeps the in-field trees and the hedge.
+			# A front cell can fit inside the default reach. Check the full bounds independently of its name.
 			StaticCasters.vegetation_reach_limit_m = StaticCasters.VEGETATION_REACH_DEFAULT_M
 			var near := StaticCasters.prepare(StaticCasters.collect(field, true, true), observer, StaticCasters.WORLD_REACH_M, true)
 			StaticCasters.vegetation_reach_limit_m = StaticCasters.VEGETATION_REACH_M
@@ -1693,9 +1693,19 @@ func _test_club_census() -> void:
 			print("  default reach %s: %d tree batches, %d items, %d TLAS instances, %d triangles; %d hedge meshes" % [technique,
 				near_trees.size(), int(near.multimesh.vegetation.items), int(near.multimesh.vegetation.instances),
 				int(near.multimesh.vegetation.triangles), near_hedges.size()])
-			check("census %s: at the default reach in-field trees stay and no front tree is traced" % technique,
-				not near_trees.is_empty() and near_trees.all(func(entry: Dictionary) -> bool:
-					return str(entry.path).begins_with("Scenery/ImportedVegetationBatches")), str(near_trees.size()))
+			var expected_trees: Array = []
+			for tree: Dictionary in batches.batches:
+				if not bool(tree.vegetation):
+					continue
+				var box: AABB = tree.bounds
+				var farthest := (box.get_center() - observer).abs() + box.size * 0.5
+				if Vector2(farthest.x, farthest.z).length() <= StaticCasters.VEGETATION_REACH_DEFAULT_M:
+					expected_trees.append(tree.node)
+			check("census %s: default reach keeps exactly the tree batches within its radius" % technique,
+				near_trees.size() == expected_trees.size() and near_trees.all(func(entry: Dictionary) -> bool:
+					return entry.node in expected_trees) and near_trees.any(func(entry: Dictionary) -> bool:
+					return str(entry.path).begins_with("Scenery/ImportedVegetationBatches")),
+				"%d of %d" % [near_trees.size(), expected_trees.size()])
 			check("census %s: the hedge keeps the full reach" % technique, near_hedges.size() == full_hedges.size()
 				and not near_hedges.is_empty(), "%d of %d" % [near_hedges.size(), full_hedges.size()])
 			StaticCasters.coverage_api = null

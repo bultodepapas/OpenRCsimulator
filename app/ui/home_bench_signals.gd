@@ -24,6 +24,9 @@ class Navigation extends LightingVfx:
 	# Only the nearby deck and gear need direct light. The longer flight
 	# range also covers the ground below the shelf and distant scenery.
 	const DECK_RANGE_M := 1.0
+	# A pair of wing strips shares one diffuse pool. Keep the two local
+	# maxima visible in the wing shadow without dyeing the whole deck.
+	const WING_SHARE := 0.70
 	var slots := 0
 
 	static func tape_slots() -> int:
@@ -126,7 +129,7 @@ class Navigation extends LightingVfx:
 		# The pair sits higher and further outboard than the belly tape.
 		var energy := LampWash.spill_energy(_tip_exposure) * _spill_fade
 		if _spills.size() == 2:
-			energy *= LampWash.MAX_EMISSION
+			energy *= WING_SHARE
 		for binding: Dictionary in _spills:
 			if not is_instance_valid(binding.light):
 				continue
@@ -153,8 +156,10 @@ func _init(source: Node3D) -> void:
 			lens.shader = Lens
 			for key in [&"light_color", &"radiance", &"size_m", &"display_cap"]:
 				lens.set_shader_parameter(key, original.get_shader_parameter(key))
+			var flash: Variant = original.get_shader_parameter("flash")
+			lens.set_shader_parameter(&"double_flash", group == "strobe" and flash is Vector4 and flash.w == 1.0)
 			_lamps.append({"lamp": lamp, "lens": lens, "prior": lamp.get_surface_override_material(0),
-				"flash": original.get_shader_parameter("flash"), "strobe": group == "strobe", "gain": -1.0})
+				"flash": flash, "strobe": group == "strobe", "gain": -1.0})
 			lamp.set_surface_override_material(0, lens)
 
 

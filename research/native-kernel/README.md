@@ -16,6 +16,74 @@ OPENRC_TELEMETRY_DISABLE=1 python3 tools/godot/run_checked.py --timeout 120 -- \
   --script "$PWD/research/native-kernel/test_glider_installed.gd"
 ```
 
+## Floatplane
+
+[FloatplaneSession](../../app/sim/floatplane_session.gd) gives the kernel its float cells, keels and rudder position once per installation (`prepare_floats`). [nk_floats.hpp](src/nk_floats.hpp) then adds the water and pontoon drag to each stage, after the other ground loads, so the engine and fuel feed see the whole force. The session keeps the collision checks: every shortcut that proves "no contact" from the aircraft's own hull is off for it. After installing a build, run one variant per process:
+
+```sh
+OPENRC_TELEMETRY_DISABLE=1 python3 tools/godot/run_checked.py --timeout 180 -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/native-kernel/test_floatplane_installed.gd" -- n120
+```
+
+It flies taxi, takeoff, a run beside the shore and a touchdown on both backends and fails at the first tick that differs in any bit.
+
+## Android ARM64 research build
+
+[AND-02](../../docs/plans/android.md#and-02-qualify-native-flight) uses the same kernel sources, SCons, godot-cpp profile and extension API as desktop. The [Android builder](build_android.py) produces a research library outside the game. Android flight continues to request the GDScript reference.
+
+Use an [eligible Linux x86_64 build host](../../docs/tools/test-hosts.md) with Python 3.11+, Git and the Android SDK. Set `ANDROID_HOME` to the SDK. The builder verifies the [locked NDK](toolchain-lock.json) revision and requests the preview's minimum API explicitly. The [NDK target triple](https://developer.android.com/ndk/guides/other_build_systems) encodes the minimum version. Choose a fresh output directory for each run.
+
+```sh
+sdkmanager --install 'ndk;29.0.14206865'
+export OPENRC_TELEMETRY_DISABLE=1
+python3 -B research/native-kernel/test_build_android.py
+python3 -B research/native-kernel/build_android.py --out tmp/android-kernel --jobs 2
+```
+
+Add `--commands-only` to check the generated compilation database without compiling. A full run also checks the final link, exported entry point, runtime `pow` import, shared libraries and [16 KB alignment](https://developer.android.com/guide/practices/page-sizes). It writes `research.json` with `qualified=false`, the research descriptor, the library under `lib/` and the godot-cpp license. Inspect `build.log` and `compile_commands.json` if a check fails. Keep these files outside `app/`.
+
+For a short [arithmetic check](test_android_math.cpp) on Linux, use QEMU user mode with a statically linked Android executable. The test records the emulated floating-point control register and checks scalar operations, signed zero, subnormals and NaN propagation.
+
+```sh
+bin="$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin"
+dir=$(mktemp -d)
+"$bin/clang++" --target=aarch64-linux-android30 -march=armv8-a -std=c++17 -O3 \
+  -fno-fast-math -ffp-contract=off -static research/native-kernel/test_android_math.cpp -o "$dir/math"
+qemu-aarch64-static "$dir/math"
+```
+
+The static process has its own runtime and floating-point state. Use the installed probe to exercise the Android engine and GDExtension together.
+
+### Installed Android component probe
+
+Use the [Android preview prerequisites](../../tools/android/README.md#reproduce-on-linux) and a disposable API 36 Google APIs x86_64 image with ARM64 translation and 4 KB pages. Run the following on the admitted Linux test host after the full build above. A build made before the builder recorded its control variant must be rebuilt.
+
+```sh
+python3 -B research/native-kernel/test_android_probe.py
+python3 -B research/native-kernel/android_probe.py build --build tmp/android-kernel --out tmp/probe
+receipt=$(sha256sum tmp/probe/probe.json | cut -d' ' -f1)
+tools/android/run_virtual.sh tmp/probe "$receipt" tmp/probe-run kernel
+tools/android/run_virtual.sh tmp/probe "$receipt" tmp/split-run kernel-splits
+```
+
+The [exporter](android_probe.py) checks the research inputs against the current toolchain and source files. It builds a private Godot project with the game's physics frequency, scripts and aircraft data. Its [editor plugin](android/export.gd) exports the ARM64 library and descriptor without registering the extension at startup. The exporter reproduces Gradle's symbol stripping with the locked NDK, checks the resulting library against both packages and signs the APK with a temporary key. Keep the printed receipt digest with the original build when moving the APK and `probe.json` to another host.
+
+The runner checks the emulator identity, network isolation, APK signature, manifest, library inventory and installed hashes before launching `org.openrcsimulator.kernelprobe`. The first case installs the universal APK. The second uses bundletool to generate and sign device-specific APKs from the same AAB on a fresh emulator. Keep `probe.aab` for the split case.
+
+The [probe](android/probe.gd) requires a fresh extension load. It compares binary64 bytes for transport, literals, scalar functions, air data and aerodynamic loads, and compares surface-table validation on malformed inputs. It records the ARM64 floating-point control register before and after the calls. Logcat carries the result in numbered chunks followed by a digest. A missing chunk or a fatal message invalidates the run.
+
+Repeat with the same source tree and the existing desktop negative control. It deliberately changes the order of floating-point operations.
+
+```sh
+python3 -B research/native-kernel/build_android.py --mutant --out tmp/android-mutant --jobs 2
+python3 -B research/native-kernel/android_probe.py build --build tmp/android-mutant --out tmp/control
+receipt=$(sha256sum tmp/control/probe.json | cut -d' ' -f1)
+tools/android/run_virtual.sh tmp/control "$receipt" tmp/control-run kernel-mutant
+```
+
+Inspect `kernel/summary.json` and `kernel/logcat.log` under each result directory. Require `match` for both candidate installations and `mutation_detected` for the control, with identical source and reference hashes. A detected control keeps `passed=false`. Every record keeps `qualified=false`. Whole-tick parity, replay, installation of the full game and physical ARM64 tests remain separate gates for native Android flight.
+
 ## Experimental macOS ARM64
 
 The scalar Apple Clang port uses the existing evaluator ABI and float64 state.

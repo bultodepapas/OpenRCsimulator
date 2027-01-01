@@ -21,6 +21,9 @@ const PITS := {
 }
 const HEIGHT := 0.82
 const STEEL := Color("#afb6b9", 0.9)
+# The wrench and driver have a brushed finish. Keep polished screw heads
+# and the baked shelf hardware in their original vertex-alpha range.
+const TOOL_STEEL := Color("#afb6b9", 0.84)
 const BLACK := Color("#23292d")
 var _shelf: Shelf
 var _bolt_mesh := Kit.new()
@@ -46,6 +49,7 @@ var _task_light: SpotLight3D
 var _rim_light: SpotLight3D
 var _diffuser: StandardMaterial3D
 var _work_gain := 0.0
+var _lamps_lit := false
 
 
 ## Six metres around the model, with a longer eastward view beside narrow panels.
@@ -135,41 +139,67 @@ func light(carrier: MeshInstance3D, sun: Vector3, strength: float) -> void:
 	apply_shadow_policy()
 
 
+## After dark the table has its own light in every renderer, or the player picks an airplane without seeing it. Low
+## detail keeps the one overhead lamp. Call it again when the hour or the exposure changes.
+func light_table(options: Dictionary, sun_elevation_deg: float) -> void:
+	_prepare_lamps(options, sun_elevation_deg)
+	_lamps_lit = _work_gain > 0.0
+	_show_lamps()
+
+
+func _show_lamps() -> void:
+	if _lantern != null:
+		_lantern.visible = (_traced or _lamps_lit) and _work_gain > 0.0
+
+
 func prepare_tracing(options: Dictionary, sun_elevation_deg: float) -> void:
 	if _finish.get_shader_parameter("grain_normal") == null:
 		_finish.set_shader_parameter("grain_normal", load("res://assets/landscape/pilot-station/Wood050_1K-JPG_NormalGL.jpg"))
+	_prepare_lamps(options, sun_elevation_deg)
+
+
+func _prepare_lamps(options: Dictionary, sun_elevation_deg: float) -> void:
 	_work_gain = 0.0
 	if _rim_light != null:
 		_rim_light.hide()
-	if options.field_lighting == "off" or options.field_activation == "off" or not ScenePolicy.admits_detail(3):
+	if options.field_lighting == "off" or options.field_activation == "off":
 		return
 	_work_gain = 1.0 if options.field_activation == "on" else Dusk.share("field", sun_elevation_deg)
 	if _work_gain <= 0.0:
 		return
 	if _lantern == null:
 		_build_lantern()
-	# Set the lantern back along the clear edge so it clears the gear in the opening view.
-	_lantern.position = Vector3(deck_size.x * 0.5 - 0.45, HEIGHT, deck_size.y * 0.5 - 0.12)
+	# The nose margin keeps the lantern beyond the propeller. Offset it from the
+	# centreline so both tyres remain visible in the opening view, even on a wide deck.
+	_lantern.position = Vector3(deck_size.x * 0.5 - 0.12, HEIGHT, 0.25)
 	_work_light.omni_range = clampf(deck_size.x * 1.5, 2.6, 5.5)
 	var bulb := Lamps.Lamp.new()
 	bulb.id = "home_work_light"
 	bulb.pool_m = 0.25
 	bulb.apply_falloff(_work_light)
 	# Estimated 1000 lm portable lantern, spread over a sphere.
+	_work_light.visible = ScenePolicy.admits_detail(3)
 	_work_light.light_energy = _work_gain * bulb.energy_of(80.0, Exposure.last)
 	_diffuser.emission_energy_multiplier = 1.3 * _work_gain / maxf(Exposure.last, 0.001)
-	# An off-camera work light rakes the upper wing from the nose side.
-	# Keep the beam fixed in table space as the inspection camera moves.
+	# Cross the two beams over the deck, independent of camera rotation.
+	# The high lamp reaches the far wheel. The low one lights the lettering
+	# below a high wing. Keep it beyond the side rail for every deck length.
+	var long_deck := smoothstep(2.0, 3.3, deck_size.x)
+	var night := 1.0 - smoothstep(-12.0, -6.0, sun_elevation_deg) if ScenePolicy.admits_detail(4) else 0.0
+	var key := Vector3(1.16, 1.95, -0.8).lerp(Vector3(1.85, 1.85, -0.52), long_deck)
+	var overhead := Vector3(1.85, 1.65, 1.25).lerp(key, night)
+	var aim := Vector3.UP * (HEIGHT + 0.18)
 	var batten := Lamps.lamp("club_work_light")
 	batten.apply_falloff(_task_light)
-	_task_light.light_energy = _work_gain * batten.energy(Exposure.last)
-	_task_light.position = Vector3(1.85, HEIGHT + 1.65, 1.25) - _lantern.position
-	var toward := Vector3.UP * (HEIGHT + 0.18) - (_lantern.position + _task_light.position)
-	_task_light.basis = Basis.looking_at(toward, Vector3.UP)
-	# Fade in a cooler cross-light between civil and nautical twilight.
-	# Skim the far wing and tail as the sky stops separating them from the grass.
-	var night := 1.0 - smoothstep(-12.0, -6.0, sun_elevation_deg)
-	if night <= 0.0 or not ScenePolicy.admits_detail(4):
+	# Compensate for the closer lamp on short decks without changing the
+	# fill or the original blue-hour and lower-detail overhead lighting.
+	var power := _work_gain * batten.energy(Exposure.last)
+	var key_gain := lerpf(0.81, 1.03, long_deck)
+	_task_light.light_energy = power * lerpf(1.0, key_gain, night)
+	_task_light.position = overhead + Vector3.UP * HEIGHT - _lantern.position
+	_task_light.basis = Basis.looking_at(aim - (_lantern.position + _task_light.position), Vector3.UP)
+	# Fade in cool light between civil and nautical twilight.
+	if night <= 0.0:
 		return
 	if _rim_light == null:
 		_rim_light = SpotLight3D.new()
@@ -177,15 +207,20 @@ func prepare_tracing(options: Dictionary, sun_elevation_deg: float) -> void:
 		_rim_light.spot_angle = 36.0
 		_rim_light.spot_range = 4.5
 		_rim_light.light_size = 0.09
-		_rim_light.light_color = Color("#bad9ff")
+		_rim_light.light_color = Color("#e6edff")
 		batten.apply_falloff(_rim_light)
 		ScenePolicy.bind_fixture(_rim_light, "home/rim")
 		_lantern.add_child(_rim_light)
-	var source := Vector3(-1.35, HEIGHT + 1.25, -1.5)
+	var source := Vector3(-0.45, HEIGHT + 0.19, 1.67).lerp(Vector3(-1.0, HEIGHT + 0.24, 1.8), long_deck)
 	_rim_light.position = source - _lantern.position
-	_rim_light.basis = Basis.looking_at(Vector3.UP * (HEIGHT + 0.35) - source, Vector3.UP)
-	_rim_light.light_energy = _task_light.light_energy * 0.32 * night
+	_rim_light.basis = Basis.looking_at(aim - source, Vector3.UP)
+	_rim_light.light_energy = power * lerpf(0.25, 0.34, long_deck) * night
 	_rim_light.show()
+
+
+## Turned parts share smooth sides and a flat cap. Socket flats stay faceted.
+static func _turned(kit: Kit, bottom: float, top: float, height: float, sides: int, y: float, color: Color) -> void:
+	kit.cylinder(bottom, top, height, sides, Vector3.UP * y, color, true, null, false, true)
 
 
 func _build_lantern() -> void:
@@ -195,17 +230,18 @@ func _build_lantern() -> void:
 	add_child(_lantern)
 	var kit := Kit.new()
 	var amber := Color("#ec991f")
-	kit.cylinder(0.043, 0.04, 0.02, 24, Vector3.ZERO, BLACK)
-	kit.cylinder(0.04, 0.032, 0.022, 24, Vector3.UP * 0.02, amber)
-	kit.cylinder(0.035, 0.034, 0.008, 24, Vector3.UP * 0.042, BLACK)
-	kit.cylinder(0.036, 0.032, 0.015, 24, Vector3.UP * 0.14, BLACK)
-	kit.cylinder(0.032, 0.027, 0.005, 24, Vector3.UP * 0.155, amber)
+	_turned(kit, 0.043, 0.04, 0.02, 40, 0.0, BLACK)
+	_turned(kit, 0.04, 0.032, 0.022, 40, 0.02, amber)
+	_turned(kit, 0.035, 0.034, 0.008, 40, 0.042, BLACK)
+	_turned(kit, 0.036, 0.032, 0.015, 40, 0.14, BLACK)
+	_turned(kit, 0.032, 0.027, 0.005, 40, 0.155, amber)
 	for side in [-1.0, 1.0]:
 		kit.box(Vector3(0.005, 0.1, 0.009), Vector3(side * 0.032, 0.095, 0.0), BLACK)
 	var housing := MeshInstance3D.new()
 	var paint := StandardMaterial3D.new()
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
+	paint.roughness = 0.48
 	housing.mesh = kit.to_mesh(paint)
 	housing.cast_shadow = SHADOW_CASTING_SETTING_OFF
 	_lantern.add_child(housing)
@@ -220,6 +256,19 @@ func _build_lantern() -> void:
 	_diffuser = StandardMaterial3D.new()
 	_diffuser.emission_enabled = true
 	_diffuser.emission = Color("#ffdaaa")
+	# The caps shade the ends of the diffuser. CylinderMesh uses the upper
+	# half of its UVs for the wall. Leave the bulb's light output unchanged.
+	var profile := GradientTexture2D.new()
+	profile.width = 2
+	profile.height = 64
+	profile.fill_to = Vector2(0.0, 0.5)
+	profile.gradient = Gradient.new()
+	profile.gradient.offsets = PackedFloat32Array([0.0, 0.12, 0.5, 0.88, 1.0])
+	var end := Color(0.58, 0.52, 0.46)
+	var inner := Color(0.94, 0.91, 0.88)
+	profile.gradient.colors = PackedColorArray([end, inner, Color.WHITE, inner, end])
+	_diffuser.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	_diffuser.emission_texture = profile
 	globe.material_override = _diffuser
 	_lantern.add_child(globe)
 	_work_light = OmniLight3D.new()
@@ -246,8 +295,7 @@ func set_traced(active: bool) -> void:
 	# Mutating the material here invalidates its RT instance on the next draw.
 	set_instance_shader_parameter("traced", active)
 	_shade.visible = _shade_wanted and not active
-	if _lantern != null:
-		_lantern.visible = active and _work_gain > 0.0
+	_show_lamps()
 
 
 func apply_shadow_policy() -> void:
@@ -482,14 +530,14 @@ static func _tools(k: Kit, at: Vector3) -> void:
 	for i in 3:
 		k.cylinder(0.0137, 0.0137, 0.002, 10, Vector3.UP * (0.014 + i * 0.006), BLACK, false)
 	k.cylinder(0.014, 0.014, 0.023, 10, Vector3.UP * 0.064, BLACK)
-	k.cylinder(0.009, 0.007, 0.006, 10, Vector3.UP * 0.087, STEEL)
-	k.cylinder(0.004, 0.004, 0.079, 8, Vector3.UP * 0.087, STEEL)
-	k.cylinder(0.007, 0.007, 0.016, 8, Vector3.UP * 0.166, STEEL, true, BLACK)
+	_turned(k, 0.009, 0.007, 0.006, 10, 0.087, TOOL_STEEL)
+	_turned(k, 0.004, 0.004, 0.079, 8, 0.087, TOOL_STEEL)
+	k.cylinder(0.007, 0.007, 0.016, 8, Vector3.UP * 0.166, TOOL_STEEL, true, BLACK)
 	for angle: float in [0.36, 0.36 + PI * 0.5]:
 		k.xf = towel * Transform3D(Basis(Vector3.UP, angle) * Basis(Vector3.FORWARD, PI * 0.5), Vector3(0.018, 0.020, -0.034))
-		k.cylinder(0.005, 0.005, 0.094, 8, Vector3.DOWN * 0.047, STEEL)
+		_turned(k, 0.005, 0.005, 0.094, 8, -0.047, TOOL_STEEL)
 		for side: float in [-1.0, 1.0]:
-			k.cylinder(0.01, 0.01, 0.015, 6, Vector3.UP * (side * 0.052 - 0.0075), STEEL, true, BLACK, true)
+			k.cylinder(0.01, 0.01, 0.015, 6, Vector3.UP * (side * 0.052 - 0.0075), TOOL_STEEL, true, BLACK, true)
 	k.xf = Transform3D.IDENTITY
 
 

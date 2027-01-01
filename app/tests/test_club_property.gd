@@ -34,6 +34,8 @@ func _check(label: String, ok: bool, detail: Variant = "") -> void:
 func _initialize() -> void:
 	var field: Dictionary = FieldLoader.load_from().field
 	var loaded := Property.load_version()
+	var legacy := Property.load_version(1)
+	_check("legacy v1 property data stays valid for replay", legacy.ok, legacy.errors)
 	_check("property data", loaded.ok, loaded.errors)
 	if loaded.ok:
 		_selection()

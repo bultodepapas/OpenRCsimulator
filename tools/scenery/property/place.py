@@ -19,8 +19,13 @@ import random
 import sys
 from pathlib import Path
 
+HERE = Path(__file__).resolve().parent
+if str(HERE.parent) not in sys.path:
+    sys.path.insert(0, str(HERE.parent))
+import valley_plan as vp
+
 ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / "app/data/scenery/property.json"
+OUT = ROOT / "app/data/scenery/property_v2.json"
 FIELD = ROOT / "app/data/fields/default.json"
 LAKE = ROOT / "app/data/fields/lake.json"
 RACE = ROOT / "app/data/race/venue.json"
@@ -197,8 +202,15 @@ def outer_hedges(rng, near):
         if group["type"] == "fence":
             blocked += [(at([tuple(q[:2]) for q in rows], s)[0], 5.0) for s in range(0, int(length([tuple(q[:2]) for q in rows])), 5)]
     roads = [(r["id"], [tuple(p) for p in r["centerline_ne_m"]], r["width_m"]) for r in country["roads"]]
+    river = vp.main_river_path(22.0)
+    creek = vp.creek_path(14.0)
+    bridges = vp.find_bridges()
     near_road = lambda p, but: min(nearest(line, p)[0] - width / 2 for name, line, width in roads if name != but)
+    clear_water = lambda p: (vp.distance_to_path(p, river) > 20.0
+                             and vp.distance_to_path(p, creek) > 8.5
+                             and all(dist(p, (float(b["north_m"]), float(b["east_m"]))) > 26.0 for b in bridges))
     free = lambda p, but=None: math.hypot(*p) < OUTER_REACH_M and near_road(p, but) > 4.5 \
+        and clear_water(p) \
         and all(dist(p, b) > gap for b, gap in blocked) and all(nearest(line, p)[0] > 9.0 for line in near)
     lines, boxes = [], [p for p in country["parcels"] if p["bounds_ne_m"][2] - p["bounds_ne_m"][0] > 60]
 
@@ -210,12 +222,12 @@ def outer_hedges(rng, near):
         return any(b[0] - 1 < n < b[2] + 1 and b[1] - 1 < e < b[3] + 1 for b in (q["bounds_ne_m"] for q in boxes))
     for p in boxes:
         n0, e0, n1, e1 = p["bounds_ne_m"]
-        middle_n, middle_e, gap = (n0 + n1) / 2, (e0 + e1) / 2, 3.5
+        middle_n, middle_e, gap = (n0 + n1) / 2, (e0 + e1) / 2, 1.5
         sides = [((n1 + gap, e0 - gap), (n1 + gap, e1 + gap), True), ((n0 - gap, e0 - gap), (n1 + gap, e0 - gap), True),
                  ((n0 - gap, e0 - gap), (n0 - gap, e1 + gap), not faces(n0 - 45, middle_e)),
                  ((n0 - gap, e1 + gap), (n1 + gap, e1 + gap), not faces(middle_n, e1 + 45))]
         for a, b, wanted in sides:
-            if wanted and rng.random() > 0.16:
+            if wanted and rng.random() > 0.34:
                 lines.append(("field", [corner(p, *a), corner(p, *b)], None))
     road = next(line for name, line, _ in roads if name == "village-road")
     for side in (7.4, -7.4):
@@ -242,6 +254,12 @@ def outer_hedges(rng, near):
                     hedges.append({"id": f"{kind}-{len(hedges):03d}", "height_m": tall, "width_m": round(tall * rng.uniform(0.95, 1.2), 2),
                                    "points": cut(line, start, s - 6.0)})
                 start = None
+    if len(hedges) > 190:
+        step = len(hedges) / 190.0
+        hedges = [hedges[int(i * step)] for i in range(190)]
+        for idx, h in enumerate(hedges):
+            prefix = h["id"].split("-", 1)[0]
+            h["id"] = f"{prefix}-{idx:03d}"
     return hedges
 
 
@@ -404,9 +422,9 @@ def build():
     entry = gate("club", south_f, club_f, width=4.2, open_deg=96.0)
     fence("club-rails", cut(south_f, club_f - rails, club_f + rails), "rail", gaps=[(rails, entry[1])])
 
-    # Older field boundaries around the club. They tie it to the lake, the paddock, the woods and the lane.
+    # Older field boundaries around the club. They tie it to the lake, the creek, the paddock, the woods and the lane.
     hedge("far-north", [(247.0, -306.0), (243.5, -186.0), (250.0, -64.0), (246.0, 56.0), (251.0, 178.0), (247.5, 304.0)],
-          "free", gaps=[(300.0, 9.0), (520.0, 6.0)], height=2.3)
+          "free", gaps=[(300.0, 9.0), (496.0, 14.0)], height=2.3)
     hedge("north-west", [(111.0, -179.5), (176.0, -187.0), (240.0, -187.5)], "free", height=2.0)
     hedge("north-east", [(145.5, 203.0), (192.0, 212.0), (247.0, 214.0)], "free", gaps=[(56.0, 7.0)], height=1.9)
     hedge("south-west", [(-90.5, -152.0), (-97.0, -232.0), (-103.0, -318.0)], "free", gaps=[(96.0, 7.0)])
@@ -668,12 +686,36 @@ def plan(data, path, wide=False):
     xy = lambda p: ((p[1] - e0) * k, (n1 - p[0]) * k)
     dot = lambda p, r, c: dr.ellipse([xy(p)[0] - r * k, xy(p)[1] - r * k, xy(p)[0] + r * k, xy(p)[1] + r * k], fill=c)
     if wide:
+        cover_colors = {
+            "pasture": (106, 122, 66),
+            "wheat": (168, 152, 86),
+            "wheat_harvest": (158, 142, 78),
+            "maize": (82, 106, 56),
+            "stubble": (154, 138, 92),
+            "soil": (112, 96, 72),
+        }
         for p in json.loads(COUNTRYSIDE.read_text())["parcels"]:
             a, b, c, d = p["bounds_ne_m"]
             sheared = lambda n, e: (n, e + (n - (a + c) / 2) * p["shear"])
-            dr.polygon([xy(sheared(*q)) for q in ((a, b), (c, b), (c, d), (a, d))], fill=(170, 160, 96))
+            col = cover_colors.get(p.get("cover", ""), (170, 160, 96))
+            dr.polygon([xy(sheared(*q)) for q in ((a, b), (c, b), (c, d), (a, d))], fill=col)
+        # Draw main river and lake drainage creek.
+        dr.line([xy(q) for q in vp.main_river_path(18.0)], fill=(58, 108, 142), width=max(3, int(19 * k)))
+        dr.line([xy(q) for q in vp.creek_path(12.0)], fill=(66, 118, 148), width=max(2, int(4 * k)))
         for r in json.loads(COUNTRYSIDE.read_text())["roads"]:
-            dr.line([xy(q) for q in r["centerline_ne_m"]], fill=(80, 80, 88), width=max(1, int(r["width_m"] * k)))
+            col = (72, 74, 80) if r["kind"] in (2, 3) else (160, 146, 118)
+            dr.line([xy(q) for q in r["centerline_ne_m"]], fill=col, width=max(1, int(r["width_m"] * k)))
+        for b in vp.find_bridges():
+            dot((float(b["north_m"]), float(b["east_m"])), max(8.0, float(b["width_m"]) * 0.6), (205, 200, 185))
+        for n, e, *_ in vp.HAMLET_HOUSES:
+            dr.rectangle([*xy((n + 6, e - 6)), *xy((n - 6, e + 6))], fill=(185, 85, 70))
+        for farm in (vp.NNE_FARM, vp.EAST_FARM):
+            y0, e0_b, y1, e1_b = farm["yard_bounds_ne"]
+            dr.rectangle([*xy((y1, e0_b)), *xy((y0, e1_b))], outline=(195, 190, 175), width=1)
+            bn, be, _ = farm["barn"]
+            dr.rectangle([*xy((bn + 7, be - 6)), *xy((bn - 7, be + 6))], fill=(175, 55, 50))
+            hn, he, _ = farm["farmhouse"]
+            dr.rectangle([*xy((hn + 5, he - 5)), *xy((hn - 5, he + 5))], fill=(230, 225, 210))
     for p in data["parcels"]:
         dr.polygon([xy(c) for c in p["left"] + p["right"][::-1]], fill=tuple(int(255 * v) for v in p["color"]))
     hay, step = data["meadow"], data["meadow"]["step_m"]
@@ -697,7 +739,8 @@ def plan(data, path, wide=False):
     dr.rectangle([*xy((-33.5, -36)), *xy((-45.5, 7))], fill=(190, 185, 170))
     for a, b in zip(data["lane"], data["lane"][1:]):
         dr.line([xy(a), xy(b)], fill=(205, 185, 140), width=max(2, int(2 * a[2] * k)))
-    dr.line([xy((-680, -480)), xy((-680, -350)), xy((-608, 110)), xy((-490, 520))], fill=(90, 90, 95), width=int(6.5 * k))
+    if not wide:
+        dr.line([xy((-680, -480)), xy((-680, -350)), xy((-608, 110)), xy((-490, 520))], fill=(90, 90, 95), width=int(6.5 * k))
     for f in data["fences"]:
         dr.line([xy(p) for p in f["points"]], fill=(240, 235, 215) if f["style"] == "stock" else (150, 80, 30), width=2)
     for h in data["hedges"] + data["outer_hedges"]:

@@ -1088,6 +1088,9 @@ msgstr "Emisora"
 msgid "Radio appearance"
 msgstr "Aspecto de la emisora"
 
+msgid "Touch"
+msgstr "Táctil"
+
 msgid "Stick mode"
 msgstr "Modo de palancas"
 

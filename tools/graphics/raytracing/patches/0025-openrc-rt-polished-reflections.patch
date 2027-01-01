@@ -1,0 +1,33 @@
+OpenRC ray-tracing lane, patch 0025 (VQ-RT-D.3)
+
+Stabilize one-ray reflections on polished receivers. Keep the shared
+visibility, hit colour and emission normalized together.
+
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1624,4 +1624,8 @@
+ 	}
+ 	float total = float(sample_count * stride);
++	// A single glossy sample on polished metal needs a stable mirror direction.
++	// Fade back to the full cone for rougher finishes. Keep its conservative
++	// bound above and the full distribution for multi-sample profiles.
++	float polish = sample_count == 1u ? 1.0 - smoothstep(0.15, 0.20, roughness) : 0.0;
+ 
+ 	float traced = 0.0;
+@@ -1634,5 +1638,5 @@
+ 		}
+ 		float i = float(k * stride + lane);
+-		float disc_radius = sqrt((i + 0.5) / total) * tan_cone;
++		float disc_radius = sqrt((i + 0.5) / total) * tan_cone * (1.0 - polish);
+ 		float disc_angle = i * 2.3999632 + rotation;
+ 		vec3 ray_dir = normalize(world_reflection + (disc_x * cos(disc_angle) + disc_y * sin(disc_angle)) * disc_radius);
+@@ -1675,4 +1679,8 @@
+ 	vec4 sum_blocked = openrc_rt_quad_sum(peers, vec4(blocked, blocked_albedo) * own_weight);
+ 	vec4 sum_traced = openrc_rt_quad_sum(peers, vec4(traced, blocked_emission) * own_weight);
++	// Bias a sharp reflection toward its own pixel instead of stamping the
++	// same colour across a 2x2 block. Apply identical weights to both sums.
++	sum_blocked += vec4(blocked, blocked_albedo) * (2.0 * polish * own_weight);
++	sum_traced += vec4(traced, blocked_emission) * (2.0 * polish * own_weight);
+ 	if (sum_traced.x <= 0.0) {
+ 		sum_blocked = vec4(blocked, blocked_albedo);
