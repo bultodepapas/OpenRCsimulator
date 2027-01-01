@@ -139,14 +139,34 @@ static func _material_color(material: Material) -> Variant:
 				if texture != null:
 					break
 		if tint == null and texture == null:
-			# The Mustang shares one shader across metal and painted parts. Only use its
-			# sheet colour on the main metal surfaces, after any paint or player texture.
-			if declared.has(&"aluminium") and declared.has(&"part") and not declared.has(&"camo"):
+			# A mixed procedural surface can supply one representative sRGB swatch.
+			if shader_material.has_meta(&"openrc_rt_albedo"):
+				var swatch: Variant = shader_material.get_meta(&"openrc_rt_albedo")
+				if swatch is Color:
+					return swatch
+			# A projected atlas can mix different woods on every part. Its last mip
+			# averages the entire atlas. Prefer the artist's sRGB swatch for this part.
+			if declared.has(&"part") and shader_material.has_meta(&"openrc_rt_part_colors"):
+				var swatches: Variant = shader_material.get_meta(&"openrc_rt_part_colors")
 				var part: Variant = _parameter(shader_material, &"part")
-				if part in [Mustang.FUSELAGE, Mustang.WING, Mustang.CONTROL]:
-					return _color_value(shader_material, &"aluminium")
+				if swatches is PackedColorArray and part is int and part >= 0 and part < swatches.size():
+					return swatches[part]
+			if declared.has(&"aluminium") and declared.has(&"part") and not declared.has(&"camo"):
+				return _mustang_color(shader_material, declared)
 			return null
 		return _tinted(tint if tint != null else Color.WHITE, texture)
+	return null
+
+
+## The Mustang shaders share a sheet colour even on painted parts. Use it only for
+## the dominant silver surfaces, after any explicit livery tint or player texture.
+static func _mustang_color(material: ShaderMaterial, declared: Dictionary) -> Variant:
+	var part: Variant = _parameter(material, &"part")
+	if part in [Mustang.TAIL_H, Mustang.TAIL_V, Mustang.ELEVATOR, Mustang.RUDDER]:
+		# Red Tail paints both stabilizers and their controls.
+		return _color_value(material, &"red" if declared.has(&"red") else &"aluminium")
+	if part in [Mustang.FUSELAGE, Mustang.WING, Mustang.CONTROL]:
+		return _color_value(material, &"aluminium")
 	return null
 
 

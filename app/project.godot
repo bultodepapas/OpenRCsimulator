@@ -9,6 +9,8 @@ config/name="OpenRC Simulator"
 config/version="0.9.0"
 ; The lightweight brand entrance hands off to app_root, which owns route selection.
 run/main_scene="res://ui/startup.tscn"
+; The preview routes Android Back through the active screen, including during startup.
+config/quit_on_go_back.openrc_android_preview=false
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.003, 0.006, 0.012, 1)
 config/features=PackedStringArray("4.8")
@@ -71,10 +73,11 @@ streamline/dlss_preset="K"
 ; Compatibility (OpenGL) is a frozen legacy renderer (docs/DECISIONS.md): the baseline for weak GPUs, the engine
 ; fallback and CI captures. Exported builds select Forward+ or Mobile through renderer_preference.gd. No web build.
 renderer/rendering_method="gl_compatibility"
+; Resolve Android before the Apple Silicon processor override. Record the actual driver on first flight.
+renderer/rendering_method.android="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 ; DT-MAC-05b: Apple Silicon runs Mobile on native Metal (≈1.4× Compatibility on an M1, and the only path to MetalFX).
-; `arm64` matches only the universal Mac package's Apple Silicon slice: OpenRC ships Linux/Windows x86_64 only, and
-; Intel or Rosetta Macs keep Compatibility. Godot falls back to OpenGL when the Metal context cannot be created.
+; Linux and Windows desktop builds use x86_64. Intel and Rosetta Macs keep Compatibility.
 renderer/rendering_method.arm64="mobile"
 ; GDU-11h: Forward+ reads this before scripts run. Compatibility/Mobile ignore it.
 ; Product High uses Forward+; bare technical Forward+ launches also inherit this option.

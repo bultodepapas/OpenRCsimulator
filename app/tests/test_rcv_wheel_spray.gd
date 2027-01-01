@@ -76,6 +76,8 @@ func _run() -> void:
 		check(state.audio_pulses == 1, "no duplicate splash on live change")
 
 	effects.set_quality(2)
+	_retirement(effects)
+	_tick_pulses(effects)
 	effects.reset()
 	effects.update_render(0.02, wet, false)
 	var landings: Array[Vector3] = []
@@ -164,3 +166,81 @@ func _run() -> void:
 	print("RCV wheel spray: %d checks, %d failures" % [checks, failures])
 	world.free()
 	quit(1 if failures else 0)
+
+
+# The impact at 614.9 ms falls between the 600 and 633 ms samples at 30 Hz.
+# It must be dispatched once even though the next draw is after expiry.
+func _retirement(effects: Wet) -> void:
+	var landed: Array[Vector3] = []
+	var on_hit := func(point: Vector3, _v: Vector3, _r: float) -> void: landed.append(point)
+	effects.mud_landed.connect(on_hit)
+	var once := _snapshot(0, 0)
+	once.forward_speed_m_per_s = 0.0
+	once.wheel_throw[0] = 0.1
+	once.wheel_spin_rad_s[0] = 120
+	var dry := _snapshot(0, 0)
+	var first := Vector3.ZERO
+	for rate: int in [30, 60, 120]:
+		effects.reset()
+		landed.clear()
+		for frame in rate:
+			effects.update_render(1.0 / rate, once if frame == 0 else dry, false)
+		check(landed.size() == 1, "single impact through expiry at %d Hz" % rate)
+		if landed.size() == 1:
+			if rate == 30:
+				first = landed[0]
+			check(landed[0].is_equal_approx(first), "same ballistic crossing at %d Hz" % rate)
+	effects.mud_landed.disconnect(on_hit)
+
+
+func _tick_pulses(effects: Wet) -> void:
+	var sample := Wet.Surface.new()
+	var state := PackedFloat64Array()
+	state.resize(31)
+	sample.sample_valid = true
+	sample.gravity = 4.9
+	for i in 4:
+		sample.hubs_world.append(Vector3(1.0, 0.1, 0.0))
+		sample.hub_velocities.append(Vector3(3.0, 0.4, -2.0))
+		sample.right_axes.append(Vector3.RIGHT)
+		sample.ground_planes.append(Plane(Vector3.UP, 0))
+		sample.rim_speed.append(5.0)
+	var dry := _snapshot(0.0, 0.0)
+	var wet := _snapshot(0.08, 0.0)
+	effects.tick_driven = true
+	var first := Vector3.ZERO
+	for interval: int in [8, 4, 2]:
+		effects.reset()
+		for tick in 16:
+			sample.throwing = tick == 2
+			sample.throw_level[0] = 1.0 if sample.throwing else 0.0
+			effects.accept_tick(1.0 / 240, state, wet if tick == 1 else dry, sample)
+			if (tick + 1) % interval == 0:
+				effects.update_render(interval / 240.0, dry, false)
+		var drop := effects._mud_flight.drops[0]
+		check(effects._mud_flight.serial == 1 and effects._water_flight.serial == 4,
+			"isolated pulses survive %d ticks per draw" % interval)
+		check(effects._audio_player.pulses == 1, "entry voice survives a dry final sample")
+		check(drop.velocity.x > 2.0 and drop.velocity.y > 1.7 and drop.gravity == 4.9,
+			"accepted lateral and vertical motion plus local gravity")
+		if interval == 8:
+			first = drop.origin
+		check(drop.origin.is_equal_approx(first) and is_equal_approx(drop.born, 2.0 / 240),
+			"draw cadence preserves release position and time")
+		check(is_equal_approx(effects._clock_s, 16.0 / 240), "draw never advances accepted time")
+	effects.reset()
+	var hits: Array[Vector3] = []
+	var on_hit := func(p: Vector3, _v: Vector3, _r: float) -> void: hits.append(p)
+	effects.mud_landed.connect(on_hit)
+	var bank := Plane(Vector3(-0.25, 1, 0).normalized(), Vector3.RIGHT)
+	sample.ground_planes[0] = bank
+	for tick in 160:
+		sample.throwing = tick == 0
+		sample.throw_level[0] = 1.0 if sample.throwing else 0.0
+		effects.accept_tick(1.0 / 240, state, dry, sample)
+	check(hits.size() == 1 and hits[0].y > 0.1 and absf(bank.distance_to(hits[0])) < 0.0001,
+		"lateral clod hits the rising bank at its local elevation")
+	effects.mud_landed.disconnect(on_hit)
+	effects.tick_driven = false
+	effects.reset()
+	sample.free()

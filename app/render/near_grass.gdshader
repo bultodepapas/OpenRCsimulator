@@ -47,10 +47,11 @@ void vertex() {
 	wheel_mud = 0.0;
 	if (wheel_region.z > 0.0) {
 		vec4 mark = wheel_impression(origin.xz);
-		bend *= max(0.0, 1.0 - length(mark.rg));
+		float pressure = min(1.0, length(mark.rg));
+		bend *= 1.0 - pressure;
 		offset.xz += 0.042 * mark.rg * UV.y;
-		offset.y *= 1.0 - 0.78 * length(mark.rg);
-		wheel_mud = mark.b * (0.4 + 0.6 * UV.y);
+		offset.y *= 1.0 - 0.78 * pressure;
+		wheel_mud = wheel_blade_soil(mark.b, pressure, UV.y);
 	}
 	offset.xz += bend * UV.y * UV.y;
 	VERTEX = origin + offset * shrink; // collapse the whole triangle at 30 m, no flat z-fighting remnant

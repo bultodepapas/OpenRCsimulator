@@ -57,7 +57,8 @@ class GodotClientEndToEnd(unittest.TestCase):
                             self.fail("receiver did not start")
                         time.sleep(0.2)
                 client = subprocess.run(
-                    [GODOT, "--headless", "--path", str(REPO_ROOT / "app"), "--audio-driver", "Dummy", "--script",
+                    [sys.executable, str(REPO_ROOT / "tools/godot/run_checked.py"), "--timeout", "540",
+                     "--require-text", "E2E sent=", "--", GODOT, "--headless", "--path", str(REPO_ROOT / "app"), "--audio-driver", "Dummy", "--script",
                      "res://tests/telemetry_receiver_e2e.gd", "--", f"--url=http://127.0.0.1:{port}/v1/batches"],
                     capture_output=True, text=True, timeout=600)
                 output = client.stdout + client.stderr

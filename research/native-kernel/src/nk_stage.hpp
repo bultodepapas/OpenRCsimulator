@@ -24,6 +24,7 @@
 #include "nk_liquid_stage.hpp"
 #include "nk_prescribed_stage.hpp"
 #include "nk_legacy_ground.hpp"
+#include "nk_floats.hpp"
 #include "nk_glow_stage.hpp"
 
 namespace nk {
@@ -68,6 +69,7 @@ struct StageModel {
 	LiquidStageModel liquid;
 	PrescribedModel prescribed;
 	GlowStageModel glow;
+	FloatModel floats; // FloatplaneSession, prepare_floats after the stage
 	R gravity = 0.0;
 	ElectricPreparedSource electric_source;
 	std::array<R, 6> inertia{}, inverse{};
@@ -138,6 +140,7 @@ struct StageScratch {
 	PackEcmPoint pack;          // the pack point behind it
 	std::vector<R> ge;          // aero_loads' ground-effect factors
 	HullScratch hull;           // the soft hull's samples and live-hull copy
+	std::vector<char> wet_cells; // float cells over water beside the shore
 	std::vector<R> overflow;    // liquid_trial_properties' amounts beyond 16 resources
 };
 
@@ -169,7 +172,10 @@ inline R stage_ground_up(const R *s, const StageModel &m) {
 		return kNan;
 	}
 	static const LakeTerrain kNoLake;
-	return ground_sample(s[0], s[1], m.ground.surfaces, kNoLake, m.ground.track).terrain[0];
+	const R up = ground_sample(s[0], s[1], m.ground.surfaces, kNoLake, m.ground.track).terrain[0];
+	if (!m.floats.present || !is_finite(up)) return up;
+	// FloatplaneSession._ground_up: the air cushion stands on the water.
+	return lerpf(up, -m.ground.lake.water_level_down, lake_blend_fraction(m.ground.lake, s[0], s[1]));
 }
 
 // FlightSession._ground_evaluation for fixed gear: false = {ok: false}.
@@ -242,6 +248,15 @@ inline bool stage_ground(const R *s, const StageModel &m, const TickContext &ctx
 #else
 			hull[i] = has_hull ? hull[i] + load[i] : load[i];
 #endif
+		}
+		has_hull = true;
+	}
+	if (m.floats.present) {
+		std::array<R, 6> load{};
+		float_loads(s, m.floats, m.ground.lake, rho, -ctx.deflections.rudder, load, scratch.wet_cells);
+		for (int i = 0; i < 6; ++i) {
+			if (!is_finite(load[i])) return false;
+			hull[i] = has_hull ? hull[i] + load[i] : load[i];
 		}
 		has_hull = true;
 	}

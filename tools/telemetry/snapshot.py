@@ -17,6 +17,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import json
 import re
+import subprocess
 import sys
 import time
 
@@ -58,29 +59,32 @@ def _rollup_state(tables_by_release, expected):
     return None
 
 
-def _fleet_series(release):
-    # v4.0.x preceded v0.5.0. The corrected crash and activity rules first shipped in v0.3.4.
+# Only pool reviewed series. Schema 4 changed consent, activity refresh and frame
+# window boundaries. v0.9 expanded the vehicle list without changing those rules.
+# v4.0 predates v0.5. Hardware flight cadence always stays per release.
+# (major, minor) -> (fleet series, hardware mix series)
+MONTHLY_SERIES = {
+    (0, 2): ("legacy", "16:9"),
+    (0, 3): ("current", "area"),
+    (0, 4): ("current", "area"),
+    (0, 5): ("current", "area"),
+    (0, 6): ("current", "area"),
+    (0, 7): ("current", "area"),
+    (4, 0): ("current", "area"),
+    (0, 8): ("schema4", "schema4"),
+    (0, 9): ("schema4", "schema4"),
+}
+
+
+def monthly_series(release):
+    """Exclude previews. Isolate every unreviewed stable tag, even from other patches."""
     major, minor, patch, rank, _, _ = release_key(release)
     if rank != 9:
         return None
-    if major == 0 and (minor == 2 or (minor == 3 and patch < 4)):
-        return "legacy"
-    if (major == 0 and 3 <= minor <= 7) or (major, minor) == (4, 0):
-        return "current"
-    return None
-
-
-def _hardware_series(release):
-    # TELEM-18 changed window classification in v0.3.0. Later stable tags use pixel-area bands.
-    major, minor, _, rank, _, _ = release_key(release)
-    if rank != 9:
-        return None
-    if (major, minor) == (0, 2):
-        return "16:9"
-    if (major == 0 and 3 <= minor <= 7) or (major, minor) == (4, 0):
-        return "area"
-    # Keep unreviewed stable releases separate until their classifier compatibility is known.
-    return release
+    # Crash and activity fixes first shipped in v0.3.4.
+    if (major, minor) == (0, 3) and patch < 4:
+        return "legacy", "area"
+    return MONTHLY_SERIES.get((major, minor), (release, release))
 
 
 def _monthly_tables(rows, floor, kind):
@@ -110,9 +114,11 @@ def monthly_reports(agg, today, commits, floor, read_coverage):
     """Two calendar months, independent of the weekly and ingest selectors."""
     current = today.replace(day=1)
     previous = (current - timedelta(days=1)).replace(day=1)
-    fleet, hardware = [], []
+    fleet, hardware, exclusions = [], [], []
     for start, end in ((current, today), (previous, current)):
         groups = {}
+        omitted = {}
+        included = set()
         rolled = verified = 0
         elapsed = (end - start).days
         for offset in range(elapsed):
@@ -123,39 +129,45 @@ def monthly_reports(agg, today, commits, floor, read_coverage):
                 release, table = key.split("/", 1)
                 by_release.setdefault(release, set()).add(table)
             if _rollup_state(by_release, commits.get(day)) != "complete":
+                for release in by_release:
+                    omitted[release] = "incomplete_rollup"
                 continue
             rolled += 1
             verified += read_coverage(day) == "verified"
             for release in by_release:
+                classification = monthly_series(release)
+                if not classification:
+                    omitted[release] = "unsupported"
+                    continue
                 if statuses[release + "/cells"] != "ready":
+                    omitted.setdefault(release, "no_data")
                     continue
-                series, classifier = _fleet_series(release), _hardware_series(release)
-                if not classifier:
-                    continue
+                series, classifier = classification
+                included.add(release)
                 rows = agg.get_cells(day, release)
-                if series:
-                    groups.setdefault(("fleet", series), {})[day, release] = [
-                        row for row in rows if row[0] in ("usage_vehicle", "flight_vehicle")]
+                groups.setdefault(("fleet", series), {})[day, release] = [
+                    row for row in rows if row[0] in ("usage_vehicle", "flight_vehicle")]
                 groups.setdefault(("mix", classifier), {})[day, release] = [
                     row for row in rows if row[0].startswith("mix_") and row[0] != "mix_input"]
                 groups.setdefault(("cadence", release), {})[day, release] = [
                     row for row in rows if row[0].startswith("flight_") and row[0] != "flight_vehicle"]
+        for release in sorted(omitted.keys() - included, key=release_key):
+            exclusions.append({"month": start.isoformat()[:7], "release_id": release, "reason": omitted[release]})
         for (kind, series), rows in sorted(groups.items()):
             report = {"month": start.isoformat()[:7], "series": series, "provisional": start == current,
                       "elapsed_days": elapsed, "rolled_days": rolled, "verified_days": verified, "floor": floor}
+            report["releases"] = sorted({r for day, r in rows}, key=release_key)
             if kind != "fleet":
-                report.update(kind=kind, releases=sorted({r for day, r in rows}, key=release_key),
-                              contributing_days=len({day for (day, r), cells in rows.items() if cells}))
+                report.update(kind=kind, contributing_days=len({day for (day, r), cells in rows.items() if cells}))
             try:
                 report["tables"] = _monthly_tables(rows, floor, kind)
-                if kind != "fleet":
-                    # Only table keys leave the receiver for withheld groups, never dimension values.
-                    present = {row[0] for cells in rows.values() for row in cells}
-                    report["withheld"] = sorted(present - report["tables"].keys())
+                # Only table keys leave the receiver for withheld groups, never dimension values.
+                present = {row[0] for cells in rows.values() for row in cells}
+                report["withheld"] = sorted(present - report["tables"].keys())
             except ContractError:
                 report["error"] = "Invalid monthly aggregate"
             (fleet if kind == "fleet" else hardware).append(report)
-    return fleet, hardware
+    return fleet, hardware, exclusions
 
 
 def collect(config, now, days=30, weeks=4, floor=DEFAULT_FLOOR):
@@ -206,19 +218,46 @@ def collect(config, now, days=30, weeks=4, floor=DEFAULT_FLOOR):
                     continue
                 if any(d["status"] != "missing" for d in data["days"]):
                     reports.append(data)
-        fleet, hardware = monthly_reports(agg, today, commits, floor, read_coverage)
+        fleet, hardware, exclusions = monthly_reports(agg, today, commits, floor, read_coverage)
         return {
             "snapshot_version": SNAPSHOT_VERSION, "generated_unix": int(now), "days": days, "weeks": weeks,
             "floor": floor, "status": status_report_data, "ingest": ingest, "coverage": coverage,
             "rollup_days": rollup_days, "releases_with_cells": ordered, "insights": reports,
-            "fleet_months": fleet, "hardware_months": hardware,
+            "fleet_months": fleet, "hardware_months": hardware, "monthly_exclusions": exclusions,
         }
+
+
+def service_health():
+    """Read only systemd timing and state. Never include unit environment or journal messages."""
+    fields = "LoadState,ActiveState,ActiveEnterTimestampMonotonic,NRestarts,ExecMainExitTimestampMonotonic,Result"
+    try:
+        output = subprocess.check_output(
+            ["systemctl", "show", "--property=" + fields, "openrc-telemetry.service", "openrc-telemetry-purge.service"],
+            text=True, stderr=subprocess.DEVNULL, timeout=5)
+        receiver, purge = [dict(line.split("=", 1) for line in block.splitlines())
+                           for block in output.strip().split("\n\n")]
+        if any(unit["LoadState"] != "loaded" for unit in (receiver, purge)):
+            return {"observed": False}
+        now = time.monotonic_ns() // 1000
+
+        def age(value):
+            stamp = int(value)
+            return (now - stamp) // 1_000_000 if 0 < stamp <= now else None
+
+        return {"observed": True, "active": receiver["ActiveState"] == "active",
+                "uptime_s": age(receiver["ActiveEnterTimestampMonotonic"]),
+                "automatic_restarts": int(receiver["NRestarts"]),
+                "purge_ok": purge["Result"] == "success",
+                "purge_age_s": age(purge["ExecMainExitTimestampMonotonic"])}
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return {"observed": False}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--days", type=int, default=30, help="ingest and coverage history in UTC days (1-180)")
     parser.add_argument("--weeks", type=int, default=4, help="recent ISO weeks of insights (1-25)")
+    parser.add_argument("--service-health", action="store_true", help="include systemd receiver and purge diagnostics")
     parser.add_argument("--floor", type=int, default=DEFAULT_FLOOR,
                         help=f"session-days per cell (minimum {MIN_FLOOR}, default {DEFAULT_FLOOR})")
     args = parser.parse_args(argv)
@@ -232,6 +271,8 @@ def main(argv=None):
     except StorageUnavailable as error:
         print(f"snapshot refused: storage unavailable ({error})", file=sys.stderr)
         return 3
+    if args.service_health:
+        result["service_health"] = service_health()
     json.dump(result, sys.stdout, indent=1, sort_keys=True)
     sys.stdout.write("\n")
     return 0

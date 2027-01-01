@@ -40,6 +40,8 @@ The full customization companion hash pins the appearance, including authored ge
 
 **Settings → Lighting** applies across aircraft and Workshop previews. **Aircraft show effects** clears active particles/ribbons when disabled. Reenabling leaves an elapsed spark cue silent. An enabled trail can resume sampling an active cue or maneuver. **Reduce aircraft flashes** steadies aircraft strobes and animated colors, preserves static segments, and suppresses reactive brightness and show effects. The club flag beacon also holds a steady dim red when flashes are reduced. Field activation controls its power. Keep/Revert applies to `user://display.cfg`, section `[aircraft_lighting]`, with defaults `quality=standard`, `show_vfx=true`, `reduced_flashes=false`. Invalid entries fall back individually. Future-version files stay read-only. [Settings persistence](../app/app_state/display_preferences.gd) · [Renderer policy](../app/render/lighting/lighting_policy.gd)
 
+With [Full ray tracing in Home](plans/optional-ray-tracing.md#home--aircraft-on-the-workbench), Standard and High aircraft lighting preview the stock navigation lamps and anti-collision pattern on the workbench. At night, spare light slots let the installed underside strips illuminate the bench. With two slots, nearby wings light both sides. With one slot or wide overhangs, only the belly strip contributes if fitted. The preview clock advances independently of the parked sky. **Reduce aircraft flashes** holds the strobes and beacon steady. Workshop keeps its own clock and custom colours.
+
 ### Scene grants and projected effects
 
 | Lighting quality | Steady decorative lights per world | Allocated effect anchors per world | New effects at near range |

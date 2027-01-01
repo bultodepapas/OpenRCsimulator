@@ -35,10 +35,10 @@ static var _followers: Array[WeakRef] = []
 var gain := 1.0
 var _owner: WeakRef
 var _attributes: CameraAttributesPractical
+var _workbench := false
 
 
-## The ray-tracing engine build reads lamp, sun and fill energy from the scene and adds its light to the stored image,
-## so it does not know the factor. It keeps the engine's own levels, and with them the bands, until it does.
+## Keep the patched engine's other routes on their existing exposure path.
 static func supported() -> bool:
 	return enabled and RenderingServer.get_rendering_device() != null and not RenderingServer.has_method(&"openrc_rt_get_status")
 
@@ -68,8 +68,28 @@ func attach(owner: WorldEnvironment) -> void:
 		RenderingServer.frame_pre_draw.connect(_before_mirror)
 	if not supported() or RenderingServer.frame_pre_draw.is_connected(_before_draw):
 		return
+	_watch(owner)
+
+
+## Integrated Full uses the renderer's light buffers for reflected hits (0010)
+## and applies emissive_exposure_normalization to reflected lenses (0016).
+func attach_workbench(owner: WorldEnvironment) -> bool:
+	if not enabled or owner.camera_attributes != null or RenderingServer.frame_pre_draw.is_connected(_before_draw) \
+			or not RenderingServer.has_method(&"instance_set_openrc_rt_caster_emission") \
+			or RenderingServer.get_current_rendering_method() != "forward_plus":
+		return false
+	_watch(owner, true)
+	return true
+
+
+func _watch(owner: WorldEnvironment, workbench := false) -> void:
+	_workbench = workbench
 	_owner = weakref(owner)
 	RenderingServer.frame_pre_draw.connect(_before_draw)
+	if _workbench:
+		# The controller already subscribed. Its first emission pass needs
+		# the same gain that this camera will use on that draw.
+		_before_draw()
 
 
 func detach() -> void:
@@ -78,16 +98,21 @@ func detach() -> void:
 	if not RenderingServer.frame_pre_draw.is_connected(_before_draw):
 		return
 	RenderingServer.frame_pre_draw.disconnect(_before_draw)
+	if _workbench:
+		# Settings, isolated inspection and a late RT failure can all leave
+		# this same Environment on screen after the controller retires.
+		_before_draw(true)
+		_workbench = false
 	Exposure.stored = 1.0
 
 
 ## Runs just before each draw, so no frame can mix two factors.
-func _before_draw() -> void:
+func _before_draw(restore := false) -> void:
 	var owner := _owner.get_ref() as WorldEnvironment
 	if owner == null or owner.environment == null:
 		return
 	var method := RenderingServer.get_current_rendering_method()
-	var next := gain_for(owner.environment.tonemap_exposure, gain, MAX_GAIN_MOBILE if method == "mobile" else MAX_GAIN)
+	var next := 1.0 if restore else gain_for(owner.environment.tonemap_exposure, gain, MAX_GAIN_MOBILE if method == "mobile" else MAX_GAIN)
 	var changed := next != gain
 	if not changed and gain == 1.0:
 		return
@@ -99,7 +124,7 @@ func _before_draw() -> void:
 			_attributes = CameraAttributesPractical.new()
 		_attributes.exposure_multiplier = gain
 		owner.camera_attributes = _attributes if gain != 1.0 else null
-	var twice := sky_reads_twice(method, owner.get_viewport().use_hdr_2d, gain)
+	var twice := 1.0 if restore else sky_reads_twice(method, owner.get_viewport().use_hdr_2d, gain)
 	_push(owner.environment, method, twice)
 	for entry: WeakRef in _followers:
 		var environment := entry.get_ref() as Environment

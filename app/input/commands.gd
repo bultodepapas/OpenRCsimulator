@@ -30,6 +30,9 @@ static func rate_limit(value: float, target: float, rate: float, dt: float) -> f
 
 
 static func step_commands(c: Dictionary, raw: Dictionary, dt: float, keyboard := {}) -> Dictionary:
+	# Touch supplies absolute transmitter positions. FlightSession applies rates, expo and trim downstream.
+	if raw.get("stick_positions", false):
+		return {roll = raw.roll, pitch = raw.pitch, yaw = raw.yaw, throttle = raw.throttle}
 	var throttle := clampf(c.throttle + raw.throttle * Spec.CONTROLS.throttle_rate * dt, 0.0, 1.0)
 	if raw.get("airplane_keys", false):
 		return {

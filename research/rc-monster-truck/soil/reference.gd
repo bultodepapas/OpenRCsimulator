@@ -124,3 +124,27 @@ static func step(tray: PackedFloat64Array, north: int, east: int, intrusion: flo
 			var moved_e := _transfer(next, i, dest_e, cut * (1.0 - weight) * _share(tray, dest_e, east_demand[j]))
 			result[5] += (moved_n + moved_e) * AREA * DENSITY
 	return {"tray": next, "result": result} if _valid(next) else {}
+
+
+## One to four non-overlapping patches with a common time interval.
+## Use the single-patch reference on private copies. Disjoint source and
+## receiver regions mean no patch can observe another patch's writes.
+static func step_patches(tray: PackedFloat64Array, samples: Array[PackedFloat64Array]) -> Dictionary:
+	if samples.is_empty() or samples.size() > 4:
+		return {}
+	var candidate := tray
+	var results := PackedFloat64Array()
+	for i in samples.size():
+		var s := samples[i]
+		if s.size() != 6 or s[5] != samples[0][5] or not (s[0] >= 1 and s[0] < ROWS - LENGTH \
+				and s[1] >= 1 and s[1] < COLS - WIDTH) or s[0] != floor(s[0]) or s[1] != floor(s[1]):
+			return {}
+		for j in i:
+			if absf(s[0] - samples[j][0]) < LENGTH + 2 and absf(s[1] - samples[j][1]) < WIDTH + 2:
+				return {}
+		var patch := step(candidate, int(s[0]), int(s[1]), s[2], s[3], s[4], s[5])
+		if patch.is_empty():
+			return {}
+		candidate = patch.tray
+		results.append_array(patch.result)
+	return {"tray": candidate, "result": results}

@@ -617,13 +617,19 @@ var _propeller_wash: PropellerWash
 const SmokeWash := preload("res://render/smoke/smoke_wash.gd")
 const SmokeAir := preload("res://render/smoke/smoke_air.gd")
 const StockSmoke := preload("res://render/smoke/stock_profile.gd")
+const AircraftDetail := preload("res://render/aircraft_detail.gd")
+const ExhaustOilMarks := preload("res://render/exhaust_oil_marks.gd")
 const ControllerActions := preload("res://input/controller_actions.gd")
 const ControllerProfile := preload("res://input/controller_profile.gd")
 const AircraftCustomization := preload("res://render/aircraft_customization.gd")
 var _crash_smoke_finished := false
 var _profile_smoke: Node3D
 var _smoke_air: SmokeAir
+var _oil_marks: ExhaustOilMarks
+var _oil_last_tick := -1
 var _stock_smoke_profile := false
+var _stock_engine_exhaust := false
+var _exhaust_observer := ProfileSmoke.ExhaustState.new()
 var _profile_smoke_tick := 0
 var _profile_last_accepted_tick := -1
 var _profile_presented_s := -1.0
@@ -635,6 +641,9 @@ var _profile_presented_request := 0.0
 var _profile_presented_running := false
 var _profile_last_level := -1.0
 var _profile_presented_level := 0.0
+var _profile_last_tint := Color(-1.0, -1.0, -1.0, -1.0)
+var _profile_presented_tint := Color(-1.0, -1.0, -1.0, -1.0)
+var _profile_exhaust_params := Vector4(1.0, 0.45, 0.35, 0.25)
 var _profile_last_wash := Vector3.ZERO
 var _profile_presented_wash := Vector3.ZERO
 var _smoke: EngineSmoke
@@ -1409,6 +1418,7 @@ func _prepare_flight() -> void:
 	if workshop_trial.is_empty() and donor_visual.is_empty() and str(args.get("smoke-backend", "profile")) != "legacy" and not _scripted and not args.has("capture") and not args.has("trace") and session.aircraft.get("ok", false):
 		selected_smoke_profile = StockSmoke.for_aircraft(_airplane.get("customization_bindings", {}), session.aircraft.model.propulsion)
 		_stock_smoke_profile = not selected_smoke_profile.is_empty()
+		_stock_engine_exhaust = _stock_smoke_profile and not (ProfileSmoke.emissions_family(session.aircraft.model.propulsion) in ["electric_clear", "turbine_clear", "unsupported"])
 		if not smoke_choice.is_empty():
 			var chosen_smoke: Dictionary = load("res://render/smoke/home_profile.gd").for_aircraft(
 				_airplane.get("customization_bindings", {}), session.aircraft.model.propulsion, smoke_choice)
@@ -1441,6 +1451,10 @@ func _prepare_flight() -> void:
 			add_child(_smoke)
 			_smoke.configure(mouths[0])
 			_smoke_key_on = str(args.get("smoke-pump", "off")) == "on" # explicit technical capture/profile request
+	if str(args.get("smoke", "on")) != "off" and not _scripted and not args.has("capture") and not args.has("trace") and session.aircraft.get("ok", false):
+		_oil_marks = ExhaustOilMarks.new()
+		if not _oil_marks.configure(_airplane.root, _airplane.get("exhausts", []), session.aircraft.model.propulsion, str(_airplane.get("visual_family", ""))):
+			_oil_marks = null
 	if not _experimental_aircraft_path.is_empty() and (not session.is_flyable() or not session.surface_error.is_empty()):
 		var candidate_flight_error: String = session.start_error if not session.start_error.is_empty() else session.pause_reason
 		if candidate_flight_error.is_empty():
@@ -1969,6 +1983,16 @@ func _advance_crash_smoke(dt: float) -> void:
 
 func _update_smoke(presentation_time_s: float = -1.0) -> void:
 	_update_profile_smoke(presentation_time_s)
+	if _oil_marks != null and session != null:
+		if _profile_smoke == null and not session.sim.paused and session.sim.tick != _oil_last_tick:
+			var oil_running: bool = session.propulsion_source_running() and session.crash.is_empty() and session.sim.fault_reason.is_empty()
+			var oil_obs := _observe_profile_source(session.sim.tick, session.sim.state, session.sim.aux, oil_running)
+			var oil_wash := _profile_smoke_wash(session.aircraft.model.propulsion, session.sim.state, session.sim.aux[0], session.sim.time(), oil_running)
+			_oil_marks.observe(session.sim.tick, oil_running, float(oil_obs.rpm_load), session.propulsion_throttle(),
+				float(oil_obs.speed_mps), oil_wash.length(), float(oil_obs.startup_surge),
+				float(oil_obs.accel_surge), float(oil_obs.decel_wisp), float(oil_obs.mixture_ratio))
+			_oil_last_tick = session.sim.tick
+		_oil_marks.apply(AircraftDetail.level() != "low")
 	if _smoke == null or session == null:
 		return
 	var sim: Node = session.sim
@@ -3280,6 +3304,9 @@ func _restore_flight_checkpoint(candidate: Variant) -> Dictionary:
 	_visual_timeline = decoded.timeline.duplicate(true)
 	_smoke_key_on = false
 	_reset_profile_smoke()
+	if _oil_marks != null:
+		_oil_marks.reset()
+	_oil_last_tick = -1
 	if _smoke != null:
 		_smoke.reset() # a physical checkpoint carries no particle history
 	if _scenery_damage_director != null:
@@ -3851,6 +3878,9 @@ func _on_resetting() -> void:
 	_mechanisms.clear()
 	_mechanism_targets.clear()
 	_reset_profile_smoke()
+	if _oil_marks != null:
+		_oil_marks.reset()
+	_oil_last_tick = -1
 	if _smoke != null:
 		_smoke.reset()
 	_visual_timeline = VisualTimeline.create(lighting_config).timeline
@@ -5120,13 +5150,26 @@ func _sample_profile_smoke_at(tick: int, _time: float, _state: PackedFloat64Arra
 	if request != _profile_last_request:
 		_profile_request_tape.append({tick = tick, level = request})
 		_profile_last_request = request
-	var level := _profile_source_level()
+	var obs := _observe_profile_source(tick, _state, _aux, running)
+	var level: float = obs.level
+	var tint: Color = obs.tint
+	_profile_exhaust_params = obs.params
 	var wash := _profile_smoke_wash(session.aircraft.model.propulsion, _state, _aux[0], _time, running)
-	if running != _profile_last_running or not is_equal_approx(level, _profile_last_level) or not wash.is_equal_approx(_profile_last_wash):
-		_profile_source_tape.append({tick = tick, kind = Propulsion.source_kind(session.aircraft.model.propulsion),
-			running = running, level = level, wash_mps = wash})
+	if _oil_marks != null and tick != _oil_last_tick:
+		_oil_marks.observe(tick, running, float(obs.rpm_load), session.propulsion_throttle(),
+			float(obs.speed_mps), wash.length(), float(obs.startup_surge),
+			float(obs.accel_surge), float(obs.decel_wisp), float(obs.mixture_ratio))
+		_oil_last_tick = tick
+	var level_changed := _profile_last_level < 0.0 or (level == 0.0) != (_profile_last_level == 0.0) or absf(level - _profile_last_level) > 0.005
+	if running != _profile_last_running or level_changed or not wash.is_equal_approx(_profile_last_wash) or _exhaust_tint_changed(tint, _profile_last_tint):
+		var event := {tick = tick, kind = Propulsion.source_kind(session.aircraft.model.propulsion),
+			running = running, level = level, wash_mps = wash}
+		if tint.a >= 0.0:
+			event["tint"] = tint
+		_profile_source_tape.append(event)
 		_profile_last_running = running
 		_profile_last_level = level
+		_profile_last_tint = tint
 		_profile_last_wash = wash
 	# Event tapes are bounded even while the renderer is not presenting this world.
 	if _profile_request_tape.size() > 256 or _profile_source_tape.size() > 256:
@@ -5162,6 +5205,8 @@ func _update_profile_smoke(presentation_time_s: float = -1.0) -> void:
 	var sample := {kind = Propulsion.source_kind(prop), running = _profile_presented_running,
 		level = _profile_presented_level, source_id = str(prop.get("id", "$propulsion")),
 		wash_mps = _profile_presented_wash, changes = source_changes}
+	if _profile_presented_tint.a >= 0.0:
+		sample["tint"] = _profile_presented_tint
 	if _profile_presented_s < 0.0:
 		# A reset/seek primes at this pose; never draw a bridge from a stale origin.
 		_profile_smoke.advance(0.0, {tick = tick, presentation_time_s = clock_s, slot_transforms = transforms},
@@ -5171,6 +5216,7 @@ func _update_profile_smoke(presentation_time_s: float = -1.0) -> void:
 			{tick = tick, presentation_time_s = clock_s, slot_transforms = transforms,
 			camera_distance_m = _camera.global_position.distance_to(_airplane.root.global_position),
 			air = _smoke_air_now(clock_s, transforms), shadow = _smoke_shadow(),
+			exhaust_params = _profile_exhaust_params,
 			safety_stop = not session.crash.is_empty() or not session.sim.fault_reason.is_empty()},
 			_render_wind(clock_s), {level = _profile_presented_request, changes = request_changes},
 			{kind = sample.kind, running = sample.running, level = sample.level, changes = source_changes,
@@ -5181,6 +5227,8 @@ func _update_profile_smoke(presentation_time_s: float = -1.0) -> void:
 	for event: Dictionary in source_changes:
 		_profile_presented_running = bool(event.running)
 		_profile_presented_level = float(event.level)
+		if event.has("tint"):
+			_profile_presented_tint = event.tint
 		_profile_presented_wash = event.get("wash_mps", _profile_presented_wash)
 	_profile_request_tape = future_requests
 	_profile_source_tape = future_sources
@@ -5240,6 +5288,10 @@ func _supports_show_smoke() -> bool:
 
 func _reset_profile_smoke() -> void:
 	_smoke_air = null
+	_exhaust_observer.reset()
+	if _oil_marks != null:
+		_oil_marks.reset()
+	_oil_last_tick = -1
 	_crash_smoke_finished = false
 	_profile_smoke_tick = session.sim.tick if session != null else 0
 	_profile_last_accepted_tick = session.sim.tick if session != null else -1
@@ -5250,6 +5302,9 @@ func _reset_profile_smoke() -> void:
 	_profile_last_running = false
 	_profile_last_level = -1.0
 	_profile_presented_level = 0.0
+	_profile_last_tint = Color(-1.0, -1.0, -1.0, -1.0)
+	_profile_presented_tint = Color(-1.0, -1.0, -1.0, -1.0)
+	_profile_exhaust_params = Vector4(1.0, 0.45, 0.35, 0.25)
 	_profile_last_wash = Vector3.ZERO
 	_profile_presented_wash = Vector3.ZERO
 	_profile_presented_request = 0.0
@@ -5260,6 +5315,64 @@ func _reset_profile_smoke() -> void:
 
 
 ## Read-only visual observations. Source state remains owned by FlightSession.
+func _observe_profile_source(tick: int, accepted_state: PackedFloat64Array,
+		accepted_aux: PackedFloat64Array, running: bool) -> Dictionary:
+	var prop: Dictionary = session.aircraft.model.propulsion
+	var fam := ProfileSmoke.emissions_family(prop)
+	var v1_smoke := _profile_smoke != null and int(_profile_smoke.get("_profile").get("version", 1)) < 2
+	if _profile_smoke == null or v1_smoke:
+		if _oil_marks == null:
+			return {level = 1.0, tint = Color(-1.0, -1.0, -1.0, -1.0), params = Vector4.ZERO,
+				startup_surge = 0.0, accel_surge = 0.0, decel_wisp = 0.0, rpm_load = 0.0,
+				speed_mps = 0.0, mixture_ratio = 1.0, emissions_family = fam}
+	if fam in ["electric_clear", "turbine_clear", "unsupported"]:
+		return {
+			level = 1.0 if v1_smoke else float(ProfileSmoke.source_observation(prop, accepted_aux[0], session.propulsion_throttle(), running).level),
+			tint = Color(-1.0, -1.0, -1.0, -1.0),
+			params = Vector4.ZERO,
+			startup_surge = 0.0, accel_surge = 0.0, decel_wisp = 0.0, rpm_load = 0.0,
+			speed_mps = 0.0, mixture_ratio = 1.0, emissions_family = fam,
+		}
+	var speed_mps := Vector3(accepted_state[RB.VEL], accepted_state[RB.VEL + 1], accepted_state[RB.VEL + 2]).length() \
+		if accepted_state.size() >= RB.VEL + 3 else 0.0
+	var raw_idle := float(prop.get("idle_rpm", 0.0))
+	var raw_max := float(prop.get("max_rpm", 0.0))
+	var rpm_load := clampf((float(accepted_aux[0]) - raw_idle) / maxf(raw_max - raw_idle, 1.0), 0.0, 1.0) \
+		if is_finite(float(accepted_aux[0])) and raw_max > raw_idle else 0.0
+	var firing_fraction := 1.0
+	var mixture_ratio := 1.0
+	var temperature_k := NAN
+	if session.glow_is_active() and session.sim.continuous.size() >= 13:
+		temperature_k = float(session.sim.continuous[2])
+		var nominal_mix := float(prop.get("glow", {}).get("profile", {}).get("operation", {}).get("nominal_mixture", 1.0))
+		mixture_ratio = float(session.sim.continuous[12]) / maxf(nominal_mix, 0.1)
+		var firing_val: float = session.presented_glow_firing()
+		if is_finite(firing_val):
+			firing_fraction = firing_val
+	var obs: Dictionary = _exhaust_observer.observe(tick, prop, accepted_aux[0], session.propulsion_throttle(),
+		running, speed_mps, str(_airplane.get("visual_family", "")), firing_fraction, mixture_ratio, temperature_k)
+	return {
+		level = 1.0 if v1_smoke else float(obs.level),
+		tint = obs.tint if (_stock_engine_exhaust and not v1_smoke) else Color(-1.0, -1.0, -1.0, -1.0),
+		params = Vector4.ZERO if v1_smoke else Vector4(1.0, float(obs.energy), float(obs.heat), float(obs.chug_spread)),
+		startup_surge = float(obs.startup_surge),
+		accel_surge = float(obs.accel_surge),
+		decel_wisp = float(obs.decel_wisp),
+		rpm_load = rpm_load,
+		speed_mps = speed_mps,
+		mixture_ratio = mixture_ratio,
+		emissions_family = fam,
+	}
+
+
+static func _exhaust_tint_changed(a: Color, b: Color) -> bool:
+	if (a.a >= 0.0) != (b.a >= 0.0):
+		return true
+	if a.a < 0.0:
+		return false
+	return absf(a.r - b.r) > 0.008 or absf(a.g - b.g) > 0.008 or absf(a.b - b.b) > 0.008 or absf(a.a - b.a) > 0.008
+
+
 func _profile_source_level() -> float:
 	if _profile_smoke == null or int(_profile_smoke.get("_profile").get("version", 1)) < 2:
 		return 1.0 # historical v1 scheduling semantics

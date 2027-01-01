@@ -1417,7 +1417,7 @@ def smoke(argv: list[str]) -> int:
         # These registries normally sweep dead WeakRefs every 64 new registrations.
         # Settle that bounded bookkeeping before each census; live objects and
         # the soak's zero-tolerance growth check are unchanged.
-        soak_file.write_text("fly start=airborne\nwait frames=30\nhome\nwait frames=5\n"
+        soak_file.write_text("fly aircraft=jensen-das-ugly-stik-60 start=airborne\nwait frames=30\nhome\nwait frames=5\n"
                              'eval expr=\'ResourceLoader.load("res://render/atmosphere.gd")._prune_shadow_lighting()\'\n'
                              'eval expr=\'ResourceLoader.load("res://render/cloud_shadow_map.gd")._prune_consumers()\'\n')
         print("   settle: sweep dead shadow-lighting and cloud-shadow WeakRefs before each census", flush=True)

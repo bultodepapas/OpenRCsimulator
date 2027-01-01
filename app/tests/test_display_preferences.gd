@@ -565,12 +565,17 @@ func _test_gpu_defaults() -> void:
 	var store := DisplayPreferences.new(PREFS)
 	_check("fresh renderer uses and stores GPU defaults", store.apply_gpu_defaults(true) == OK
 		and store.config.msaa_3d == Viewport.MSAA_8X and store.config.shadow_quality == "ultra")
+	store = DisplayPreferences.new(PREFS)
+	_check("flagship grass and Ultra ground survive restart", store.config.interactive_grass and store.config.ground_detail == "ultra")
 	var manual := store.config.duplicate()
+	manual.interactive_grass = false
 	manual.msaa_3d = Viewport.MSAA_2X
 	manual.window_mode = "windowed"
 	manual.window_resolution = "1600x900"
 	_check("manual antialiasing and window choice are saved", store.save(manual) == OK)
 	store = DisplayPreferences.new(PREFS)
+	_check("a saved opt-out survives automatic refresh on a flagship",
+		store.apply_gpu_defaults(false) == OK and not store.config.interactive_grass and store.config.ground_detail == "ultra")
 	DisplayPreferences.first_run_defaults = integrated
 	_check("a new GPU updates automatic shadows but preserves manual MSAA and window dimensions",
 		store.apply_gpu_defaults(false) == OK and store.config.msaa_3d == Viewport.MSAA_2X
@@ -716,6 +721,7 @@ func _test_independent_field_details() -> void:
 	older.load(PREFS)
 	older.erase_section_key("graphics", "mountain_rainbow")
 	older.erase_section_key("graphics", "advanced_glass")
+	older.erase_section_key("graphics", "interactive_grass")
 	older.save(PREFS)
 	for adapter: String in ["Intel(R) UHD Graphics 630", "Apple M1 (Apple7)", "NVIDIA GeForce RTX 3090"]:
 		DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run(adapter)
@@ -725,6 +731,11 @@ func _test_independent_field_details() -> void:
 			and DisplayPreferences.recommended_defaults().mountain_rainbow == expected
 			and DisplayPreferences.new(PREFS).config.advanced_glass == expected
 			and DisplayPreferences.recommended_defaults().advanced_glass == expected)
+	DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run("NVIDIA GeForce RTX 3090", "Linux")
+	var legacy := DisplayPreferences.new(PREFS)
+	_check("legacy Ultra ground alone does not retroactively enable grass",
+		legacy.apply_gpu_defaults(false) == OK and legacy.config.ground_detail == "ultra"
+		and not legacy.config.interactive_grass and DisplayPreferences.recommended_defaults().interactive_grass)
 	DisplayPreferences.first_run_defaults = previous
 
 
@@ -752,7 +763,8 @@ func _test_adapter_review() -> void:
 	var changes := store.adapter_review_changes()
 	_check("preview proposes the untouched GPU bundle and preserves manual settings", changes.get("render_scale") == 100
 		and changes.get("dynamic_resolution_fps") == 0 and changes.get("scene_detail") == "auto"
-		and changes.get("ground_detail") == "full" and changes.get("mountain_rainbow") == true
+		and changes.get("ground_detail") == "ultra" and changes.get("interactive_grass") == true
+		and changes.get("mountain_rainbow") == true
 		and changes.get("advanced_glass") == true
 		and not changes.has("max_fps") and not changes.has("tree_detail"))
 	var accepted := manual.merged(changes, true)
@@ -764,7 +776,8 @@ func _test_adapter_review() -> void:
 	store = DisplayPreferences.new(PREFS)
 	store.apply_gpu_defaults(false, "rtx 3090")
 	_check("accepted review survives restart and offers undo", store.config == accepted and store.adapter_review_changes().is_empty()
-		and store.adapter_review_changes(true).get("render_scale") == 75)
+		and store.adapter_review_changes(true).get("render_scale") == 75
+		and store.adapter_review_changes(true).get("interactive_grass") == false)
 	var edited := accepted.duplicate()
 	edited.ground_detail = "simple"
 	store.save(edited)

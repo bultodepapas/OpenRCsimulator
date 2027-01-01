@@ -180,6 +180,8 @@ func run() -> void:
 		fx.update(1.0/60,false)
 	check("finite fuel budget extinguishes",fx.fire_strength() == 0 and not fx.flame.emitting and not fx.smoke.emitting)
 	# CR-22c-R3: resting chips do not stop delayed energy effects or the next burst.
+	var day: float = Effects.Exposure.last
+	Effects.Exposure.last = 100.0 # after dark, when the fire lights the field
 	fx.start(Vector3.ZERO,Vector3(40,-50,0),{"class":4,"severity":1.0},0.0,false,Vector3.ZERO)
 	for step in 600:
 		fx.update(1.0/60.0,false)
@@ -191,6 +193,7 @@ func run() -> void:
 		fx.update(1.0/60.0,false)
 	check("settled chips retain every position, instance transform and color",fx._positions == settled_positions and fx.fragments.multimesh.buffer == settled_buffer)
 	check("settled chips still allow delayed battery vent and flare",fx.vent.emitting and fx.flame.emitting and fx.light.visible)
+	Effects.Exposure.last = day
 	var held_age: float = fx._age
 	for step in 12:
 		fx.update(1.0/60.0,true)

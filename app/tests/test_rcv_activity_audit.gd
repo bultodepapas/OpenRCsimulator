@@ -123,6 +123,8 @@ func _run() -> void:
 	scene.handle_action("restore")
 	check(not scene.session.run_valid and scene.session.paused, "restore loads committed disk state when cache is empty")
 	check(scene.session.reset("start"), "new run resets assisted state")
+	await _upgrade_save(scene, folder.get_current_dir())
+	scene.checkpoint_path = normal_path
 	check(scene.session.start_recording() and (await scene._save_checkpoint()) and scene.session.recording,
 		"saving during recording succeeds without interrupting recording")
 	scene.session.stop_recording()
@@ -211,3 +213,46 @@ func _run() -> void:
 	await process_frame
 	print("RCV activity audit: %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _upgrade_save(scene: AuditedActivity, folder: String) -> void:
+	# The scene cache still has a compatible copy. Save must inspect the file
+	# that it actually displaced, even if the player never reviewed it.
+	scene.checkpoint_path = folder.path_join("upgrade.json")
+	var old := scene._checkpoint.duplicate(true)
+	old.solver_identity.backend_identity.binary_sha256 = "7".repeat(64)
+	old.checkpoint_sha256 = scene.session._checkpoint_hash(old)
+	var bytes := JSON.stringify(old, "", true, true).to_utf8_buffer()
+	var file := FileAccess.open(scene.checkpoint_path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+	check(not scene._restore_checkpoint_file(), "different binary still refuses restore")
+	await scene.handle_action("save")
+	var retained := scene._retained_checkpoint_path
+	check(retained.begins_with(scene.checkpoint_path + ".tmp-") and retained.ends_with(".previous")
+		and FileAccess.get_file_as_bytes(retained) == bytes, "save preserves exact earlier build bytes")
+	check(scene.dashboard.toast.text.contains(retained.get_file()), "save message locates retained copy")
+	check(scene._restore_checkpoint_file(), "new primary restores independently of the retained file")
+	var count := DirAccess.get_files_at(folder).size()
+	check((await scene._save_checkpoint()) and scene._retained_checkpoint_path.is_empty()
+		and DirAccess.get_files_at(folder).size() == count and FileAccess.get_file_as_bytes(retained) == bytes,
+		"same-build replacement keeps one active slot and the earlier build backup")
+	# Simulate a process ID and timer collision with an existing retained archive.
+	var collision := scene._new_checkpoint_writer()
+	collision.temporary = retained.trim_suffix(".previous")
+	var primary := FileAccess.get_file_as_bytes(scene.checkpoint_path)
+	check(not scene._publish_checkpoint(collision, scene.checkpoint_path, OK)
+		and FileAccess.get_file_as_bytes(retained) == bytes and FileAccess.get_file_as_bytes(scene.checkpoint_path) == primary,
+		"an existing backup name cannot be reused or promoted over the primary")
+	# A failed rollback retains a separate recovery path. A retry may create
+	# the missing primary, but must still protect the other build's save.
+	scene.checkpoint_path = folder.path_join("retry.json")
+	file = FileAccess.open(scene.checkpoint_path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+	scene.move_fault = 2
+	check(not (await scene._save_checkpoint()), "failed publication cannot replace incompatible save")
+	var recovery := scene._checkpoint_backup_path
+	scene.move_fault = 0
+	check((await scene._save_checkpoint()) and scene._retained_checkpoint_path == recovery
+		and FileAccess.get_file_as_bytes(recovery) == bytes, "retry protects incompatible recovery bytes")

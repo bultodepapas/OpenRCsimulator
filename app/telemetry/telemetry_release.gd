@@ -4,6 +4,7 @@
 ## loopback receiver for qualification (OPENRC_TELEMETRY_QUALIFICATION_URL); release templates ignore it.
 extends RefCounted
 
+const Policy := preload("res://telemetry/telemetry_policy.gd")
 const BuildInfo := preload("res://app_state/build_info.gd")
 const Contract := preload("res://telemetry/telemetry_contract.gd")
 
@@ -20,6 +21,8 @@ static func current(path := PATH) -> Dictionary:
 		var url := OS.get_environment(QUALIFICATION_URL_ENV)
 		if url != "":
 			return qualification(url, OS.get_environment(QUALIFICATION_RELEASE_ENV))
+	if Policy.production_disabled():
+		return _refuse("local_policy")
 	return from_export(BuildInfo.current(), _read(path), OS.has_feature("template_release") and not OS.is_debug_build(),
 		_engine_minor())
 

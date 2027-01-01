@@ -77,6 +77,7 @@ These designs have no delivery date. Start with the question in the last column.
 
 | Area | Design and tests | First decision or check |
 | --- | --- | --- |
+| Android | [AND-00…07 · Phones and tablets](android.md) · [Distribution research](../research/android-delivery-2027-01-01.md) | Build an ARM64 preview on every PC release tag. Verify both installs, then fly the Ugly Stik at Club Field on a phone. |
 | Ground vehicles | [RCV-33 · Mud, tire tracks and deformable ground](rc-surface-interaction/README.md) | Trace one loaded wheel from a muddy strip across grass and into water. Prove accepted contacts and local wash before changing support or grip. |
 | Virtual reality | [Experimental VR from the pilot station](virtual-reality.md) | Fly one Stik at Club Field through a simulated OpenXR runtime. Keep headset compatibility and comfort open until pilots test real devices. |
 | Aircraft | [AERIS-120](aeris-120-3d-gas.md) · [Reference kit](../../research/aeris-120/README.md) | Establish asset rights and measurements. Compare the proposed installation with [Big Gasser](big-gasser.md) before creating another 3D aerobat. |

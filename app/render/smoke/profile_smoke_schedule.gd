@@ -7,6 +7,7 @@ const TICKS_PER_SECOND := 240
 const MAX_INTERVAL_TICKS := 24
 const MAX_EVENTS_PER_EMITTER := 32
 const MAX_INPUT_CHANGES := 25
+const NO_TINT := Color(-1.0, -1.0, -1.0, -1.0)
 
 var entries: Array[Dictionary] = []
 ## SM-26: each entry's constants for the 240 Hz loop (parsed colours, tick lengths), parallel to `entries`.
@@ -59,6 +60,7 @@ func configure(profile_entries: Array[Dictionary], slot_info: Dictionary) -> boo
 			"activation_tick": -1,
 			"output_level": 0.0,
 			"output_color": _base_color(runtime_entry),
+			"source_tint": NO_TINT,
 			"palette_segment": -1,
 			"output_wash": Vector3.ZERO,
 			"wash_mps": Vector3.ZERO,
@@ -81,6 +83,7 @@ func reset() -> void:
 			"activation_tick": -1,
 			"output_level": 0.0,
 			"output_color": _base_color(entry),
+			"source_tint": NO_TINT,
 			"palette_segment": -1,
 			"output_wash": Vector3.ZERO,
 			"wash_mps": Vector3.ZERO,
@@ -144,6 +147,8 @@ func advance(start_tick: int, end_tick: int, request: Variant, source_sample: Va
 			if initial.has("kind"):
 				current.source_kind = str(initial.kind)
 				current.source_running = bool(initial.running)
+			if str(entry.kind) == "source" and initial.has("tint"):
+				current.source_tint = initial.tint
 			current.wash_mps = initial.get("wash_mps", Vector3.ZERO)
 		if changes.size() > MAX_INPUT_CHANGES:
 			return _latch_failure("more than 25 input changes in one interval")
@@ -157,6 +162,8 @@ func advance(start_tick: int, end_tick: int, request: Variant, source_sample: Va
 				if change.has("kind"):
 					current.source_kind = str(change.kind)
 					current.source_running = bool(change.running)
+				if str(entry.kind) == "source" and change.has("tint"):
+					current.source_tint = change.tint
 				current.wash_mps = change.get("wash_mps", Vector3.ZERO)
 				input_index += 1
 				input_changed = true
@@ -242,7 +249,8 @@ func _read_changes(entry: Dictionary, start_tick: int, end_tick: int, raw: Varia
 			return {"ok": false, "error": "more than 25 input changes in one interval"}
 		var output: Array[Dictionary] = []
 		var initial := {"level": float(current.signal_level), "kind": str(current.source_kind),
-			"running": bool(current.source_running), "wash_mps": current.get("wash_mps", Vector3.ZERO)}
+			"running": bool(current.source_running), "wash_mps": current.get("wash_mps", Vector3.ZERO),
+			"tint": current.get("source_tint", NO_TINT)}
 		if raw.has("level"):
 			var initial_level := _finite_level(raw.level)
 			if initial_level < 0.0:
@@ -253,6 +261,8 @@ func _read_changes(entry: Dictionary, start_tick: int, end_tick: int, raw: Varia
 				return {"ok": false, "error": "source sample requires running state"}
 			initial.kind = str(raw.kind)
 			initial.running = bool(raw.running)
+		if str(entry.kind) == "source":
+			initial.tint = _tint(raw.get("tint", null), initial.tint)
 		initial.wash_mps = _wash(raw.get("wash_mps", Vector3.ZERO))
 		var last_tick := start_tick - 1
 		for raw_change: Variant in changes_raw:
@@ -273,6 +283,7 @@ func _read_changes(entry: Dictionary, start_tick: int, end_tick: int, raw: Varia
 					return {"ok": false, "error": "source changes require kind and running"}
 				normalized.kind = str(change.kind)
 				normalized.running = bool(change.running)
+				normalized.tint = _tint(change.get("tint", null), initial.tint)
 			normalized.wash_mps = _wash(change.get("wash_mps", initial.wash_mps))
 			output.append(normalized)
 		return {"ok": true, "changes": output, "initial": initial}
@@ -286,6 +297,7 @@ func _read_changes(entry: Dictionary, start_tick: int, end_tick: int, raw: Varia
 				return {"ok": false, "error": "source sample requires kind and running"}
 			change.kind = str(raw.kind)
 			change.running = bool(raw.running)
+			change.tint = _tint(raw.get("tint", null), current.get("source_tint", NO_TINT))
 		change.wash_mps = _wash(raw.get("wash_mps", Vector3.ZERO))
 		return {"ok": true, "changes": [change]}
 	if str(entry.kind) == "source":
@@ -358,6 +370,12 @@ func _evaluate(_entry: Dictionary, plan: Dictionary, state: Dictionary, tick: in
 					level = signal_level
 	state._previous_signal_level = signal_level
 	var color_record := _color_record(plan, tick, int(state.activation_tick))
+	if plan.source and not plan.timed:
+		var tint: Color = state.get("source_tint", NO_TINT)
+		if tint.a >= 0.0:
+			var applied := Color(tint.r, tint.g, tint.b, plan.base.a * tint.a)
+			color_record["color"] = applied
+			color_record["next_color"] = applied
 	color_record["level"] = level
 	return color_record
 
@@ -422,6 +440,16 @@ func _wash(value: Variant) -> Vector3:
 	if value is Vector3 and value.is_finite():
 		return value.limit_length(100.0)
 	return Vector3.ZERO
+
+
+func _tint(value: Variant, fallback: Color = NO_TINT) -> Color:
+	if value is Color:
+		var c: Color = value
+		if is_finite(c.r) and is_finite(c.g) and is_finite(c.b) and is_finite(c.a) \
+				and c.a >= 0.0 and c.r >= 0.0 and c.g >= 0.0 and c.b >= 0.0 \
+				and c.r <= 1.0 and c.g <= 1.0 and c.b <= 1.0 and c.a <= 1.0:
+			return c
+	return fallback
 
 
 func _request_for_slot(request: Variant, slot: String) -> Variant:

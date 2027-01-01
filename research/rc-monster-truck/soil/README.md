@@ -18,7 +18,13 @@ python3 tools/godot/run_checked.py --timeout 45 --require-text 'RCV_SOIL_REFEREN
 
 [The C++ checks](test_soil.cpp) cover known loads, irreversible settlement, elastic rebound, repeated loading without slip, bare bed support, reversed slip, dry mass, shear dissipation, cutting work, lip capacity, checkpoint continuation and refused inputs. They print the support change at the same intrusion after a cut and the rut depth after 1/60 s with 240, 480, 960 and 1920 Hz subdivisions. Only the experiment changes interval length.
 
-The native executable also writes 48 command and result rows followed by all 2,048 final cells as uncompressed float64. [The Godot check](test_reference.gd) runs [the reference](reference.gd) from a fresh tray. It requires byte agreement for six output channels per step and both final state channels per cell. Both completion markers must appear, `RCV_SOIL_NATIVE pass` and `RCV_SOIL_REFERENCE pass`.
+The native executable writes 48 command and result rows followed by all 2,048 final cells as uncompressed float64. The second block contains 20 four-wheel steps with six results per wheel and a second complete tray. [The Godot check](test_reference.gd) runs [the reference](reference.gd) from a fresh tray for each block. It requires byte agreement for all six output channels and both final state channels per cell. Both completion markers must appear, `RCV_SOIL_NATIVE pass` and `RCV_SOIL_REFERENCE pass`.
+
+## Four wheels in one transaction
+
+The second fixture moves the patches 20 mm per tick with 320 mm between axles and ±1.5 m/s of outward scrub. At tick 16 each rear patch reaches the first front cut. Both rear supports must fall below the corresponding front supports at the same imposed 6 mm intrusion. The test also reverses wheel enumeration, checks dry mass and rejects malformed fourth inputs without publishing any force or soil changes.
+
+One to four patches can share a step. All use the same interval. The native implementation reads one initial tray and commits one candidate. The reference runs the existing patch law on private copies. To keep this ordering independent, the entire one-cell margin around each patch must be disjoint from every other patch and margin. Even two footprints that only share a potential lip are refused.
 
 ## Assumptions and units
 
@@ -42,7 +48,7 @@ Slip work bounds the excavated loose volume. Separate north and east lips receiv
 
 ## Open work
 
-The inputs are synthetic. No measured tire footprints, moisture series or held-out tests are available here. The experiment has one patch, no slope relaxation, no diagonal footprint rotation or subcell interpolation, and no multistation contact. Its shear law describes sliding only. The work checks cover shear, excavation and irreversible compaction. A coupled vehicle still needs an energy audit including recoverable energy, transport, gravity and moving contact. Full-tray copies and scans are intentional for this test.
+The inputs are synthetic. No measured tire footprints, moisture series or held-out tests are available here. The experiment lacks slope relaxation, diagonal footprint rotation, subcell interpolation and interacting contact patches. Its shear law describes sliding only. The work checks cover shear, excavation and irreversible compaction. A coupled vehicle still needs an energy audit including recoverable energy, transport, gravity and moving contact. Full-tray copies and scans are intentional for this test.
 
 Keep these limits explicit before [runtime integration](../../../docs/plans/rc-surface-interaction/physics.md#transaction-and-storage). The game still needs its own solver identity, accepted state, replay and rollback, collision and mesh agreement, validation against physical measurements and hardware qualification.
 

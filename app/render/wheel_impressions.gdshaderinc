@@ -9,7 +9,11 @@ vec4 wheel_impression(vec2 xz) {
 	float clearance = min(border.x, border.y);
 	if (clearance <= 0.0) return vec4(0.0);
 	vec4 encoded = textureLod(wheel_marks, uv, 0.0);
-	return vec4(encoded.rg * 2.0 - encoded.a, encoded.ba) * smoothstep(0.0, 0.045, clearance);
+	vec2 lay = encoded.rg * 2.0 - encoded.a;
+	// A half-alpha neutral vector can round to the adjacent UNORM8 code.
+	// A dried stain or a splashed clod must not keep tugging on the tips.
+	if (dot(lay, lay) < 0.000064) lay = vec2(0.0);
+	return vec4(lay, encoded.ba) * smoothstep(0.0, 0.045, clearance);
 }
 
 // Upward highlights on a packed lip and a darker, rougher base in the cut.
@@ -34,13 +38,20 @@ vec3 wheel_blade_color(vec3 blade, float soil, bool display_rgb) {
 	return mix(blade, display_rgb ? vec3(0.37, 0.252, 0.133) : vec3(0.113, 0.052, 0.016), soil);
 }
 
+// Exposed tips wipe the tyre first. A folded leaf also picks up soil low
+// on its stem. Pigment survives after the pressure vector has faded.
+float wheel_blade_soil(float deposit, float pressure, float fraction) {
+	float exposed = smoothstep(0.04, 0.84, fraction);
+	return deposit * mix(0.32 + 0.32 * pressure, 1.0, exposed);
+}
+
 // Return the fraction of the movement budget left for wind and rotor wash.
 float wheel_lean(mat4 model, float root_y, float height, float fraction,
 		inout vec3 pos, inout vec3 normal, out float mud) {
 	vec2 xz = (model * vec4(pos.x, root_y, pos.z, 1.0)).xz;
 	vec4 mark = wheel_impression(xz);
-	mud = mark.b * (0.4 + 0.6 * fraction);
 	float amount = min(1.0, length(mark.rg));
+	mud = wheel_blade_soil(mark.b, amount, fraction);
 	if (amount > 0.001) {
 		vec2 dir = (transpose(mat3(model)) * vec3(mark.r, 0.0, mark.g)).xz;
 		vec2 shear = dir * (0.12 * amount / max(length(dir), 0.0001));

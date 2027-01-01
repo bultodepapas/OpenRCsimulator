@@ -157,5 +157,20 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.28;
 	float grain_luminance = dot(c, vec3(0.2126, 0.7152, 0.0722));
-	ROUGHNESS = finish + (detail_enabled ? 0.12 * (0.30 - grain_luminance) : 0.0);
+	finish += detail_enabled ? 0.12 * (0.30 - grain_luminance) : 0.0;
+	// A thin varnish follows the grain on the airframe and smoked veneer.
+	// Broaden the highlight when the grain becomes too small to resolve.
+	if (detail_enabled && part >= 0 && part <= 4) {
+		float footprint = max(length(dFdx(p)), length(dFdy(p)));
+		float varnish = 1.0 - smoothstep(0.0013, 0.0042, footprint);
+		// A satin upper surface softens broad sun glints. Use the rest normal so
+		// the finish stays on the same boards through a roll or flap movement.
+		if (part == 0 || part == 2) {
+			varnish *= 1.0 - 0.6 * smoothstep(0.0, 0.7, n.y);
+		}
+		float polished = mix(0.205, 0.16, smoothstep(0.01, 0.45, grain_luminance));
+		finish = mix(finish, polished, varnish);
+		SPECULAR = mix(0.28, 0.42, varnish);
+	}
+	ROUGHNESS = finish;
 }

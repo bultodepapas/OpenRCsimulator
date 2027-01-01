@@ -558,14 +558,20 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_back_requested() -> void:
+	if not back_without_resume():
+		continue_requested.emit()
+
+
+## Android Back can dismiss a subpage. Resuming requires an explicit action.
+func back_without_resume() -> bool:
 	if rate_editor != null:
 		_close_rates()
-		return
+		return true
 	if _more_open and more_button.visible:
 		set_more_options_open(false)
 		more_button.grab_focus()
-		return
-	continue_requested.emit()
+		return true
+	return false
 
 
 func _menu_active() -> bool:

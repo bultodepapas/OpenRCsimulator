@@ -1,7 +1,10 @@
 # Correct a controller mapping through the actual keyboard UI; leave storage untouched.
 eval expr="controllers.set_process(false)"
 open screen=controls
-eval expr="screens.top()._set_draft_profile(screens.top().ControllerProfile.defaults())"
+# The keyboard map is fixed and hides these fields, so give the screen a gamepad; a radio would ask for calibration before Save.
+eval expr="controllers.registry.update_devices([{'id':15,'name':'Synthetic gamepad','guid':'fields-debug','kind':'gamepad','known':true}])"
+select text=Keyboard index=1
+eval expr="screens.top()._set_draft_profile(screens.top().ControllerProfile.defaults('gamepad'))"
 eval expr="screens.top()._axis_controls.pitch.axis.set_value(screens.top()._axis_controls.roll.axis.value)"
 press text=Save
 wait frames=3

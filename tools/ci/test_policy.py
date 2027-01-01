@@ -136,7 +136,18 @@ class PolicyTests(unittest.TestCase):
             "needs.required.result == 'success'", "needs.macos-package.result == 'success'",
             "needs.export.result == 'success'",
             "needs.native-kernel-windows-package.result == 'success'"])
-        self.assertEqual(source.count("contents: write"), 1)
+        jobs = dict(re.findall(r"^  ([\w-]+):\n(.*?)(?=^  [\w-]+:|\Z)", source, re.M | re.S))
+        self.assertEqual({name for name, body in jobs.items() if "contents: write" in body},
+                         {"release", "vr-publish"})
+        vr = jobs["vr-publish"]
+        self.assertIn("needs: [scope, release, vr-build, vr-smoke]", vr)
+        for condition in ("github.event_name == 'push'", "github.repository == 'bultodepapas/OpenRCsimulator'",
+                          "startsWith(github.ref, 'refs/tags/v')", "needs.scope.outputs.tag_object != ''",
+                          "needs.release.result == 'success'", "needs.vr-smoke.result == 'success'"):
+            self.assertIn(condition, vr)
+        self.assertNotIn("inputs.vr_trial", vr)
+        self.assertIn("os: [ubuntu-24.04, windows-2022]", jobs["vr-smoke"])
+        self.assertIn("name: release-builds", jobs["vr-build"])
         self.assertIn("--expected-tag-object", job)
         self.assertIn("OPENRC_EXPECTED_TAG_OBJECT: ${{ needs.scope.outputs.tag_object }}", source)
         self.assertIn("name: release-builds", job)

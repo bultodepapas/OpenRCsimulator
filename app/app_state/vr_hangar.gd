@@ -4,6 +4,7 @@
 extends Node3D
 
 const Frames := preload("res://render/frames.gd")
+const BuildInfo := preload("res://app_state/build_info.gd")
 const Landscapes := preload("res://landscapes/catalog.gd")
 const Pilot := preload("res://app_state/vr_pilot.gd")
 const Renderer := preload("res://app_state/renderer_preference.gd")
@@ -70,8 +71,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_physics_priority = -100
 	if DisplayServer.get_name() == "headless":
+		if OS.has_feature("template_release") and OS.get_cmdline_user_args() == PackedStringArray(["--vr-check"]):
+			_check_package()
 		return # Tests explicitly supply a simulated pose and an isolated profile.
-	if OS.has_feature("template") and not OS.has_feature("openrc_vr_experimental"):
+	if OS.has_feature("template") and not OS.has_feature(BuildInfo.VR_VARIANT):
 		printerr("VR_HANGAR needs the experimental VR edition.")
 		get_tree().quit(ERR_UNAVAILABLE)
 		return
@@ -106,6 +109,22 @@ func _ready() -> void:
 	start()
 
 
+## Run inside the final extracted game on each target OS, without an XR runtime.
+func _check_package() -> void:
+	var build := BuildInfo.current()
+	if not OS.has_feature(BuildInfo.VR_VARIANT) or build.get("variant") != BuildInfo.VR_VARIANT \
+			or OS.get_user_data_dir().get_file() != "OpenRC Simulator VR" \
+			or ProjectSettings.get_setting_with_override("application/config/project_settings_override") != "" \
+			or not ProjectSettings.get_setting("xr/shaders/enabled", false) \
+			or not preload("res://app_state/native_package.gd").identity().get("ok", false) \
+			or preload("res://app_state/vr_exit.gd").load_bridge() == null:
+		printerr("VR_HANGAR package check failed")
+		get_tree().quit(ERR_UNAVAILABLE)
+		return
+	print("VR_HANGAR package verified ", build.commit)
+	get_tree().quit()
+
+
 func start(simulated := false, profile := "") -> void:
 	view = View.new({north = 0, east = 0, down = 0, eye_height = 0}, Vector3.FORWARD, simulated)
 	add_child(view)
@@ -123,7 +142,8 @@ func start(simulated := false, profile := "") -> void:
 				hand.tracker = tracker_name
 				view.camera.get_parent().add_child(hand)
 				_hands.append(hand)
-		if OS.has_feature("windows") and OS.is_debug_build() and OS.get_environment("OPENRC_VR_DEMO_LOOK") == "1":
+		if OS.has_feature("windows") and (OS.is_debug_build() or OS.has_feature(BuildInfo.VR_VARIANT)) \
+				and OS.get_environment("OPENRC_VR_DEMO_LOOK") == "1":
 			_attach_demo(_xr.get_system_info())
 	game = SubViewport.new()
 	game.name = "Simulator"
@@ -145,17 +165,9 @@ func start(simulated := false, profile := "") -> void:
 		app.preferences_path = profile
 	app.window_focus_probe = can_operate
 	game.add_child(app)
-	# The outer Window owns OS close. AppRoot coalesces notifications before
-	# applying its loading, recording and unsaved-work guards.
-	get_window().close_requested.connect(_window_close)
 	_previous_mode = app.process_mode
 	app.process_mode = Node.PROCESS_MODE_DISABLED
-	print("VR_HANGAR started Hangar 04")
-
-
-func _window_close() -> void:
-	if not _closing and is_instance_valid(app):
-		app.notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	print("VR_HANGAR started ", BuildInfo.current().label)
 
 
 func _attach_demo(system: Dictionary) -> void:
@@ -417,7 +429,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouse and panel.visible:
-		if _look_mouse and panel.visible:
+		if _look_mouse:
 			get_viewport().set_input_as_handled()
 			if event is InputEventMouseButton:
 				var pos := _move_gaze()

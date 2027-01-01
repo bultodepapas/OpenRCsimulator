@@ -96,11 +96,13 @@ static func build(skin := "") -> Dictionary:
 		running_gear.append(belt)
 		running_gear.append(nodes["Sprocket_" + side])
 		running_gear.append(nodes["Idler_" + side])
+	var belt_width: float = nodes.Shoe.get_aabb().size.x
 	nodes.Shoe.free()
 	nodes.erase("Shoe")
 	var visual := {"ok": true, "root": root, "nodes": nodes, "rest": rest,
 		"skin": paint.get("skin", ""), "bumper_lamps": lamps,
 		"running_gear": running_gear, "contact_radius_m": DATUM - DROP,
+		"belt_width_m": belt_width, "rocker_span_m": ROCKER_SPAN,
 		"belt_speed_mps": PackedFloat64Array([0.0, 0.0]),
 		"track_contacts": contacts, "shoe_poses": shoe_poses, "travel_outside_art": false}
 	var parked := PackedFloat64Array()

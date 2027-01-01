@@ -2,9 +2,9 @@
 
 <a id="transparent-product-telemetry--implementation-plan"></a>
 
-**Opt-in telemetry is implemented and collecting. Stable-release qualification is open.** The receiver and dashboard repairs from the [December field audit](../research/telemetry/field-audit-2026-12-12.md) are deployed. What remains is evidence: elapsed deletion, exact desktop packages, observer cost, a volunteer week and four useful private weeks.
+**Opt-in telemetry is implemented and collecting. Stable-release qualification is open.** The receiver and dashboard repairs from the [December field audit](../research/telemetry/field-audit-2026-12-12.md) are deployed. First close the [internal machine and reporting gaps](#telem-30). Qualification also requires elapsed deletion, exact desktop packages, observer cost, a volunteer week and four useful private weeks.
 
-This plan owns the status, dependencies and closure criteria of **TELEM-00…29**. The [roadmap](../../ROADMAP.md) owns priority between projects.
+This plan owns the status, dependencies and closure criteria of **TELEM-00…30**. The [roadmap](../../ROADMAP.md) owns priority between projects.
 
 The purpose is to use consenting observations to investigate slow configurations, frame cadence, stock-vehicle use and release changes. The game stays fully usable with telemetry off or the receiver unavailable.
 
@@ -15,6 +15,7 @@ The purpose is to use consenting observations to investigate slow configurations
 | Task | Home |
 | --- | --- |
 | Find status, dependencies or a TELEM ID | This plan |
+| Exclude internal machines and repair release reporting | [TELEM-30](#telem-30) |
 | Inspect hardware reporting and qualification | [TELEM-29](#telem-29) |
 | Understand a decision and when to revisit it | [Telemetry decisions](../decisions/telemetry.md) |
 | Change client admission, lifecycle or transport | [Architecture](telemetry/architecture.md) |
@@ -73,8 +74,8 @@ The private HTTPS dashboard and health document matched the rebuilt files at a f
 
 1. **Receiver compatibility.** Before switching receiver versions, run the retained-catalogue inventory. For each release, run `check-release <tag> --client-schema <file>` on the installed receiver. Configured release CI compares the public compatibility response with the client schema. [Receiver commands](../../services/telemetry/README.md#is-data-arriving-telem-20)
 2. **Packages.** Only an official annotated version-tag push may package `OPENRC_TELEMETRY_ENDPOINT`, `OPENRC_TELEMETRY_OPERATOR` and `OPENRC_TELEMETRY_CONTACT`. CI verifies the build identity and configuration of each configured release. For other builds, including manual runs on tags, CI checks all three ZIPs with `python3 tools/telemetry/release_gate.py disabled <zip> …` and rejects any packed `telemetry_release.json`. Shipped binaries keep their endpoint.
-3. **Client evidence.** Attach the exact-package consent, network and overhead receipts from TELEM-12. Keep test submissions out of player figures.
-4. **Operations.** Check receiver `status`, admission, suspension, intake counters, rollup coverage and source ages. `/healthz` shows liveness only. The [health workflow](../../.github/workflows/telemetry-health.yml) passes without a request when its endpoint variable is absent.
+3. **Client evidence.** Attach the exact-package consent, network and overhead receipts from TELEM-12, the retained catalogue verdict, monthly classification and [lab isolation results](#telem-30). Keep test submissions out of player figures.
+4. **Operations.** Check receiver `status`, admission, suspension, intake counters, rollup coverage and source ages. `/healthz` shows liveness only. The [health workflow](../../.github/workflows/telemetry-health.yml) fails when its endpoint variable is absent.
 5. **Incidents.** Use release or global suspension, then the independent purge runbook. A 410 stops an admitted client for its process. `OPENRC_TELEMETRY_DISABLE=1` closes admission locally. [Transport contract](telemetry/architecture.md#transport-contract)
 6. **Weekly reading.** After Monday 23:00 UTC, inspect a closed week with `insights` or `report` ([commands](../../services/telemetry/README.md#operations)). Review audience, coverage and the exact artifact before publishing anything.
 
@@ -125,7 +126,7 @@ Owners: release, UI/input and performance.
 | Step | State | Closure evidence |
 | --- | --- | --- |
 | TELEM-12-R1 | The Linux v0.5.3 package passed three no-traffic consent cases with software rendering. The repaired client, which needs a fresh grant in each process, is in v0.6.0 and later and has no package receipt. Remembering an answered notice came after v0.6.15. | Use Windows, Linux and macOS assets from one tag. Record digests, schema, notice, evaluator, OS, renderer and device. Review EN and ES at 1080p and native Retina pixels with keyboard, gamepad/radio, large text and assistive technology. Cover untouched, decline, enable, off, restart, unsupported locale, changed notice, disconnected delivery, and denied removal plus replacement of an old grant across a restart. No telemetry before consent or after revocation. Isolated enabled runs must seal and arrive. |
-| TELEM-12-R2 | Not run on target hardware. Per-frame context, reflection and backend queries remain in the observer (TA22-R2-O02). | At least five alternating off/on pairs per target with the same tape, settings and power state. Record output, drawable and internal pixels. The on case seals observations; the off case stays idle. Meet the [observer and seal budgets and the 1% median cadence limit](telemetry/verification.md#target-hardware-performance-campaign). Show native, selected, domain, stale, missing and unsupported evaluator paths in real summaries. v1 and v2 stay accepted. |
+| TELEM-12-R2 | [CPU measurements](../research/telemetry/field-audit-2027-01-01.md#observer-cost) and a [rendered runway diagnostic](../research/telemetry/field-audit-2027-01-01.md#rendered-runway-diagnostic) cover service costs and short paired runs. Rendered release qualification remains open. | At least five alternating off/on pairs per target with the same tape, settings and power state. Record output, drawable and internal pixels. The on case seals observations; the off case stays idle. Meet the [observer and seal budgets and the 1% median cadence limit](telemetry/verification.md#target-hardware-performance-campaign). Show native, selected, domain, stale, missing and unsupported evaluator paths in real summaries. v1 and v2 stay accepted. |
 | TELEM-13-R1 | No release or volunteer week is enrolled. W49 lacked seven verified intake dates for v0.5.0 and v0.5.3. | Follow one opted-in release for a named UTC week. Choose one question first, such as excess slow intervals at matched pacing, renderer and resolution. Record intake, rollup coverage, request outcomes and exclusions on all seven days. Rehearse 410, restart, late rollup and purge on a controlled instance. Controlled normal traffic needs zero 429s and under 1% unexpected rejections of received requests, excluding scripted faults. Extend the week if volume is insufficient. |
 | TELEM-14-R1 / TELEM-22-R1 | Release CI checks compatibility and packed settings. | Attach tag, reviewer, `check-release`, package, consent, retention and performance receipts. Each gate reads pass, fail or inconclusive. Suspend and purge on a confirmed privacy violation. |
 
@@ -161,7 +162,7 @@ The [decision record](../decisions/telemetry.md) holds the reasons. Keep these u
 
 - A small Godot adapter, an operator-controlled receiver, memory-only delivery and fail-closed admission.
 - Transactional deduplication, separate raw and aggregate stores, atomic rollups and independent source clocks.
-- A disclosure floor of 20, with suppressed, empty and missing input shown differently.
+- Keep the [receiver and dashboard disclosure rules](telemetry/data-contract.md) distinct. Show suppressed, empty and missing input differently.
 - Insights stay with the operator. Any publication binds an exact reviewed digest and audience.
 - Collection data can point to an investigation. A controlled replay supports the performance decision.
 - Current receiver traffic gives no reason to add capacity. Measure job duration and peak memory first.
@@ -184,7 +185,7 @@ Source repairs exist for every item below. **Do not reopen them as unimplemented
 | TA22-R2-F03, F05, G02 | GitHub merge, GA4 dates and GA4 row validation. | Stale and conflicting sources (TELEM-24). |
 | TA22-R2-F04, G01 | Retry at quota; invalid rate settings refused at startup. | Network and quota cases (TELEM-20). |
 | TA22-R2-O01, O03 | Lower reducer memory; streamed archive reads. | Load and archive growth (TELEM-10, TELEM-24). |
-| TA22-R2-O02 | **Partial:** queue expiry returns early. | Measure the observer before optimizing further (TELEM-12-R2). |
+| TA22-R2-O02 | **Partial.** The service skips early expiry scans, encodes each batch once and reads the physics backend only at summary start. | Qualify the remaining AppRoot context cost and large batches on exported builds (TELEM-12-R2). |
 
 ## Success criteria
 
@@ -228,7 +229,44 @@ Isolated checks using Godot 4.8.beta2.cafc17a19 ran in 1920×1080 windows with u
 
 These checks cover classification only. Physical Linux GPUs, dedicated memory capacity, observer cost and final packages still need separate evidence.
 
+<a id="telem-30"></a>
+
+## TELEM-30 · Internal machine exclusion and release evidence
+
+**Implementation and remaining gates.** See the [implementation receipt](../research/telemetry/field-audit-2027-01-01.md#implementation-receipt). The [January field audit](../research/telemetry/field-audit-2027-01-01.md) found a gap in manual launch protection and missing monthly fleet coverage. Reporting is repaired. Hold external-player comparisons until every lab launch path passes. Continue monitoring receiver operations separately.
+
+### A · P0 · Keep all internal runs out of production
+
+The lab operator owns the inventory and deployment. The client owner owns admission. Cover Uranio and Primis game guests, both MacBooks (Ángela and Ángel), Megatrón, DEVIL, every interactive account, runner, VM template and clone. Inventory actual game launch environments separately from the receiver hosted on Primis. Leave receiver intake and reporting online.
+
+1. Use the [lab installers](../../tools/telemetry/deploy/README.md#lab-client-isolation) to make the existing [disable flag](telemetry/architecture.md#admission-and-lifecycle) persistent for desktop login, terminal, SSH, CI, queue workers and child processes. Include Windows Explorer and macOS Finder. Refresh long-lived workers and login sessions during an agreed maintenance window. Shell profiles alone miss GUI launches. Require a verified launch environment before running older public packages.
+2. Maintain a local disable marker outside game preferences and the install folder. Check it before service construction, consent access, hardware sampling or queue creation. An installed marker or inaccessible policy root vetoes production before consent. Check each managed account with the ordinary disable flag cleared in an isolated fixture. Keep the environment veto independent. Allow synthetic qualification only in a separate debug build locked to loopback. Never embed the lab policy in public packages.
+3. For already shipped binaries add a per-device outbound block for the telemetry destination where supported. Validate the rule with traffic intercepted locally. Avoid shared IP ranges, hardware matching, machine identifiers and server-side household filters. Verify downloads, updates and receiver operations still work. If an old binary cannot be isolated, restrict it to an isolated test environment.
+4. Make onboarding and post-update checks mandatory before lab use. Test cold boot, direct double-click, shell, queue, historical consent file, attempted Enable, renderer restart, binary upgrade and a cleared flag with the local policy present. Use an isolated network with a local sink. Require **zero attempted production requests**, zero queued events and no product service on blocked paths. A firewall denial alone fails the client test. On an unmanaged control, prove off before consent, delivery after consent to loopback and immediate stop on withdrawal.
+
+Keep dated per-host results private. Record OS, package digest, launch path, policy state and result. Start the first eligible full UTC day after the last host passes and any old processes exit. Mark older periods as origin unverified. Never infer or delete suspected lab rows. A failed check suspends comparisons from the last known good check until requalification. Keep the outbound block and disable flag during rollback.
+
+### B · P0 · Make missing releases visible
+
+The reporting owner replaced the hard-coded fleet cutoff in [snapshot.py](../../tools/telemetry/snapshot.py) with an explicit compatibility decision per series. Review activity, crash, vehicle, cadence and hardware definitions independently across schemas 2 and 4. Keep unreviewed releases separate and visible with a reason. Pool only reviewed equivalent metrics. Preserve the existing disclosure floor and conservative overlap rules.
+
+Test v0.7.2, v0.8.1, v0.9.0, a future stable tag and an XR preview with synthetic fixtures above and below the floor. Require every eligible release to appear or explain exclusion. Distinguish no data, partial coverage, suppression and unsupported classification. Verify the rendered selector and monthly totals against fixtures. Rebuild December privately from retained aggregates, preserve the prior snapshot and label the correction. Never reconstruct expired raw data.
+
+### C · P1 · Detect loss and qualify each release
+
+- **Operations** should report intake continuity, service starts, terminal outcomes, rollup completion, purge age and dashboard freshness together. Alert on an unexpected restart, any schema refusal or storage failure, overdue purge, a missing closed-day rollup after recovery, or a skipped health probe. Review partial dates daily. Correlate duplicates with deployments before changing retries. A quiet day alone warrants investigation only.
+- **Release engineering** should extend the [activation checklist](#activation-and-release-checklist) with a retained-tag fixture receipt, an explicit reporting classification and the lab isolation result. Check the exact candidate digest before shipping. Rehearse restart, timeout after commit, retry, suspension and rollback on an isolated receiver. Require one stored batch per accepted ID, no double-counted activity and visible failure status. Preserve historical partial flags.
+- **Client and QA** should replay identical short and long flights on Windows, Linux and macOS. Include quit at 15, 60, 299 and 301 seconds, Home, crash, landing, second takeoff, offline recovery and consent withdrawal. Compare eligible simulated time with summarized, queued, acknowledged and rolled-up time using local test counters only. Explain every gap. Test a shorter first summary against the current five-minute baseline if early exits lose material exposure. Measure bytes, frame cadence and observer cost before adoption. Keep memory-only delivery and nonblocking exit.
+
+### D · P2 · Decide when the sample supports action
+
+Start TELEM-13-R1 after isolation and reporting pass. Follow one release for seven verified UTC days with all rollups complete. Compare matched release ages and notice versions. Track steady-flight exposure, excluded gaps and slow intervals at matched renderer, pacing and resolution. Report pilot milestones only where eligible starts and follow-up are observable. Show uncertainty for missing follow-up. Review translated notices with humans before expanding eligible locales. Do not collect refusal or pre-consent events.
+
+Apply TELEM-15-R1 for four useful closed weeks. Extend observation when cells are sparse. Keep the dashboard at its default 22 session-days for this assessment. Require controlled reproduction before changing game defaults. Record an inconclusive result when coverage fails.
+
 ## Sources and audit history
+
+- [1 January 2027 field audit](../research/telemetry/field-audit-2027-01-01.md)
 
 - [12 December 2026 field audit and deployment receipt](../research/telemetry/field-audit-2026-12-12.md)
 - 22 November: [repairs](../research/telemetry/TELEM-AUDIT-2026-11-22/scope-and-remediation.md) · [second pass](../research/telemetry/TELEM-AUDIT-2026-11-22/second-pass.md)

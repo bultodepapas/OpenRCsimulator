@@ -6692,8 +6692,8 @@ msgstr "Conserva el acercamiento"
 msgid "Gentle"
 msgstr "Suave"
 
-msgid "Constant size keeps a distant airplane the same size on screen. Keeps looming lets it shrink slowly, so you still see it come and go. Gentle zooms least. Z turns auto zoom off and on in flight."
-msgstr "Tamaño constante mantiene un avión lejano del mismo tamaño en pantalla. Conserva el acercamiento lo deja encogerse despacio, así sigues viendo cómo se acerca y se aleja. Suave es el que menos acerca. Z apaga y enciende el zoom automático en vuelo."
+msgid "Constant size keeps a distant airplane the same size on screen. Choose ×1.5 to track it against trees. Keeps looming lets it shrink gradually with distance. Gentle zooms least. Press Z to toggle auto zoom in flight."
+msgstr "Con «Tamaño constante», el avión se ve del mismo tamaño en la distancia. Elige ×1.5 para seguirlo mejor con árboles de fondo. Con «Conserva el acercamiento», el avión se ve cada vez más pequeño al alejarse. «Suave» aplica el menor zoom. Pulsa Z en vuelo para activar o desactivar el zoom automático."
 
 msgid "Keep the horizon in view"
 msgstr "Mantener el horizonte a la vista"
@@ -13541,8 +13541,8 @@ msgstr "Detalle de los árboles"
 msgid "3D runway grass (experimental)"
 msgstr "Césped 3D en pista (experimental)"
 
-msgid "Experimental for high-end PCs. Blades bend under the propeller and wheels below one metre at Club. Requires Ultra ground, Forward+ and the Ugly Stik or Extra 300S."
-msgstr "Experimental para PC de gama alta. En el Club, la hélice y las ruedas doblan el césped por debajo de un metro. Requiere detalle del suelo Ultra, Forward+ y el Ugly Stik o el Extra 300S."
+msgid "Experimental for high-end PCs. Wheels and rotor wash bend the grass near the ground at Club. Requires Ultra ground, Forward+ and a supported vehicle."
+msgstr "Experimental para PC de gama alta. En el Club, las ruedas y el aire de las hélices doblan el césped a baja altura. Requiere detalle del suelo Ultra, Forward+ y un vehículo compatible."
 
 msgid "Vehicle dirt and tracks"
 msgstr "Suciedad y huellas de vehículos"
@@ -13766,8 +13766,8 @@ msgstr "Calidad del trazado de rayos"
 msgid "Aircraft shadows"
 msgstr "Sombras del avión"
 
-msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "Experimental. «Sombras del avión» calcula la sombra solar del avión con trazado de rayos en tarjetas gráficas compatibles. «Completo» traza también el campo, la vegetación, las luces nocturnas, el sombreado ambiental y los reflejos; necesita la compilación con trazado de rayos y, sin ella, solo traza la sombra del avión. Los gráficos automáticos nunca lo activan. Los cambios se aplican en el próximo vuelo."
+msgid "Experimental. On graphics cards that support ray tracing, Aircraft shadows mode traces the aircraft's sun shadow. Full also traces the field, vegetation, night lights, ambient shading and reflections, but it needs the ray-tracing build and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight. With the ray-tracing build, Full shows shadows and reflections on the aircraft, workbench and tools when you return to the main menu."
+msgstr "Experimental. En tarjetas gráficas compatibles, «Sombras del avión» calcula la sombra que proyecta el avión al sol mediante trazado de rayos. «Completo» incluye también el campo, la vegetación, las luces nocturnas, el sombreado ambiental y los reflejos. Sin la versión con trazado de rayos, solo calcula la sombra del avión. Los gráficos automáticos nunca lo activan. Los cambios se aplican en el próximo vuelo. Con esa versión, «Completo» muestra sombras y reflejos en el avión, el banco de trabajo y las herramientas al volver al menú principal."
 
 msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
 msgstr "Esta compilación no incluye el motor de trazado de rayos; solo se traza la sombra del avión."
@@ -13789,6 +13789,9 @@ msgstr "Este avión requiere el modo Completo y la versión con trazado de rayos
 
 msgid "Changes apply at the next flight."
 msgstr "Los cambios se aplican en el próximo vuelo."
+
+msgid "Full can also take effect on supported workbenches when you return to the main menu."
+msgstr "El modo «Completo» también puede activarse en los bancos de trabajo compatibles al volver al menú principal."
 
 msgid "Ray tracing is turned off."
 msgstr "El trazado de rayos está desactivado."

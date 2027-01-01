@@ -139,6 +139,12 @@ func _test_delivered() -> void:
 	var before := facts.duplicate(true)
 	Settings.resolve({"ray_tracing": "aircraft_shadows"}, facts, ["aircraft_shadows"])
 	check("resolve does not mutate its inputs", facts == before)
+	var bench := facts.merged({"activity": "home_workbench", "scene_queries": true}, true)
+	check("Full can trace the visible workbench", Settings.resolve({"ray_tracing": "full"}, bench).effective.mode == "full")
+	check("aircraft shadows stay flight-only", Settings.resolve({"ray_tracing": "aircraft_shadows"}, bench).reasons
+		== ["activity_unsupported"])
+	bench.scene_queries = false
+	check("a Full downgrade stays raster on the workbench", Settings.resolve({"ray_tracing": "full"}, bench).effective.mode == "off")
 
 
 func _test_receipt() -> void:

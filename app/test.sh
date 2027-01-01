@@ -550,6 +550,7 @@ for t in "${unit_tests[@]}"; do
   if [ "$(basename "$t")" = "test_crash_wreck.gd" ]; then test_timeout=360; fi
   # Multiple complete scenery/aircraft rebuilds; not a physics-tick performance gate.
   case "$(basename "$t")" in
+    test_vr_hangar.gd) test_timeout=240 ;; # Six Home launches and a 1,200-tick takeoff took 75 s on Linux.
     test_longitudinal_wind_landing.gd) test_timeout=360 ;; # Three matched command tapes and three same-surface rollouts at 240 Hz.
     test_crosswind_landing.gd) test_timeout=480 ;; # Four full 240 Hz finals, fixed-command controls and spatial rollouts.
     test_exit_transaction.gd) test_timeout=180 ;; # Six app journeys; 42-53 s on hosted runners, and a 29 % slower one passed 60 s.

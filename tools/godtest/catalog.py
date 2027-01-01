@@ -65,6 +65,7 @@ PILOT_PHASES.update((*ACTIVITY_PHASES, *WORKOUT_PHASES))
 PHASES.update((*ACTIVITY_PHASES, *WORKOUT_PHASES))
 FULL = ["startup", "selection", "loading", "takeoff", "climb_right", "farmhouse", "flag", "pause", "right_circuit", "roll", "recover", "large_loop", "recover", "approach", "landing", "stop", "settings", "environment", "home", "shutdown"]
 BASE = dict(schema=SCHEMA, aircraft=STIK, start="runway", landscape="club_field", time="day", weather="calm", sky="clear", seed=20261110, entry="continuous", resolution=[1920, 1080], scene_detail="medium", camera="pilot", timeout_s=900, phase_timeout_s=180, headless=False, cycles=1, sample_s=10, pause_s=5)
+LANDSCAPES = ("club_field", "green_paradise", "kyoto_pontocho")
 SCENARIOS = {
     "startup": dict(phases=["startup", "shutdown"]),
     "loading": dict(phases=["startup", "selection", "loading", "home", "shutdown"], start="airborne"),
@@ -106,6 +107,7 @@ SCENARIOS = {
                          timeout_s=600, phase_timeout_s=300, watch_frames=True, rc_track="on"),
     "transitions": dict(start="airborne", phases=["startup", "selection", "loading", "recover", "settings", "environment", "home", "shutdown"]),
     "green-paradise": dict(landscape="green_paradise", start="airborne", phases=["startup", "selection", "loading", "recover", "pause", "home", "shutdown"]),
+    "kyoto": dict(landscape="kyoto_pontocho", start="airborne", phases=["startup", "selection", "loading", "recover", "pause", "home", "shutdown"]),
     "memory": dict(start="airborne", cycles=10, timeout_s=1800, phases=["startup", "selection", "loading", "recover", "home", "shutdown"]),
     "soak": dict(start="airborne", timeout_s=2400, phase_timeout_s=1900, sample_s=1800, phases=["startup", "selection", "loading", "right_circuit", "home", "shutdown"]),
 }
@@ -221,7 +223,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
         cameras = {"pilot", "chase", "fpv"}
     if value["aircraft"] == STIK and value["id"] == "stik-club":
         cameras.add("fpv")
-    for key, choices in {"aircraft": VEHICLES, "start": {"runway", "airborne", "hand_launch", "track", "lake"}, "landscape": {"club_field", "green_paradise"}, "time": TIMES, "weather": WEATHER, "sky": SKIES, "entry": {"continuous", "isolated"}, "scene_detail": {"low", "medium", "high", "extreme"}, "camera": cameras}.items():
+    for key, choices in {"aircraft": VEHICLES, "start": {"runway", "airborne", "hand_launch", "track", "lake"}, "landscape": set(LANDSCAPES), "time": TIMES, "weather": WEATHER, "sky": SKIES, "entry": {"continuous", "isolated"}, "scene_detail": {"low", "medium", "high", "extreme"}, "camera": cameras}.items():
         if not isinstance(value[key], str) or value[key] not in choices:
             raise ValueError(f"unsupported {key}: {value[key]!r}")
     if type(value["headless"]) is not bool:

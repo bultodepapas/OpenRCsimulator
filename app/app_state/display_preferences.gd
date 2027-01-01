@@ -19,8 +19,9 @@ const GPU_DEFAULTS_KEY := "gpu_defaults"
 const GPU_MANAGED_KEYS: Array[String] = ["msaa_3d", "shadow_quality", "shadow_technique", "shadow_distance",
 	"shadow_cloud", "birds", "runway_meadow", "aircraft_detail", "aircraft_lighting_quality", "max_fps", "render_scale"]
 ## These settings follow a different adapter only after the player previews and keeps its recommendation.
-const GPU_REVIEW_ONLY_KEYS := ["scene_detail", "tree_detail", "ground_detail", "mountain_rainbow", "advanced_glass", "dynamic_resolution_fps",
-	"shadow_softness", "aircraft_lighting_show_vfx", "lens_effects", "lens_rain", "lens_grime", "impact_effects"]
+const GPU_REVIEW_ONLY_KEYS := ["scene_detail", "tree_detail", "ground_detail", "interactive_grass", "mountain_rainbow",
+	"advanced_glass", "dynamic_resolution_fps", "shadow_softness", "aircraft_lighting_show_vfx", "lens_effects",
+	"lens_rain", "lens_grime", "impact_effects"]
 const WINDOW_MODES: Array[String] = ["windowed", "borderless"]
 const WINDOW_RESOLUTIONS: Array[String] = [
 	"auto", "1280x720", "1280x800", "1600x900", "1920x1080", "1920x1200",
@@ -435,7 +436,7 @@ static func _with_first_run_defaults(result: Dictionary) -> Dictionary:
 			result[key] = value
 		elif key in LENS_FILE_KEYS and _valid_lens_value(key, value):
 			result[key] = value
-		elif key in ["aircraft_lighting_show_vfx", "mountain_rainbow", "advanced_glass"] and value is bool:
+		elif key in ["aircraft_lighting_show_vfx", "mountain_rainbow", "advanced_glass", "interactive_grass"] and value is bool:
 			result[key] = value
 		elif key == "birds" and value in BIRD_LEVELS:
 			result[key] = value

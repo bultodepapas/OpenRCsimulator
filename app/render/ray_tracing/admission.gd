@@ -71,13 +71,7 @@ static func reserve_mib(scope: String, quality: String) -> int:
 static func capability(scope := "", quality := "high", preview_owner := "") -> Dictionary:
 	var dir := state_dir()
 	var state := {"self_test": Capabilities.load_self_test(dir), "expected_self_test_key": self_test_key(),
-		"render_scope": scope, "crash_latch_open": Capabilities.latch_open(dir)}
-	# An in-flight Settings preview is for the next flight. Ignore only this session's own
-	# published marker. The real start still checks the latch and claims it atomically.
-	if state.crash_latch_open and not preview_owner.is_empty():
-		var marker := {}
-		if _read_latch(dir, marker) == OK and marker.get("owner") is String and marker.owner == preview_owner:
-			state.crash_latch_open = false
+		"render_scope": scope, "crash_latch_open": latch_open(preview_owner)}
 	var current := device()
 	var allowance := reserve_mib(scope, quality)
 	var allocations := int(current.get("local_allocations_mib", 0))
@@ -240,5 +234,12 @@ static func _clear_owned_latch(dir: String, owner: String) -> Error:
 	return Capabilities.clear_latch(dir)
 
 
-static func latch_open() -> bool:
-	return Capabilities.latch_open(state_dir())
+## Settings may ignore its own flight or workbench marker. Actual starts always check every marker.
+static func latch_open(preview_owner := "") -> bool:
+	var dir := state_dir()
+	if not Capabilities.latch_open(dir):
+		return false
+	if preview_owner.is_empty():
+		return true
+	var marker := {}
+	return _read_latch(dir, marker) != OK or not marker.get("owner") is String or marker.owner != preview_owner

@@ -108,9 +108,9 @@ printf '%s\\n' "$3" >> "$TEST_HELPER_LOG"''')
         path.write_text("#!/usr/bin/env bash\n" + source + "\n", encoding="utf-8")
         path.chmod(0o755)
 
-    def run_getter(self, **extra: str) -> subprocess.CompletedProcess[str]:
+    def run_getter(self, *args: str, **extra: str) -> subprocess.CompletedProcess[str]:
         command = 'umask 022; PATH="$(cd "$TEST_FIXTURE_BIN" && pwd -P):$PATH"; export PATH; source "$TEST_GETTER"'
-        return subprocess.run([BASH, "-c", command, posix_arg(self.app / "get-templates.sh")], cwd=self.root, env=self.env | extra,
+        return subprocess.run([BASH, "-c", command, posix_arg(self.app / "get-templates.sh"), *args], cwd=self.root, env=self.env | extra,
                               text=True, capture_output=True, timeout=30, check=False)
 
     def log(self, name: str) -> list[str]:
@@ -132,6 +132,20 @@ printf '%s\\n' "$3" >> "$TEST_HELPER_LOG"''')
         self.assertEqual(self.log("network.log"), ["download"])
         self.assertEqual(self.log("checksum.log"), ["shasum", "shasum", "shasum", "shasum"])
         self.assertEqual(self.log("helper.log"), [])
+
+    def test_android_archive_reuses_the_verified_download_without_installing_desktop(self) -> None:
+        first = self.run_getter("--archive")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        archive = self.root / ".tools" / ARCHIVE_NAME
+        self.assertEqual(first.stdout.strip(), posix_arg(archive))
+        self.assertFalse(self.dest.exists())
+        self.assertEqual(self.run_getter(TEST_CURL_FAIL="1").returncode, 0)
+        self.assertEqual(self.run_getter("--archive", TEST_CURL_FAIL="1").stdout, first.stdout)
+        self.assertEqual(self.log("network.log"), ["download"])
+        archive.write_bytes(b"wrong release")
+        failed = self.run_getter("--archive")
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("failed SHA-512", failed.stderr)
 
     def test_corrupt_archive_is_not_extracted(self) -> None:
         result = self.run_getter(TEST_CORRUPT="1")

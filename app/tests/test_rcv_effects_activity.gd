@@ -27,6 +27,10 @@ func make_activity(effects: bool):
 func _run() -> void:
 	TranslationServer.set_locale("es")
 	Activity.FieldDetail.vehicle_dirt = "medium"
+	check(Activity.dirt_tier(3, "gl_compatibility", "integrated") == 1
+		and Activity.dirt_tier(3, "gl_compatibility", "desktop") == 2
+		and Activity.dirt_tier(3, "forward_plus", "desktop") == 3
+		and Activity.dirt_tier(0, "mobile", "software") == 0, "renderer protection respects Off and capable devices")
 	var scene = make_activity(true)
 	var reference = make_activity(false)
 	check(scene.startup_error.is_empty() and reference.startup_error.is_empty(), "both production-airfield activities start")
@@ -152,6 +156,17 @@ func _run() -> void:
 	scene._process(0.0)
 	check(scene.session.damage_visual_state().stage == "intact" and scene.session.run_valid,
 		"new run clears damage and assistance")
+	check(scene.dashboard.dirt_hint.text.contains(" → "), "garage shows where to enable dirt")
+	Activity.FieldDetail.vehicle_dirt = "medium"
+	scene._process(0.0)
+	var nominal: float = scene._dirt._load
+	scene._experiment({"gravity_scale": 0.5, "grip_scale": 1.0, "spring_scale": 1.0,
+		"damper_scale": 1.0, "ballast_kg": 0.0, "ballast_height_m": 0.12})
+	check(is_equal_approx(scene._dirt._load, 0.5 * nominal)
+		and scene._dirt.gravity == scene._model.gravity_m_per_s2
+		and scene._dirt.transport._gravity == scene._dirt.gravity,
+		"experiment refreshes the observer's mass normalization and local gravity")
+	Activity.FieldDetail.vehicle_dirt = "off"
 	scene.free()
 	reference.free()
 	await process_frame

@@ -196,6 +196,10 @@ static func _load_locked(path: String) -> Dictionary:
 	# The old card only appeared for keyboard flight. Preserve its dismissal for both families.
 	if prefs.first_flight_hint_seen and prefs.first_flight_hints.is_empty():
 		prefs.first_flight_hints = {"airplane/keyboard": true, "rotorcraft/keyboard": true}
+	# Touch controls are independent of the on-screen radio widget's display mode.
+	var touch_mode: Variant = cfg.get_value("input", "touch_stick_mode", 0)
+	if touch_mode is int and touch_mode in [1, 2]:
+		prefs.touch_stick_mode = touch_mode
 	var check_updates: Variant = cfg.get_value("updates", "check", DEFAULTS.check_updates)
 	prefs.check_updates = typeof(check_updates) == TYPE_BOOL and check_updates
 	var update_channel: Variant = cfg.get_value("updates", "channel", DEFAULTS.update_channel)
@@ -393,6 +397,8 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 		return ERR_FILE_NO_PERMISSION
 	if typeof(prefs.get("latency_marker", DEFAULTS.latency_marker)) != TYPE_BOOL:
 		return ERR_INVALID_DATA
+	if prefs.has("touch_stick_mode") and (typeof(prefs.touch_stick_mode) != TYPE_INT or prefs.touch_stick_mode not in [1, 2]):
+		return ERR_INVALID_DATA
 	if not prefs.get("rotorcraft_start_choice", DEFAULTS.rotorcraft_start_choice) in ["runway", "airborne"] \
 			or not prefs.get("airship_start_choice", DEFAULTS.airship_start_choice) in ["runway", "airborne"] \
 			or not prefs.get("battery_mode", DEFAULTS.battery_mode) in Catalog.BATTERY_MODES \
@@ -452,6 +458,8 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 	cfg.set_value("ui", "language", prefs.language)
 	cfg.set_value("ui", "first_flight_hint_seen", prefs.get("first_flight_hint_seen", false))
 	cfg.set_value("ui", "first_flight_hints", prefs.get("first_flight_hints", {}))
+	if prefs.has("touch_stick_mode"):
+		cfg.set_value("input", "touch_stick_mode", prefs.touch_stick_mode)
 	cfg.set_value("updates", "check", prefs.get("check_updates", DEFAULTS.check_updates))
 	var update_channel := str(prefs.get("update_channel", DEFAULTS.update_channel))
 	cfg.set_value("updates", "channel", update_channel if update_channel in ["stable", "preview"] else "")

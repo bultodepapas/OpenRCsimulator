@@ -7,6 +7,14 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      android_trial:
+        description: 'Build Android ARM64 test packages without publishing'
+        type: boolean
+        default: false
+      vr_trial:
+        description: 'Build and check both portable PC VR editions without publishing'
+        type: boolean
+        default: false
       visual_shadow:
         description: 'Run the expensive seven-group visual equivalence experiment'
         type: boolean
@@ -160,6 +168,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Check Windows Setup inventory and version ordering
         run: python3 -m unittest discover -s tools/installer/windows
+      - name: Check the shared desktop and VR release contract
+        run: python3 -B -m unittest tools.vr.test_desktop_kit tools.vr.test_vr_publish tools.vr.test_portable_kit
       - name: Run ci regression tests with process fault diagnostics
         shell: bash
         run: |
@@ -463,6 +473,9 @@ jobs:
 
   native-linux:
     needs: scope
+    outputs:
+      vr_pin: ${{ steps.vr.outputs.digest }}
+      vr_artifact: ${{ steps.vr.outputs.artifact }}
     if: needs.scope.outputs.app == 'true'
     name: RC native Linux build
     runs-on: ubuntu-24.04
@@ -494,6 +507,26 @@ jobs:
             .tools/native-ground-vehicle/build-receipt.linux.json
             .tools/native-ground-vehicle/parity-linux-latest.log
             .tools/native-ground-vehicle/godot-cpp/LICENSE.md
+
+      # Missing optional inputs stop the VR pair at packaging, independently of desktop.
+      - name: Build the OpenXR session bridge with this job's godot-cpp
+        id: vr
+        if: inputs.vr_trial || (github.event_name == 'push' && needs.scope.outputs.tag_object != '')
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python -B -m tools.vr.ci_bridge
+          echo "artifact=vr-linux-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.vr.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: ${{ steps.vr.outputs.artifact }}
+          path: |
+            tmp/vr-bridge/libopenrc_vr_exit.so
+            tmp/vr-bridge/LICENSE.*
+          if-no-files-found: error
+          retention-days: 7
 
   native-kernel-macos:
     name: NK-3 native kernel qualification (macOS ARM64)
@@ -756,6 +789,9 @@ jobs:
 
   native-kernel-windows:
     needs: scope
+    outputs:
+      vr_pin: ${{ steps.vr.outputs.digest }}
+      vr_artifact: ${{ steps.vr.outputs.artifact }}
     if: needs.scope.outputs.app == 'true'
     # NK-4 (owner decision 2026-11-18, native kernel always): required. Its qualified DLL, receipt and oracle
     # evidence feed the release export; native-kernel-windows-package qualifies the exported executable.
@@ -931,6 +967,26 @@ jobs:
           path: tmp/club-windows/experimental-club/
           if-no-files-found: error
           retention-days: 7
+      # Missing optional inputs stop the VR pair at packaging, independently of desktop.
+      - name: Build the OpenXR session bridge with this job's godot-cpp
+        id: vr
+        if: inputs.vr_trial || (github.event_name == 'push' && needs.scope.outputs.tag_object != '')
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python -B -m tools.vr.ci_bridge
+          echo "artifact=vr-windows-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.vr.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: ${{ steps.vr.outputs.artifact }}
+          path: |
+            tmp/vr-bridge/openrc_vr_exit.dll
+            tmp/vr-bridge/LICENSE.*
+          if-no-files-found: error
+          retention-days: 7
+
       # The release export (Linux) revalidates this exact DLL against its receipt and the oracle evidence it cites.
       # Paths keep their repository layout (the artifact root is the workspace, their common ancestor).
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1412,6 +1468,62 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # AND-01: exercise the same release source in parallel. Keep trial keys and
+  # artifacts separate from the desktop publisher until device qualification.
+  android-preview:
+    name: Android ARM64 preview (APK and AAB)
+    needs: scope
+    if: inputs.android_trial || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.scope.outputs.tag_object != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref_type == 'tag' && github.sha || '' }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the same companion qualification as desktop
+        env:
+          OPENRC_COMPANION_BINDING: ${{ needs.scope.outputs.companion_binding }}
+        run: python3 tools/companions/qualify.py --receive
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            .tools/Godot_v*_linux.x86_64
+            .tools/Godot_v*_linux.x86_64.sha512
+            .tools/Godot_v*_linux.x86_64.zip
+          key: godot-editor-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/get-godot.sh') }}
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            .tools/Godot_v*_export_templates.tpz
+            .tools/bundletool-all-*.jar
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2
+          key: godot-android-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/get-templates.sh') }}
+      - name: Export one bundle, derive the APK and verify both packages
+        env:
+          OPENRC_EXPECTED_TAG_OBJECT: ${{ needs.scope.outputs.tag_object }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          python3 -B tools/android/preview.py --out "$RUNNER_TEMP/android-preview"
+          {
+            echo '### Android test packages · Device verification pending'
+            echo '```json'
+            cat "$RUNNER_TEMP/android-preview/preview.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-preview-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/android-preview/*.apk
+            ${{ runner.temp }}/android-preview/*.aab
+            ${{ runner.temp }}/android-preview/preview.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
   # PT1: release builds. On main (which also warms the template cache: tag runs can only restore caches made on the
   # default branch), on v* tags, and by hand. Fails if an export errors, the exported Linux binary does not fly the
   # trimmed-flight check, or the macOS bundle is not universal and ad-hoc signed (app/export.sh).
@@ -1514,6 +1626,8 @@ jobs:
         run: app/export.sh # exact successful run path and build identity are step outputs
         env:
           OPENRC_EXPECTED_TAG_OBJECT: ${{ needs.scope.outputs.tag_object }}
+          OPENRC_VR_PIN_LINUX: ${{ needs.native-linux.outputs.vr_pin }}
+          OPENRC_VR_PIN_WINDOWS: ${{ needs.native-kernel-windows.outputs.vr_pin }}
           OPENRC_COMPANION_BINDING: ${{ needs.scope.outputs.companion_binding }}
           # Only an official release push can supply production configuration.
           OPENRC_TELEMETRY_ENDPOINT: ${{ env.OPENRC_PUBLIC_RELEASE == 'true' && vars.OPENRC_TELEMETRY_ENDPOINT || '' }}
@@ -1817,3 +1931,102 @@ jobs:
       hidden: false
     secrets:
       BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+
+  vr-build:
+    name: Portable VR from the desktop export
+    needs: [scope, export, native-linux, native-kernel-windows]
+    if: inputs.vr_trial || (github.event_name == 'push' && github.repository == 'bultodepapas/OpenRCsimulator' &&
+      startsWith(github.ref, 'refs/tags/v') && needs.scope.outputs.tag_object != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.vr.outputs.version }}
+      sums: ${{ steps.vr.outputs.sums }}
+      artifact: ${{ steps.vr.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Require both same-run helper builds
+        env:
+          LINUX: ${{ needs.native-linux.outputs.vr_artifact }}
+          WINDOWS: ${{ needs.native-kernel-windows.outputs.vr_artifact }}
+        run: test -n "$LINUX" && test -n "$WINDOWS"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-builds
+          path: dist
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.native-linux.outputs.vr_artifact }}
+          path: vr-input/linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.native-kernel-windows.outputs.vr_artifact }}
+          path: vr-input/windows
+      - name: Fetch the pinned Windows simulator from upstream
+        run: |
+          curl -fsSL --retry 3 --max-time 90 -o vr-input/OpenXR-Simulator-v1.7.1-windows.zip \
+            https://github.com/elliotttate/OpenXR-Simulator/releases/download/v1.7.1/OpenXR-Simulator-v1.7.1-windows.zip
+      - name: Verify the export manifest and wrap both desktop ZIPs
+        id: vr
+        run: |
+          python3 -B -m tools.vr.desktop_kit build
+          echo "artifact=vr-companions-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.vr.outputs.artifact }}
+          path: vr-output/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  vr-smoke:
+    name: Launch extracted VR game (${{ matrix.os }})
+    needs: vr-build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.vr-build.outputs.artifact }}
+          path: vr-output
+      - name: Verify launcher, isolated profile, native receipt and XR library without a headset
+        env:
+          VR_VERSION: ${{ needs.vr-build.outputs.version }}
+          VR_SUMS: ${{ needs.vr-build.outputs.sums }}
+          OPENRC_RUNNER: ${{ runner.environment }}
+        run: python -B -m tools.vr.desktop_kit smoke
+
+  vr-publish:
+    name: Experimental VR prerelease for the published desktop version
+    needs: [scope, release, vr-build, vr-smoke]
+    if: github.event_name == 'push' && github.repository == 'bultodepapas/OpenRCsimulator' &&
+      startsWith(github.ref, 'refs/tags/v') && needs.scope.outputs.tag_object != '' &&
+      needs.release.result == 'success' && needs.vr-smoke.result == 'success'
+    concurrency:
+      group: publish-vr-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.vr-build.outputs.artifact }}
+          path: vr-output
+      - name: Verify published desktop asset digests and release the tested pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_OBJECT: ${{ needs.scope.outputs.tag_object }}
+          VR_SUMS: ${{ needs.vr-build.outputs.sums }}
+        run: python3 -B -m tools.vr.publish

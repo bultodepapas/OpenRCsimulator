@@ -1,5 +1,5 @@
-## Experimental Heron activity. Use the reference flight stages until the
-## native stage contract includes float loads. The hull can run natively.
+## Experimental Heron activity. The native kernel flies it with the float loads in its own stage (nk_floats.hpp);
+## the GDScript reference stays selectable. Contact events always run here.
 extends "res://sim/flight_session.gd"
 
 const TwinFloats := preload("res://physics/twin_floats.gd")
@@ -14,11 +14,11 @@ var _contact_radius := INF
 var _water_pose := PackedFloat64Array()
 
 
-func prepare_floatplane(variant := "g30") -> bool:
+func prepare_floatplane(variant := "g30", backend := "gdscript_reference") -> bool:
 	if variant not in ["g30", "n120", "e6s"] or floats != null:
 		return false
 	var loaded := LakeLoader.load_from()
-	if not loaded.ok or not setup_stage_backend("gdscript_reference"):
+	if not loaded.ok or not setup_stage_backend(backend):
 		return false
 	crash_auto_restart = false
 	setup("res://data/floatplanes/heron_110_%s.json" % variant, "heron-110-" + variant)
@@ -45,6 +45,18 @@ func prepare_floatplane(variant := "g30") -> bool:
 	if _water_pose.size() != RB.SIZE: return false
 	reset()
 	return is_flyable() and sim.state == _water_pose
+
+
+## What the native stage needs for _ground_evaluation and _ground_up. Empty until the floats are prepared: the setup
+## before that runs on the reference, and the reset that launches the airplane selects the backend again.
+func native_float_plan() -> Dictionary:
+	if floats == null or not _lake.get("waves", [0]).is_empty(): return {}
+	return {cells = floats.cells, keels = floats.keels, origin = floats.origin, half_track = floats.half_track}
+
+
+## The kernel proves reach from the aircraft's own hull, which knows nothing of the floats below it.
+func _native_contact_reach(_previous: PackedFloat64Array, _candidate: PackedFloat64Array) -> int:
+	return 0
 
 
 func set_lake_context(normalized_lake: Dictionary) -> bool:

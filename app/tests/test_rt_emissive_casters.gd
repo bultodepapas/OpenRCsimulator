@@ -6,6 +6,8 @@ extends SceneTree
 ## on change, unmark paths and a Neon RGB rig (legacy and fitted) whose strips emit their pattern's mean.
 
 const Emissive := preload("res://render/ray_tracing/emissive_casters.gd")
+const BenchSignals := preload("res://ui/home_bench_signals.gd")
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const EngineScene := preload("res://render/ray_tracing/engine_scene.gd")
 const Airplane := preload("res://render/airplane.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
@@ -81,6 +83,15 @@ func _test_pure() -> void:
 	check("N2b: a key is the hue at full brightness and the energy step", key == Vector4i(255, 0, 0, -16))
 	check("N2b: black and NaN have no emission", Emissive.emission_key(Color.BLACK) == Emissive._OFF
 		and Emissive.emission_key(Color(NAN, 0.0, 0.0)) == Emissive._OFF)
+	var saved := Exposure.stored
+	var faint := Color(0.0, pow(2.0, -22.0), 0.0)
+	Exposure.stored = 1.0
+	check("N2b: sub-threshold emission stays off at unit gain", Emissive.emission_key(faint) == Emissive._OFF)
+	check("N2b: flight exposure preserves faint RGB without scaling its energy",
+		Emissive.emission_key(faint, 823803.0) == Vector4i(0, 255, 0, -352))
+	Exposure.stored = 16384.0
+	check("N2b: a moonless lens survives with its original energy", Emissive.emission_key(faint) == Vector4i(0, 255, 0, -352))
+	Exposure.stored = saved
 	check("N2b: a change below one energy step keeps the key", Emissive.emission_key(Color(0.5, 0.0, 0.0))
 		== Emissive.emission_key(Color(0.505, 0.0, 0.0)) and Emissive.emission_key(Color(0.55, 0.0, 0.0)) != key)
 	var strip := Node3D.new()
@@ -127,6 +138,110 @@ func _pulse_updates(fake: FakeEngine, start: int, kit: Node) -> bool:
 	return pending.is_empty()
 
 
+func _test_bench_signals(model: Node3D, kit: Node3D) -> void:
+	var fake := FakeEngine.new()
+	var emissive := Emissive.new()
+	emissive.engine = fake.call_engine
+	var clock := ShaderClock.last_clock
+	var tip := kit.get_node("strobe_left") as MeshInstance3D
+	var fin := kit.get_node("strobe_dorsal") as MeshInstance3D
+	var nav := kit.get_node("nav_right") as MeshInstance3D
+	var original := tip.get_active_material(0)
+	var signals := BenchSignals.new(kit)
+	signals.advance(6.0 / 240.0)
+	emissive.update(model, true)
+	var pulse := float(_emission(fake, tip)[1])
+	var green := _emission(fake, nav)
+	var rising := float(_emission(fake, fin)[1])
+	check("Home.5: the dome flashes and only its hardware takes the ray", pulse > 0.0
+		and not Projected.surface_casts(tip, 0) and Projected.surface_casts(tip, 1) and bool(_emission(fake, tip)[2]))
+	signals.advance(18.0 / 240.0)
+	emissive.update(model, true)
+	check("Home.5: dark gap, steady green and rising red beacon", float(_emission(fake, tip)[1]) == 0.0
+		and green == _emission(fake, nav) and (green[0] as Color).g > 0.99 and float(green[1]) > 0.0
+		and rising > 0.0 and float(_emission(fake, fin)[1]) > rising)
+	signals.advance(20.0 / 240.0)
+	emissive.update(model, true)
+	check("Home.5: second pulse, same amplitude and fixed world clock", float(_emission(fake, tip)[1]) == pulse
+		and ShaderClock.last_clock == clock)
+	Policy.apply({"aircraft_lighting_reduced_flashes": true})
+	signals.advance(0.0)
+	emissive.update(model, true)
+	var steady := float(_emission(fake, tip)[1])
+	check("Home.5: Reduced flashes stays steady through a gap", not signals.advance(0.4) and steady > 0.0 and steady < pulse)
+	Policy.apply({})
+	signals.restore()
+	emissive.clear()
+	check("Home.5: release restores the stock lens", tip.get_active_material(0) == original)
+
+
+func _test_bench_tape(model: Node3D, kit: Node3D) -> void:
+	var owner := BenchSignals.Navigation.new()
+	var original_mode := str(kit.get_meta("mode"))
+	KitLights.set_mode(kit, "all")
+	for quality in ["standard", "high"]:
+		Policy.apply({"aircraft_lighting_quality": quality})
+		owner.drive_stock(model, kit, 0.5, 823803.0, 2.0, 1.0, 0)
+		var expected := ["strip_left", "strip_right"] if quality == "high" else ["strip_belly"]
+		var valid := true
+		var lights := kit.find_children("strip_spill_*", "SpotLight3D", true, false)
+		for light: SpotLight3D in lights:
+			var strip := light.get_parent() as MeshInstance3D
+			valid = valid and light.is_visible_in_tree() and light.light_energy > 0.0 \
+				and light.global_basis.z.y > 0.0 and expected.has(str(strip.name)) \
+				and light.light_color == strip.get_active_material(0).get_shader_parameter("light_color")
+		check("Home.6: %s uses the installed tape and keeps both navigation grants" % quality,
+			valid and lights.size() == expected.size() and owner.budget_info().scene_grant.spill_lights == 2 + lights.size())
+		KitLights.set_mode(kit, "nav")
+		owner.drive_stock(model, kit, 0.5, 823803.0, 2.0, 1.0, 0)
+		check("Home.6: NAV cuts off the tape", lights.all(func(light: Light3D) -> bool:
+			return not light.visible and light.light_energy == 0.0))
+		KitLights.set_mode(kit, "all")
+		owner.dispose()
+		check("Home.6: stock kit has no orphan lights", kit.find_children("strip_spill_*", "Light3D", true, false).is_empty())
+	var right := kit.get_node("strip_right") as MeshInstance3D
+	var belly := kit.get_node("strip_belly") as MeshInstance3D
+	var saved := right.transform
+	# Reverse the strip's span in the aircraft frame, leaving its local
+	# stations untouched. The chosen LED must still be near the fuselage.
+	var line: PackedVector3Array = right.get_meta("lighting_centerline")
+	right.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.RIGHT * (line[0].x + line[-1].x))
+	owner.drive_stock(model, kit, 0.5, 823803.0, 2.0, 1.0, 0)
+	var spot := right.get_node_or_null("strip_spill_right") as SpotLight3D
+	var middle := absf(line[0].x + line[-1].x) * 0.5
+	check("Home.6: rotated offset strip keeps the inboard light",
+		spot != null and spot.is_visible_in_tree() and absf(model.to_local(spot.global_position).x) < middle)
+	owner.dispose()
+	right.transform = Transform3D(Basis(Vector3.RIGHT, PI), Vector3.ZERO)
+	owner.drive_stock(model, kit, 0.5, 823803.0, 2.0, 1.0, 0)
+	check("Home.6: a strip facing away from the deck falls back to belly",
+		belly.has_node("strip_spill_belly") and not right.has_node("strip_spill_right"))
+	owner.dispose()
+	# If one wing hangs beyond the light's useful range, keep the pool
+	# centred. A missing belly must leave the stock kit alone.
+	right.transform = saved
+	right.position += Vector3.RIGHT * 2.0
+	owner.drive_stock(model, kit, 0.5, 823803.0, 2.0, 1.0, 0)
+	var spills := kit.find_children("strip_spill_*", "SpotLight3D", true, false)
+	check("Home.6: overhanging wing uses the belly without adding a tail light",
+		spills.size() == 1 and spills[0].get_parent() == belly and owner.budget_info().scene_grant.spill_lights == 3)
+	owner.dispose()
+	belly.set_meta("lighting_physical", false)
+	owner.drive_stock(model, kit, 0.5, 823803.0, 2.0, 1.0, 0)
+	check("Home.6: no synthetic tape light without a physical source",
+		kit.find_children("strip_spill_*", "Light3D", true, false).is_empty() and owner.budget_info().scene_grant.spill_lights == 2)
+	owner.dispose()
+	belly.set_meta("lighting_physical", true)
+	right.transform = saved
+	Policy.apply({"aircraft_lighting_quality": "low"})
+	check("Home.6: no tape allocation on Low", BenchSignals.Navigation.tape_slots() == 0)
+	Policy.apply({})
+	ScenePolicy.apply({"scene_lights": "3"})
+	check("Home.6: managed levels with only two grants keep them for the tips", BenchSignals.Navigation.tape_slots() == 0)
+	ScenePolicy.apply({})
+	KitLights.set_mode(kit, original_mode)
+
+
 func _test_stock_kit() -> void:
 	var built: Dictionary = Airplane.build(Catalog.DEFAULT_ID)
 	if not built.get("root") is Node3D:
@@ -137,6 +252,8 @@ func _test_stock_kit() -> void:
 	get_root().add_child(world)
 	world.add_child(model)
 	var kit: Node3D = KitLights.attach(model)
+	_test_bench_signals(model, kit)
+	_test_bench_tape(model, kit)
 	var fake := FakeEngine.new()
 	var emissive := Emissive.new()
 	emissive.engine = fake.call_engine
@@ -324,6 +441,18 @@ func _test_rgb_rig(fitted: bool) -> void:
 	var calls := fake.calls.size()
 	emissive.update(model, true)
 	check("N2b: %s rig: an unchanged frame calls nothing" % label, fake.calls.size() == calls)
+	Exposure.last = 823803.0
+	rig.advance(4.02, {"exposure": Exposure.last, "distance_m": 0.0, "effects_allowed": false})
+	emissive.update(model, true)
+	var tip := kit.get_node("strobe_right") as MeshInstance3D
+	var shell := tip.get_meta("passive_shell") as WeakRef if fitted else null
+	var target_tip: GeometryInstance3D = shell.get_ref() if fitted else tip
+	var lit := float(_emission(fake, target_tip)[1])
+	rig.advance(4.1, {"exposure": Exposure.last, "distance_m": 0.0, "effects_allowed": false})
+	emissive.update(model, true)
+	check("N2b: %s moonless RGB strobe follows its local pulse and gap" % label, lit > 0.0
+		and float(_emission(fake, target_tip)[1]) == 0.0 and ShaderClock.last_clock == seconds)
+	Exposure.last = NIGHT_EXPOSURE
 	rig.set_mode("off", 1.0)
 	emissive.update(model, true)
 	check("N2b: %s rig: OFF unmarks everything" % label, fake.marks.is_empty())

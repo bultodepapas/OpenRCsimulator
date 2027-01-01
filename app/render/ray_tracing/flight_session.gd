@@ -75,6 +75,7 @@ static var _capture_scheduled := false
 ## Settings can open during a flight or from Home. Only a player launch replaces this
 ## in-process result. Never keep the activity, vehicle or renderer alive for the menu.
 static var _menu_session: WeakRef
+static var _workbench_session: WeakRef
 static var _last_flight := {}
 
 ## The activity's controller, or null. Untyped so a freed controller is tested, never a typed-assignment error.
@@ -172,6 +173,11 @@ static func saved_display_path() -> String:
 ## global): a second start while another controller is bound is refused by the controller.
 func start(request: Dictionary) -> Node:
 	var started := _start(request)
+	if request.has("workbench"):
+		# Settings reports the last flight even while the table owns the renderer.
+		if latched:
+			_workbench_session = weakref(self)
+		return started
 	# Failed configuration also retires a temporary controller. Publish the result only
 	# after that teardown so the failed request still belongs to this flight.
 	if request.get("interactive", false):
@@ -185,12 +191,14 @@ func _start(request: Dictionary) -> Node:
 	# Even an early Off return belongs to the new request.
 	admission = {}
 	route = ""
-	_schedule_environment_capture(request.get("host") as Node)
-	var args: Dictionary = environment_args()
+	var workbench := request.has("workbench")
+	if not workbench:
+		_schedule_environment_capture(request.get("host") as Node)
+	var args: Dictionary = environment_args() if not workbench else {}
 	var explicit: Variant = request.get("args", {})
-	if explicit is Dictionary:
+	if not workbench and explicit is Dictionary:
 		args.merge(explicit, true)
-	var interactive := bool(request.get("interactive", false))
+	var interactive := workbench or bool(request.get("interactive", false))
 	var requested_arg := str(args.get("rt", ""))
 	if requested_arg == "off":
 		return null
@@ -218,7 +226,8 @@ func _start(request: Dictionary) -> Node:
 		mode = "aircraft_shadows" # the official engine has only the composite; same fallback as the player route
 	var profile: Dictionary = Settings.profile(mode, str(preference.ray_tracing_quality))
 	if not developer:
-		resolved = Admission.resolve(preference, str(request.get("activity", "fixed_wing")), ShadowSettings.native_enabled())
+		var activity := "home_workbench" if workbench else str(request.get("activity", "fixed_wing"))
+		resolved = Admission.resolve(preference, activity, ShadowSettings.native_enabled())
 		mode = Admission.planned_mode(resolved)
 		profile = Admission.profile(resolved)
 	var caster_scene := str(args.get("rt_scene", profile.caster_scene)) # VQ-RT-E4
@@ -297,6 +306,7 @@ func _start(request: Dictionary) -> Node:
 	Controller.StaticCasters.vegetation_reach_limit_m = clampf(vegetation_reach_m, 50.0,
 			Controller.StaticCasters.VEGETATION_REACH_M)
 	tracer.world_root = request.get("world_root") as Node3D
+	tracer.workbench = request.get("workbench") as MeshInstance3D
 	tracer.audit_gates = developer and mode == "full" and str(args.get("rt_gate_audit", "")) == "on"
 	tracer.native_light_slots = developer and mode == "full" and str(args.get("rt_slots", "")) == "native"
 	tracer.native_flag = developer and mode == "full" and str(args.get("rt_flag", "")) == "native"
@@ -330,7 +340,7 @@ func _start(request: Dictionary) -> Node:
 			admission.configure_error = str(tracer.reason)
 		_release()
 		return null
-	if interactive and not developer:
+	if interactive and not developer and not workbench:
 		tracer.retiring.connect(_remember_flight, CONNECT_ONE_SHOT)
 	var paint_source := _paint_source(developer, maximum, args)
 	if not paint_source.is_empty() and mode == "full" and tracer.activation().caster_scene.effective == "engine" \
@@ -398,16 +408,31 @@ func _player_result() -> Dictionary:
 		{"reason": admission.get("configure_error", "")})
 
 
-static func menu_result() -> Dictionary:
+static func menu_result(resolved: Dictionary = {}) -> Dictionary:
 	var session: Object = _menu_session.get_ref() if _menu_session != null else null
-	if session != null:
-		return session._player_result().merged({"current": true})
-	return _last_flight.duplicate()
+	var result: Dictionary = session._player_result().merged({"current": true}) if session != null else _last_flight.duplicate()
+	# Keep the flight's Off result, but show recovery only while a foreign marker blocks the preview.
+	# Polls and Off requests have no admission check to reuse.
+	if result.get("reason") == "crash_latch_open":
+		var blocked: bool
+		if resolved.is_empty() or resolved.requested.ray_tracing == "off":
+			blocked = Admission.latch_open(_preview_owner())
+		else:
+			blocked = "crash_latch_open" in resolved.reasons
+		if not blocked:
+			result.reason = ""
+	return result
+
+
+static func _preview_owner() -> String:
+	var session: Object = _menu_session.get_ref() if _menu_session != null else null
+	if session == null and _workbench_session != null:
+		session = _workbench_session.get_ref()
+	return session._latch_owner if session != null else ""
 
 
 static func preview(request: Dictionary, activity: String, native: bool, shell: bool) -> Dictionary:
-	var session: Object = _menu_session.get_ref() if _menu_session != null else null
-	return Admission.resolve(request, activity, native, shell, session._latch_owner if session != null else "")
+	return Admission.resolve(request, activity, native, shell, _preview_owner())
 
 
 func _remember_flight() -> void:
@@ -474,6 +499,8 @@ func _claim_latch(label: String, samples: int) -> Error:
 ## Idempotent. The controller node stays with its host, retired, until the host frees it.
 func retire() -> void:
 	_remember_flight()
+	if _workbench_session != null and _workbench_session.get_ref() == self:
+		_workbench_session = null
 	if is_instance_valid(controller):
 		controller.retire()
 	if latched:
@@ -554,6 +581,14 @@ func _release() -> void:
 ## True while a live controller exists (bound or binding, not yet freed).
 func active() -> bool:
 	return is_instance_valid(controller)
+
+
+## A late failure releases the engine claim but still holds our recovery marker.
+## Keep the empty session for this selection so Home does not retry every draw.
+func poll_workbench() -> Node:
+	if active() and controller.state == Controller.State.FAILED:
+		_release()
+	return controller
 
 
 ## Capture support: lets a requested ray-traced scene bind, take over and finish its acceleration structures before a

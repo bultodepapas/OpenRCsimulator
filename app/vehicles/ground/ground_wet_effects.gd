@@ -4,6 +4,7 @@ extends Node3D
 
 signal mud_landed(point: Vector3, velocity: Vector3, radius: float)
 
+const Surface := preload("res://vehicles/ground/surface_interaction.gd")
 const CORNERS := ["FL", "FR", "RL", "RR"]
 const Splash := preload("res://audio/car_splash.gd")
 const SPLASH_ONE := Splash.ONE
@@ -22,7 +23,8 @@ class Drop:
 	var born := -INF
 	var origin := Vector3.ZERO
 	var velocity := Vector3.ZERO
-	var floor_y := 0.0
+	var gravity := 9.81
+	var impact_age := INF
 	var size := 0.0
 	var opacity := 0.0
 
@@ -45,6 +47,10 @@ class Spray:
 		serial = 0
 
 var audio_enabled := true
+# Drive feeds accepted samples. Standalone render fixtures supply their own intervals.
+var tick_driven := false
+var _gravity := 9.81
+var _next_impact := INF
 ## Standalone callers retain the original wheel-relative pools until opted in.
 var quality := -1
 
@@ -117,6 +123,7 @@ func set_quality(level: int) -> void:
 	if not _prepared:
 		return
 	if quality == 0:
+		_next_impact = INF
 		_water_droplets.free()
 		_mud_droplets.free()
 		_water_multimesh = null
@@ -143,22 +150,65 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 		return
 	_paused = paused
 	var safe_dt := clampf(dt, 0.0, MAX_FRAME_DELTA_S) if is_finite(dt) else 0.0
-	if not paused:
-		_clock_s += safe_dt
 	if _audio_player != null:
 		_audio_player.stream_paused = paused
 		if not audio_enabled and _audio_player.stream != null:
 			_audio_player.reset()
 	if paused:
 		return
+	if tick_driven and quality > 0:
+		if not _pools_clear:
+			_pools_clear = not _draw_spray()
+		return
 	var parsed := _read_render_inputs(telemetry)
 	if not bool(parsed.get("ok", false)):
 		_clear_activity()
 		return
-	# A dry sample still releases the splash latch and advances its cooldown.
+	if not tick_driven:
+		_clock_s += safe_dt
+		if audio_enabled:
+			_audio_player.update_entry(safe_dt, telemetry, _vehicle_root.global_position)
+	_sample(safe_dt, telemetry, parsed, null)
+	if quality > 0 and not _pools_clear:
+		_dispatch_impacts()
+		if not _draw_spray() and parsed.dry:
+			_clear_activity()
+
+
+## Capture even a one-tick water crossing. Never emit a whole frame at the
+## peak of a brief pulse or infer release velocity from a later mesh pose.
+func accept_tick(dt: float, state: PackedFloat64Array, telemetry: Dictionary, surface: Surface) -> void:
+	_clock_s += dt
 	if audio_enabled:
-		_audio_player.update_entry(safe_dt, telemetry, _vehicle_root.global_position)
-	var thrown: Variant = telemetry.get("wheel_throw")
+		_audio_player.update_entry(dt, telemetry, Vector3(state[1], -state[2], -state[0]))
+	if quality == 0:
+		return # The independent lens reads the current snapshot at draw time.
+	_dispatch_impacts()
+	if surface == null or not surface.sample_valid:
+		return
+	_gravity = surface.gravity
+	var env: Dictionary = telemetry.environment
+	var dry := true
+	for i in 4:
+		if env.wheel_depth_m[i] > 0 or env.wheel_submersion[i] > 0 or env.wheel_mud[i] > 0:
+			dry = false
+			break
+	if dry and not surface.throwing:
+		if _water_active_wheels > 0 or _mud_active_wheels > 0:
+			_water_active_wheels = 0
+			_mud_active_wheels = 0
+		_water_activity.fill(0.0)
+		_mud_activity.fill(0.0)
+		if _water_flight != null:
+			_water_flight.until_next.fill(0.0)
+			_mud_flight.until_next.fill(0.0)
+		return
+	_sample(dt, telemetry, {dry = dry, environment = env, contacts = telemetry.wheel_in_contact,
+		slips = telemetry.wheel_slip_speed_m_per_s, speed_m_per_s = telemetry.speed_m_per_s}, surface)
+
+
+func _sample(safe_dt: float, telemetry: Dictionary, parsed: Dictionary, surface: Surface) -> void:
+	var thrown: Variant = surface.throw_level if surface != null else telemetry.get("wheel_throw")
 	var spin: Variant = telemetry.get("wheel_spin_rad_s")
 	var forward: Variant = telemetry.get("forward_speed_m_per_s", parsed.speed_m_per_s)
 	var throwing := false
@@ -189,7 +239,7 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 
 	for wheel_index: int in 4:
 		var wheel: MeshInstance3D = _wheel_nodes[wheel_index]
-		var wheel_position := wheel.global_position
+		var wheel_position := surface.hubs_world[wheel_index] if surface != null else wheel.global_position
 		if not _vector3_is_finite(wheel_position):
 			_water_activity[wheel_index] = 0.0
 			_mud_activity[wheel_index] = 0.0
@@ -224,7 +274,9 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 		if quality >= 0:
 			if quality > 0 and safe_dt > 0.0:
 				var rim_speed := float(forward) if spin == null else float(spin[wheel_index]) * radius
-				if _belt_speed.size() == 2:
+				if surface != null:
+					rim_speed = surface.rim_speed[wheel_index]
+				elif _belt_speed.size() == 2:
 					rim_speed = _belt_speed[wheel_index % 2]
 				var spray := 0.0
 				if at_waterline and submersion > 0.0 and local_depth > 0.0:
@@ -233,7 +285,7 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 					spray = maxf(movement, paddle) * wet_fill * exposed_fraction
 				var clods := mud_level if thrown == null else clampf(thrown[wheel_index], 0, 1) * mud_exposure
 				_emit_spray(wheel_index, safe_dt, wheel_position, radius, surface_y,
-					rim_speed, forward, spray, clods)
+					rim_speed, forward, spray, clods, surface)
 			continue
 		# Keep the measured activity for the lens even below the drop threshold.
 		if _water_activity[wheel_index] <= 0.02 and _mud_activity[wheel_index] <= 0.02:
@@ -241,11 +293,7 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 			continue
 		_sync_wheel_pool(wheel_index, wheel_position, radius, surface_y, water_depth,
 			_water_activity[wheel_index], _mud_activity[wheel_index])
-	if quality == 0:
-		return
-	if quality > 0:
-		if not _draw_spray() and parsed.dry and not throwing:
-			_clear_activity()
+	if quality >= 0:
 		return
 	_water_droplets.global_transform = Transform3D.IDENTITY
 	_mud_droplets.global_transform = Transform3D.IDENTITY
@@ -255,8 +303,11 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 
 ## Reset only this component's pools and voice; the source model remains untouched.
 func reset() -> void:
+	_gravity = 9.81
 	_clock_s = 0.0
+	_next_impact = INF
 	_paused = false
+	_pools_clear = false
 	_clear_activity()
 	if _audio_player != null:
 		_audio_player.reset()
@@ -406,18 +457,25 @@ func _resize_spray() -> void:
 
 
 func _emit_spray(i: int, dt: float, hub: Vector3, radius: float, surface_y: float,
-		rim_speed: float, forward: float, water: float, mud: float) -> void:
-	var body := _vehicle_root.global_basis.orthonormalized()
-	var carrier := -body.z * forward
-	var axle := _wheel_nodes[i].global_basis.x.normalized()
-	if _belt_speed.size() == 2 or absf(axle.dot(body.x)) < 0.25:
-		axle = body.x
-	elif axle.dot(body.x) < 0:
-		axle = -axle
+		rim_speed: float, forward: float, water: float, mud: float, surface: Surface) -> void:
+	var carrier: Vector3
+	var axle: Vector3
+	if surface != null:
+		carrier = surface.hub_velocities[i]
+		axle = surface.right_axes[i]
+	else:
+		var body := _vehicle_root.global_basis.orthonormalized()
+		carrier = -body.z * forward
+		axle = _wheel_nodes[i].global_basis.x.normalized()
+		if _belt_speed.size() == 2 or absf(axle.dot(body.x)) < 0.25:
+			axle = body.x
+		elif axle.dot(body.x) < 0:
+			axle = -axle
 	var rear := axle.cross(Vector3.UP).normalized()
 	var side := axle * (-1.0 if i % 2 == 0 else 1.0)
-	_emit_fan(_water_flight, i, dt, water, hub, radius, surface_y, carrier, rear, side, rim_speed)
-	_emit_fan(_mud_flight, i, dt, mud, hub, radius, hub.y - radius, carrier, rear, side, rim_speed)
+	var bank := surface.ground_planes[i] if surface != null else Plane(Vector3.UP, hub.y - radius)
+	_emit_fan(_water_flight, i, dt, water, hub, radius, Plane(Vector3.UP, surface_y), carrier, rear, side, rim_speed)
+	_emit_fan(_mud_flight, i, dt, mud, hub, radius, bank, carrier, rear, side, rim_speed)
 	if water > 0.035:
 		var first := i * RING_COUNT_PER_WHEEL
 		var last := first + 1
@@ -431,7 +489,7 @@ func _emit_spray(i: int, dt: float, hub: Vector3, radius: float, surface_y: floa
 ## Fixed pool, independent emission clocks per wheel. Rewind the hub for drops
 ## born between render samples, then integrate in world space after release.
 func _emit_fan(batch: Spray, i: int, dt: float, amount: float, hub: Vector3, radius: float,
-		floor_y: float, carrier: Vector3, rear: Vector3, side: Vector3, rim_speed: float) -> void:
+		floor_plane: Plane, carrier: Vector3, rear: Vector3, side: Vector3, rim_speed: float) -> void:
 	if amount < 0.001:
 		batch.until_next[i] = 0.0
 		return
@@ -445,9 +503,8 @@ func _emit_fan(batch: Spray, i: int, dt: float, amount: float, hub: Vector3, rad
 		var angle := 0.28 + 0.62 * variation
 		# Positive spin rolls forward (-Z), so tread leaves the patch towards +Z.
 		drop.born = _clock_s - age
-		drop.floor_y = floor_y
 		drop.origin = hub - carrier * age + rear * (signf(rim_speed) * sin(angle) * radius)
-		drop.origin.y = (floor_y if water else hub.y - radius * cos(angle)) + 0.006
+		drop.origin.y = (floor_plane.d if water else drop.origin.y - radius * cos(angle)) + 0.006
 		var fling := clampf(rim_speed, -12.0, 12.0)
 		var spread := (0.35 + variation) * strength
 		var lift := absf(fling) * sin(angle)
@@ -456,12 +513,48 @@ func _emit_fan(batch: Spray, i: int, dt: float, amount: float, hub: Vector3, rad
 			lift = lift * 0.6 + 0.16 * carrier.length()
 			spread *= 1.9
 		drop.velocity = carrier + rear * (fling * cos(angle)) + side * spread
-		drop.velocity.y = minf(3.0, lift)
+		drop.velocity.y += minf(3.0, lift)
+		drop.gravity = _gravity
+		# Solve the trajectory along the local ground normal. Compressed
+		# tread can begin below the tangent, so release at its surface.
+		var h := floor_plane.distance_to(drop.origin)
+		if h < 0.0:
+			drop.origin -= floor_plane.normal * h
+			h = 0.0
+		var vy := drop.velocity.dot(floor_plane.normal)
+		var g := _gravity * floor_plane.normal.y
+		if g > 0:
+			drop.impact_age = (vy + sqrt(vy * vy + 2.0 * g * h)) / g
+		else:
+			drop.impact_age = -h / vy if vy < 0 else INF
+		if not water and quality >= 2 and drop.impact_age <= DROP_LIFETIME_S:
+			_next_impact = minf(_next_impact, drop.born + drop.impact_age)
 		drop.size = radius * (0.045 + 0.07 * (1.0 - variation)) * (1.0 if water else 1.25)
 		drop.opacity = 0.45 + 0.55 * strength
 		batch.serial += 1
 		age -= interval
 	batch.until_next[i] = -age
+
+
+# Process a crossing before retirement even if this sample spans both.
+# Inspect the bounded pool only when the earliest candidate is due.
+func _dispatch_impacts() -> void:
+	if _clock_s < _next_impact:
+		return
+	_next_impact = INF
+	if quality < 2:
+		return
+	for drop in _mud_flight.drops:
+		if drop.born == -INF or drop.impact_age > DROP_LIFETIME_S:
+			continue
+		var when := drop.born + drop.impact_age
+		if when > _clock_s:
+			_next_impact = minf(_next_impact, when)
+			continue
+		var hit := drop.origin + drop.velocity * drop.impact_age
+		hit.y -= 0.5 * drop.gravity * drop.impact_age * drop.impact_age
+		drop.born = -INF
+		mud_landed.emit(hit, drop.velocity + Vector3.DOWN * (drop.gravity * drop.impact_age), drop.size)
 
 
 func _draw_spray() -> bool:
@@ -487,20 +580,9 @@ func _draw_flight(batch: Spray, node: MultiMeshInstance3D) -> bool:
 	var stretch := 1.6 if batch == _water_flight else 1.0
 	for drop in batch.drops:
 		var age := _clock_s - drop.born
-		if age >= DROP_LIFETIME_S:
+		if age >= minf(DROP_LIFETIME_S, drop.impact_age):
 			continue
-		var point := drop.origin + drop.velocity * age + Vector3.DOWN * (4.905 * age * age)
-		if point.y <= drop.floor_y:
-			if batch == _mud_flight and quality >= 2:
-				# Solve the crossing within the render interval, once per clod.
-				var height := maxf(0.0, drop.origin.y - drop.floor_y)
-				var vy := drop.velocity.y
-				var impact := (vy + sqrt(vy * vy + 19.62 * height)) / 9.81
-				var hit := drop.origin + drop.velocity * impact
-				hit.y = drop.floor_y
-				mud_landed.emit(hit, drop.velocity + Vector3.DOWN * (9.81 * impact), drop.size)
-			drop.born = -INF
-			continue
+		var point := drop.origin + drop.velocity * age + Vector3.DOWN * (0.5 * drop.gravity * age * age)
 		bounds = AABB(point, Vector3.ZERO) if count == 0 else bounds.expand(point)
 		var shape := Basis.from_scale(Vector3(1.0, stretch, 1.0) * drop.size)
 		node.multimesh.set_instance_transform(count, Transform3D(shape, point))
@@ -582,6 +664,7 @@ func _clear_activity() -> void:
 	if _pools_clear:
 		return
 	_pools_clear = true
+	_next_impact = INF
 	_water_activity.fill(0.0)
 	_mud_activity.fill(0.0)
 	_water_active_wheels = 0

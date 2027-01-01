@@ -89,7 +89,10 @@ func _ready() -> void:
 	session.external_controller_selection = true
 	session.read_raw = Keyboard.read_airplane
 	add_child(session)
-	if not session.prepare_floatplane(variant):
+	var backend := "native" # as every airplane; --physics-backend=gdscript_reference selects the reference
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--physics-backend="): backend = arg.get_slice("=", 1)
+	if not session.prepare_floatplane(variant, backend):
 		_fail(tr("Cannot start the Heron 110.") + " " + tr(session.pause_reason))
 		return
 	var loaded := FieldLoader.load_from()
@@ -111,6 +114,7 @@ func _ready() -> void:
 			_fail(tr("Cannot load the Club field obstacles.") + " " + ", ".join(obstacles.errors))
 			return
 		_obstacles = obstacles.world
+	print("physics backend: ", JSON.stringify(session.stage_backend_status()))
 	var propulsion: Dictionary = session.aircraft.model.propulsion
 	visual = Heron.build_installed(session.aircraft.model.id, propulsion, vehicle_skin)
 	if visual.is_empty():

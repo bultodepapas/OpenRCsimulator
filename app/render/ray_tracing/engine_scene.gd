@@ -184,8 +184,7 @@ static func _read_shell(shell: Node) -> Array:
 	return records
 
 
-## The casters' bounds in `model`'s frame from their mesh boxes (no triangle copy): what the controller uses for an
-## aircraft the flight shell draws, whose full shape is never collected on the CPU.
+## The engine casters' conservative bounds in `model`'s frame, without a CPU copy of their triangles.
 static func caster_bounds(model: Node3D, nodes: Array[MeshInstance3D]) -> AABB:
 	var box := AABB()
 	var first := true

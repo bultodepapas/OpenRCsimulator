@@ -140,13 +140,29 @@ func _instance() -> void:
 	fx.apply_energy(jet_outcome)
 	_check("ignition throws a fireball", fx.fireball.emitting)
 	_step(fx, 0.05)
-	_check("the flash lights the scene far brighter than the fire", fx.light.visible and fx.light.light_energy >= 5.0 * Effects.fire_lamp.base, "%.4f" % fx.light.light_energy)
+	_check("the flash lights the scene far brighter than the fire", fx.light.light_energy >= 5.0 * Effects.fire_lamp.base, "%.4f" % fx.light.light_energy)
 	_step(fx, float(jet_outcome.flash_s) + 0.1)
 	_check("the flash is over, the fire burns on", fx.flash_strength() == 0.0 and fx.fire_strength() > 0.0 and fx.light.light_energy > 0.0 and fx.light.light_energy <= 1.36 * Effects.fire_lamp.base, "%.4f" % fx.light.light_energy)
 	_night_light(fx, jet_report, jet_outcome)
+	_lamp_only_when_seen(fx, jet_report, jet_outcome)
 	fx.reset()
 	_check("reset clears pending venting", not fx.vent.emitting and fx._vent_start_s == INF and fx.flash_strength() == 0.0)
 	fx.free()
+
+
+## The first lamp on a material compiles a shader, so a fire that nobody can see lighting the ground lights nothing.
+func _lamp_only_when_seen(fx: Variant, report: Dictionary, outcome: Dictionary) -> void:
+	var previous: float = Effects.Exposure.last
+	for row: Array in [[Effects.Exposure.DAY, false, false], [3.0, true, false], [37.0, true, true], [90000.0, true, true]]:
+		Effects.Exposure.last = row[0]
+		fx.start(Vector3.ZERO, Vector3(20, -10, 0), report, 1.28, true, Vector3.ZERO)
+		fx.apply_energy(outcome)
+		_step(fx, 0.05)
+		_check("the flash lights the field only when it shows, exposure %.1f" % row[0], fx.fireball.emitting and fx.light.visible == row[1])
+		_step(fx, 1.0)
+		_check("the fire burns and lights the field only when it shows, exposure %.1f" % row[0], fx.flame.emitting and fx.light.visible == row[2])
+	Effects.Exposure.last = previous
+	fx.reset()
 
 
 ## LGT-03: flame keeps its colour, light stays below its display limit and only matter reflects at a night exposure.

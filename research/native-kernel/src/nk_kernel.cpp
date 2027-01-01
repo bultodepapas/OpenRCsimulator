@@ -1438,6 +1438,7 @@ protected:
 			&OpenRCNativeKernel::bench_wheels);
 		godot::ClassDB::bind_method(D_METHOD("prepare_stage", "config"), &OpenRCNativeKernel::prepare_stage);
 		godot::ClassDB::bind_method(D_METHOD("set_carried_load", "values"), &OpenRCNativeKernel::set_carried_load);
+		godot::ClassDB::bind_method(D_METHOD("prepare_floats", "plan"), &OpenRCNativeKernel::prepare_floats);
 		godot::ClassDB::bind_method(D_METHOD("set_tick_context", "aux", "inputs", "deflections", "time_now"),
 			NK_TIMED(kSetTickContext, set_tick_context));
 		godot::ClassDB::bind_method(D_METHOD("set_power_context", "throttle", "enabled"), NK_TIMED(kSetPowerContext, set_power_context));
@@ -3142,6 +3143,25 @@ public:
 		out["error"] = String(dec.error.c_str());
 		out["law"] = "flight_session._wheel_evaluate/legacy-prop/soft-hull/gp02-wheels";
 		return out;
+	}
+
+	// FloatplaneSession.native_float_plan, once after prepare_stage, which clears it. Gearless airframes on a prepared
+	// calm lake only. False refuses the installation.
+	bool prepare_floats(const Dictionary &plan) {
+		stage_.floats = nk::FloatModel();
+		if (!stage_ready_ || !stage_.ground.lake_valid || !stage_.ground.lake.present || stage_.layout.wheel_count != 0 ||
+				stage_.retraction.enabled) return false;
+		nk::FloatModel floats;
+		Decoder dec;
+		std::vector<double> origin;
+		if (!dec.vec(plan, "cells", floats.cells, true) || !dec.vec(plan, "keels", floats.keels, true) ||
+				!dec.vec(plan, "origin", origin, true) || !dec.number(plan, "half_track", floats.half_track, true)) return false;
+		if (floats.cells.empty() || floats.cells.size() % nk::kFloatCell != 0 || floats.keels.empty() ||
+				floats.keels.size() % 3 != 0 || origin.size() != 3 || !nk::is_finite(floats.half_track)) return false;
+		for (int i = 0; i < 3; ++i) floats.origin[i] = origin[static_cast<size_t>(i)];
+		floats.present = true;
+		stage_.floats = std::move(floats);
+		return true;
 	}
 
 	// FlightSession.set_carried_load: [force NED, arm body], or empty for none. prepare_stage clears it.

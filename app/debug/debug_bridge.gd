@@ -62,7 +62,7 @@ const COMMANDS := {
 	"ping": "liveness: pid, engine version, frame, fps",
 	"state": "route, screens, focus, fps, log counts; flight: aircraft, tick, pause/holds/crash, pose, commands",
 	"fly": "aircraft=<catalog id> start=<runway|airborne|...>: from Home, select and fly (no menu navigation)",
-	"home": "end the flight and return to Home (like Pause > Exit; a recorder may ask first)",
+	"home": "end the flight or drive and return to Home (like Pause > Exit; a recorder may ask first)",
 	"restart": "restart the flight (Pause > Restart flight)",
 	"view": "name=pilot|chase|flyby|orbit|closeup|fpv: camera view (no name: the current one)",
 	"record": "action=start|stop|mark|status: the flight log (.orfl), like F10/F11",
@@ -1318,17 +1318,20 @@ func _cmd_fly(request: Dictionary) -> Dictionary:
 
 
 func _cmd_home(_request: Dictionary) -> Dictionary:
-	if app.get("flight") == null:
+	if app.get("flight") == null and app.get("ground_vehicle") == null:
 		return _fail("no flight to end")
-	if not _screen_ids().has("pause"):
-		app.open_pause()
-	app.end_flight()
+	if app.get("ground_vehicle") != null:
+		app.end_ground_vehicle() # cars, boats, floatplanes, the glider, the drone and the blimp
+	else:
+		if not _screen_ids().has("pause"):
+			app.open_pause()
+		app.end_flight()
 	var started := Engine.get_process_frames()
 	return {pending = func() -> Variant:
-		if app.get("flight") == null and app.get("home") != null:
+		if app.get("flight") == null and app.get("ground_vehicle") == null and app.get("home") != null:
 			return _ok({route = _route(), screens = _screen_ids()})
 		# UI-28-R5b: Home is rebuilt in stages after the flight ends; only a flight that stays is a failure.
-		if app.get("flight") != null and Engine.get_process_frames() - started > 120:
+		if (app.get("flight") != null or app.get("ground_vehicle") != null) and Engine.get_process_frames() - started > 120:
 			return _fail("still in flight after 120 frames; screens %s (a recorder may be asking: check ui)" % [_screen_ids()])
 		return null,
 		timeout_s = 60.0}

@@ -332,23 +332,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -379,7 +379,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "bbefb7ac662a911c6b0fc39449b51a7a419e0ff421ab8cadce8affd372457701"
+      "slots_sha256": "949565f5043c832ff0902d3b02fce833ccd7f33d8807af274b8e9465615ec2cd"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -558,23 +558,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -605,7 +605,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "1dac5dd1392c23a738d9275500b5f35c692a7b617e17aface733fefd3b591460"
+      "slots_sha256": "bd65f0aac3453f4999f887052ca2426f882d292e3343f4ee60c41662d1c21036"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -873,23 +873,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -920,7 +920,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "9d80a2ed7975541cb896f6211f60f2d0734a04a488c741aade2bfb539034aa1c"
+      "slots_sha256": "64283deca3f6c13fc2e031717f19e0551bb61403e62fab9df9959b22df1b0a7b"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -1322,23 +1322,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -1369,7 +1369,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "0a6ac008786804aeb5a3994d9995602c27a4f7f03367c82482dee820c64caf95"
+      "slots_sha256": "ad25c2abfda9183b68ac79a1b71da3caf4b0d8232d0a40d744db95513a5a2ff6"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -1743,23 +1743,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -1790,7 +1790,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "90cdcffd08d0c6a93acfb53a5fdce7059bb0fdac20f4b1c08e9022d0db707f1e"
+      "slots_sha256": "6658a298aac3cf342c26caffee51871fbbce0f5d998eb832fbe82974cac63c66"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2254,23 +2254,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -2301,7 +2301,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "4e794b5110cead7e3d860b0af528e2411a51a242deb0ede49512624d7b12dd26"
+      "slots_sha256": "9858cbf816a13bc38370542022c5618dbad41dc1051b64674b8c72a5e09f3646"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2539,23 +2539,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -2586,7 +2586,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "070cf99c1c71493cc0cd454a18a8fe38ae754c755e013deffd31bdefbcf34147"
+      "slots_sha256": "e6dbfbbf7dba9bafbb65f943ae4c684fde91715ada9d6c84bf93b711222a6aec"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -3057,23 +3057,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -3104,7 +3104,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "edd3e6a2954dd239cee3e52561a4878df1407cdc0c523fd168618ce9ea821f0d"
+      "slots_sha256": "a4ca3dcfb784055b11b55264ac6153a54795d0e1165127c245525d68489d3244"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -3310,23 +3310,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -3357,7 +3357,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "766e9f4725df739f3da600cef8579edc5de8644219773eac3817dc0a8c86778f"
+      "slots_sha256": "92beeb6c34395cab7af4463b7cbbd83f3359c30cadc70d05a8cf395a77f60869"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -3573,23 +3573,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -3620,7 +3620,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "ce62040ec5cc58a717f692a5a536ddf87f4bd34c70687dcd635a70d14e20fdc8"
+      "slots_sha256": "820b30a5dd30d0300200994c11a61d14b52d7c4512d720be8664899a9cae5dc9"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -3856,23 +3856,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -3903,7 +3903,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "498cfd3a5faf22f0ed65d9366949ef9e698a93afdcf7f4b2b5154e26051aa3ff"
+      "slots_sha256": "41409de259fc889afbd638f9f197cc6e150492d04506a78b808c9da68d2f7713"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -4109,23 +4109,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -4156,7 +4156,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "f412266b2691d8d8b50b7b1202ecdc7199640834e74293598f0ed1700de0f873"
+      "slots_sha256": "51a7266f58c9906c4d651e435698c1bfc5c9f493b842691c346d25fe4627d23b"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -4372,23 +4372,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -4419,7 +4419,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "4df01b44e682786550a32fdd83a5077c77fea7b0076366c5f1965da43a153116"
+      "slots_sha256": "a5c41a6e448794877c78c94f27a9afb478f14fa3f414c0e2a20ff228848cff91"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -4645,23 +4645,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -4692,7 +4692,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "aa9823a9c6b7fcfa8002d840573051a90f7899e898dad0c58b26c8414ed5d004"
+      "slots_sha256": "c3f9eacd0b4d8d949f21a1dec4c5d8659f357efc1fe1b672239b7cb181759a1a"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -5190,23 +5190,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -5237,7 +5237,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "d6735ab8be17c15aaab52216c8c93f391c624e9da76cb369b811fa9c967659c7"
+      "slots_sha256": "1decbd5d874cfcc4e5a4a1461474a024d5ad0885ffbc9557229fc01294367cdf"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -5481,23 +5481,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -5528,7 +5528,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "5093a76966699cd767b9339a1fe00a02a1e79bc9675ca3a2719177083632a448"
+      "slots_sha256": "162f84f94fbbcb916be8ad6e0115c2a66fbbfc02ae26806d761befe6d69ff055"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -5743,23 +5743,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -5790,7 +5790,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "ce785e16f043e4bf90bd900b9373ddf5e1a68486748a27f62a22c7dba5cc8a22"
+      "slots_sha256": "3131209bafc95b4e32065987b63d06174e4a65628bdcf2c82ae79b397eaac959"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -6106,23 +6106,23 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+          "sha256": "155adf565753a44798ec7f9ae3bb60aee785d1da868d0f1406ad69f3fb55f53a"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+          "sha256": "b3fe24b488d6e06d65ae8d8a3a0ffe4a7b735eb9867d9daf4b4e0e875cf660ac"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+          "sha256": "e84ec18ecaa3c4d5ef6f3cef158113d97dd1091d8232468f585405ee60eb2b6d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
-          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+          "sha256": "46a380db869d03b2970daf67708776dad6a411c4bd94717acc7e2270a2facb12"
         },
         {
           "path": "res://render/smoke/stock_profile.gd",
-          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+          "sha256": "35605eefa18a2b534c559dfe8d9299a8ca84069f0ab55d895656de28a0f69399"
         },
         {
           "path": "res://render/world/aircraft_light_state.gd",
@@ -6153,7 +6153,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "651e73613941579f255e82342786b1eaa99d481559afed14294af54f1b7b22af"
+      "slots_sha256": "0e191e9dd5632be8995c1822c9c699ec388519b768d8cf1ca1fbbff11213d835"
     }
   ]
 }

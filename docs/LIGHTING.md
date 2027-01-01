@@ -160,7 +160,7 @@ The picture stays the same only if **every** light uses the factor:
 
 Mobile also keeps the sky's light map in 10 bits, which is too coarse at night. There the fill fades to the flat ambient colour, which holds the same light without its direction.
 
-After adding a shader that makes its own light, run the [stored-light check](tools/graphics.md#lighting-reference-set). The ray-tracing engine build does not use the factor yet, so its night skies still show bands.
+After adding a shader that makes its own light, run the [stored-light check](tools/graphics.md#lighting-reference-set). On the patched Forward+ engine, [Full in Home](research/ray-tracing/2026-12-27-audit.md#night-on-the-workbench) can borrow the factor while the workbench controller owns the view. Reflected lamp visibility uses the scaled threshold and sends scene units to the engine. Retiring the controller restores unit gain, including when Settings leaves the same environment on screen. Other patched routes, including flight, still use unit gain and can show night banding.
 
 ## Ambient light and reflections
 

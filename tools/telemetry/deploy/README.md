@@ -89,3 +89,19 @@ Install the pull units on the second host. Set `OPENRC_STATS_BACKUP_HOST` in `/e
 ### Receiver verification
 
 Enable `ct/openrc-telemetry-rollup-retry.timer` with its matching service after deploying a receiver with `rollup --day yesterday --if-missing`. Retries operate inside the recoverable UTC window and skip completed days. Apply `MemorySwapMax=0` to the receiver and rollup units. Check the effective cgroup limit. The [48-hour retention rehearsal](retention-drill.md) uses its own synthetic store and receipt on the excluded volume.
+
+## Lab client isolation
+
+Run only on internal game clients. The receiver, dashboard and monitoring hosts must retain their service access. The installers leave the game and user consent file untouched. Keep deployment records outside Git.
+
+- Linux guest, as root, run `sh lab-disable.sh`. It creates `/etc/openrc-telemetry.disabled` and sets the disable flag in PAM and login shell environments. On a dedicated game guest pass the exact intake DNS name as the sole argument to also resolve that name to loopback for older binaries. Verify both address families after reboot. This safeguard depends on system name resolution. Do not use it on machines that run public receiver checks.
+- macOS, run `sh lab-disable.sh` in each logged-in desktop user's zsh account. It creates `~/.openrc-telemetry.disabled`, sets the flag through zsh and installs a login LaunchAgent for new GUI processes. For system-wide policy an administrator can also create `/Library/openrc-telemetry.disabled`. Check each desktop separately.
+- Windows, run `lab-disable.ps1` as administrator on the lab workstation. It creates the marker under `D:\OpenRC`, records its path in the machine environment and sets the disable flag for machine and current user. Any nonempty `OPENRC_LAB_POLICY` denies production even if the path becomes unreadable. A separate marker directly under ProgramData is also recognized by the client.
+
+An empty directory or file suffices. Restart existing game processes and refresh long-lived login and worker sessions during maintenance. Previously published binaries rely on the environment. Keep them isolated from production until verified. For retirement, remove only the dedicated markers, environment entries, login agent and tagged hosts entries installed above, then verify a new login. Retain the veto during a software rollback.
+
+Apply [TELEM-30 A](../../../docs/plans/telemetry.md#telem-30) after provisioning, cloning and package upgrades. Keep one private record per OS, account, package digest and launch path with the UTC time, marker and inherited flag, service creation, queue count and attempted requests observed in an isolated network. An installer success alone does not qualify a date.
+
+## Receiver continuity
+
+Install the host snapshot wrapper and reader together. The hourly wrapper uses `--service-health` to read the receiver and purge units as the service account. Recent starts within two hours, unavailable unit state, yesterday's partial coverage and missing verified rollups trigger review. Inactive intake or failed, unknown or overdue purge (more than 15 minutes) raises a critical alert at observation time. Direct portable fetches omit the systemd probe. The independent health check still monitors stale builds.

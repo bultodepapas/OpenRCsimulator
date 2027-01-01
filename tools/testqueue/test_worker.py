@@ -40,6 +40,7 @@ owner = request["owner"]
 start = time.monotonic_ns()
 (directory / "started.json").write_text(json.dumps({"time": start, "pid": os.getpid(),
     "source": os.getcwd(), "profile": os.environ["APPDATA"], "temp": os.environ["TEMP"],
+    "telemetry_disable": os.environ.get("OPENRC_TELEMETRY_DISABLE"),
     "import_timeout": os.environ.get("OPENRC_IMPORT_TIMEOUT")}))
 
 if owner.startswith("rendered-"):
@@ -208,7 +209,7 @@ class WorkerFixture(unittest.TestCase):
     def test_suite_timeout_comes_from_the_recorded_request_not_worker_environment(self):
         full_snapshot = self.base / "full-scope"
         snapshots.capture(self.repo, full_snapshot, scope=("app", "tools", "research", "assets", "site", "docs", ".github"))
-        with mock.patch.dict(os.environ, {"OPENRC_IMPORT_TIMEOUT": "1800"}):
+        with mock.patch.dict(os.environ, {"OPENRC_IMPORT_TIMEOUT": "1800", "OPENRC_TELEMETRY_DISABLE": ""}):
             for supplied, expected in (({}, None), ({"OPENRC_IMPORT_TIMEOUT": "123"}, "123")):
                 with self.subTest(supplied=supplied):
                     accepted = self._call("submit", owner="timeout-fixture", preset="suite", options={"timeout": 20},
@@ -220,6 +221,7 @@ class WorkerFixture(unittest.TestCase):
                     directory = self.worker.root / "attempts" / status["attempt"]
                     started = json.loads((directory / "started.json").read_text(encoding="utf-8"))
                     self.assertEqual(started["import_timeout"], expected)
+                    self.assertEqual(started["telemetry_disable"], "1")
                     self.assertEqual(status["payload"]["environment"], supplied)
 
     @unittest.skipUnless(os.name == "nt", "Windows materialized file attributes")

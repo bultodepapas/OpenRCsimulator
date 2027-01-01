@@ -9,7 +9,7 @@
 | Cross-family runtime | [Adversarial review and accepted findings](one-engine-review-2026-12-12.md) · [ONE source inventory, branch comparison and port decisions](one-engine-2026-12-11.md) · [Wheel, airflow and lake experiments](one-engine-physics-2026-12-11.md) · [Dependencies, four-wheel forces and tick timing](one-engine-boundaries-2026-12-11.md) |
 | A vehicle family | [Fleet audit and comparison tables, 2026-12-30](vehicle-fleet-2026-12-30/README.md) · [Fixed-wing sources](aircraft-reference-index.md) · [Floatplane feasibility and boat water audit](floatplane-2026-12-29.md) · [Helicopter](#helicopter-and-shared-rotor-foundations) · [Quad](#drone-racing-shared-foundation-review) · [Truck](#rc-monster-truck) · [Airship](#rc-airship) · [RC speedboat and native water animation](rc-speedboat/README.md) |
 | A flight feature | [Workshop](#aircraft-workshop) · [Flight logging](#flight-logging) · [Controller support](#controller-support) · [Emergency practice](#random-failures-and-emergency-practice) · [Toy rocket trials](toy-fireworks-2026-12-27.md) · [Multiplayer flight and QUIC trials](multiplayer-2026-12-27.md) |
-| A visual change or platform measurement | [Visual quality and landscape](#visual-quality-and-landscape) · [Intel UHD 630](#intel-uhd-630) · [Desktop delivery](#desktop-delivery) |
+| A visual change or platform measurement | [Visual quality and landscape](#visual-quality-and-landscape) · [Intel UHD 630](#intel-uhd-630) · [Desktop delivery](#desktop-delivery) · [Android packaging and distribution](android-delivery-2027-01-01.md) |
 | A project investigation or product-data result | [Whole-project audits](#whole-project-audit) · [Product telemetry](#product-telemetry) · [Roadmap studies](#roadmap-knowledge-base-all-phases) |
 
 ## Two folders, one rule
@@ -40,6 +40,8 @@ Keep four identities distinct: publication/dataset, exact downloaded file, deriv
 Use the existing library generator for its CSV/BibTeX outputs rather than editing them directly. Other source manifests retain their owning formats and generators. Historical hashes identify their recorded snapshots, even when a linked guide has since changed.
 
 ## Product telemetry
+
+- [Desktop field audit, 2027-01-01](telemetry/field-audit-2027-01-01.md) covers release compatibility, intake gaps, lab exclusion and monthly fleet coverage.
 
 - [Production field audit, 2026-12-12](telemetry/field-audit-2026-12-12.md): intake, host load, six defects and the same-day repair and deployment receipt.
 - [System audit, 2026-11-22](telemetry/TELEM-AUDIT-2026-11-22/README.md): 13 findings (2 High, 10 Medium, 1 Low) across client, receiver, publication, operations, local HUD and recording; a second pass with five additional findings, two validation gaps and three optimization opportunities, plus baseline evidence, with explicit deployment and native-platform limits.
@@ -81,6 +83,8 @@ Use the existing library generator for its CSV/BibTeX outputs rather than editin
 ## Entry points per track
 
 ### God Test vehicle coverage
+
+The [1 January vehicle playthrough](god-test/2027-01-01-vehicle-playthrough.md) takes every selectable vehicle through a workout on the Intel UHD 630, newest first, and lists the errors, freezes and gaps found in flight and in the menus, with steps to reproduce each one.
 
 The [23 December four-host tour](god-test/2026-12-23-four-host-tours.md) compares `56dcd5cd4` with the 11 December source on an RTX 3060 Ti, RTX 3090, UHD 630 and M1. The [graphics-option study](god-test/2026-12-23-graphics-options.md) measures each option on three of them, shows what layered skies cost, and records the cloud and default changes that followed.
 
@@ -170,6 +174,10 @@ unqualified for full hardware acceptance.
 ### RC monster truck
 
 [RCV-33 mud, tire tracks and grass research, 2027-01-01](rc-monster-truck/RCV-33-2027-01-01.md) links the game, soil, water, rendering and tool references behind the [implementation plan](../plans/rc-surface-interaction/README.md). The [runtime checks](rc-monster-truck/RCV-33-runtime-2027-01-01.md) cover the four rigs, HD grass, C++ transport and the separate soil experiment.
+
+Three independent Astra 6.3 reviews of RCV-33 at `1f6383d4c` on 2027-01-01 cover [game engineering](rc-monster-truck/RCV-33-audit-2027-01-01/engineering.md), [the player experience](rc-monster-truck/RCV-33-audit-2027-01-01/player.md) and [release readiness](rc-monster-truck/RCV-33-audit-2027-01-01/release.md).
+
+The [audit follow-up](rc-monster-truck/RCV-33-audit-2027-01-01/follow-up.md) records the fixes, four-wheel soil experiment, rendered grass checks and remaining release gates.
 
 [RCV-53 Névé 360 Trail driving audit](rc-monster-truck/RCV-53/README.md) compares the tracked vehicle with the three wheeled RC cars and documents steering, braking, hill restarts and driver feedback.
 
@@ -391,6 +399,8 @@ Grass-specific follow-up: [44 source investigations, 2026-10-17](grass-quality-2
 The [runway grass study, 2026-12-31](interactive-runway-grass-2026-12-31.md) estimates what the pilot can see during takeoff. [Six follow-up rounds](interactive-runway-grass-2026-12-31.md#six-rounds-of-follow-up-research) cover the altitude cutoff, placement, native buffers, GPU work, wheel impressions and profiling.
 
 The [runway grass review, 2027-01-01](runway-grass-review-2027-01-01.md) brings together real turf photographs, a landing and propeller interaction proposal, and an independent game development audit. It records simulated propeller clearances for the Stik and Extra and a terrain overlap at the circuit entrance.
+
+The [touchdown review, 2027-01-01](runway-grass-touchdown-2027-01-01.md) checks the implemented effect against ten more photographs and the recorded takeoffs. It gives reproducible cases for a missed tyre contact, a moving foreground patch and early loss of detail at higher resolutions.
 
 Current implementation guidance is in the [visual quality guide](../VISUAL-QUALITY-PLAN.md) and [landscape guide](../LANDSCAPE-PLAN.md). The [landscape-upgrade evidence index](landscape-upgrade/README.md) preserves LU-00…27 verification and remaining limits. Evidence entry points:
 

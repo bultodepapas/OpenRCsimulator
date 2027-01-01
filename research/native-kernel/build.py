@@ -46,7 +46,7 @@ REFERENCE_SOURCES = [
     "app/physics/ground_vehicle/airfield_track.gd", "app/physics/rc_track_crossing.gd",
     "app/sim/scenery_collision.gd",
     "app/physics/ground_effect.gd", "app/physics/aero.gd", "app/physics/propulsion.gd", "app/physics/dynamics.gd",
-    "app/physics/hull_contact.gd", "app/physics/wind_field.gd", "app/sim/environment.gd", "app/sim/flight_session.gd",
+    "app/physics/hull_contact.gd", "app/physics/twin_floats.gd", "app/physics/boat/model.gd", "app/sim/floatplane_session.gd", "app/physics/wind_field.gd", "app/sim/environment.gd", "app/sim/flight_session.gd",
     "app/sim/simulation.gd", "app/sim/native_stage.gd", "app/app_state/native_package.gd",
     "app/sim/native_macos_domain.gd", "app/sim/native_macos_admission.gd",
     "app/sim/native_macos_package_admission.gd",

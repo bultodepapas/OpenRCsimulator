@@ -1,8 +1,9 @@
-## Club's short turf. The five draw windows share two immutable grids. Their origins
+## Club's short turf. The local draw windows share immutable grids. Their origins
 ## snap to the same world lattice so only transforms and a few uniforms ever move.
 extends Node3D
 
 const Atmosphere := preload("res://render/atmosphere.gd")
+const Reconstruction := preload("res://render/reconstruction.gd")
 const Layers := preload("res://scenery/ambient/layers.gd")
 const ShadowCore := preload("res://render/shadow_core.gd")
 const SHADER := preload("res://render/runway_grass.gdshader")
@@ -13,20 +14,28 @@ const GRID := 48
 # Exact binary fractions keep the same roots as adjacent windows snap.
 const PITCH := 0.015625
 const FOREGROUND_PITCH := 0.0234375
+const APRON_PITCH := 0.0390625
 const TRICYCLE_PITCH := 0.01953125
 const TAILDRAGGER_PITCH := 0.03125
 const CLOSE_GRID := 20
 const CLOSE_PITCH := 0.009765625
 const DENSE_PIXELS_PER_M := 200.0
-const TYRES := [&"tyre_a", &"tyre_b", &"tyre_c"]
-const AXLES := [&"axle_a", &"axle_b", &"axle_c"]
+const TYRES := [&"tyre_a", &"tyre_b", &"tyre_c", &"tyre_d"]
+const AXLES := [&"axle_a", &"axle_b", &"axle_c", &"axle_d"]
 
 var _field: Node3D
 var _camera: Camera3D
 var _wheels: Array[Node3D] = []
+var _hub_offsets: Array[Vector3] = []
+var _spin_axes: Array[int] = []
+var _poses: Array[Transform3D] = []
+var _launch := Rect2()
+var _pad := Rect2()
+var _rolling := false
+var _belts := false
 var _sizes: Array[Vector2] = []
-var _tyres: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
-var _axles: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
+var _tyres: Array[Vector4] = []
+var _axles: Array[Vector4] = []
 var _ground: ShaderMaterial
 var _material: ShaderMaterial
 var _propeller: Node3D
@@ -35,6 +44,8 @@ var _cutting := false
 var _balance := 0.0
 var _meadow: Node3D
 var _access := Rect2()
+var _broad: MultiMesh
+var _sparse: MultiMesh
 var _patches: Array[MultiMeshInstance3D] = []
 var _windows: Array[Vector4] = []
 var _armed := false
@@ -57,15 +68,6 @@ static func tyre_size(wheel: Node3D, key: String) -> Vector2:
 
 static func install(field: Node3D, camera: Camera3D, gear: Dictionary, track: Dictionary = {},
 		propeller: Node3D = null, radius := 0.0) -> Node3D:
-	if not field.get_meta("surfaces_consolidated", false):
-		return null
-	var ground: ShaderMaterial
-	for mat: ShaderMaterial in field.get_meta("lighting_materials", []):
-		if mat.shader == Atmosphere.GROUND_SHADER:
-			ground = mat
-			break
-	if ground == null:
-		return null
 	var grass := new()
 	for key: String in ["left", "right", "nose" if gear.has("nose") else "tail"]:
 		var wheel := gear.get(key) as Node3D
@@ -75,16 +77,85 @@ static func install(field: Node3D, camera: Camera3D, gear: Dictionary, track: Di
 			return null
 		grass._wheels.append(wheel)
 		grass._sizes.append(size)
+	grass._propeller = propeller
+	grass._radius = radius
+	grass._balance = 0.72 if gear.has("nose") else 0.38
+	return _attach(grass, field, camera, track, TRICYCLE_PITCH if gear.has("nose") else TAILDRAGGER_PITCH)
+
+
+## Use the posed mesh bounds. A nitro wheel's authored pivot and spin axis
+## differ from the truck's, and steering and axle articulation are already drawn.
+static func install_drive(field: Node3D, camera: Camera3D, track: Dictionary, visual: Dictionary, radius: float) -> Node3D:
+	var nodes: Dictionary = visual.nodes
+	var belts := visual.has("belt_speed_mps")
+	var width := float(visual.get("belt_width_m", 0.0))
+	var span := float(visual.get("rocker_span_m", 0.0))
+	if belts:
+		# The drivetrain's pitch radius is smaller than the roller-to-tread distance.
+		radius = float(visual.get("contact_radius_m", 0.0))
+		if not is_finite(width) or width <= 0.0 or not is_finite(span) or span <= 0.0:
+			return null
+	if not is_finite(radius) or radius <= 0.0:
+		return null
+	var grass := new()
+	grass._rolling = true
+	grass._belts = belts
+	for corner: String in ["FL", "FR", "RL", "RR"]:
+		var wheel := nodes.get(corner + "_WheelMesh") as MeshInstance3D
+		if wheel == null or wheel.mesh == null:
+			grass.free()
+			return null
+		grass._wheels.append(wheel)
+		if belts:
+			# WheelMesh is the articulated rocker. Anchor each end at its outer roller.
+			grass._sizes.append(Vector2(radius, width))
+			grass._hub_offsets.append(Vector3.FORWARD * span * (0.5 if corner.begins_with("F") else -0.5))
+			grass._spin_axes.append(0)
+			continue
+		var box := wheel.get_aabb()
+		var dimensions := box.size * wheel.global_basis.get_scale().abs()
+		var axis := dimensions.min_axis_index()
+		if not dimensions.is_finite() or dimensions[axis] <= 0.0:
+			grass.free()
+			return null
+		grass._sizes.append(Vector2(radius, clampf(dimensions[axis], 0.35 * radius, 1.4 * radius)))
+		grass._hub_offsets.append(box.get_center())
+		grass._spin_axes.append(axis)
+	return _attach(grass, field, camera, track, TAILDRAGGER_PITCH)
+
+
+## The two Club courses share an east-facing start. Bound the mown apron
+## inside the launch blocks, short of the arch and clear of the painted pad.
+static func install_rotor(field: Node3D, camera: Camera3D, track: Dictionary, pad := Rect2()) -> Node3D:
+	var grass := new()
+	if pad.has_area():
+		grass._pad = pad
+		grass._launch = Rect2(pad.get_center() - Vector2(1.6, 1.65), Vector2(7.6, 3.3))
+	return _attach(grass, field, camera, track, TRICYCLE_PITCH)
+
+
+static func _attach(grass: Node3D, field: Node3D, camera: Camera3D, track: Dictionary, pitch: float) -> Node3D:
+	if not field.get_meta("surfaces_consolidated", false):
+		grass.free()
+		return null
+	var ground: ShaderMaterial
+	for mat: ShaderMaterial in field.get_meta("lighting_materials", []):
+		if mat.shader == Atmosphere.GROUND_SHADER:
+			ground = mat
+			break
+	if ground == null:
+		grass.free()
+		return null
 	grass.name = "InteractiveRunwayGrass"
 	grass._field = field
 	grass._camera = camera
 	grass._ground = ground
-	grass._propeller = propeller
-	grass._radius = radius
-	# Keep all three wheels in the broad patch and cover the Stik's low
-	# propeller. The Extra's third wheel is behind its mains.
-	grass._balance = 0.72 if gear.has("nose") else 0.38
-	grass._build(TRICYCLE_PITCH if gear.has("nose") else TAILDRAGGER_PITCH)
+	grass._build(pitch)
+	var launch: Rect2 = grass._launch
+	if launch.has_area():
+		grass._material.set_shader_parameter(&"launch_bounds", Vector4(launch.position.x, launch.position.y, launch.end.x, launch.end.y))
+		var pad: Rect2 = grass._pad
+		grass._material.set_shader_parameter(&"launch_pad", Vector4(pad.get_center().x, pad.get_center().y, pad.size.x * 0.5, pad.size.y * 0.5))
 	if not track.is_empty():
 		# The only circuit feature reaching this strip is its access ramp.
 		# Cover the whole raised shoulder, including the feathered soil edge.
@@ -130,7 +201,7 @@ static func _tuft() -> ArrayMesh:
 	return surface.commit()
 
 
-static func _grid(mesh: ArrayMesh, side: int, pitch: float) -> MultiMesh:
+static func _grid(mesh: ArrayMesh, side: int, pitch: float, prefix: MultiMesh = null) -> MultiMesh:
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.mesh = mesh
@@ -160,6 +231,14 @@ static func _grid(mesh: ArrayMesh, side: int, pitch: float) -> MultiMesh:
 	data.resize(i)
 	batch.instance_count = i / 12
 	batch.buffer = data
+	if prefix != null:
+		# Keep the same lattice and INSTANCE_IDs at both densities. Build
+		# the first rank once from CPU data before discarding the buffer.
+		prefix.transform_format = batch.transform_format
+		prefix.mesh = mesh
+		prefix.custom_aabb = batch.custom_aabb
+		prefix.instance_count = batch.instance_count >> 2
+		prefix.buffer = data.slice(0, prefix.instance_count * 12)
 	return batch
 
 
@@ -168,14 +247,22 @@ func _build(aircraft_pitch: float) -> void:
 	_material.shader = SHADER
 	_material.set_shader_parameter(&"dense_ppm", DENSE_PIXELS_PER_M)
 	var mesh := _tuft()
-	var broad := _grid(mesh, GRID, PITCH)
-	var close := _grid(mesh, CLOSE_GRID, CLOSE_PITCH)
-	_material.set_shader_parameter(&"sparse_count", broad.instance_count >> 2)
-	for i in 5:
+	_sparse = MultiMesh.new()
+	_broad = _grid(mesh, GRID, PITCH, _sparse)
+	var close := _grid(mesh, CLOSE_GRID, CLOSE_PITCH) if not _wheels.is_empty() else null
+	_poses.resize(_wheels.size())
+	_tyres.resize(_wheels.size())
+	_axles.resize(_wheels.size())
+	_material.set_shader_parameter(&"wheel_count", _wheels.size())
+	_material.set_shader_parameter(&"belt_contact", _belts)
+	_material.set_shader_parameter(&"sparse_count", _sparse.instance_count)
+	var names := ["Vehicle", "Foreground", "FrontLeft", "FrontRight", "RearLeft", "RearRight"] if _rolling \
+		else ["Aircraft", "Foreground", "Left", "Right", "Steering"]
+	for i in 2 + _wheels.size():
 		var patch := MultiMeshInstance3D.new()
-		patch.name = ["Aircraft", "Foreground", "Left", "Right", "Steering"][i]
+		patch.name = names[i]
 		patch.visible = false
-		patch.multimesh = broad if i < 2 else close
+		patch.multimesh = _broad if i < 2 else close
 		# Spread the foreground over more of the image with the same immutable grid.
 		if i < 2:
 			var spacing := (aircraft_pitch if i == 0 else FOREGROUND_PITCH) / PITCH
@@ -274,22 +361,70 @@ func _present_propeller(rpm: float) -> void:
 
 
 func present(compressions: PackedFloat64Array, rpm := 0.0) -> void:
-	var h := clearance(compressions)
-	if h >= 1.0 or not is_instance_valid(_camera) or not _camera.is_current():
+	_present(clearance(compressions), Vector3.ZERO, rpm)
+
+
+func present_rotor(position: Vector3, rest_height: float) -> void:
+	_present(maxf(0.0, position.y - rest_height), position, 0.0)
+
+
+func present_skids(position: Vector3, body: Basis, skids: Dictionary) -> void:
+	if position.y > 1.0 + float(skids.reach_m):
+		sleep()
+		return
+	var feet: PackedFloat64Array = skids.points_body_frd_m
+	var lowest := INF
+	for i in range(0, feet.size(), 3):
+		var offset := body * Vector3(feet[i + 1], -feet[i + 2], -feet[i])
+		lowest = minf(lowest, position.y + offset.y)
+	_present(maxf(0.0, lowest), position, 0.0)
+
+
+func present_drive(position: Vector3) -> void:
+	# Reject distant vehicles before touching even the four wheel transforms.
+	if not BLADE_AREA.grow(1.0).has_point(Vector2(position.x, position.z)):
+		sleep()
+		return
+	_present(0.0, position, 0.0)
+
+
+func _hub(i: int) -> Vector3:
+	return _poses[i].origin
+
+
+func _present(h: float, position: Vector3, rpm: float) -> void:
+	if not position.is_finite() or not is_finite(h) or h >= 1.0 or not is_instance_valid(_camera) or not _camera.is_current():
+		sleep()
+		return
+	if _rolling:
+		h = INF
+	for i in _wheels.size():
+		var wheel := _wheels[i]
+		if not is_instance_valid(wheel) or not wheel.is_inside_tree():
+			sleep()
+			return
+		var pose := wheel.global_transform
+		if not pose.is_finite():
+			sleep()
+			return
+		if _rolling:
+			pose.origin = pose * _hub_offsets[i]
+			h = minf(h, pose.origin.y - _sizes[i].x)
+		_poses[i] = pose
+	if h >= 1.0:
 		sleep()
 		return
 	if h >= 0.9:
 		_hide_patches()
 		_set_weight(0.0)
 		return
-	for wheel in _wheels:
-		if not is_instance_valid(wheel) or not wheel.is_inside_tree() or not wheel.global_transform.is_finite():
-			sleep()
-			return
-	var mains := (_wheels[0].global_position + _wheels[1].global_position) * 0.5
-	var centre := Vector2(mains.x, mains.z)
-	# Covers the installed gear, hub offset and the full 13-radius slipstream on both models.
-	if not STRIP.grow(3.5).has_point(centre):
+	var centre := Vector2(position.x, position.z)
+	if _wheels.size() == 3:
+		var mains := (_hub(0) + _hub(1)) * 0.5
+		var steering := _hub(2)
+		centre = Vector2(mains.x, mains.z).lerp(Vector2(steering.x, steering.z), _balance)
+	var launching := _launch.has_area() and _launch.grow(0.8).has_point(centre)
+	if not launching and not STRIP.grow(3.5).has_point(centre):
 		sleep()
 		return
 	_armed = true
@@ -297,23 +432,29 @@ func present(compressions: PackedFloat64Array, rpm := 0.0) -> void:
 	var eye := _camera.global_position
 	var viewport := _camera.get_viewport()
 	var projection := _camera.get_camera_projection()
-	var focal := 0.5 * viewport.get_visible_rect().size.y * viewport.scaling_3d_scale * absf(projection.y.y)
+	var focal := _focal_pixels(viewport, projection)
 	var foreground := _foreground(eye, _camera.global_basis, projection)
-	var steering := _wheels[2].global_position
+	if _launch.has_area():
+		# Spend the same number of tufts across more of the wide FPV lens.
+		var spacing := (APRON_PITCH if launching else FOREGROUND_PITCH) / PITCH
+		if _patches[1].scale.x != spacing:
+			_patches[1].scale = Vector3(spacing, 1.0, spacing)
+	if launching:
+		# A tilted FPV lens looks above the horizon. Cover the edge of the
+		# pad in its actual heading, without changing the lens or the aircraft.
+		var look := -_camera.global_basis.z
+		var toward := Vector2(look.x, look.z).normalized()
+		var lens := Vector2(eye.x, eye.z)
+		var ahead := clampf(eye.y, 0.32, 1.2)
+		var distance := lens.distance_to(_pad.get_center())
+		var rim := _pad.get_center() + toward * 1.28
+		foreground = rim.lerp(lens + toward * ahead, smoothstep(0.12, 1.3, distance))
 	var planes := _camera.get_frustum()
-	var aircraft := _place(0, centre.lerp(Vector2(steering.x, steering.z), _balance), eye, focal, planes)
+	var aircraft := _place(0, centre, eye, focal, planes)
 	var front := _place(1, foreground, eye, focal, planes)
-	if aircraft or front:
-		var nearest := minf(eye.distance_to(_patches[0].position) - GRID * PITCH * _patches[0].scale.x * 0.72 if aircraft else INF,
-			eye.distance_to(_patches[1].position) - GRID * FOREGROUND_PITCH * 0.72 if front else INF)
-		var batch := _patches[0].multimesh
-		var dense := nearest < focal / DENSE_PIXELS_PER_M
-		var count := batch.instance_count if dense else batch.instance_count >> 2
-		if batch.visible_instance_count != count:
-			batch.visible_instance_count = count
 	var detail := false
 	for i in _wheels.size():
-		var pos := _wheels[i].global_position
+		var pos := _hub(i)
 		if _place(2 + i, Vector2(pos.x, pos.z), eye, focal, planes):
 			detail = true
 	if not (aircraft or front or detail):
@@ -323,12 +464,13 @@ func present(compressions: PackedFloat64Array, rpm := 0.0) -> void:
 		Atmosphere.update_ground_material(_material, _field.get_meta("lighting_snapshot", {}))
 		_field.get_meta("lighting_materials").append(_material)
 		_active = true
-	_present_propeller(rpm)
+	if _wheels.size() == 3:
+		_present_propeller(rpm)
 	# Steering and suspension can move independently. A spinning wheel
 	# usually keeps its axle, and a paused inspection keeps both values.
 	for i in _wheels.size():
-		var wheel := _wheels[i].global_transform
-		var axis := wheel.basis.x.normalized()
+		var wheel := _poses[i]
+		var axis := wheel.basis[_spin_axes[i] if _rolling else 0].normalized()
 		var tyre := Vector4(wheel.origin.x, wheel.origin.y, wheel.origin.z, _sizes[i].x)
 		var axle := Vector4(axis.x, axis.y, axis.z, _sizes[i].y * 0.5)
 		if _tyres[i] != tyre:
@@ -339,20 +481,33 @@ func present(compressions: PackedFloat64Array, rpm := 0.0) -> void:
 			_material.set_shader_parameter(AXLES[i], axle)
 
 
+## Compare like units with VIEWPORT_SIZE in the vertex shader. A 4K window
+## can still have a logical 1080-line UI canvas.
+static func _focal_pixels(viewport: Viewport, projection: Projection) -> float:
+	var output := Reconstruction.viewport_output_size(viewport)
+	if output.y <= 0:
+		output = Vector2i(viewport.get_visible_rect().size)
+	var pixels := Reconstruction.nominal_input_size(output, viewport.scaling_3d_scale)
+	return 0.5 * pixels.y * absf(projection.y.y)
+
+
 ## At line-up the central ray meets the verge far down the strip. Use the
 ## nearest part of that edge inside the horizontal view, leaving a margin.
 static func _foreground(eye: Vector3, basis: Basis, projection: Projection) -> Vector2:
 	var look := -basis.z
 	var edge := clampf(eye.z, STRIP.position.y, STRIP.end.y)
 	var dz := edge - eye.z
-	if absf(dz) < VERGE:
-		# The ground directly under a chase camera is usually outside the frame.
-		# Aim at the lower fifth of the screen and keep a little reach at tyre height.
-		var ray := look - basis.y * (0.65 / maxf(absf(projection.y.y), 0.001))
-		var reach := GRID * FOREGROUND_PITCH * 0.32
-		if ray.y < -0.001 and eye.y > 0.0:
-			reach = maxf(reach, -eye.y / ray.y)
-		return Vector2(eye.x, eye.z) + Vector2(ray.x, ray.z) * reach
+	# Blend the lower-screen target into the pilot's strip-edge target
+	# over a window width. Roots stay anchored as the window crosses the lip.
+	var span := GRID * FOREGROUND_PITCH
+	var edge_weight := smoothstep(VERGE - 0.5 * span, VERGE + 0.5 * span, absf(dz))
+	var low_ray := look - basis.y * (0.65 / maxf(absf(projection.y.y), 0.001))
+	var reach := span * 0.32
+	if low_ray.y < -0.001 and eye.y > 0.0:
+		reach = maxf(reach, -eye.y / low_ray.y)
+	var near_ground := Vector2(eye.x, eye.z) + Vector2(low_ray.x, low_ray.z) * reach
+	if edge_weight == 0.0:
+		return near_ground
 	var across := basis.x * (0.8 / maxf(absf(projection.x.x), 0.001))
 	var near_x := INF
 	for ray: Vector3 in [look - across, look, look + across]:
@@ -363,7 +518,7 @@ static func _foreground(eye: Vector3, basis: Basis, projection: Projection) -> V
 			dx = 0.0
 		if absf(dx) < absf(near_x):
 			near_x = dx
-	return Vector2(eye.x + near_x, edge) if is_finite(near_x) else Vector2(eye.x, eye.z)
+	return near_ground.lerp(Vector2(eye.x + near_x, edge), edge_weight) if is_finite(near_x) else near_ground
 
 
 func _place(index: int, focus: Vector2, eye: Vector3, focal: float, planes: Array[Plane]) -> bool:
@@ -378,11 +533,18 @@ func _place(index: int, focus: Vector2, eye: Vector3, focal: float, planes: Arra
 	var limit := 0.003 / (0.42 if close else 0.2)
 	# border() fades out before the extent. No root can survive inside a
 	# fully covered window. Leave partial overlaps to the per-tuft mask.
-	if distance > focal * limit or not BLADE_AREA.grow(extent).has_point(focus) \
+	var apron := _launch.has_area() and _launch.grow(extent).has_point(focus)
+	if distance > focal * limit or (not apron and not BLADE_AREA.grow(extent).has_point(focus)) \
+			or (apron and _pad.encloses(Rect2(focus, Vector2.ZERO).grow(extent))) \
 			or (_access.size.x > 0.0 and _access.encloses(Rect2(focus, Vector2.ZERO).grow(extent))) \
 			or not ShadowCore.intersects_frustum(planes, Transform3D(patch.basis, at) * patch.multimesh.custom_aabb):
 		patch.visible = false
 		return false
+	if not close:
+		# One near window must not force the other to submit all four ranks.
+		var grid := _broad if distance < focal / DENSE_PIXELS_PER_M else _sparse
+		if patch.multimesh != grid:
+			patch.multimesh = grid
 	if patch.position != at:
 		patch.position = at
 	var window := Vector4(focus.x, focus.y, pitch, extent)

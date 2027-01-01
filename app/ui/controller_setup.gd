@@ -517,6 +517,10 @@ func _on_unsaved_choice(choice: String) -> void:
 	if not _unsaved_pending:
 		return
 	_unsaved_pending = false
+	# Saving or discarding closes this screen inside the dialog's own key event. Finish that event first, or the engine
+	# goes on delivering it to a window that has left the tree.
+	if choice != "keep" and is_instance_valid(unsaved_dialog) and unsaved_dialog.is_inside_tree():
+		unsaved_dialog.set_input_as_handled()
 	match choice:
 		"save":
 			if not _save_profile(true):
@@ -713,6 +717,14 @@ static func _radio_mapping(profile: Dictionary) -> Dictionary:
 	return result
 
 
+## Reversing a channel leaves every stick on its channel, so a saved radio needs no new calibration for it.
+static func _same_radio_channels(a: Dictionary, b: Dictionary) -> bool:
+	for channel_name: String in CHANNELS:
+		for key: String in ["axis", "min", "center", "max"]:
+			if a[channel_name][key] != b[channel_name][key]: return false
+	return true
+
+
 ## Existing saved/imported mappings retain compatibility; a new starter needs
 ## current calibration evidence. A duplicate UUID or a name is not that evidence.
 func radio_mapping_verified(candidate: Dictionary) -> bool:
@@ -724,7 +736,7 @@ func radio_mapping_verified(candidate: Dictionary) -> bool:
 		return _calibration_connection_matches(int(origin.id), int(origin.generation)) \
 			and origin.get("mapping", {}) == mapping
 	for saved: Dictionary in _profiles:
-		if str(saved.get("profile_id", "")) == str(candidate.get("profile_id", "")) and _radio_mapping(saved) == mapping:
+		if str(saved.get("profile_id", "")) == str(candidate.get("profile_id", "")) and _same_radio_channels(_radio_mapping(saved), mapping):
 			return true
 	var reused: Dictionary = _reused_radio_mappings.get(str(candidate.get("profile_id", "")), {})
 	if not reused.is_empty():

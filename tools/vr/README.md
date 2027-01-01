@@ -2,9 +2,27 @@
 
 Use this [X-PERC-9](../../docs/plans/virtual-reality.md) probe with a desktop OpenXR simulator, an isolated profile and **no radio selected**. It starts the real app on the runway, presses Start, records a [keyboard flight](../../app/tests/test_vr_flight.gd), pauses, restarts and requests a normal exit. It has no camera substitute. Use the [automated Linux check](#automate-the-poses-on-linux) or the [Windows launcher](#windows-pilot-launcher) for platform-specific setup.
 
+## Automatic desktop companions
+
+X-PERC-9.5 uses the [same executable](../../docs/decisions/delivery.md#qualify-exported-artifacts-separately-from-their-source-tree) for desktop and PC VR. Work on vehicles, fields, menus and common rendering in the ordinary game. The [Hangar](../../app/app_state/vr_hangar.gd) hosts the existing Home scene and applies headset input and presentation. Keep the [launcher settings](portable/override.cfg) and the [bridge](../../app/app_state/vr_exit.gd) specific to VR. No second export preset, catalogue or game branch is needed for a release.
+
+**Rehearsal.** Dispatch [CI](../../.github/workflows/ci.yml) on the candidate branch with `vr_trial` enabled. This runs the desktop release checks and adds three read-only stages. Download the `vr-companions-<attempt>` artifact within seven days. A manual dispatch never publishes. For a quick local check, run the following from the repository root on Linux with Python 3 and Info-ZIP.
+
+```sh
+python3 -B -m unittest tools.vr.test_desktop_kit tools.vr.test_vr_publish tools.vr.test_portable_kit
+```
+
+1. The Linux ground vehicle and Windows kernel jobs [build the tracking helper](ci_bridge.py) from the same source revision using their pinned godot-cpp archives and verified SDK headers. The [export plugin](../../app/addons/build_info/export_plugin.gd) embeds the optional descriptor and digest. The normal ZIP has no XR helper library, startup override or VR shortcuts.
+2. [Packaging](desktop_kit.py) verifies the same-run release manifest, checks the embedded commit, version, bridge pin and native receipt, and preserves every file under `OpenRC/` except the legal bundle at the root. It adds `VR-BUILD.json`, the guide, profile override and launchers. Windows also gets the hash-checked upstream simulator DLL, manifest and license. The launcher selects that runtime only in simulator mode. Every inherited file is rehashed after packaging.
+3. Both OS runners verify the ZIP against the producing job's checksums, extract it, check the launcher and run the actual game headless with `--xr-mode off -- --vr-check` and `OPENRC_VR_HANGAR=1`. This checks the embedded scene, isolated profile, native package identity and bridge loading. The [six Home journeys](../../app/tests/test_vr_hangar.gd) run separately in the app suite. Repeat [rendered checks](#check-the-hangar-in-both-eyes) and [volunteer trials](../../docs/plans/virtual-reality.md#what-is-ready-for-volunteers) for tracking, inputs and comfort. Keep the legacy checker on its documented Pilot executable.
+
+**Publication.** An official annotated `v*` push runs the same steps automatically. Once the desktop publisher and both VR checks succeed, the [VR publisher](publish.py) compares the original ZIP hashes with the published GitHub assets, then checks the draft's commit, notes and all three asset digests before making `xr-vX.Y.Z` a prerelease. Preview suffixes are preserved. The normal desktop release, installer and itch.io jobs do not wait for the VR package or publisher. There is no automatic replacement of an installed game.
+
+**Recovery.** Inspect the first failed job. Check `vr_pin` and the bridge artifacts before retrying packaging. A missing pin in the exported executable requires a new export with the verified bridge. Never patch a published executable. Retry a transient publisher failure against the same tested pair. An identical completed release is verified without edits. An incomplete upload, different target or differing assets require inspection before any manual change. Keep the last usable VR release linked until both new downloads have been tried.
+
 ## Package the portable Hangar
 
-Players need only [one ZIP for their platform](../../docs/plans/virtual-reality.md#what-is-ready-for-volunteers). The following steps are for release maintainers.
+Players need only [one ZIP for their platform](../../docs/plans/virtual-reality.md#what-is-ready-for-volunteers). The following steps reproduce **Hangar 04** with the historical Pilot 01 game. Use the automatic desktop companions for new versions.
 
 Use a POSIX host with Python 3, Info-ZIP's `zipnote` and room for a staging copy and rewrite. Put the two game ZIPs and Windows simulator ZIP from [Pilot 01](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-pilot-01) in `tmp/vr-input` under their published names. Each platform reads its own game and builds the Hangar overlay from [the current checkout](hangar_kit.py). Use the exact release tag to reproduce an overlay. Only Windows reads the simulator. Create an empty output directory on a filesystem with hard links.
 
@@ -24,7 +42,7 @@ Extract into a fresh folder. From there run `"Start OpenRC VR.cmd" check` in Win
 
 For overlay development only, extract the add-on beside the matching Pilot 01 executable. See [the Hangar guide](hangar/README-Hangar.txt) for controls. The [screen and station](../../app/app_state/vr_hangar.gd) share the Home application and its accepted game world. The default configuration keeps the Pilot action map. The optional `controllers/override.cfg` selects the two-hand map at engine startup for every shortcut in that copy. Keep an unmodified Pilot 01 installation for comparisons.
 
-From an imported checkout, run the focused [menu journey](../../app/tests/test_vr_hangar.gd) through the checked runner. Use a private profile with the lake and scenery enabled. The test injects a simulated headset pose and controller values. It checks menu dispatch, launch, tick progress and holds. It cannot check OpenXR bindings or rendered images.
+From an imported checkout, run the focused [menu journey](../../app/tests/test_vr_hangar.gd) through the checked runner. Use a private profile with the lake and scenery enabled. The test injects a simulated headset pose and controller values. It checks menu dispatch, launch, tick progress and holds. The Ugly Stik runway route injects keyboard events and requires accepted throttle, pitch and roll, an airborne crossing and a fixed station. Append `-- jensen-das-ugly-stik-60` to select just that model. The headless run cannot check OpenXR bindings or rendered images.
 
 ```sh
 OPENRC_TELEMETRY_DISABLE=1 python3 -B tools/godot/run_checked.py --timeout 180 \
@@ -433,7 +451,7 @@ Use `windows_demo.cmd check` for a read-only file check. Double-click the comman
 
 **Home and Recenter do different things.** Home moves the simulated head. Recenter sets the pilot station relative to the current head pose. To restore the original alignment after recentering from a turn, press Home, pause and select Recenter again.
 
-The [demo input](../../app/app_state/vr_demo_look.gd) runs only for an opted-in Windows debug build using the named simulator and its private data folder. The simulator receives [absolute pose commands](https://github.com/elliotttate/OpenXR-Simulator/blob/v1.7.1/src/mcp_integration.h#L516-L545). Keep its own keyboard polling off so flight keys cannot move the headset. There is no global mouse hook or camera override.
+The [demo input](../../app/app_state/vr_demo_look.gd) runs only for an opted-in Windows debug build or VR companion using the named simulator and its private data folder. The simulator receives [absolute pose commands](https://github.com/elliotttate/OpenXR-Simulator/blob/v1.7.1/src/mcp_integration.h#L516-L545). Keep its own keyboard polling off so flight keys cannot move the headset. There is no global mouse hook or camera override.
 
 ### Prepare a private headset trial
 

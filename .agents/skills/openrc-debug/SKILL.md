@@ -21,6 +21,13 @@ For a standalone Bash session, start at the repository root. Set `D="python3 too
 
 Collect evidence, stop only your own session and confirm cleanup.
 
+Traps that cost time:
+
+- **Sticks return at once.** `for_s` is simulated time. A second `sticks` command replaces the first, so sleep or use `step` between them. Run `sticks release=true` before `restart`, or the held input flies the next flight into the ground.
+- **Cars, boats, floatplanes, the glider, the drone and the blimp** start with `setup vehicle=<id>` and then `press path=AppRoot/Home/HomeRail/PrimaryActions/Fly`. They live in `app.ground_vehicle`, not `app.flight`, and wait for a key: Space for boats and floatplanes, "Drive" for cars. `home` leaves any of them.
+- **Wait for the load to end**, not for the object: `wait until="app.ground_vehicle != null and not app._loading_active"`. On Home, wait for `not app.home_build_pending`.
+- **`frames reset=true` before the action**, and read `frames` once after it. `timeline --hitch` needs a session started with `--verbose`.
+
 ## Fly a fixed-wing aircraft
 
 Launch with graphics enabled for screenshots of the same flight. Exact replay checks physics and cannot recreate the camera view.

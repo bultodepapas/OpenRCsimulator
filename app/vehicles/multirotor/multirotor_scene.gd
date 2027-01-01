@@ -17,6 +17,7 @@ const Hud = preload("res://vehicles/multirotor/multirotor_hud.gd")
 const Catalog = preload("res://vehicles/multirotor/multirotor_catalog.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const FieldBuilder = preload("res://render/field.gd")
+const FieldDetail := preload("res://render/field_detail_preferences.gd")
 const World = preload("res://render/world/world.gd")
 const RayTracingSession = preload("res://render/ray_tracing/flight_session.gd")
 const LightingConfig = preload("res://environment/time_of_day_config.gd")
@@ -120,6 +121,7 @@ var _lighting := {}
 var _environment: Environment
 var _sun: DirectionalLight3D
 var _field_node: Node3D
+var _grass: Node3D
 var _lake_ambience: AudioStreamPlayer3D
 var _people_watch := PeopleWatch.new()
 ## VQ-RT: this activity's optional ray tracing (render/ray_tracing/flight_session.gd, shared by every vehicle family).
@@ -287,6 +289,10 @@ func prepare_activity() -> void:
 	view.pilot_eye = Frames.ned_to_render([pilot.north, pilot.east, pilot.down - pilot.eye_height])
 	view.sun_afterimage = camera_preferences.get("camera_sun_afterimage", false)
 	camera = view.build(self, Spec.CAMERA.far)
+	if is_instance_valid(_field_node) and field_path == FieldLoader.DEFAULT_PATH \
+			and RenderingServer.get_current_rendering_method() == "forward_plus":
+		add_to_group(FieldDetail.GRASS_HOSTS)
+		refresh_runway_grass()
 	_start_ray_tracing()
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	hud = Hud.new()
@@ -1291,6 +1297,19 @@ func _physics_process(_delta: float) -> void:
 		_open_menu(_terminal_text)
 
 
+func refresh_runway_grass() -> void:
+	if not FieldDetail.interactive_grass:
+		if is_instance_valid(_grass):
+			_grass.free()
+		_grass = null
+	elif not is_instance_valid(_grass) and is_instance_valid(_field_node):
+		var pad := Rect2()
+		if _race_option in RACE_TRACKS and not session.course.is_empty():
+			var origin: Dictionary = session.course.pad
+			pad = Rect2(Vector2(origin.east, -origin.north), Vector2.ZERO).grow(0.5 * CourseVisual.PAD_SIZE_M + 0.15)
+		_grass = load("res://render/runway_grass.gd").install_rotor(_field_node, camera, _rc_track, pad)
+
+
 func _process(delta: float) -> void:
 	if session == null or not session.prepared or visual == null:
 		return
@@ -1321,6 +1340,11 @@ func _process(delta: float) -> void:
 			wash = SurfaceWash.quad(visual.root.transform, session.data.rotors, t, _hover_speed,
 				_wash_height, velocity - wind)
 		World.update(_environment, float(session.sim.time()), wind, visual.root.position, camera, true, wash)
+	if is_instance_valid(_grass):
+		if session.crash.is_empty() and str(session.fault_reason).is_empty():
+			_grass.present_rotor(visual.root.global_position, session.data.start.rest_height_m)
+		else:
+			_grass.sleep()
 	visual.update_lights()
 	var flight_s := float(_armed_ticks) * DT
 	var raw: Variant = _last_input.get("raw", {})

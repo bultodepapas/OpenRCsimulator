@@ -3,6 +3,7 @@ extends SceneTree
 
 const Orbit := preload("res://ui/home_showcase.gd")
 const Bench := preload("res://ui/home_workbench.gd")
+const CasterColor := preload("res://render/ray_tracing/caster_color.gd")
 const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 const LakeLoader := preload("res://data/lake_loader.gd")
 const Landscapes := preload("res://landscapes/catalog.gd")
@@ -488,6 +489,31 @@ func run() -> void:
 	Settings.apply({shadow_technique = "projected"})
 	check(bench._shade.visible and bench._finish.get_shader_parameter("shadow_strength") > 0.0,
 		"projected restores the original table and deck")
+	check(bench._lantern == null, "a raster workbench does not allocate work lights")
+	var timber := CasterColor.resolve(bench)
+	check(not timber.fallback and timber.color.r > timber.color.g and timber.color.g > timber.color.b,
+		"reflections see warm boards on the combined table mesh")
+	var lighting := {field_lighting = "club", field_activation = "auto"}
+	bench.prepare_tracing(lighting, 45.0)
+	check(bench._lantern == null, "daylight needs no work lights")
+	bench.prepare_tracing(lighting, -18.0)
+	check(not bench._lantern.visible and bench._shade.visible, "while binding, keep the original shade and lighting")
+	bench.set_traced(true)
+	check(bench._lantern.visible and not bench._shade.visible and bench._task_light.light_energy > 0.0
+		and bench._work_light.light_energy > 0.0, "confirmed table replaces its shade and lights the model")
+	check(bench._rim_light.is_visible_in_tree() and bench._rim_light.light_energy > 0.0
+		and bench._rim_light.light_energy < bench._task_light.light_energy, "night adds a weaker cross-light")
+	bench.set_traced(false)
+	check(not bench._lantern.visible and bench._shade.visible, "releasing the table restores raster lighting")
+	bench.prepare_tracing(lighting, -4.0)
+	bench.set_traced(true)
+	check(bench._lantern.visible and not bench._rim_light.visible, "blue hour retires the night light")
+	bench.set_traced(false)
+	lighting.field_activation = "off"
+	bench.prepare_tracing(lighting, -18.0)
+	bench.set_traced(true)
+	check(not bench._lantern.visible, "the field lights switch also disables work lights")
+	bench.set_traced(false)
 	Settings.apply({})
 	await driver.close_app(app)
 	for suffix in ["", ".display", ".controllers", ".legacy_rc"]:

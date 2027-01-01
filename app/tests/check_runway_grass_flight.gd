@@ -47,6 +47,9 @@ func _run() -> void:
 	await ui.settle()
 	if _check("Home ready", await ui.wait_until(_home_ready, 60000)):
 		await _enable()
+		if not output.is_empty():
+			# Match the clear benchmark sky across independent capture runs.
+			app.preferences.sky_config = preload("res://environment/sky_appearance_config.gd").for_preset("clear")
 		if failures == 0:
 			await _flight(Aircraft.STIK_ID, "runway")
 		if failures == 0:
@@ -70,7 +73,13 @@ func _enable() -> void:
 	await ui.settle()
 	var ground: OptionButton = settings.find_child("GroundDetail", true, false)
 	var toggle: CheckButton = settings.find_child("InteractiveGrass", true, false)
-	_check("opt-in visible and off", toggle.is_visible_in_tree() and not toggle.button_pressed and not Detail.interactive_grass)
+	_check("grass control reflects the current profile", toggle.is_visible_in_tree()
+		and toggle.button_pressed == app.display_preferences.config.interactive_grass)
+	# Eligible desktops can start with both options enabled.
+	if toggle.button_pressed:
+		toggle.button_pressed = false
+		await ui.settle()
+	_check("explicit opt-out works", not Detail.interactive_grass)
 	var ultra := Display.GROUND_DETAILS.find("ultra")
 	ground.select(ultra)
 	ground.item_selected.emit(ultra)
@@ -149,6 +158,23 @@ func _wheel_view(flight: Node, grass: Node) -> void:
 		_check("foreground follows the installed meadow",
 			grass._material.get_shader_parameter(&"meadow_accents") == (meadow != null and meadow.is_visible_in_tree()))
 		await _sample("verge-on")
+		# Inspect the crowns against the soil. Restore the original view for
+		# the paired on/off capture and leave the simulation at the same tick.
+		if not output.is_empty():
+			var verge_view := camera.global_transform
+			var ui_mask := root.canvas_cull_mask
+			root.canvas_cull_mask = 0
+			for site: Vector3 in [Vector3(8.03, 0, -8.18), Vector3(12.36, 0, -8.09), Vector3(5.4, 0, -22.0)]:
+				camera.global_position = site + Vector3(-0.13, 0.32, 0.0)
+				camera.look_at(site)
+				flight._airplane.root.get_node("GroundGearMotion").present_at(1.0)
+				await _sample("crowns-%d" % roundi(site.x * 10.0))
+			camera.look_at_from_position(Vector3(7.82, 0.14, -8.25), Vector3(8.03, 0.046, -8.17))
+			flight._airplane.root.get_node("GroundGearMotion").present_at(1.0)
+			await _sample("verge-profile")
+			root.canvas_cull_mask = ui_mask
+			camera.global_transform = verge_view
+			flight._airplane.root.get_node("GroundGearMotion").present_at(1.0)
 	var state: PackedFloat64Array = sim.state.duplicate()
 	var config: Dictionary = app.display_preferences.config.duplicate(true)
 	config.interactive_grass = false

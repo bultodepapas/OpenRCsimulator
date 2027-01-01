@@ -13,7 +13,12 @@ static func prepare(owner_node: Node3D, effects: Node3D, shadow_source: MeshInst
 	viewport.name = "CrashShaderWarmup"
 	viewport.size = Vector2i(64, 64)
 	viewport.world_3d = World3D.new()
-	viewport.msaa_3d = owner_node.get_viewport().msaa_3d
+	var output := owner_node.get_viewport()
+	viewport.msaa_3d = output.msaa_3d
+	# A scaled picture is tone mapped after the scene and a native one inside each material: two shader variants.
+	viewport.use_hdr_2d = output.use_hdr_2d
+	viewport.scaling_3d_mode = output.scaling_3d_mode
+	viewport.scaling_3d_scale = output.scaling_3d_scale
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	owner_node.add_child(viewport)
 	viewport.world_3d.environment = owner_node.get_world_3d().environment
@@ -48,14 +53,7 @@ static func prepare(owner_node: Node3D, effects: Node3D, shadow_source: MeshInst
 		sample.position = Vector3(index % 4 * 2 - 3, 0, index / 4 * 2 - 2)
 		sample.restart()
 		index += 1
-	if effects.fragments != null:
-		var chips := MultiMeshInstance3D.new()
-		chips.multimesh = effects.fragments.multimesh.duplicate()
-		chips.multimesh.visible_instance_count = 1
-		chips.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 12), Vector3.ZERO))
-		chips.multimesh.set_instance_color(0, Color.WHITE)
-		chips.cast_shadow = effects.fragments.cast_shadow
-		viewport.add_child(chips)
+	# The chips are drawn in the real field instead: render/flight_draw_warmup.gd.
 	_sample_mesh(viewport, effects.marks[0], Vector3(-2, 0, 3))
 	if not effects.mark_decals.is_empty():
 		var decal := effects.mark_decals[0].duplicate(0) as Decal

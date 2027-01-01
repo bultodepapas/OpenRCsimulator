@@ -114,6 +114,53 @@ static void refine() {
     }
 }
 
+// Advance 20 mm per tick. After 16 ticks the rear axle crosses the first
+// front prints. Lateral scrub pushes soil away from the centerline.
+using Axles = std::array<Sample, 4>;
+static Axles pass(int tick) {
+    Axles wheels;
+    for (int i = 0; i < 4; ++i)
+        wheels[i] = {tick + (i < 2 ? 24 : 8), i % 2 ? 20 : 6, 0.006, 0, i % 2 ? 1.5 : -1.5, dt};
+    return wheels;
+}
+
+static void axle_checks() {
+    Tray tray{};
+    std::array<Result, 4> forces{};
+    double fresh = 0;
+    for (int tick = 0; tick < 20; ++tick) {
+        auto samples = pass(tick);
+        const Tray before = tray;
+        require(step_patches(tray, samples, forces), "whole axle pair accepted");
+        require(std::abs(solids(before) - solids(tray)) < 1e-12, "four wheels conserve solids");
+        auto reversed = samples;
+        std::reverse(reversed.begin(), reversed.end());
+        Tray mirror = before;
+        std::array<Result, 4> other{};
+        require(step_patches(mirror, reversed, other) && same(tray, mirror), "wheel order independent");
+        for (int i = 0; i < 4; ++i)
+            require(forces[i].support_n == other[3 - i].support_n &&
+                    forces[i].force_east == other[3 - i].force_east, "per-station force identity");
+        if (tick == 0) fresh = forces[2].support_n;
+        if (tick == 16) {
+            require(forces[2].support_n < forces[0].support_n && forces[3].support_n < forces[1].support_n,
+                    "both rear contacts experience the earlier front ruts");
+            std::cout << "Rear left support (N) fresh " << fresh << ", at re-entry " << forces[2].support_n
+                      << ", front on new path " << forces[0].support_n << '\n';
+        }
+    }
+    const Tray checkpoint = tray;
+    for (int fault = 0; fault < 3; ++fault) {
+        auto bad = pass(20);
+        if (fault == 0) bad[3].slip_e = NAN;
+        if (fault == 1) bad[3].dt *= 0.5;
+        if (fault == 2) bad[3].east = bad[2].east + width + 1; // shared lip only
+        for (auto &r : forces) r.support_n = -1;
+        require(!step_patches(tray, bad, forces) && same(tray, checkpoint), "no partial rut");
+        for (const auto &r : forces) require(r.support_n == -1, "no partial forces");
+    }
+}
+
 // Local binary exchange for the checked reference comparison. Refuse to
 // overwrite existing files. Both readers run on the same little-endian host.
 static void replay_fixture(const char *path) {
@@ -133,6 +180,16 @@ static void replay_fixture(const char *path) {
         write(r.compacted_work_j); write(r.displaced_kg);
     }
     for (const auto &c : tray) { write(c.loose); write(c.packed); }
+    tray = {};
+    for (int tick = 0; tick < 20; ++tick) {
+        std::array<Result, 4> forces{};
+        require(step_patches(tray, pass(tick), forces), "axle pair trace");
+        for (const auto &r : forces) {
+            write(r.support_n); write(r.force_north); write(r.force_east); write(r.shear_work_j);
+            write(r.compacted_work_j); write(r.displaced_kg);
+        }
+    }
+    for (const auto &c : tray) { write(c.loose); write(c.packed); }
     stream.close();
     require(stream.good(), "writing reference trace");
 }
@@ -142,6 +199,7 @@ int main(int argc, char **argv) {
     support();
     shear_and_restore();
     refine();
+    axle_checks();
     if (argc == 2) replay_fixture(argv[1]);
     std::cout << "RCV_SOIL_NATIVE pass\n";
 }

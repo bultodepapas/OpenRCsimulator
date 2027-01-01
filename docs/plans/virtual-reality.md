@@ -21,13 +21,26 @@ The [test record](../research/virtual-reality/2027-01-01-hangar.md#hangar-04) se
 
 Start with a stationary check. Use the [independent audit and volunteer card](../research/virtual-reality/2027-01-01-independent-audit.md#volunteer-card) to report the first failed step, even if you never reach Fly. These unsigned builds are for PC testing. The new Windows launcher has only had static checks.
 
+### How new desktop versions reach VR
+
+**X-PERC-9.5 · One game.** The [release workflow](../../.github/workflows/ci.yml) builds experimental Windows and Linux companions from the same desktop ZIPs. A version such as `vX.Y.Z` gets a separate `xr-vX.Y.Z` prerelease after both package checks and desktop publication succeed. Download the corresponding new VR ZIP into a fresh folder. The original Hangar 04 downloads stay on their original game. No installed copy updates itself.
+
+| Change in the normal game | Expected in the corresponding PC VR package |
+| --- | --- |
+| New aircraft, cars, other vehicles, landscapes, liveries and sounds | Same files and Home catalogue, including preview status and model/field restrictions |
+| Physics, input, activities, menus and saving | Same executable and native receipts. Calibration and preferences stay in the VR profile. |
+| Materials, shaders and graphics options | Shared resources. Visible effects depend on Mobile Vulkan, stereo compatibility and quality settings. |
+| Headset pose, tracking loss, virtual screen, controllers and fixed station | VR-specific code. Check these paths separately, including any new type of camera or activity. |
+
+[Qualification and recovery](../../tools/vr/README.md#automatic-desktop-companions) cover the exact package and update boundaries. Use the screen for a view without a proven fixed stereo station. A successful packaging check gives no evidence of physical tracking, visual comfort or frame rate. Keep the current download link above until a real tag completes the new workflow.
+
 ### Original pilot station trial
 
 Use a separate, unmodified Pilot 01 folder only to reproduce the original pilot card.
 
 **[Download XR pilot 01](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/xr-pilot-01)** for Windows x64 or Linux x86-64. Read the [trial instructions](#try-the-pilot-station) first. The [pilot 01 results](../research/virtual-reality/2026-12-31-pilot.md) cover two simulated runtimes and five Windows headset profiles. Each new ZIP needs its own checks. No physical headset, radio, comfort rating or performance target has passed 9.3.
 
-**9.3a · Experimental distribution.** Ship a separate unsigned desktop debug ZIP only after checking the clean game identity, matching bridge, packaged replay, two-eye images, focus recovery and cold launch for that platform. Include notices, instructions, a pilot card and a SHA-256 checksum. Label every download **Highly experimental. Headset behavior is unverified.** The scripts are readable. Pilot 01 offers the Windows simulator separately. Hangar 04 bundles it for first-time players and activates it only on request. Use a dedicated GitHub prerelease outside the desktop update channel. Leave the stable installer, update feed and website unchanged.
+**9.3a · Original Pilot distribution.** For this historical trial, ship a separate unsigned desktop debug ZIP only after checking the clean game identity, matching bridge, packaged replay, two-eye images, focus recovery and cold launch for that platform. Include notices, instructions, a pilot card and a SHA-256 checksum. Label every download **Highly experimental. Headset behavior is unverified.** The scripts are readable. Pilot 01 offers the Windows simulator separately. Hangar 04 bundles it for first-time players and activates it only on request. Use a dedicated GitHub prerelease outside the desktop update channel. Leave the stable installer, update feed and website unchanged.
 
 **9.3b · Next decision.** Collect a stationary check and a cold repeat before asking a volunteer to fly. Start with one row below. Each headset, connection, runtime and controls combination needs its own report. A headset profile in a simulator is still a simulator.
 

@@ -79,6 +79,7 @@ func run() -> void:
 	_test_engine_guard()
 	_test_scan()
 	_test_managed_bindings()
+	_test_lamp_sample_refresh()
 	_test_pilot_station_stop()
 	_test_club_fixtures_in_view()
 	_test_lamps_off()
@@ -603,6 +604,62 @@ func _test_managed_bindings() -> void:
 	controller._commit_frame(Registry.new(), {"epoch": controller._publication_epoch})
 	check("a failed current publication clears the adapter's scene and traced lights", controller._commit_failed
 		and controller.calls == [&"openrc_rt_set_scene", &"openrc_rt_set_lights"])
+	controller.free()
+	world.free()
+	ScenePolicy.level = previous_level
+
+
+func _test_lamp_sample_refresh() -> void:
+	var previous_level := ScenePolicy.level
+	ScenePolicy.level = 5
+	var world := Node3D.new()
+	get_root().add_child(world)
+	var sun := DirectionalLight3D.new()
+	world.add_child(sun)
+	var controller := RecordingController.new()
+	controller._model = world
+	controller._sun = sun
+	controller.integrated = true
+	controller._lamp_api = true
+	controller._native_light_sources = true
+	for label in ["B", "A"]:
+		var light := _light(OmniLight3D.new(), Vector3.RIGHT)
+		light.name = label
+		ScenePolicy.bind_fixture(light, label)
+		world.add_child(light)
+	controller.enable_frame_costs()
+	controller._costs.begin()
+	var start := Time.get_ticks_usec()
+	var first := controller._select_lamps()
+	controller._costs.finish(start)
+	var stages: Dictionary = controller._costs.report().microseconds
+	check("the optional profile separates discovery, sampling and ranking",
+		stages.has_all(["light_discovery", "light_sampling", "light_ranking"]))
+	check("tied native fixtures follow identity order, independent of discovery order",
+		first.size() == 2 and first[0].fixture_id == "A" and first[1].fixture_id == "B")
+	var a := world.get_node("A") as OmniLight3D
+	a.position = Vector3.RIGHT * 3.0
+	a.set_meta("role", "pilot_station")
+	var moved := controller._select_lamps()
+	check("movement and a changed stop rerank without mutating the previous frame",
+		moved.size() == 2 and moved[1].id == first[0].id and moved[1].position == a.position
+		and moved[1].stop == Lights.BARE_LAMP_STOP_M and first[0].position == Vector3.RIGHT
+		and first[0].stop == Lights.FIELD_STOP_M and controller._lamp_scans == 1)
+	ScenePolicy.bind_fixture(a, "temporary")
+	ScenePolicy.bind_fixture(a, "A")
+	var rebound := controller._select_lamps()
+	check("a fixture returning on a new revision loses its old hysteresis without rescanning",
+		rebound.size() == 2 and rebound[1].binding_revision == 3 and not controller._lamp_ids.has(first[0].id)
+		and controller._lamp_scans == 1)
+	a.free()
+	var replacement := _light(OmniLight3D.new(), Vector3.RIGHT)
+	replacement.name = "A"
+	ScenePolicy.bind_fixture(replacement, "A")
+	world.add_child(replacement)
+	var replaced := controller._select_lamps()
+	check("a replacement at the same path and revision cannot inherit the old lamp identity",
+		replaced.size() == 2 and replaced[1].fixture_id == "A" and replaced[1].id != first[0].id
+		and replaced[1].binding_revision == 1 and replaced[1].stop == Lights.FIELD_STOP_M and controller._lamp_scans == 2)
 	controller.free()
 	world.free()
 	ScenePolicy.level = previous_level

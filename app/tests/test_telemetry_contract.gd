@@ -137,6 +137,9 @@ func _audience() -> void:
 
 func _rejections() -> void:
 	var base := _valid()
+	var checked := Contract.checked_encoding(base)
+	_check("sealed bytes match the validated wire encoding", checked.error == "" and checked.body == Contract.encode(base))
+	_check("invalid batches expose no wire bytes", not Contract.checked_encoding({}).has("body"))
 	_check("valid base batch", Contract.check_batch(base) == "", Contract.check_batch(base))
 	var cases := {
 		"missing workload": func(b: Dictionary) -> void: b.context.erase("workload"),

@@ -48,7 +48,7 @@ const RayTracingSettings := preload("res://render/ray_tracing/settings.gd")
 const PROFILE_CONFLICT := "Settings changed in another session. Restart the simulator and reapply your changes."
 const RayTracingSession := preload("res://render/ray_tracing/flight_session.gd")
 const RayTracingAdmission := preload("res://render/ray_tracing/admission.gd")
-const RAY_TRACING_TOOLTIP := "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
+const RAY_TRACING_TOOLTIP := "Experimental. On graphics cards that support ray tracing, Aircraft shadows mode traces the aircraft's sun shadow. Full also traces the field, vegetation, night lights, ambient shading and reflections, but it needs the ray-tracing build and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight. With the ray-tracing build, Full shows shadows and reflections on the aircraft, workbench and tools when you return to the main menu."
 const RAY_TRACING_QUALITY_TOOLTIP := "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 const RAY_TRACING_UNTESTED := "This graphics card has not been tested with ray tracing; it may not work."
 
@@ -58,6 +58,7 @@ signal presentation_committed
 signal presentation_reverted
 signal calibration_reset(config: Dictionary)
 signal language_changed(language: String)
+signal touch_mode_changed(mode: int)
 signal route_requested(route: String, from: Control)
 signal sound_preview_requested
 signal feedback_requested(cue: StringName)
@@ -219,6 +220,8 @@ var _update_auto_toggle: CheckButton
 var _update_channel_picker: OptionButton
 var _update_check_button: Button
 var _update_status: Label
+var _update_notice: Label
+var _touch_mode: OptionButton
 ## AppRoot's _update_settings_state(): { check_automatically, channel, status, cooldown, save_error }.
 var _update_state := {}
 var _telemetry_toggle: CheckButton
@@ -264,7 +267,7 @@ func _process(delta: float) -> void:
 			_sync_reconstruction_controls()
 		_refresh_graphics_info()
 		# The controller can finish binding, fail or yield while this screen is open.
-		# Only a change in the cheap main-thread snapshot warrants rechecking admission.
+		# Recheck admission only when the flight result or its recovery instruction changes.
 		if _ray_tracing_info != null and _ray_tracing_info.is_visible_in_tree() \
 				and _ray_tracing_outcome != RayTracingSession.menu_result():
 			_refresh_ray_tracing_info()
@@ -513,7 +516,7 @@ func _build() -> void:
 	_add_row(_shadow_group, "Vehicle dirt and tracks", _vehicle_dirt_picker)
 	_set_localized_tooltip(_vehicle_dirt_picker, "Adjust dirt, tire tracks and splashes on RC cars. This does not affect handling.")
 	_interactive_grass_toggle = _camera_toggle("InteractiveGrass", "interactive_grass",
-		"Experimental for high-end PCs. Blades bend under the propeller and wheels below one metre at Club. Requires Ultra ground, Forward+ and the Ugly Stik or Extra 300S.")
+		"Experimental for high-end PCs. Wheels and rotor wash bend the grass near the ground at Club. Requires Ultra ground, Forward+ and a supported vehicle.")
 	_add_row(_shadow_group, "3D runway grass (experimental)", _interactive_grass_toggle)
 	_mountain_rainbow_toggle = _camera_toggle("MountainRainbow", "mountain_rainbow",
 		"Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky.")
@@ -646,7 +649,7 @@ func _build() -> void:
 		if value != "off":
 			_draft.camera_zoom_law = value
 		_on_presentation_option_changed())
-	_set_localized_tooltip(_camera_zoom_picker, "Constant size keeps a distant airplane the same size on screen. Keeps looming lets it shrink slowly, so you still see it come and go. Gentle zooms least. Z turns auto zoom off and on in flight.")
+	_set_localized_tooltip(_camera_zoom_picker, "Constant size keeps a distant airplane the same size on screen. Choose ×1.5 to track it against trees. Keeps looming lets it shrink gradually with distance. Gentle zooms least. Press Z to toggle auto zoom in flight.")
 	_add_row(camera_page, "Auto zoom (Z)", _camera_zoom_picker)
 	# CAM-06b/28: one picker for the two pilot-view aids keeps the page within 1080p without scrolling.
 	_camera_aids_picker = OptionButton.new()
@@ -756,7 +759,8 @@ func _build() -> void:
 	_update_check_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_update_check_button.pressed.connect(func() -> void: update_check_requested.emit())
 	interface_page.add_child(_update_check_button)
-	interface_page.add_child(_label("Update preferences are saved immediately.", "SecondaryLabel", true))
+	_update_notice = _label("Update preferences are saved immediately.", "SecondaryLabel", true)
+	interface_page.add_child(_update_notice)
 	_refresh_update_status_text()
 
 	# TELEM-03: telemetry is a separate choice from update checks, saved at once by AppRoot.
@@ -1440,8 +1444,9 @@ func _refresh_ray_tracing_info() -> void:
 	var native := bool(ShadowSettings.resolve(_draft, RenderingServer.get_current_rendering_method(), false).effective.native)
 	var resolved := RayTracingSession.preview(request, ray_tracing_activity, native, ray_tracing_flight_shell)
 	var receipt := RayTracingSettings.describe(resolved)
+	var expected := RayTracingAdmission.start_mode(resolved)
 	var lines := PackedStringArray([tr("Ray tracing: Requested %s → Expected %s") % [
-		_choice_caption("ray_tracing", receipt.requested_mode), _choice_caption("ray_tracing", RayTracingAdmission.start_mode(resolved))]])
+		_choice_caption("ray_tracing", receipt.requested_mode), _choice_caption("ray_tracing", expected)]])
 	if request.ray_tracing != "off":
 		if not str(receipt.reason).is_empty():
 			lines.append(tr(RayTracingSettings.reason_text(str(receipt.reason))))
@@ -1453,7 +1458,9 @@ func _refresh_ray_tracing_info() -> void:
 		if RayTracingAdmission.may_start(resolved) and resolved.memory.status == "unknown":
 			lines.append(tr(RayTracingSettings.reason_text("memory_unknown")))
 		lines.append(tr("Changes apply at the next flight."))
-	var outcome := RayTracingSession.menu_result()
+		if expected == "full":
+			lines.append(tr("Full can also take effect on supported workbenches when you return to the main menu."))
+	var outcome := RayTracingSession.menu_result(resolved)
 	_ray_tracing_outcome = outcome
 	if not outcome.is_empty():
 		var actual := tr("Unconfirmed") if outcome.reason == "unconfirmed" else _choice_caption("ray_tracing", outcome.mode)
@@ -1462,9 +1469,7 @@ func _refresh_ray_tracing_info() -> void:
 				_choice_caption("ray_tracing_quality", outcome.quality))
 		var caption := tr("Ray tracing this flight: %s") if outcome.get("current", false) else tr("Ray tracing last flight: %s")
 		lines.append(caption % actual)
-		# Keep the last flight's Off result, but stop asking the player to repeat a completed recovery.
-		if outcome.reason not in ["", "unconfirmed", receipt.reason] \
-				and (outcome.reason != "crash_latch_open" or RayTracingAdmission.latch_open()):
+		if outcome.reason not in ["", "unconfirmed", receipt.reason]:
 			lines.append(tr(RayTracingSettings.reason_text(outcome.reason)))
 	_ray_tracing_info.text = "\n".join(lines)
 
@@ -1591,6 +1596,23 @@ func _refresh_scene_detail_tooltip() -> void:
 		+ "\n" + tr("High and Extreme add detailed grass at walking-path edges.") \
 		+ "\n" + tr("Low also leaves out the thin high cirrus and the soft edges of engine smoke.") \
 		+ "\n" + tr("Detected: %s (%s).") % [RenderingServer.get_video_adapter_name(), tr(str(detected.reason))]
+
+
+func configure_android_preview(mode: int) -> void:
+	for picker: Control in [_window_picker, _resolution_picker, _vsync_picker, _update_auto_toggle, _update_channel_picker]:
+		picker.get_parent().hide()
+	_graphics_restart_button.hide()
+	_update_status.hide()
+	_update_check_button.hide()
+	_update_notice.hide()
+	_touch_mode = OptionButton.new()
+	_touch_mode.name = "TouchStickMode"
+	_touch_mode.add_item(tr("Mode 1 (throttle right)"))
+	_touch_mode.add_item(tr("Mode 2 (throttle left)"))
+	_touch_mode.select(mode - 1)
+	_touch_mode.item_selected.connect(func(index: int) -> void: touch_mode_changed.emit(index + 1))
+	_add_row(_pages[1], "Stick mode", _touch_mode)
+	_pages[1].move_child(_touch_mode.get_parent(), 0)
 
 
 func set_graphics_restart_available(available: bool) -> void:
@@ -2265,6 +2287,9 @@ func _refresh_translated_text() -> void:
 	if _window_picker != null:
 		_window_picker.set_item_text(0, tr("Windowed"))
 		_window_picker.set_item_text(1, tr("Borderless fullscreen"))
+	if _touch_mode != null:
+		_touch_mode.set_item_text(0, tr("Mode 1 (throttle right)"))
+		_touch_mode.set_item_text(1, tr("Mode 2 (throttle left)"))
 	if _update_channel_picker != null:
 		for index: int in _update_channel_picker.item_count:
 			_update_channel_picker.set_item_text(index, _update_channel_caption(str(_update_channel_picker.get_item_metadata(index))))

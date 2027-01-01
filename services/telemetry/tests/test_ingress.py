@@ -1,3 +1,4 @@
+import json
 import logging
 import unittest
 from unittest.mock import Mock, patch
@@ -7,11 +8,13 @@ from starlette.testclient import TestClient
 from openrc_telemetry.audience import HARDWARE, WORKLOAD
 from openrc_telemetry.ingress import create_app
 from openrc_telemetry.config import Config
+from openrc_telemetry.contract import load_contracts
+from openrc_telemetry.rollup import run_rollup
 from openrc_telemetry.country import estimate_country, open_country_db
 from openrc_telemetry.limits import RateLimiter
 from openrc_telemetry.storage import StorageUnavailable, utc_day
 
-from .support import (FakeClock, TempDir, activity_event, batch, encode, fixture, hex32, make_config,
+from .support import (RELEASE, SCHEMA_DIR, FakeClock, TempDir, activity_event, batch, encode, fixture, hex32, make_config,
                       perf_event)
 
 JSON = {"content-type": "application/json"}
@@ -57,6 +60,27 @@ class StatusTests(IngressCase):
         again = self.post(body)
         self.assertEqual(again.status_code, 202)
         self.assertEqual(self.app.state.raw.count(), 1)
+
+    def test_lost_ack_across_restart_and_midnight_counts_activity_once(self):
+        self.clock.now = (int(self.clock.now) // 86400 + 1) * 86400 - 1
+        day = utc_day(self.clock.now)
+        body = encode(batch(events=[activity_event(1, seconds=300)]))
+        self.post(body)  # commit, then lose the response
+        self.assertEqual(self.app.state.raw.count(), 1)
+        self.client.close()
+        self.app.state.raw.close()
+        self.app.state.aggregates.close()
+        self.clock.now += 2
+        self.make()
+        self.assertEqual(self.post(body).status_code, 202)
+        raw, agg = self.app.state.raw, self.app.state.aggregates
+        self.assertEqual(raw.count(), 1)
+        self.assertEqual(list(raw.iter_day_with_country(utc_day(self.clock.now))), [])
+        for _ in range(2):  # recovery may repeat the rollup
+            run_rollup(load_contracts(SCHEMA_DIR), raw, agg, day, self.clock.now + 7200, self.config.releases)
+            usage = [json.loads(metrics) for table, _, _, metrics in agg.get_cells(day, RELEASE)
+                     if table == "usage_vehicle"]
+            self.assertEqual([(row["summaries"], row["active_seconds"]) for row in usage], [(1, 300)])
 
     def test_415_media_type_and_encoding(self):
         body = encode(batch())

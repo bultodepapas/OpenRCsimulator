@@ -6962,11 +6962,11 @@ msgid "Gentle"
 msgstr "控えめ"
 
 msgid ""
-"Constant size keeps a distant airplane the same size on screen. Keeps "
-"looming lets it shrink slowly, so you still see it come and go. Gentle zooms"
-" least. Z turns auto zoom off and on in flight."
+"Constant size keeps a distant airplane the same size on screen. Choose ×1.5 "
+"to track it against trees. Keeps looming lets it shrink gradually with "
+"distance. Gentle zooms least. Press Z to toggle auto zoom in flight."
 msgstr ""
-"「画面上の大きさを維持」は、遠くの機体を同じ大きさで表示します。「接近感を維持」はゆっくり縮小し、機体が近づいたり遠ざかったりする様子が分かります。「控えめ」はズームを最小限にします。飛行中にZキーで自動ズームを切り替えられます。"
+"「画面上の大きさを維持」は、遠くの機体を同じ大きさで表示します。木々を背景に機体を追うときは「×1.5」を選びます。「接近感を維持」では機体が遠ざかるにつれて徐々に小さくなります。「控えめ」はズームを最小限にします。飛行中にZキーで自動ズームを切り替えられます。"
 
 msgid "Keep the horizon in view"
 msgstr "地平線を画面に保つ"
@@ -14002,8 +14002,8 @@ msgstr "樹木の詳細度"
 msgid "3D runway grass (experimental)"
 msgstr "滑走路の3D芝生（試験機能）"
 
-msgid "Experimental for high-end PCs. Blades bend under the propeller and wheels below one metre at Club. Requires Ultra ground, Forward+ and the Ugly Stik or Extra 300S."
-msgstr "高性能PC向けの試験機能です。クラブ飛行場で高度が1メートルを下回ると、プロペラの風や車輪で芝が倒れます。地面の詳細はウルトラ、描画方式はForward+、機体はUgly StikまたはExtra 300Sが必要です。"
+msgid "Experimental for high-end PCs. Wheels and rotor wash bend the grass near the ground at Club. Requires Ultra ground, Forward+ and a supported vehicle."
+msgstr "高性能PC向けの試験機能です。クラブ飛行場では地面に近づくと車輪やプロペラの風で芝が倒れます。地面の詳細はウルトラ、描画方式はForward+に設定し、対応する機体または車両を使用してください。"
 
 msgid "Vehicle dirt and tracks"
 msgstr "車体の汚れとタイヤ跡"
@@ -14227,8 +14227,8 @@ msgstr "レイトレーシング品質"
 msgid "Aircraft shadows"
 msgstr "機体の影"
 
-msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "実験的機能です。「機体の影」は、レイトレーシング対応のグラフィックカードで機体の太陽光の影を計算します。「すべて」は、飛行場、植生、夜間の照明、環境光の陰影、反射も計算します。レイトレーシング対応ビルドが必要で、それ以外では機体の影だけを計算します。自動グラフィック設定では有効になりません。変更は次のフライトから反映されます。"
+msgid "Experimental. On graphics cards that support ray tracing, Aircraft shadows mode traces the aircraft's sun shadow. Full also traces the field, vegetation, night lights, ambient shading and reflections, but it needs the ray-tracing build and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight. With the ray-tracing build, Full shows shadows and reflections on the aircraft, workbench and tools when you return to the main menu."
+msgstr "実験的機能です。対応グラフィックカードでは「機体の影」で太陽光による機体の影をレイトレーシングで描画します。「すべて」では飛行場、植生、夜間照明、環境光の陰影、反射も対象になります。レイトレーシング対応版以外では機体の影のみが対象です。自動グラフィック設定では有効になりません。変更は次のフライトから反映されます。対応版で「すべて」を選ぶと、メインメニューに戻った時点で機体、作業台、工具に影と反射が表示されます。"
 
 msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
 msgstr "このビルドにはレイトレーシングエンジンが含まれていません。レイトレーシングで計算されるのは機体の影だけです。"
@@ -14250,6 +14250,9 @@ msgstr "この機体にはフルモードとレイトレーシング対応ビル
 
 msgid "Changes apply at the next flight."
 msgstr "変更は次のフライトから反映されます。"
+
+msgid "Full can also take effect on supported workbenches when you return to the main menu."
+msgstr "メインメニューに戻ると、対応する作業台でも「すべて」モードが適用される場合があります。"
 
 msgid "Ray tracing is turned off."
 msgstr "レイトレーシングはオフです。"

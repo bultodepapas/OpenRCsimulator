@@ -49,6 +49,7 @@ const GroundEffects = preload("res://vehicles/ground/ground_effects.gd")
 const GroundWetEffects = preload("res://vehicles/ground/ground_wet_effects.gd")
 const SurfaceInteraction := preload("res://vehicles/ground/surface_interaction.gd")
 const FieldDetail := preload("res://render/field_detail_preferences.gd")
+const DirtGpu := preload("res://render/gpu_capability.gd")
 const DIRT_LEVELS := ["off", "low", "medium", "high"]
 const DamageView = preload("res://vehicles/ground/ground_damage_view.gd")
 const ContactDebug = preload("res://vehicles/ground/contact_debug.gd")
@@ -64,6 +65,10 @@ class CheckpointWriter extends RefCounted:
 	var temporary := ""
 	var destination := ""
 	var candidate := {}
+	var published := false
+	var previous := ""
+	var recovery := ""
+	var retained := ""
 
 	func write(snapshot: Dictionary) -> Error:
 		candidate = Session.encode_checkpoint_snapshot(snapshot)
@@ -87,6 +92,28 @@ class CheckpointWriter extends RefCounted:
 		file.store_buffer(contents)
 		file.flush()
 		return file.get_error()
+
+	# Inspect the bytes actually replaced, after the new file is in place.
+	# Parsing a long control tape must stay off the render thread. The original
+	# build can discover a retained .previous file through CheckpointReview.
+	func retire_backups() -> Error:
+		for path: String in [previous, recovery]:
+			if path.is_empty() or not FileAccess.file_exists(path): continue
+			if _same_setup(path) and DirAccess.remove_absolute(path) == OK: continue
+			if retained.is_empty(): retained = path
+		return OK
+
+	func _same_setup(path: String) -> bool:
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file == null: return false
+		var parser := JSON.new()
+		if parser.parse(file.get_as_text()) != OK or typeof(parser.data) != TYPE_DICTIONARY:
+			return false
+		var old: Dictionary = parser.data
+		for key in ["format", "vehicle_id", "model_identity", "course_identity", "solver_identity"]:
+			if typeof(old.get(key)) != typeof(candidate[key]) or old[key] != candidate[key]: return false
+		return typeof(old.get("checkpoint_sha256")) == TYPE_STRING \
+			and Session._checkpoint_hash(old) == old.checkpoint_sha256
 
 
 ## Adapts the scene's stopped/export-pending recording to the application exit guard.
@@ -162,6 +189,7 @@ var enable_vehicle_effects := true
 var _effects: Node3D
 var _dirt: SurfaceInteraction
 var _dirt_level := -1
+var _dirt_requested := -1
 var _track_root: Node3D
 var _nitro_exhaust: CPUParticles3D
 var _wet_effects: Node3D
@@ -188,6 +216,7 @@ var _lighting := {}
 var _environment: Environment
 var _sun: DirectionalLight3D
 var _field_node: Node3D
+var _grass: Node3D
 var _lake_ambience: AudioStreamPlayer3D
 ## VQ-RT: this activity's optional ray tracing (render/ray_tracing/flight_session.gd, shared by every vehicle family).
 var _ray_tracing := RayTracingSession.new()
@@ -209,6 +238,7 @@ var _checkpoint := {}
 var _checkpoint_writer: CheckpointWriter
 signal checkpoint_save_finished(saved: bool)
 var _checkpoint_backup_path := ""
+var _retained_checkpoint_path := ""
 var _jump_time := -1.0
 var _airtime := 0.0
 var _best_jump := 0.0
@@ -321,7 +351,8 @@ func prepare_activity() -> void:
 			set_process(false)
 			return
 		_wet_effects = GroundWetEffects.new()
-		_wet_effects.quality = maxi(0, DIRT_LEVELS.find(FieldDetail.vehicle_dirt))
+		_wet_effects.tick_driven = true
+		_wet_effects.quality = 0 # Allocate only the effective tier when the dashboard is ready.
 		_wet_effects.audio_enabled = enable_audio
 		if not _wet_effects.prepare(visual, self):
 			startup_error = "Vehicle wet effects bindings are unavailable"
@@ -375,6 +406,10 @@ func prepare_activity() -> void:
 	camera.far = Spec.CAMERA.far
 	add_child(camera)
 	camera.make_current()
+	if is_instance_valid(_field_node) and field_path == FieldLoader.DEFAULT_PATH \
+			and RenderingServer.get_current_rendering_method() == "forward_plus":
+		add_to_group(FieldDetail.GRASS_HOSTS)
+		refresh_runway_grass()
 	_start_ray_tracing()
 	dashboard = Dashboard.new()
 	dashboard.vehicle_name = _vehicle_entry.name
@@ -956,8 +991,30 @@ func _accept_driving_controller_button(device: int) -> bool:
 func _key(code: Key) -> bool:
 	return Input.is_physical_key_pressed(code)
 
+# Conservative allocation limits until real-device qualification. Never
+# rewrite the saved preference when another renderer or adapter is active.
+static func dirt_tier(requested: int, method: String, gpu_class: String) -> int:
+	if gpu_class == "software" or (gpu_class == "integrated" and method == "gl_compatibility"):
+		return mini(requested, 1)
+	if method == "gl_compatibility" or gpu_class == "integrated":
+		return mini(requested, 2)
+	return requested
+
+
 func _refresh_dirt() -> void:
-	var level := maxi(0, DIRT_LEVELS.find(FieldDetail.vehicle_dirt))
+	var requested := maxi(0, DIRT_LEVELS.find(FieldDetail.vehicle_dirt))
+	if requested == _dirt_requested:
+		return
+	_dirt_requested = requested
+	var level := requested
+	var reason := ""
+	if requested > 1 and DisplayServer.get_name() != "headless":
+		var method := RenderingServer.get_current_rendering_method()
+		var gpu: String = DirtGpu.lookup(RenderingServer.get_video_adapter_name()).get("class", "unknown")
+		level = dirt_tier(requested, method, gpu)
+		if level < requested:
+			reason = "Compatibility" if method == "gl_compatibility" else RenderingServer.get_video_adapter_name()
+	dashboard.show_dirt_level(DIRT_LEVELS[requested], DIRT_LEVELS[level], reason)
 	if level == _dirt_level:
 		return
 	_dirt_level = level
@@ -973,12 +1030,16 @@ func _refresh_dirt() -> void:
 		_dirt = SurfaceInteraction.new()
 		add_child(_dirt)
 		_dirt.setup(visual, _model, _render_road, _field_node, _track_root, level)
+		_bind_grass_tracks()
 		_wet_effects.mud_landed.connect(_dirt.land)
 
 
 func _accepted_tick(_tick: int, _time: float, state: PackedFloat64Array, telemetry: Dictionary) -> void:
 	if _dirt != null:
 		_dirt.accept(_tick, state, telemetry)
+	if _wet_effects != null:
+		_wet_effects.audio_enabled = enable_audio
+		_wet_effects.accept_tick(Session.DT, state, telemetry, _dirt)
 	if dashboard.tracked:
 		_parked_tracks_drawn = false
 		_track_drive_scale = telemetry.damage.drive_scale
@@ -1016,6 +1077,8 @@ func prepare_drive_view(ready: Callable) -> Dictionary:
 	var show_meter: bool = prime_tracks and not dashboard.track_meter.visible
 	if show_meter:
 		dashboard.track_meter.show()
+	if _dirt != null:
+		_dirt.tracks.prepare_maps()
 	var sample: MultiMeshInstance3D = _effects.begin_surface_draw() if _effects != null else null
 	var completed := await _hold_covered_view(ready)
 	if show_meter and is_instance_valid(dashboard):
@@ -1106,6 +1169,23 @@ func _update_camera(target: Vector3, basis: Basis, delta: float, garage: bool) -
 			_heading_arrow.rotation = forward.angle()
 
 
+## Wheel pressure follows the rendered suspension, independently of the dirt option.
+func refresh_runway_grass() -> void:
+	if not FieldDetail.interactive_grass:
+		if is_instance_valid(_grass):
+			_grass.free()
+		_grass = null
+	elif not is_instance_valid(_grass) and is_instance_valid(_field_node):
+		_grass = load("res://render/runway_grass.gd").install_drive(_field_node, camera,
+			_course.get("track", {}), visual, _model.tire_radius_m)
+		_bind_grass_tracks()
+
+
+func _bind_grass_tracks() -> void:
+	if is_instance_valid(_grass) and is_instance_valid(_dirt):
+		_dirt.tracks.bind_runway_grass(_grass, _grass._material)
+
+
 func _process(delta: float) -> void:
 	if dashboard == null or _snapshot.size() < 31:
 		return
@@ -1135,6 +1215,11 @@ func _process(delta: float) -> void:
 	if _trail != null:
 		_trail.visible = not dashboard.menu_visible
 	_update_camera(target, basis, delta, dashboard.menu_visible)
+	if is_instance_valid(_grass):
+		if dashboard.menu_visible:
+			_grass.sleep()
+		else:
+			_grass.present_drive(target)
 	World.update(_environment, 37.0 + session.time_s(), Vector3.ZERO, target, camera)
 	if is_instance_valid(_lake_ambience):
 		_lake_ambience.stream_paused = session.paused or not enable_audio
@@ -1150,9 +1235,6 @@ func _process(delta: float) -> void:
 		_refresh_dirt()
 		if _dirt != null:
 			_dirt.draw(simulated_delta)
-			telemetry["wheel_spin_rad_s"] = _snapshot.slice(21, 25)
-			telemetry["wheel_throw"] = _dirt.throw_level.duplicate()
-			_dirt.throw_level.fill(0.0)
 		var night_weight := 1.0 - smoothstep(-4.0, 3.0, World.aircraft_sun_elevation(_lighting))
 		_effects.update_render(simulated_delta, telemetry, _last_controls, _drawn_surface, session.paused, night_weight)
 		if _wet_effects != null:
@@ -1451,7 +1533,12 @@ func handle_action(action: String) -> void:
 			if saved:
 				if dashboard.checkpoint_notice.visible:
 					dashboard.show_checkpoint_inspection(CheckpointReview.inspect(session, _checkpoint, checkpoint_path))
-				dashboard.message("State saved in " + checkpoint_path, "Estado guardado en " + checkpoint_path)
+				if _retained_checkpoint_path.is_empty():
+					dashboard.message("State saved in " + checkpoint_path, "Estado guardado en " + checkpoint_path)
+				else:
+					var kept := ProjectSettings.localize_path(_retained_checkpoint_path)
+					dashboard.message("Saved. Earlier file kept for its original build and setup at " + kept,
+						"Guardado. Archivo anterior conservado para su versión y configuración originales en " + kept)
 			elif not _checkpoint_backup_path.is_empty():
 				dashboard.message("Save failed. Previous file kept at: " + _checkpoint_backup_path, "Falló el guardado. Archivo anterior conservado en: " + _checkpoint_backup_path)
 			else:
@@ -1517,14 +1604,19 @@ func _save_checkpoint() -> bool:
 func _poll_checkpoint_writer() -> void:
 	var job := _checkpoint_writer
 	if job == null or job.thread.is_alive(): return
-	get_tree().process_frame.disconnect(_poll_checkpoint_writer)
-	var destination := job.destination
 	var error: Error = job.thread.wait_to_finish()
+	if not job.published:
+		if job.destination != ProjectSettings.globalize_path(checkpoint_path):
+			error = ERR_SKIP
+		job.published = _publish_checkpoint(job, job.destination, error)
+		if job.published and (not job.previous.is_empty() or not job.recovery.is_empty()):
+			if job.thread.start(job.retire_backups) == OK: return
+			# Failure to start cleanup cannot invalidate a committed save.
+			job.retained = job.previous if not job.previous.is_empty() else job.recovery
+	get_tree().process_frame.disconnect(_poll_checkpoint_writer)
 	_checkpoint_writer = null
-	if destination != ProjectSettings.globalize_path(checkpoint_path):
-		error = ERR_SKIP
-	var saved := _publish_checkpoint(job, destination, error)
-	checkpoint_save_finished.emit(saved)
+	_retained_checkpoint_path = job.retained
+	checkpoint_save_finished.emit(job.published)
 
 
 func _new_checkpoint_writer() -> CheckpointWriter:
@@ -1544,18 +1636,20 @@ func _publish_checkpoint(job: CheckpointWriter, destination: String, error: Erro
 	# Godot 4.7.2 on Windows deletes an existing rename destination before moving.
 	# Move the old save aside first, so even a failed commit cannot destroy it.
 	if error == OK and FileAccess.file_exists(destination):
-		error = _move_checkpoint_file(destination, backup)
+		if FileAccess.file_exists(backup):
+			error = ERR_ALREADY_EXISTS
+		else:
+			error = _move_checkpoint_file(destination, backup)
+			if error == OK: job.previous = backup
 	if error == OK:
 		error = _move_checkpoint_file(temporary, destination)
 	if error != OK:
-		if FileAccess.file_exists(backup):
+		if not job.previous.is_empty():
 			if _move_checkpoint_file(backup, destination) != OK:
 				_checkpoint_backup_path = backup
 		if FileAccess.file_exists(temporary): DirAccess.remove_absolute(temporary)
 		return false
-	if FileAccess.file_exists(backup): DirAccess.remove_absolute(backup)
-	if not _checkpoint_backup_path.is_empty() and FileAccess.file_exists(_checkpoint_backup_path):
-		DirAccess.remove_absolute(_checkpoint_backup_path)
+	job.recovery = _checkpoint_backup_path
 	_checkpoint_backup_path = ""
 	_checkpoint = job.candidate
 	return true
@@ -1680,6 +1774,7 @@ func _after_reset(restored := false, recovered := false) -> void:
 	_reset_audio()
 	_effects_time_s = session.time_s()
 	if _dirt != null:
+		_dirt.rebind_model(_model)
 		if recovered:
 			_dirt.interrupt()
 		else:
@@ -1849,13 +1944,13 @@ func _exit_tree() -> void:
 		get_tree().process_frame.disconnect(_poll_recording_save)
 		if is_instance_valid(session): session.finish_recording_export()
 	if _checkpoint_writer != null:
-		# Managed navigation drains a requested save. A forced detach cancels publication and owns cleanup.
+		# A forced detach cancels an unpublished write or drains post-commit cleanup.
 		var job := _checkpoint_writer
 		get_tree().process_frame.disconnect(_poll_checkpoint_writer)
 		_checkpoint_writer = null
 		job.thread.wait_to_finish()
 		if FileAccess.file_exists(job.temporary): DirAccess.remove_absolute(job.temporary)
-		checkpoint_save_finished.emit(false)
+		checkpoint_save_finished.emit(job.published)
 	_ray_tracing.retire() # VQ-RT-F4: a clean exit also closes the crash latch
 	if not _presentation_context.is_empty():
 		World.restore_presentation_context(_presentation_context)

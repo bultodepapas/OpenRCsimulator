@@ -7443,14 +7443,15 @@ msgid "Gentle"
 msgstr "Мягкий зум"
 
 msgid ""
-"Constant size keeps a distant airplane the same size on screen. Keeps "
-"looming lets it shrink slowly, so you still see it come and go. Gentle zooms"
-" least. Z turns auto zoom off and on in flight."
+"Constant size keeps a distant airplane the same size on screen. Choose ×1.5 "
+"to track it against trees. Keeps looming lets it shrink gradually with "
+"distance. Gentle zooms least. Press Z to toggle auto zoom in flight."
 msgstr ""
 "Режим «Постоянный размер» сохраняет размер удалённого самолёта на экране. "
-"«Сохранять приближение» позволяет ему медленно уменьшаться, чтобы было "
-"заметно, как он приближается и удаляется. «Мягкий зум» использует наименьшее"
-" увеличение. Нажмите Z в полёте, чтобы включить или отключить автозум."
+"Выберите ×1.5, чтобы легче следить за ним на фоне деревьев. В режиме "
+"«Сохранять приближение» самолёт постепенно уменьшается по мере удаления. "
+"«Мягкий зум» даёт наименьшее увеличение. Нажмите Z в полёте, чтобы включить "
+"или отключить автозум."
 
 msgid "Keep the horizon in view"
 msgstr "Держать горизонт в кадре"
@@ -14752,8 +14753,8 @@ msgstr "Детализация деревьев"
 msgid "3D runway grass (experimental)"
 msgstr "3D-трава на полосе (эксп.)"
 
-msgid "Experimental for high-end PCs. Blades bend under the propeller and wheels below one metre at Club. Requires Ultra ground, Forward+ and the Ugly Stik or Extra 300S."
-msgstr "Экспериментальная функция для мощных ПК. На поле клуба при высоте менее метра поток от винта и колёса приминают траву. Требуются детализация земли «Ультра», Forward+ и модель Ugly Stik или Extra 300S."
+msgid "Experimental for high-end PCs. Wheels and rotor wash bend the grass near the ground at Club. Requires Ultra ground, Forward+ and a supported vehicle."
+msgstr "Экспериментальная функция для мощных ПК. На поле клуба колёса и поток воздуха от винтов вблизи земли пригибают траву. Требуются детализация земли «Ультра», Forward+ и поддерживаемая модель."
 
 msgid "Vehicle dirt and tracks"
 msgstr "Грязь и следы шин"
@@ -14977,8 +14978,8 @@ msgstr "Качество трассировки лучей"
 msgid "Aircraft shadows"
 msgstr "Тени самолёта"
 
-msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "Экспериментально. «Тени самолёта» рассчитывает солнечную тень самолёта трассировкой лучей на видеокартах с её поддержкой. «Полный» рассчитывает также поле, растительность, ночные огни, фоновое затенение и отражения; для него нужна сборка с трассировкой лучей, без неё рассчитывается только тень самолёта. Автоматическая настройка графики никогда её не включает. Изменения вступят в силу со следующего полёта."
+msgid "Experimental. On graphics cards that support ray tracing, Aircraft shadows mode traces the aircraft's sun shadow. Full also traces the field, vegetation, night lights, ambient shading and reflections, but it needs the ray-tracing build and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight. With the ray-tracing build, Full shows shadows and reflections on the aircraft, workbench and tools when you return to the main menu."
+msgstr "Экспериментальная функция. На совместимых видеокартах режим «Тени самолёта» рассчитывает тень самолёта от солнца с помощью трассировки лучей. Режим «Полный» также охватывает поле, растительность, ночные огни, фоновое затенение и отражения. Без сборки с трассировкой лучей рассчитывается только тень самолёта. Автонастройка графики никогда не включает трассировку лучей. Изменения вступят в силу со следующего полёта. В этой сборке режим «Полный» показывает тени и отражения на самолёте, верстаке и инструментах сразу при возврате в главное меню."
 
 msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
 msgstr "В этой сборке нет движка трассировки лучей; трассируется только тень самолёта."
@@ -15000,6 +15001,9 @@ msgstr "Для этого самолёта нужны полный режим и
 
 msgid "Changes apply at the next flight."
 msgstr "Изменения вступят в силу со следующего полёта."
+
+msgid "Full can also take effect on supported workbenches when you return to the main menu."
+msgstr "При возврате в главное меню режим «Полный» также может включиться для верстаков, которые его поддерживают."
 
 msgid "Ray tracing is turned off."
 msgstr "Трассировка лучей выключена."

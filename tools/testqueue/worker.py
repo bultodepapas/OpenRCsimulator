@@ -1233,7 +1233,7 @@ class Worker:
             env = {key: value for key, value in os.environ.items()
                    if not key.startswith(("OPENRC_DEBUG_", "OPENRC_TESTQUEUE_")) and key not in ("OPENRC_IMPORT_TIMEOUT", "OPENRC_UNIT_FAILURE_LIMIT")}
             env.update(payload["environment"])
-            env.update(OPENRC_TESTQUEUE_CONTEXT=context, OPENRC_TESTQUEUE_ROOT=str(self.root),
+            env.update(OPENRC_TELEMETRY_DISABLE="1", OPENRC_TESTQUEUE_CONTEXT=context, OPENRC_TESTQUEUE_ROOT=str(self.root),
                        OPENRC_TESTQUEUE_ATTEMPT_DIR=str(directory),
                        OPENRC_GODOT=str(self.engine), APPDATA=str(profile), XDG_DATA_HOME=str(profile),
                        XDG_CONFIG_HOME=str(profile / "config"), XDG_CACHE_HOME=str(profile / "cache"),

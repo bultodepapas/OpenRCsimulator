@@ -36,6 +36,10 @@ uniform float velocity_inheritance = 1.0;
 uniform float birth_rate_hz = 48.0;
 // Smoke that each puff carries when the shared pool cannot hold the requested rate.
 uniform float mass_scale = 1.0;
+// Dynamic engine exhaust physics: x = enabled (>0.5 for v2+ source exhaust only),
+// y = gas energy (0..1), z = thermal heat (0..1), w = low-RPM chug/puff spread (0..1).
+// All show emitters and v1 profiles keep exhaust_params = vec4(0.0).
+uniform vec4 exhaust_params = vec4(0.0);
 uniform vec4 birth_event_next_states[MAX_BIRTH_EVENTS];
 uniform float birth_event_transitions[MAX_BIRTH_EVENTS];
 uniform vec3 birth_event_wash[MAX_BIRTH_EVENTS];
@@ -243,8 +247,9 @@ void start() {
 	}
 	float seed = random_value(NUMBER + RANDOM_SEED);
 	float pick = legacy_motion ? random_value(NUMBER + RANDOM_SEED + 103u) : even_value(NUMBER);
-	if (birth_level <= 0.0 || birth_state.a <= 0.0 || density <= 0.0 ||
-		pick > birth_level * amount * lod * rate_fraction) {
+	bool is_exhaust = !legacy_motion && exhaust_params.x > 0.5;
+	float birth_pick_limit = is_exhaust ? (amount * lod * rate_fraction) : (birth_level * amount * lod * rate_fraction);
+	if (birth_level <= 0.0 || birth_state.a <= 0.0 || density <= 0.0 || pick > birth_pick_limit) {
 		ACTIVE = false;
 	}
 	float fraction = clamp(1.0 - DELTA / max(interval_s, 0.000001), 0.0, 1.0);
@@ -266,18 +271,42 @@ void start() {
 	TRANSFORM[3].xyz = position;
 	// The outlet's own speed when this puff left. The mean of the frame would move each frame's puffs together.
 	vec3 carrier = carrier_velocity + carrier_acceleration * (fraction - 0.5) * interval_s;
-	VELOCITY = (legacy_motion ? carrier_velocity : carrier) * velocity_inheritance + direction * (legacy_motion ? jet_speed : jet_speed_mps) + wash;
-	if (!legacy_motion) {
-		// The draw shader reads these columns: [0] the line from the previous puff, [1].x size, [1].y mass,
-		// [1].z its place along the smoke line, [2].x spread so far, [2].y how much smoke line lies between the two births.
-		TRANSFORM[0].xyz = (carrier - VELOCITY) * gap_s;
-		TRANSFORM[1].xyz = vec3(0.0, mass_scale / max(lod, 0.05), mix(trail_m.x, trail_m.y, fraction));
-		TRANSFORM[2].xyz = vec3(0.0, max(length(carrier), 2.0) * gap_s, 0.0);
+	if (is_exhaust) {
+		float ex_energy = clamp(exhaust_params.y * 0.75 + birth_level * 0.35, 0.0, 1.0);
+		float ex_jet = jet_speed_mps * mix(0.42, 1.85, ex_energy);
+		float cone = mix(0.07, 0.22, exhaust_params.w);
+		float cone_phi = random_value(NUMBER + RANDOM_SEED + 41u) * TAU;
+		float cone_r = sqrt(random_value(NUMBER + RANDOM_SEED + 53u)) * cone;
+		vec3 ex_dir = normalize(direction + (right * cos(cone_phi) + up * sin(cone_phi)) * cone_r);
+		VELOCITY = carrier * velocity_inheritance + ex_dir * ex_jet + wash;
+		float stream_speed = max(length(carrier - wind_velocity), length(carrier - VELOCITY) * 0.65);
+		float line_blend = smoothstep(4.5, 10.5, stream_speed);
+		if (line_blend < 0.05) {
+			TRANSFORM[0].xyz = vec3(0.0);
+			TRANSFORM[1].xyz = vec3(0.0, mass_scale / max(lod, 0.05), mix(trail_m.x, trail_m.y, fraction));
+			TRANSFORM[2].xyz = vec3(0.0); // in_line = false -> pure soft billowing 3D cloud puff
+			USERDATA1 = vec4(0.0, 0.0, 0.0, gap_s);
+		} else {
+			TRANSFORM[0].xyz = (carrier - VELOCITY) * gap_s * line_blend;
+			TRANSFORM[1].xyz = vec3(0.0, mass_scale / max(lod, 0.05), mix(trail_m.x, trail_m.y, fraction));
+			TRANSFORM[2].xyz = vec3(0.0, max(length(carrier), 2.0) * gap_s, 0.0);
+			USERDATA1 = vec4((carrier_acceleration * velocity_inheritance
+				+ (direction_end - direction_begin) / max(interval_s, 0.001) * ex_jet) * drag_s * gap_s * line_blend + VELOCITY * gap_s * line_blend, gap_s);
+		}
+	} else {
+		VELOCITY = (legacy_motion ? carrier_velocity : carrier) * velocity_inheritance + direction * (legacy_motion ? jet_speed : jet_speed_mps) + wash;
+		if (!legacy_motion) {
+			// The draw shader reads these columns: [0] the line from the previous puff, [1].x size, [1].y mass,
+			// [1].z its place along the smoke line, [2].x spread so far, [2].y how much smoke line lies between the two births.
+			TRANSFORM[0].xyz = (carrier - VELOCITY) * gap_s;
+			TRANSFORM[1].xyz = vec3(0.0, mass_scale / max(lod, 0.05), mix(trail_m.x, trail_m.y, fraction));
+			TRANSFORM[2].xyz = vec3(0.0, max(length(carrier), 2.0) * gap_s, 0.0);
+		}
+		// SM-30: what still moves the two puffs apart while the air slows them down. Each has the speed that it left with,
+		// the older one has slowed down for longer, and in a turn they left in different directions. .w is the time between them.
+		USERDATA1 = vec4((carrier_acceleration * velocity_inheritance
+			+ (direction_end - direction_begin) / max(interval_s, 0.001) * jet_speed_mps) * drag_s * gap_s + VELOCITY * gap_s, gap_s);
 	}
-	// SM-30: what still moves the two puffs apart while the air slows them down. Each has the speed that it left with,
-	// the older one has slowed down for longer, and in a turn they left in different directions. .w is the time between them.
-	USERDATA1 = vec4((carrier_acceleration * velocity_inheritance
-		+ (direction_end - direction_begin) / max(interval_s, 0.001) * jet_speed_mps) * drag_s * gap_s + VELOCITY * gap_s, gap_s);
 	CUSTOM = vec4(seed * TAU, 0.0, seed, opacity * birth_level * birth_state.a);
 	COLOR = vec4(birth_state.rgb, 0.0);
 }
@@ -296,12 +325,16 @@ void process() {
 	}
 	// No shader TIME: this clock is supplied only by accepted presentation ticks.
 	// A midpoint sample is consistent for newborn fractional and residual steps.
+	bool is_exhaust = !legacy_motion && exhaust_params.x > 0.5;
 	vec3 detail = legacy_motion
 		? vec3(sin(age * 2.3 + CUSTOM.x), sin(age * 1.7 + CUSTOM.x * 1.3), cos(age * 2.1 + CUSTOM.x))
 		: eddies(TRANSFORM[3].xyz, DELTA);
-	float rise = legacy_motion ? buoyancy : buoyancy_mps * exp(-age / max(LIFETIME * 0.6, 0.1));
-	float turbulence = legacy_motion ? 0.22 : turbulence_mps * air_now[4].w;
-	turbulence *= legacy_motion ? 1.0 : smoothstep(0.0, 0.3, age);
+	float rise = is_exhaust
+		? buoyancy_mps * (1.0 + 0.8 * exhaust_params.z) * exp(-age / max(LIFETIME * 0.35, 0.12))
+		: (legacy_motion ? buoyancy : buoyancy_mps * exp(-age / max(LIFETIME * 0.6, 0.1)));
+	float turbulence = is_exhaust
+		? turbulence_mps * air_now[4].w * (1.0 + 0.65 * exhaust_params.y) * smoothstep(0.0, 0.12, age)
+		: (legacy_motion ? 0.22 : turbulence_mps * air_now[4].w * smoothstep(0.0, 0.3, age));
 	vec3 target = wind + vec3(0.0, rise, 0.0) + detail * turbulence;
 	float tau = legacy_motion ? mix(0.12, 0.65, smoothstep(0.0, 0.7, age)) : drag_s;
 	float decay = exp(-DELTA / tau);
@@ -317,8 +350,10 @@ void process() {
 	TRANSFORM[3].xyz += moved;
 	VELOCITY = target + (VELOCITY - target) * decay;
 	// SM-30: smoke already thins as it spreads. The fade only hides the end of its life.
-	float fade = 1.0 - smoothstep(legacy_motion ? 0.12 : 0.4, 1.0, CUSTOM.y);
-	float onset = smoothstep(0.0, 0.035, age);
+	float fade = is_exhaust
+		? (1.0 - smoothstep(0.10, mix(0.95, 0.72, exhaust_params.y), CUSTOM.y))
+		: (1.0 - smoothstep(legacy_motion ? 0.12 : 0.4, 1.0, CUSTOM.y));
+	float onset = smoothstep(0.0, is_exhaust ? 0.018 : 0.035, age);
 	if (legacy_motion) {
 		float initial_size = max(width_m * 0.025, 0.004);
 		float size = initial_size + size_growth * width_m * sqrt(max(age, 0.0));
@@ -346,17 +381,21 @@ void process() {
 		if (in_line) { TRANSFORM[0].xyz = line * min(1.0, 2.0 * max(TRANSFORM[2].y, length(wind) * USERDATA1.w) / max(length(line), 0.0001)); }
 		// SM-28: a thin jet at the outlet that mixes to the plume's core width in a few tenths of a second. No two
 		// puffs grow alike.
-		float core = width_m * width_m * 0.04;
-		float mixed = 1.0 - exp(-age / 0.22);
-		float size = sqrt(core * mix(0.05, 1.0, mixed) + TRANSFORM[2].x);
-		size *= mix(0.94, 1.06, fract(CUSTOM.z * 7.31)) * (shape_mode == 1 ? 1.35 : 1.0);
+		float core = is_exhaust ? (width_m * width_m * 0.10) : (width_m * width_m * 0.04);
+		float mix_tau = is_exhaust ? 0.12 : 0.22;
+		float mixed = 1.0 - exp(-age / mix_tau);
+		float size = sqrt(core * mix(is_exhaust ? 0.06 : 0.05, 1.0, mixed) + TRANSFORM[2].x);
+		float cloud_mul = shape_mode == 1 ? (is_exhaust ? 1.15 : 1.35) : 1.0;
+		size *= mix(is_exhaust ? 0.85 : 0.94, is_exhaust ? 1.16 : 1.06, fract(CUSTOM.z * 7.31)) * cloud_mul;
 		float gap = length(TRANSFORM[0].xyz) * 1.7;
 		TRANSFORM[1].x = size;
 		TRANSFORM[3].y = max(TRANSFORM[3].y, ground_m + 0.3 * size); // smoke rolls along the ground
 		// One puff's smoke spread over the area it covers. Thinner births carry more each, so the line keeps its look.
-		float dilution = core / max(size * max(size, gap), 0.000001);
-		float optical_depth = density * CUSTOM.w * 4.0 * dilution * TRANSFORM[1].y * fade * fade;
-		COLOR.a = 1.0 - exp(-min(optical_depth, 5.0));
+		float ref_span = is_exhaust ? max(size, min(gap, size * 2.2)) : max(size, gap);
+		float dilution = core / max(size * ref_span, 0.000001);
+		float optical_depth = density * CUSTOM.w * (is_exhaust ? 3.2 : 4.0) * dilution * TRANSFORM[1].y * fade * fade;
+		if (is_exhaust) { optical_depth *= onset; }
+		COLOR.a = 1.0 - exp(-min(optical_depth, is_exhaust ? 1.55 : 5.0));
 	}
 	if (CUSTOM.y >= 1.0) { ACTIVE = false; }
 }

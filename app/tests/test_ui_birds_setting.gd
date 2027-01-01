@@ -102,7 +102,7 @@ func _check_localized_settings(settings: CanvasLayer, locale: String) -> void:
 		"Birds": "Vultures and storks in thermals, kites, swallows and evening swifts, by time of day and weather. Changes apply at once: birds fly away or arrive. Normal follows Scene detail; Many keeps full flocks at every level.",
 		"CameraView": "The pilot view stays the reference for learning to fly; chase and orbit are aids. Right-drag turns the orbit; the wheel or +/− zooms.",
 		"CameraFov": "The pilot view's widest angle; auto zoom narrows it for a distant airplane. About 30° shows the airplane at its real size on a 24–27-inch screen at arm's length.",
-		"CameraAutoZoom": "Constant size keeps a distant airplane the same size on screen. Keeps looming lets it shrink slowly, so you still see it come and go. Gentle zooms least. Z turns auto zoom off and on in flight.",
+		"CameraAutoZoom": "Constant size keeps a distant airplane the same size on screen. Choose ×1.5 to track it against trees. Keeps looming lets it shrink gradually with distance. Gentle zooms least. Press Z to toggle auto zoom in flight.",
 		"CameraPilotAids": "Keep the horizon in view: the view tilts down so the ground shows under a high airplane. Smooth overhead passes: the picture turns gradually instead of flipping when the airplane passes overhead.",
 		"CameraMagnifier": "Pilot view: a small window at the top shows the airplane up close, so its attitude reads while the main view keeps the real distance. Automatic shows it when the airplane gets small.",
 		"CameraInvertY": "Invert orbit up/down",

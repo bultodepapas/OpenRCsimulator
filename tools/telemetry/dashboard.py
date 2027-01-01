@@ -281,6 +281,32 @@ def receiver_alerts(snapshot, rows, day_state):
     today = rows[-1]["detail"] if rows else {}
     yesterday = rows[-2]["detail"] if len(rows) > 1 else {}
     both = lambda key: today.get(key, 0) + yesterday.get(key, 0)  # noqa: E731
+    if "service_health" in snapshot:
+        service = snapshot["service_health"]
+        if not service["observed"]:
+            out.append(("warning", "Service state unavailable", "Inspect systemd receiver and purge units."))
+        else:
+            uptime = service["uptime_s"]
+            if not service["active"] or uptime is None:
+                out.append(("critical", "Receiver inactive or start time unavailable", "Check openrc-telemetry.service."))
+            elif uptime < 7200:  # two hourly snapshots, including starts between polls
+                out.append(("warning", "Recent receiver start",
+                            f"Uptime {uptime} s, automatic restarts {service['automatic_restarts']}. "
+                            "Check the deployment log and review intake continuity."))
+            purge_age = service["purge_age_s"]
+            if not service["purge_ok"] or purge_age is None or purge_age > 900:
+                out.append(("critical", "Purge failed or overdue",
+                            "Check the five-minute purge timer and last successful run within 15 minutes."))
+    yesterday_iso = datetime.fromtimestamp(now - 86400, timezone.utc).date().isoformat()
+    for row in rows:
+        day = row["day"]
+        if day == yesterday_iso and row["ingress_coverage"] == "partial":
+            out.append(("warning", f"Partial receiver coverage for {day}",
+                        "Review service starts, clock gaps and refusal counters. Do not qualify this day."))
+        if (day_state.get(day) == "unknown" and row["ingress_coverage"] == "verified"
+                and now - day_start(day) >= OVERDUE_AFTER_H * 3600):
+            out.append(("warning", f"Missing rollup marker for {day}",
+                        "Check rollup recovery even when there were no accepted batches."))
     if status["suspend_all"]:
         out.append(("critical", "All releases suspended", "OPENRC_TELEMETRY_SUSPEND_ALL answers every batch with 410"))
     if not status["retention_ok"]:
@@ -1970,9 +1996,23 @@ def preferred_month(months):
                 next((i for i, r in enumerate(months) if r.get("tables")), 0))
 
 
+FLEET_LABELS = {"legacy": "Legacy", "current": "v0.3.4–v0.7.x and v4.0.x", "schema4": "v0.8.x–v0.9.x"}
+
+
 def fleet_period(report):
-    group = "Legacy" if report["series"] == "legacy" else "Current series"
+    group = FLEET_LABELS.get(report["series"], report["series"] + " · unreviewed, shown separately")
     return f'{report["month"]} · {group}' + (" · in progress" if report["provisional"] else "")
+
+
+def monthly_exclusions(snapshot):
+    reasons = {"unsupported": "Preview or unsupported tag", "incomplete_rollup": "Incomplete rollup",
+               "no_data": "No data in completed rollups"}
+    items = [f'<li>{e(row["month"])} · {e(row["release_id"])} · {e(reasons.get(row["reason"], "Unknown"))}</li>'
+             for row in snapshot.get("monthly_exclusions", [])]
+    if not items:
+        return ""
+    return ('<details class="method"><summary>Excluded from monthly reports</summary>'
+            f'<ul>{"".join(items)}</ul></details>')
 
 
 def fleet_section(snapshot):
@@ -1980,20 +2020,25 @@ def fleet_section(snapshot):
         return '<p class="empty">Fetch a new receiver snapshot for monthly vehicle use.</p>'
     months = snapshot["fleet_months"]
     if not months:
-        return '<p class="empty">No complete rollups with eligible releases this month or last month.</p>'
+        return ('<p class="empty">No complete rollups with eligible releases this month or last month.</p>'
+                + monthly_exclusions(snapshot))
     selected = preferred_month(months)
     sections, options = [], []
     for i, report in enumerate(months):
-        legacy = report["series"] == "legacy"
-        group = "Legacy · through v0.3.3" if legacy else "v0.3.4–v0.7.x and v4.0.x"
+        hide_accidents = report["series"] not in ("current", "schema4")
+        group = ", ".join(report.get("releases", []))
         tables = report.get("tables") or {}
         status = " · invalid" if "error" in report else "" if tables else " · no disclosed rows"
         options.append(f'<option value="{i}"{" selected" if i == selected else ""}>'
                        f'{e(fleet_period(report) + status)}</option>')
         coverage = (f'{int(report["rolled_days"])}/{int(report["elapsed_days"])} elapsed UTC days rolled up'
                     f' · {int(report["verified_days"])} with verified intake')
-        heading = (f'<div class="period"><b>{e(fleet_period(report))}</b><span>{group}</span>'
+        if report["verified_days"] < report["elapsed_days"]:
+            coverage += " · partial coverage"
+        heading = (f'<div class="period"><b>{e(fleet_period(report))}</b><span>{e(group)}</span>'
                    f'<span>{coverage}</span></div>')
+        if report["month"] == "2026-12" and report["series"] == "schema4":
+            heading += '<p class="sub">Corrected coverage · Earlier December fleet reports omitted v0.8.x and v0.9.x.</p>'
         if "error" in report:
             body = '<p class="empty">Vehicle aggregate failed validation.</p>'
         else:
@@ -2002,16 +2047,26 @@ def fleet_section(snapshot):
             usage = fleet_share(entry, f"{fmt_int(count)} summaries · includes time on the ground") if entry else ""
             pace = cadence_block("Flight frame cadence", tables.get("flight_vehicle"),
                                  label_of=vehicle_label, expanded=True)
-            body = f'<div class="pair">{usage}{pace}</div>' + fleet_usage(entry, legacy)
+            activity = fleet_usage(entry, hide_accidents)
+            if "withheld" in report:
+                def unavailable(table, title):
+                    state = "Below the disclosure floor" if table in report["withheld"] else "No data"
+                    return f'<p class="empty">{title} · {state}</p>'
+                if "flight_vehicle" not in tables:
+                    pace = unavailable("flight_vehicle", "Flight frame cadence")
+                if not entry:
+                    activity = unavailable("usage_vehicle", "Vehicle activity")
+            body = f'<div class="pair">{usage}{pace}</div>' + activity
         sections.append(f'<section data-month="{i}"{"" if i == selected else " hidden"}>{heading}{body}</section>')
     return ('<div class="section-head"><h2>Monthly vehicle use</h2>'
             '<div class="controls"><label for="month">Period</label>'
             f'<select id="month">{"".join(options)}</select></div></div>'
             + "".join(sections)
+            + monthly_exclusions(snapshot)
             + '<details class="method"><summary>How to read these figures</summary>'
             '<p>Only consenting sessions contribute. ≥ marks a lower bound on session-days. A player can contribute '
             'several times. Summaries include resets and five-minute slices. Rates are shown for individual models '
-            'only. Legacy accident counts are unavailable. Cadence uses separate steady windows across different '
+            'only. Legacy and unreviewed accident counts are hidden. Cadence uses separate steady windows across different '
             'hardware and frame limits. Combined groups can differ between tables.</p></details>')
 
 
@@ -2046,7 +2101,8 @@ def hardware_section(snapshot):
     reports = snapshot.get("hardware_months", []) + [
         r for r in snapshot["insights"] if "error" not in r and any(d["status"] == "ready" for d in r["days"])]
     if not reports:
-        return '<p class="empty">No hardware reports available. Fetch a new snapshot for monthly coverage.</p>'
+        return ('<p class="empty">No hardware reports available. Fetch a new snapshot for monthly coverage.</p>'
+                + monthly_exclusions(snapshot))
     hardware_fields = HARDWARE_MIX + HARDWARE_FLIGHT
     selected = next((i for i, r in enumerate(reports) if r.get("kind") == "mix" and r.get("tables")),
                     next((i for i, r in enumerate(reports)
@@ -2056,7 +2112,10 @@ def hardware_section(snapshot):
         kind = report.get("kind")
         if kind:
             series = report["series"]
-            label = {"area": "Pixel bands", "16:9": "Legacy 16∶9"}.get(series, series)
+            label = series
+            if kind == "mix":
+                label = {"area": "Pixel bands", "16:9": "Legacy 16∶9", "schema4": "v0.8.x–v0.9.x"}.get(
+                    series, series + " · unreviewed, shown separately")
             period = report["month"] + (" · Mix · " if kind == "mix" else " · Flight · ") + label
             if report["provisional"]:
                 period += " · in progress"
@@ -2065,6 +2124,8 @@ def hardware_section(snapshot):
                         f'{int(report["verified_days"])} with verified intake')
             if kind == "mix":
                 coverage += " · " + ", ".join(report["releases"])
+            if report["verified_days"] < report["elapsed_days"]:
+                coverage += " · partial coverage"
             tables = report.get("tables") or {}
         else:
             period = f'{report["week"]} · {report["release_id"]}' + ("" if report["week_closed"] else " · in progress")
@@ -2090,6 +2151,8 @@ def hardware_section(snapshot):
             if cards:
                 blocks.append(f'<h3>{title}</h3><div class="cards">{"".join(cards)}</div>')
         state = " · invalid" if "error" in report else "" if blocks else " · no disclosed rows"
+        if kind and "error" not in report and not blocks and not report.get("withheld"):
+            state = " · no data"
         choices.append(f'<option value="{i}"{" selected" if i == selected else ""}>{e(period + state)}</option>')
         note = '<p class="note">Below the disclosure floor · ' + e(", ".join(withheld)) + '</p>' if withheld else ""
         sections.append(f'<section data-hardware="{i}"{"" if i == selected else " hidden"}>'
@@ -2098,6 +2161,7 @@ def hardware_section(snapshot):
     return ('<div class="section-head"><h2>Hardware and performance</h2>'
             '<div class="controls"><label for="hardware-period">Period and scope</label>'
             f'<select id="hardware-period">{"".join(choices)}</select></div></div>'
+            f'{monthly_exclusions(snapshot)}'
             '<p class="sub">Mix pools compatible releases. Flight keeps each release separate. '
             'Compare weeks and months without adding their counts. ≥ marks a lower bound. '
             'Session-days can overlap between groups and cannot identify unique computers.</p>'
@@ -2739,6 +2803,7 @@ def render(snapshot):
 <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
 <path d="M21 14a9.5 9.5 0 0 1-11-11A9.5 9.5 0 1 0 21 14Z"/></svg></button></div></header>
 <div class="privacy"><b>Operator-only</b> · Do not share · Floor {snapshot['floor']} session-days</div>
+<div class="sub">Lab origin unverified. These totals may include internal runs. Check isolation receipts before comparing releases.</div>
 <div id="stale" class="banner stale"{stale_hidden}><b>Old snapshot.</b> Figures and alerts are as of {e(generated)};
 run <code>dashboard.py fetch</code> for current data.</div>
 <nav class="tabs" role="tablist" aria-label="Dashboard sections">{tabs}</nav>

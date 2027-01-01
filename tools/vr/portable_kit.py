@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from tools.release import legal_notices
+from tools.release import legal_notices, manifest
 from tools.vr import hangar_kit, pilot_kit
 from tools.vr.windows_edition import EXE, LINUX_EXE
 
@@ -26,6 +26,7 @@ PINS = {
     SIMULATOR: "6ec63932341045fd4eb3046a0591024ccf2a1fa58f3eeefe05e8b316d6fb755c",
 }
 START = {"windows": "Start OpenRC VR.cmd", "linux": "start-vr.sh"}
+DESKTOP = {"windows": manifest.WINDOWS_EXECUTABLE, "linux": "openrc-simulator.x86_64"}
 OUTPUT = {"windows": "OpenRC-VR-Hangar-04-Windows-x64.zip", "linux": "OpenRC-VR-Hangar-04-Linux-x86_64.zip"}
 WINDOWS = """WINDOWS
 Use Extract All, open the new folder and double-click Start OpenRC VR.cmd.
@@ -73,17 +74,55 @@ def relocate(staged, names):
     subprocess.run(["zipnote", "-w", staged], input=notes, text=True, check=True)
 
 
-def additions(platform, inputs):
+def companion_files(platform, inputs):
+    """The ordinary executable already contains the scene, scripts and action maps."""
+    config = (HERE / "override.cfg").read_bytes()
+    files = {"override.cfg": config, "controllers/override.cfg": config + (
+        b'openxr/default_action_map="res://app_state/vr_hangar_actions.tres"\n')}
+    if platform == "windows":
+        from tools.vr.windows_simulator import RUNTIME, runtime_files
+        for name, data in runtime_files(inputs / (RUNTIME + ".zip")).items():
+            files[RUNTIME + "/" + name] = data
+        setup = pilot_kit.windows_text(hangar_kit.HERE / "pilot/VR Setup.cmd")
+        scripts = {"VR Hangar.cmd": hangar_kit.launcher(False, embedded=True),
+                   "Simulated Hangar.cmd": hangar_kit.launcher(True, embedded=True),
+                   "VR Setup.cmd": setup.replace(b"%~dp0Experimental VR.cmd", b"%~dp0override.cfg")}
+        legacy_game = EXE
+    else:
+        hangar = (hangar_kit.HERE / "hangar/openrc-vr-hangar.sh").read_bytes()
+        scripts = {"openrc-vr.sh": (hangar_kit.HERE / "pilot/openrc-vr.sh").read_bytes(),
+                   "openrc-vr-hangar.sh": hangar.replace(hangar_kit.loose_files(False).encode(), b"")}
+        legacy_game = LINUX_EXE
+    for name, data in scripts.items():
+        data = data.replace(legacy_game.encode(), DESKTOP[platform].encode())
+        files[name] = data.replace(b"README.txt", b"..\\Quick Start.txt").replace(
+            b"README-Linux.txt", b"../Quick Start.txt")
+    return {"OpenRC/" + name: data for name, data in files.items()}
+
+
+def additions(platform, inputs, *, desktop_version=None):
     windows = platform == "windows"
     launcher = START[platform]
+    legacy_game = EXE if windows else LINUX_EXE
+    game = DESKTOP[platform] if desktop_version else legacy_game
+    version = desktop_version or "Hangar 04"
+    base = ("This folder contains the desktop game and its experimental VR launcher."
+            if desktop_version else "This is a portable build of Pilot 01 with Hangar 04 already applied.\n"
+            "The older instructions inside OpenRC refer to the separate components.")
     guide = (HERE / "Quick Start.txt").read_text(encoding="utf-8")
+    guide = guide.replace("@VERSION@", version).replace("@BASE@", base)
     guide = guide.replace("@LAUNCH@", WINDOWS if windows else LINUX).replace(
         "@PROFILE@", r"%APPDATA%\OpenRC Simulator VR" if windows else "~/.local/share/OpenRC Simulator VR")
     newline = "\r\n" if windows else "\n"
+    start = (HERE / launcher).read_text(encoding="ascii").replace("@GAME@", game)
+    start = start.replace("@VERSION@", desktop_version or "HANGAR 04").replace(
+        "@LOOSE@", "" if desktop_version else hangar_kit.loose_files(windows))
     extra = {
-        launcher: (HERE / launcher).read_text(encoding="ascii").replace("\n", newline).encode("ascii"),
+        launcher: start.replace("\n", newline).encode("ascii"),
         "Quick Start.txt": guide.replace("\n", newline).encode("ascii"),
     }
+    if desktop_version:
+        return {**extra, **companion_files(platform, inputs)}
     for member, data in hangar_kit.contents().items():
         if not member.endswith(".sh" if windows else ".cmd"):
             extra["OpenRC/" + member] = data
@@ -102,7 +141,7 @@ def additions(platform, inputs):
     return extra
 
 
-def verify(archive, expected, platform):
+def verify(archive, expected, platform, *, linux_exe=LINUX_EXE):
     with ZipFile(archive) as package:
         legal_notices.verify_archive(package, required=True)
         if set(package.namelist()) != set(expected) or len(package.infolist()) != len(expected):
@@ -112,7 +151,7 @@ def verify(archive, expected, platform):
                 if pilot_kit.digest(stream) != value:
                     raise ValueError(f"Changed portable file: {member}")
         if platform == "linux":
-            for name in (START[platform], "OpenRC/" + LINUX_EXE, "OpenRC/openrc-vr.sh", "OpenRC/openrc-vr-hangar.sh"):
+            for name in (START[platform], "OpenRC/" + linux_exe, "OpenRC/openrc-vr.sh", "OpenRC/openrc-vr-hangar.sh"):
                 if not (package.getinfo(name).external_attr >> 16) & 0o100:
                     raise ValueError(f"Missing executable permission: {name}")
 
@@ -134,6 +173,13 @@ def assemble(staged, inputs, platform):
         if set(expected) != set(map(program_path, names)) or expected.keys() & extra.keys():
             raise ValueError("Unexpected file or collision in base archive")
     relocate(staged, names)
+    append_files(staged, extra, expected)
+    verify(staged, expected, platform)
+
+
+def append_files(staged, extra, expected):
+    if expected.keys() & extra.keys():
+        raise ValueError("Conflicting portable files")
     with ZipFile(staged, "a") as package:
         for name, data in sorted(extra.items()):
             info = ZipInfo(name)
@@ -141,7 +187,6 @@ def assemble(staged, inputs, platform):
             info.external_attr = (0o100755 if name.endswith(".sh") else 0o100644) << 16
             package.writestr(info, data, compress_type=ZIP_DEFLATED)
             expected[name] = hashlib.sha256(data).hexdigest()
-    verify(staged, expected, platform)
 
 
 def build(inputs, target, platform):

@@ -1,16 +1,22 @@
 extends SceneTree
 ## Fly the workout headless with any airplanes: `-- a10-thunderbolt impulso-xl` (default: the stock Stik).
-## Prints one WORKOUT line per phase. It fails when a phase refuses, never ends or ends without its evidence.
+## Add phase names to fly only those: `-- mega-stick full_throttle`. Prints one WORKOUT line per phase. It fails when a phase refuses, never ends or ends without its evidence.
 const Pilot := preload("pilot.gd")
 const Session := preload("res://sim/flight_session.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Field := preload("res://data/field_loader.gd")
 const Weather := preload("res://physics/wind_config.gd")
 var failures := 0
+var phases: Array = Pilot.Workout.PHASES
 
 
 func _initialize() -> void:
-	var wanted := OS.get_cmdline_user_args()
+	var wanted := PackedStringArray()
+	var only: Array = []
+	for argument: String in OS.get_cmdline_user_args():
+		if argument in Pilot.Workout.PHASES: only.append(argument)
+		else: wanted.append(argument)
+	if not only.is_empty(): phases = only
 	if wanted.is_empty(): wanted = PackedStringArray([Pilot.STIK])
 	var field: Dictionary = Field.load_from().field
 	var flown := 0
@@ -33,16 +39,17 @@ func _fly(entry: Dictionary, field: Dictionary) -> void:
 	session.set_field(field)
 	session.setup_weather(Weather.defaults())
 	session.start_choice = Session.START_AIRBORNE
+	session.trim_throttle = Session.CRUISE_TRIM_THROTTLE  # the launch the game uses: faster than the reference trim
 	session.reset()
 	var pilot := Pilot.new()
-	var ready: Dictionary = pilot.configure(session, field, {}, {aircraft = entry.id, sample_s = 8, phases = Pilot.Workout.PHASES})
+	var ready: Dictionary = pilot.configure(session, field, {}, {aircraft = entry.id, sample_s = 8, phases = phases})
 	if not ready.ok:
 		failures += 1
 		printerr("FAIL %s %s %s" % [entry.id, ready.reason, session.start_error])
 		session.free()
 		return
 	session.read_raw = pilot.read_raw
-	for phase: String in ["recover"] + Pilot.Workout.PHASES:
+	for phase: String in ["recover"] + phases:
 		var begun: Dictionary = pilot.begin_phase(phase)
 		var first: int = session.sim.tick
 		while begun.ok and not pilot.done and not pilot.failed and session.crash.is_empty() and session.sim.fault_reason.is_empty() \

@@ -43,6 +43,10 @@ class FakeEngineController extends "res://render/ray_tracing/controller.gd":
 	var watched: Array = []
 	var cast_at_disable: Array = []
 	var status_reads := 0
+	var completed_draws := 0
+
+	func _drawn_frames() -> int:
+		return completed_draws
 
 	func _engine_has(method: StringName) -> bool:
 		return methods.has(method)
@@ -71,8 +75,8 @@ class FakeEngineController extends "res://render/ray_tracing/controller.gd":
 	func _engine_status() -> Dictionary:
 		status_reads += 1
 		var status := engine_status.duplicate()
-		status.enabled = true
-		status.active = true
+		status.enabled = engine_status.get("enabled", true)
+		status.active = engine_status.get("active", true)
 		status.instances = marks.size()
 		return status
 
@@ -251,6 +255,9 @@ func _run() -> void:
 	await _test_coverage_absent()
 	await _test_engine_ownership()
 	await _test_lamp_confirmation()
+	await _test_night_maintenance()
+	await _test_inactive_tlas()
+	await _test_suspended_health()
 	await _test_engine_ownership_teardown()
 	await _test_mark_refresh()
 	await _test_aircraft_probe_refresh()
@@ -543,9 +550,15 @@ func _harness(model: Node3D, field: Node3D = null, controller: FakeEngineControl
 	return {"controller": controller, "camera": camera, "sun": sun, "scene": scene}
 
 
-func _frames(controller: Node, count: int) -> void:
+func _frames(controller: FakeEngineController, count: int) -> void:
 	for _frame in count:
-		controller.call("_pre_draw")
+		controller._pre_draw()
+		controller.completed_draws += 1
+
+
+func _health_check(controller: FakeEngineController) -> void:
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
 
 
 func _teardown(harness: Dictionary, nodes: Array = []) -> void:
@@ -1580,11 +1593,11 @@ func _test_lamp_confirmation() -> void:
 	harness.sun.light_energy = 0.0
 	var status := controller.engine_status
 	status.merge({"traced_instances": 12, "light_count": 16, "lights_matched": 14, "light_samples": 4}, true)
-	_frames(controller, 4)
+	for _frame in 4:
+		controller._pre_draw()
 	check("dusk: submissions without a new draw cannot reuse the last light buffer",
-		controller._lamp_check_draw > Engine.get_frames_drawn() and not controller.activation().lamps_confirmed)
-	controller._lamp_check_draw = 0 # simulate the delay on the headless fake
-	_frames(controller, 1)
+		controller._lamp_check_draw > controller.completed_draws and not controller.activation().lamps_confirmed)
+	_frames(controller, Controller.CONFIRM_FRAMES + 1)
 	var reads := controller.status_reads
 	var night := controller.activation()
 	check("dusk: 14 matches across 16 lamps confirm the scene without taking the aircraft shadow", night.lamps_confirmed
@@ -1601,8 +1614,7 @@ func _test_lamp_confirmation() -> void:
 	_frames(controller, 1)
 	check("dusk: a positive count for a different submission is unconfirmed", not controller.activation().lamps_confirmed)
 	status.light_count = 16
-	for key: String in ["lights_matched", "light_count", "light_samples", "traced_instances", "tlas_instances",
-			"engine_shadow_ownership"]:
+	for key: String in ["lights_matched", "light_count", "light_samples", "traced_instances", "tlas_instances"]:
 		var value: Variant = status[key]
 		status.erase(key)
 		controller._engine_check_due_ms = 0
@@ -1618,7 +1630,6 @@ func _test_lamp_confirmation() -> void:
 		and not controller.activation().lamps_confirmed)
 	controller.lit = true
 	_frames(controller, 1)
-	controller._lamp_check_draw = 0
 	controller._engine_check_due_ms = 0
 	_frames(controller, 1)
 	controller.yield_ownership()
@@ -1629,7 +1640,150 @@ func _test_lamp_confirmation() -> void:
 	_teardown(harness, [built.aircraft, built.field, built.policy])
 
 
-## Teardown order and the health check: ownership off before the engine scene is disabled; only engine_error fails.
+func _light_harness(aircraft: Node3D, mode: String) -> Dictionary:
+	var controller := NightController.new()
+	var harness := _harness(aircraft, null, controller)
+	controller.player_full = true
+	controller._generation = Controller._world_generation
+	controller.lit = mode != "ambient"
+	controller.ambient_samples = 0 if controller.lit else 4
+	controller.engine_status.merge({"traced_instances": 1, "light_count": 16, "lights_matched": 14,
+		"light_samples": 4}, true)
+	if mode in ["night", "ambient"]:
+		harness.sun.light_energy = 0.0
+	_frames(controller, 4)
+	if mode == "sunset":
+		harness.sun.light_energy = 0.0
+		_frames(controller, Controller.CONFIRM_FRAMES)
+	return harness
+
+
+func _test_night_maintenance() -> void:
+	for mode: String in ["night", "sunset", "ambient"]:
+		var aircraft := Node3D.new()
+		var wing := _box("Wing")
+		aircraft.add_child(wing)
+		var shell := FakeShell.new()
+		shell.name = Shell.NODE_NAME
+		aircraft.add_child(shell)
+		var silhouette := RenderingServer.instance_create()
+		shell.records = [{"instance": silhouette, "mesh": _array_mesh(BoxMesh.new(), StandardMaterial3D.new()),
+			"carrier": aircraft, "members": [wing]}]
+		root.add_child(aircraft)
+		await process_frame
+		var harness := _light_harness(aircraft, mode)
+		var controller: NightController = harness.controller
+		check("%s: both forms start marked" % mode, controller.marks.has(wing.get_instance())
+			and controller.marks.has(silhouette))
+		wing.mesh = BoxMesh.new()
+		shell.records[0].mesh = _array_mesh(BoxMesh.new(), StandardMaterial3D.new())
+		controller.marks.clear() # patch 0006 drops both marks when their bases change
+		var reads := controller.status_reads
+		var sun_frames := controller._frames_submitted
+		var queries := controller.count(EngineScene.IS_TRACED)
+		_health_check(controller)
+		_frames(controller, 5)
+		check("%s: one slow read repairs both bases and checks the previous lamp buffer" % mode,
+			controller.status_reads == reads + 1 and controller.marks.has(wing.get_instance())
+			and controller.marks.has(silhouette) and controller._lamps_confirmed == controller.lit)
+		check("%s: no sun takeover" % mode, controller.state == Controller.State.SUSPENDED
+			and not controller.owns_aircraft() and controller._frames_submitted == sun_frames
+			and controller._submitted_light == null and controller.count(EngineScene.IS_TRACED) == queries)
+		var lost := "engine_shadow_ownership" if mode == "sunset" else "engine_scene"
+		controller.engine_status[lost] = false
+		_health_check(controller)
+		check("%s: lost %s restarts once and clears both confirmations" % [mode, lost],
+			controller._scene_restarts == 1 and controller.engine_status[lost] and not controller._scene_live
+			and not controller._lamps_confirmed and not controller._scene_confirmed and controller.marks.is_empty())
+		_frames(controller, Controller.CONFIRM_FRAMES)
+		_health_check(controller)
+		check("%s: new draws can confirm after restart" % mode, controller._scene_live
+			and controller._lamps_confirmed == controller.lit and controller.marks.has(silhouette))
+		controller.engine_status.erase("engine_shadow_ownership")
+		_health_check(controller)
+		check("%s: missing ownership on the retry retires the scene" % mode, controller.state == Controller.State.FAILED
+			and controller.marks.is_empty() and not controller._lamps_confirmed)
+		_teardown(harness, [aircraft])
+		RenderingServer.free_rid(silhouette)
+
+
+func _test_inactive_tlas() -> void:
+	for mode: String in ["day", "night", "sunset", "ambient"]:
+		for error: String in ["TLAS build failed", ""]:
+			var aircraft := Node3D.new()
+			var wing := _box("Wing")
+			aircraft.add_child(wing)
+			root.add_child(aircraft)
+			await process_frame
+			var harness := _light_harness(aircraft, mode)
+			var controller: NightController = harness.controller
+			var status := controller.engine_status
+			var label := "%s %s" % [mode, error if error != "" else "H1"]
+			status.merge({"active": false, "enabled": false, "traced_instances": 0, "engine_error": error,
+				"pending_builds": 2}, true)
+			for _attempt in 3:
+				_health_check(controller)
+			check("%s: pending work does not consume a restart" % label, controller._scene_restarts == 0)
+			status.pending_builds = 0
+			controller._engine_check_due_ms = 0
+			controller._pre_draw()
+			var reads := controller.status_reads
+			controller._engine_check_due_ms = 0
+			controller._pre_draw()
+			check("%s: a repeated draw cannot count as sustained loss" % label,
+				controller.status_reads == reads and controller._scene_restarts == 0)
+			controller.completed_draws += 1
+			_health_check(controller)
+			var session := Session.new()
+			session.admission = {"requested": {"ray_tracing": "full", "ray_tracing_quality": "high"}}
+			check("%s: positive TLAS inputs with no tracing restart once and clear Full" % label,
+				status.tlas_instances == 4 and controller._scene_restarts == 1 and not controller._scene_live
+				and session._outcome(controller.activation()).mode == "off" and wing.cast_shadow == ON)
+			status.pending_builds = 2
+			for _attempt in 8:
+				_health_check(controller)
+			check("%s: re-confirmation waits for outstanding builds" % label,
+				controller.state != Controller.State.FAILED and controller._confirm_attempts == 0)
+			status.pending_builds = 0
+			for _attempt in 8:
+				_health_check(controller)
+			check("%s: sustained failure leaves raster casting and no active scene" % label,
+				controller.state == Controller.State.FAILED and controller._scene_restarts == 1
+				and not status.engine_scene and not status.engine_shadow_ownership and controller.marks.is_empty()
+				and wing.cast_shadow == ON and session._outcome(controller.activation()).mode == "off")
+			_teardown(harness, [aircraft])
+
+
+func _test_suspended_health() -> void:
+	var aircraft := Node3D.new()
+	aircraft.add_child(_box("Wing"))
+	root.add_child(aircraft)
+	await process_frame
+	var harness := _light_harness(aircraft, "night")
+	var controller: NightController = harness.controller
+	controller.engine_status.merge({"active": false, "enabled": false, "traced_instances": 0}, true)
+	for mode: String in ["hidden", "yielded", "unlit"]:
+		_health_check(controller)
+		var reads := controller.status_reads
+		match mode:
+			"hidden": aircraft.hide()
+			"yielded": controller.yield_ownership()
+			"unlit": controller.lit = false
+		for _attempt in 3:
+			_health_check(controller)
+		check("%s: no scene reads or restarts during intentional suspension" % mode,
+			not controller._scene_live and controller.status_reads == reads and controller._scene_restarts == 0)
+		aircraft.show()
+		if mode == "yielded":
+			controller.resume()
+		controller.lit = true
+		_frames(controller, Controller.CONFIRM_FRAMES)
+	_health_check(controller)
+	check("after suspension a single inactive draw cannot trigger a restart", controller._scene_restarts == 0)
+	_teardown(harness, [aircraft])
+
+
+## Ownership must be switched off before the engine scene is disabled.
 func _test_engine_ownership_teardown() -> void:
 	var built := _ownership_world()
 	var field: Node3D = built.field

@@ -5,11 +5,12 @@ set "OPENRC_TELEMETRY_DISABLE=1"
 if not "%~2"=="" exit /b 2
 if not "%~1"=="" if /i not "%~1"=="check" exit /b 2
 pushd "%~dp0OpenRC" 2>nul || goto incomplete
-if not exist "OpenRC Simulator VR.exe" goto missing
+if not exist "@GAME@" goto missing
+if not exist "override.cfg" goto missing
 if /i not "%~1"=="check" goto menu
-for %%F in ("VR Hangar.cmd" "Simulated Hangar.cmd" "VR Setup.cmd" "override.cfg"
-    "app_state\vr_hangar.gd" "app_state\vr_hangar.tscn" "app_state\vr_hangar_actions.tres"
-    "OpenRC Simulator VR.exe" "openrc_vr_exit.dll") do if not exist "%%~F" goto missing
+for %%F in ("VR Hangar.cmd" "Simulated Hangar.cmd" "VR Setup.cmd" @LOOSE@ "openrc_vr_exit.dll") do if not exist "%%~F" goto missing
+call ".\VR Setup.cmd" check >nul
+if errorlevel 1 goto missing
 call ".\VR Hangar.cmd" check >nul
 if errorlevel 1 goto missing
 call ".\Simulated Hangar.cmd" check >nul
@@ -18,7 +19,7 @@ goto checked
 
 :menu
 echo.
-echo   OPENRC SIMULATOR     /     VR HANGAR 04
+echo   OPENRC SIMULATOR     /     VR @VERSION@
 echo   --------------------------------------------------------
 echo.
 echo     1   Play with my headset     Active PC OpenXR runtime

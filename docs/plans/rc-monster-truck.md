@@ -7,6 +7,7 @@ The club airfield supports four experimental ground vehicles. **Bisonte MT8** is
 | Topic | Home |
 | --- | --- |
 | Launch, controls, lab, experiments, crawler | [Operating and research guide](../../research/rc-monster-truck/README.md) |
+| Optional turf, wheel and belt response, driving checks by model | [Interactive grass at Club](grass-quality.md#cars-and-rotorcraft-at-club) |
 | Shared chassis and native integration | [Native dynamics](rc-native-dynamics.md) |
 | Tick and frame cost work (RCV-48a…g) | [Performance plan](rc-car-performance.md) |
 | Primary sources, manufacturer reference, asset candidates | [Source record](../research/rc-monster-truck/README.md) |

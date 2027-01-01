@@ -27,6 +27,7 @@ var panel: PanelContainer
 var status: Label
 var telemetry: Label
 var condition_status: Label
+var dirt_hint: Label
 var headlights_button: Button
 var auxiliary_button: Button
 var neon_button: Button
@@ -450,6 +451,10 @@ func _ready() -> void:
 			"Elige la carrocería en Inicio. Todas usan el mismo chasis y se manejan igual."), 14)
 		body_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(body_hint)
+	dirt_hint = _label("", 14)
+	dirt_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dirt_hint.hide()
+	column.add_child(dirt_hint)
 	column.add_child(_button(words("Clean vehicle", "Limpiar carro"), "clean"))
 	if has_lights:
 		headlights_button = _button(words("Headlights on · L", "Faros encendidos · L"), "lights")
@@ -717,6 +722,18 @@ func _notification(what: int) -> void:
 		locations.accessibility_name = tr("Start location")
 		set_spawn_proposal(_accepted_spawn, _pending_spawn)
 		update_camera(_camera_mode)
+
+func show_dirt_level(requested: String, effective: String, reason: String) -> void:
+	var title := tr("Vehicle dirt and tracks")
+	var path := " → ".join([tr("Settings"), tr("Graphics"), tr("Details")])
+	dirt_hint.text = "%s · %s" % [title, tr(effective.capitalize())]
+	if not reason.is_empty():
+		dirt_hint.text = "%s · %s → %s (%s)" % [title, tr(requested.capitalize()), tr(effective.capitalize()), reason]
+	elif effective == "off":
+		dirt_hint.text += "\n" + path
+	dirt_hint.tooltip_text = path + " → " + title
+	dirt_hint.show()
+
 
 func message(english: String, spanish: String) -> void:
 	toast.text = words(english, spanish)

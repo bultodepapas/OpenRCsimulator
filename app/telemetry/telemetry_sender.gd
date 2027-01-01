@@ -7,6 +7,7 @@ extends Node
 
 signal finished(serial: int, status: int, retry_after_s: float)
 
+const Policy := preload("res://telemetry/telemetry_policy.gd")
 const Release := preload("res://telemetry/telemetry_release.gd")
 
 const TIMEOUT_MS := 5000
@@ -40,7 +41,7 @@ func send(endpoint: String, body: PackedByteArray, serial: int) -> bool:
 	if OS.is_debug_build() or not OS.has_feature("template_release"):
 		if not Release.valid_endpoint(endpoint, true):
 			return false
-	elif OS.get_environment("OPENRC_TELEMETRY_DISABLE") != "":
+	elif Policy.production_disabled() or not Release.valid_endpoint(endpoint, false):
 		return false
 	_http = HTTPRequest.new()
 	_http.name = "Request"

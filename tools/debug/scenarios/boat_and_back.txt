@@ -1,0 +1,13 @@
+# Start a boat and a car from Home's own button and return with `home`, which once refused anything but an aircraft.
+setup vehicle=openrc-speedboat-460
+press path=AppRoot/Home/HomeRail/PrimaryActions/Fly
+wait until="app.ground_vehicle != null and not app._loading_active" timeout_s=90
+home
+assert expr="app.ground_vehicle == null and app.home != null" message="the boat ends at Home"
+wait until="not app.home_build_pending and not app._loading_active" timeout_s=60
+setup vehicle=mt8-bisonte
+press path=AppRoot/Home/HomeRail/PrimaryActions/Fly
+wait until="app.ground_vehicle != null and not app._loading_active" timeout_s=90
+home
+assert expr="app.ground_vehicle == null and app.home != null" message="the car ends at Home"
+setup aircraft=jensen-das-ugly-stik-60

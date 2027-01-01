@@ -29,6 +29,15 @@ func _export_begin(_features: PackedStringArray, is_debug: bool, _path: String, 
 		info.variant = BuildInfo.RT_VARIANT
 	elif _features.has(BuildInfo.VR_VARIANT):
 		info.variant = BuildInfo.VR_VARIANT
+	# The desktop ZIP ships no XR library. Bind the optional companion to
+	# this exact export without putting it in Godot's extension list.
+	if not is_debug and not info.has("variant") and _features.has("x86_64"):
+		for platform: String in VrExit.LIBRARIES:
+			if _features.has(platform):
+				var pin := OS.get_environment("OPENRC_VR_PIN_" + platform.to_upper())
+				if pin.length() == 64 and pin.is_valid_hex_number(false):
+					add_file(VrExit.DESCRIPTOR, VrExit.descriptor(platform).to_utf8_buffer(), false)
+					info.vr_bridge_sha256 = pin
 	add_file(BuildInfo.PATH, (JSON.stringify(info, "  ") + "\n").to_utf8_buffer(), false)
 	if is_debug and _features.has("x86_64") and OS.get_environment("OPENRC_VR_PACKAGE_EXIT") == "1" \
 			and (not _features.has("windows") or _features.has(BuildInfo.VR_VARIANT)):
@@ -45,7 +54,7 @@ func _export_begin(_features: PackedStringArray, is_debug: bool, _path: String, 
 		_add_telemetry_release()
 
 
-## Keep this out of the automatic extension list. Only the pilot loads it.
+## Legacy debug exports carry their own helper and license.
 func _add_vr_exit(library: String) -> void:
 	var path := VrExit.DIRECTORY + library
 	for file: String in [path, VrExit.DESCRIPTOR, VrExit.LICENSE]:

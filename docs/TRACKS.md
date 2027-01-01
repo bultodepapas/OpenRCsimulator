@@ -100,6 +100,7 @@ These IDs identify design work. The [proposal index](plans/README.md#proposed-fe
 
 | Proposal | Owner and dependencies |
 | --- | --- |
+| [AND-00…07](plans/android.md) | Android phone and tablet delivery. DT owns exports and updates, NK and FL own native qualification and replay, D6 and UI own touch and recovery, VQ and PT own rendering and device measurements. |
 | [RCV-33](plans/rc-surface-interaction/README.md) | RCV owns contact, soil and vehicle deposits. L owns terrain and grass, SF and NK own transactions and native parity, VQ and UI own quality and settings. |
 | [X-PERC-9](plans/virtual-reality.md) | CAM owns the experimental VR pilot station. VQ checks stereo and pacing, input and UI own transmitter recovery, SF owns pause, AUD owns the listener and DT owns target packages. |
 | [A120](plans/aeris-120-3d-gas.md) | Aircraft authors own installations and binding data. FWU, SF and FL own shared loads, launch and replay. |

@@ -18,6 +18,7 @@ func _run() -> void:
 	_test_last_mip()
 	_test_shader_material()
 	_test_mustang()
+	_test_wood_atlas()
 	_test_fallbacks()
 	_test_cache()
 	_test_largest_surface()
@@ -150,14 +151,66 @@ func _test_mustang() -> void:
 	node.material_override = Finish.material(Finish.FUSELAGE, Transform3D.IDENTITY)
 	check("Mustang fuselage reflects bare sheet", _near(CasterColor.for_mesh_instance(node),
 		Color(Finish.A.colors.aluminium), 0.005))
+	var tail := Finish.material(Finish.TAIL_H, Transform3D.IDENTITY)
+	node.material_override = tail
+	check("tailplane reflects silver on the fin", _near(CasterColor.for_mesh_instance(node),
+		Color(Finish.A.colors.aluminium), 0.005))
+	var red := tail.duplicate() as ShaderMaterial
+	red.shader = preload("res://assets/vehicle-paints/p51d-mustang-120/red_tail.gdshader")
+	red.set_shader_parameter("part", Finish.TAIL_H)
+	red.set_shader_parameter("aluminium", Color(Finish.A.colors.aluminium))
+	red.set_shader_parameter("red", Color(0.70, 0.1, 0.12))
+	node.material_override = red
+	check("Red Tail reflects its own paint", _near(CasterColor.for_mesh_instance(node),
+		Color(0.70, 0.1, 0.12), 0.005))
 	node.material_override = Finish.material(Finish.GLARE, Transform3D.IDENTITY)
 	check("anti-glare panel does not inherit aluminium", CasterColor.resolve(node).fallback)
 	var painted := wing.duplicate() as ShaderMaterial
 	painted.shader = preload("res://assets/vehicle-paints/p51d-mustang-120/radiolink_red_arc.gdshader")
+	painted.set_shader_parameter("part", Finish.WING)
+	painted.set_shader_parameter("aluminium", Color(Finish.A.colors.wing_aluminium))
 	painted.set_shader_parameter("white", Color(0.94, 0.91, 0.90))
 	node.material_override = painted
 	check("livery tint wins over aluminium", _near(CasterColor.for_mesh_instance(node),
 		Color(0.94, 0.91, 0.90), 0.005))
+	painted.shader = preload("res://assets/vehicle-paints/p51d-mustang-120/yellow_nose.gdshader")
+	painted.set_shader_parameter("part", Finish.WING)
+	painted.set_shader_parameter("aluminium", Color(Finish.A.colors.wing_aluminium))
+	check("camouflage does not inherit silver", CasterColor.resolve(node).fallback)
+	node.free()
+
+
+func _test_wood_atlas() -> void:
+	const Wood := preload("res://assets/vehicle-paints/turbo-lumber-evolution/aserradero.tres")
+	var veneer := Wood.duplicate() as ShaderMaterial
+	var node := _box(veneer)
+	var averages := CasterColor.averages_computed
+	var palette: PackedColorArray = veneer.get_meta(&"openrc_rt_part_colors", PackedColorArray())
+	for index in 7:
+		veneer.set_shader_parameter("part", index)
+		var hit := CasterColor.resolve(node)
+		check("wood atlas: sRGB swatch for part %d" % index,
+			index < palette.size() and not hit.fallback and _near(hit.color, palette[index], 0.001))
+	veneer.set_shader_parameter("part", 0)
+	var wing := CasterColor.resolve(node)
+	veneer.set_shader_parameter("part", 4)
+	var canopy := CasterColor.resolve(node)
+	check("wood atlas: pale wing and smoked canopy use different swatches",
+		not wing.fallback and not canopy.fallback and wing.color.r > canopy.color.r + 0.3
+		and wing.color.r > wing.color.g and canopy.color.g > canopy.color.b)
+	check("wood atlas: no texture readback", CasterColor.averages_computed == averages)
+	for index in [-1, 7]:
+		veneer.set_shader_parameter("part", index)
+		check("wood atlas: unassigned part %d" % index, CasterColor.resolve(node).fallback)
+	veneer.set_shader_parameter("part", 0)
+	veneer.set_meta(&"openrc_rt_part_colors", Color.WHITE)
+	check("wood atlas: invalid palette falls back", CasterColor.resolve(node).fallback)
+	veneer.set_meta(&"openrc_rt_part_colors", palette)
+	veneer.shader = _shader("shader_type spatial;\nuniform int part;\nuniform vec4 paint_factor : source_color;\n"
+		+ "void fragment() { ALBEDO = paint_factor.rgb; }")
+	veneer.set_shader_parameter("part", 0)
+	veneer.set_shader_parameter("paint_factor", Color.BLUE)
+	check("wood atlas: explicit paint wins over a swatch", _near(CasterColor.for_mesh_instance(node), Color.BLUE))
 	node.free()
 
 

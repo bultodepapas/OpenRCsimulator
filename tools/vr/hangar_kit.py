@@ -12,7 +12,11 @@ FILES = ("vr_hangar.gd", "vr_hangar.tscn", "vr_hangar_actions.tres")
 FLAGS = "--xr-mode on --rendering-method mobile --rendering-driver vulkan"
 
 
-def launcher(simulated: bool) -> bytes:
+def loose_files(windows: bool) -> str:
+    return " ".join(("app_state\\" if windows else "app_state/") + name for name in FILES)
+
+
+def launcher(simulated: bool, *, embedded=False) -> bytes:
     """Keep the pilot launchers' non-elevation, profile and runtime checks."""
     path = HERE / ("windows_demo.cmd" if simulated else "pilot/VR Setup.cmd")
     text = path.read_text(encoding="utf-8")
@@ -36,12 +40,13 @@ def launcher(simulated: bool) -> bytes:
         replace('"%GAME%" --log-file', f'"%GAME%" {FLAGS} --log-file')
         replace('pilot-%RUN%.log', 'hangar-%RUN%.log')
     replace("setlocal EnableExtensions DisableDelayedExpansion", r"""setlocal EnableExtensions DisableDelayedExpansion
-for %%F in (override.cfg app_state\vr_hangar.gd app_state\vr_hangar.tscn app_state\vr_hangar_actions.tres) do (
+for %%F in (override.cfg @LOOSE@) do (
     if not exist "%~dp0%%F" goto missing
 )
 set "OPENRC_VR_HANGAR=1"
 echo Highly experimental. Headset behavior is unverified.
 echo F12 switches view. Ctrl+End recalls the screen.""")
+    replace("@LOOSE@", "" if embedded else loose_files(True))
     return text.replace("\n", "\r\n").encode("ascii")
 
 

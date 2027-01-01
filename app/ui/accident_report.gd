@@ -1715,7 +1715,8 @@ func _apply_action_visibility() -> void:
 
 ## UI-40b: the terminal card opens on Restart (the name is kept for the existing callers).
 func _focus_inspect() -> void:
-	if _terminal and not _suspended and _report_panel != null and _report_panel.visible:
+	# Deferred: the player may have left for Home since the card opened.
+	if is_inside_tree() and _terminal and not _suspended and _report_panel != null and _report_panel.visible:
 		_restart_button.grab_focus()
 
 

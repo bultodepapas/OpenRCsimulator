@@ -128,6 +128,59 @@ The departure blocks covered 25.19–25.27 m. The two enabled runs submitted gra
 
 Before the extra culling and mip filtering, this revision added 0.630 ms at the verge and 0.696 ms at the wheel. The final measurements were 0.578 and 0.704 ms respectively. The verge showed a small reduction. Wheel cost stayed near 0.7 ms. These short samples cannot qualify the performance budget or establish a general speedup. The benchmark's verge position differs from the flower capture. Windows was offline for this revision.
 
+## Implementation after the touchdown review
+
+**1 January 2027 · L11a-R5.** The [touchdown review](runway-grass-touchdown-2027-01-01.md) supplied the sidewall and camera regression cases. The [contact shader](../../app/render/runway_grass_contact.gdshaderinc) now uses both end-cap and radial distances to find the deepest point along each leaf segment. An independent numerical check compared a float32 evaluation with a double-precision interval search over 20,000 segments, including cases parallel and perpendicular to the axle. The largest absolute gap difference was below 0.00002 mm. This tests the equations in isolation.
+
+The checked presentation script passed 76 headless checks and 119 checks with rendering, including the original sidewall case in both orientations. It ran on Uranio at 1920 × 1080 Vulkan Forward+ and in a separate small llvmpipe smoke test. Ground material checks passed 62 of 62. The two broad patches switched independently between 497 and 1,988 tufts with the same first 497 transforms. That avoids 35,784 submitted source vertices per pass in the mixed-distance fixture at the cost of an extra 23.30 KiB of transforms. The nominal 1440p, 4K and half-scale 4K cases tested input sizing and submission. They did not measure higher-resolution frame rates.
+
+The reference flight check passed 52 checks with both Club aircraft. It captured the two wheels and a verge with grass disabled and enabled. The airborne Stik at 29.98 m submitted zero grass batches. The updated verge shows three-leaf clusters among the mown edge and taller stems. The soil openings still read as smooth patches in the middle distance.
+
+The same older native snapshot and Uranio configuration as the earlier [desktop measurements](#desktop-measurements) passed 104 fixed-view checks. The sky refusal and Weston pacing caveats still apply. The GPU columns compare mean block medians with the switch off and on in the updated build. The final column gives the previous build’s added cost for context.
+
+| View | FPS off → on | Viewport GPU ms off → on | Previous added GPU ms |
+| --- | ---: | ---: | ---: |
+| Parked pilot, live | 100.3 → 96.6 | 4.395 → 4.408 | +0.036 |
+| Left wheel, paused | 124.0 → 113.2 | 5.270 → 5.967 | +0.704 |
+| Verge, paused | 155.9 → 142.4 | 4.421 → 5.029 | +0.578 |
+| Airborne, paused | 325.9 → 331.6 | 1.378 → 1.373 | 0.000 |
+
+The four powered departures passed 25 checks. Combined throughput was **99.1 FPS off and 97.1 FPS on**. Individual runs spanned 97.9–100.3 FPS off and 93.7–100.4 FPS on. Both settings had one run ending at tick 1102 and another at 1103. The enabled runs submitted the layer on 329 of 337 and 352 of 361 frames.
+
+These short samples do not establish an overall speedup. The wheel remains the most expensive close view. The Windows workstation was offline. A moving, banked landing, persistent marks and reliable contact between widely separated displayed frames remain open.
+
+## Desktop defaults and clover contact
+
+**1 January 2027 · L11a-R5.** The [desktop recommendation](../plans/grass-quality.md#interactive-runway-grass) pairs Ultra ground with the grass switch. Injected adapter names covered all 20 selected models and controls including laptops, family-only and unknown adapters. The GPU policy passed 258 checks, display preferences 342 and advanced graphics 212. The automatic graphics snapshot passed 1,584 checks. Its compact rows omit both grass settings, so the direct policy and Settings tests establish their values.
+
+The updated contact fixture places a 14 mm leaflet 17 mm from the wheel centre. Its midrib clears the 12 mm tyre half-width. The shoulder must press against either sidewall when it crosses the wall and stay clear after a quarter turn. The [presentation test](../../app/tests/test_interactive_runway_grass.gd) passed 76 headless checks and 123 checks with Vulkan Forward+ on llvmpipe at 480 × 270. Straight shoots use one segment test per nearby tyre. The earlier desktop timings predate this change and compared grass at fixed Ultra ground. They cannot quantify the total cost of moving from Full ground to the new bundle.
+
+## Vehicles at Club
+
+**1 January 2027 · L11a-R5.** The [vehicle check](../../app/tests/check_vehicle_grass.gd) now iterates the [Drive catalog](../../app/vehicles/ground/vehicle_catalog.gd). It passed 92 headless checks and 120 checks including capture writes on Uranio, Linux, RTX 3060 Ti, Godot 4.8 beta 2, Vulkan Forward+ at 1920 × 1080. The [presentation test](../../app/tests/test_interactive_runway_grass.gd) passed 145 checks on the same GPU, including isolated fourth-wheel contact, release, radial rotor outflow, tread pressure and [mud retained after recovery](rc-monster-truck/RCV-33-runtime-2027-01-01.md#mud-on-interactive-turf). These are functional checks. The reference build under Weston provides no native frame-rate or Windows evidence.
+
+- The quad armed, accelerated and climbed in race and free flight. Both runs exceeded 1.1 m by tick 200 with zero visible batches. Restart restored the grass. The initial race view concentrated the shoots near the centre. Widening the foreground grid on the apron spread them across more of the pad edge without adding instances. The three FPV comparisons show two parked views and the start of motor spin-up.
+- After settling and applying steering and throttle, the largest distance between a displayed wheel centre and its accepted hub was under 0.01 mm on the Bisonte, 2.0 mm on the Sendero and 4.9 mm on MONSTER CAR 2. The close views use a posed camera at the right rear support. All four vehicles submitted six windows with 5,528 candidate tufts each in the initial check. Toggle checks preserved vehicle state.
+- The Névé support positions matched the displayed outer rollers within 0.01 mm. The 88 mm shoe width now drives both the soil stamp and grass response. The original 36 powered ticks at low throttle gave no stamp. The test now drives the belts for 120 ticks at 55% throttle to exercise the existing stroke threshold. Both the Névé and Sendero exercised map sharing, live removal and reinstallation. A separate GPU fixture checks pressure midway along the run, the clear space between the belts, the rounded ends and release on lift.
+- The helicopter check used the ground start and posed low and high skid passes. Powered helicopter flight remains unverified. All seven image pairs keep Ultra ground and the vehicle pose fixed and toggle only the geometry. They do not measure the full setting or establish physical accuracy.
+
+The [driving plan](../plans/grass-quality.md#cars-and-rotorcraft-at-club) lists the next manoeuvre per vehicle. These checks do not qualify a moving camera, extreme articulation or transfer onto elevated terrain.
+
+## Mixed verge plants, 1 January 2027
+
+The [interactive layer](../plans/grass-quality.md#c-and-gpu-workload) now varies the height limit and hue of neighbouring tufts. Plantain and dandelions reuse the foreground mesh. The flower head uses a procedural petal edge with fragment discard. This can affect early depth rejection, so the [desktop comparison](../../app/tests/bench_runway_grass.gd) includes the ordinary wheel and pilot views as well as the verge.
+
+Uranio ran Godot 4.8 beta 2 on Linux under Weston, RTX 3060 Ti, Vulkan Forward+, 1920 × 1080 at 100%, VSync off, clear sky. Both columns use the interactive setting **on**. Each value averages two 160-frame samples per revision. GPU times are the mean of the two main-view medians. The draw counts cover the whole view.
+
+| Stik view | FPS before → after | GPU ms before → after | Draw calls in both |
+| --- | ---: | ---: | ---: |
+| Pilot, running | 18.63 → 18.53 | 18.619 → 18.587 | 956 |
+| Wheel, paused | 113.16 → 116.01 | 5.946 → 5.957 | 1,095 |
+| Verge, paused | 139.12 → 138.16 | 5.028 → 5.005 | 627 |
+| Airborne, paused | 318.49 → 321.98 | 1.372 → 1.387 | 656 |
+
+The native stage library was unavailable. Both runs used the GDScript reference and reported the ambient sky refusal. The live pilot view also ran at about 19 FPS with the interactive layer off. GPU clocks varied over the run. These short samples do not establish a speedup or native gameplay performance. Airborne frames submitted zero grass batches. The rendered grass checks passed 149 assertions on Uranio and software Vulkan. The controlled two-vehicle mud check passed 57.
+
 ## Reference choices
 
 | Evidence | Design consequence for Club |

@@ -23,12 +23,46 @@ static func for_aircraft(bindings: Dictionary, propulsion: Dictionary) -> Dictio
 		return {}
 	var result := Presentation.defaults(bindings)
 	result.visual_seed = 6103
-	var natural := _entry("source_exhaust", 0.22, 1.25)
-	natural["density"] = 0.08 if family == "gasoline_light" else 0.28
-	natural["emission_rate_hz"] = 48.0
-	natural["dispersion_m2_s"] = 0.018
-	natural["jet_speed_mps"] = 2.0
-	natural["buoyancy_mps"] = 0.18
+	var visual_family := str(bindings.get("visual_family", ""))
+	var natural: Dictionary
+	match family:
+		"gasoline_light":
+			var radial := visual_family == "f4u-corsair-250"
+			natural = _entry("source_exhaust", 0.44 if radial else 0.40, 1.25 if radial else 1.20)
+			natural["color"] = "#8F9EB0FF"
+			natural["shape"] = "cloud"
+			natural["density"] = 0.78 if radial else 0.68
+			natural["emission_rate_hz"] = 56.0
+			natural["dispersion_m2_s"] = 0.085 if radial else 0.075
+			natural["jet_speed_mps"] = 4.2
+			natural["buoyancy_mps"] = 0.52
+			natural["turbulence_mps"] = 0.64
+			natural["drag_s"] = 0.10
+			natural["velocity_inheritance"] = 0.84
+		"glow_four_stroke":
+			natural = _entry("source_exhaust", 0.26, 1.15)
+			natural["color"] = "#A8B8CAFF"
+			natural["shape"] = "cloud"
+			natural["density"] = 0.54
+			natural["emission_rate_hz"] = 56.0
+			natural["dispersion_m2_s"] = 0.044
+			natural["jet_speed_mps"] = 3.0
+			natural["buoyancy_mps"] = 0.42
+			natural["turbulence_mps"] = 0.45
+			natural["drag_s"] = 0.10
+			natural["velocity_inheritance"] = 0.86
+		_:
+			natural = _entry("source_exhaust", 0.28, 1.20)
+			natural["color"] = "#ADC7E3FF"
+			natural["shape"] = "cloud"
+			natural["density"] = 0.72
+			natural["emission_rate_hz"] = 56.0
+			natural["dispersion_m2_s"] = 0.048
+			natural["jet_speed_mps"] = 3.2
+			natural["buoyancy_mps"] = 0.42
+			natural["turbulence_mps"] = 0.48
+			natural["drag_s"] = 0.10
+			natural["velocity_inheritance"] = 0.86
 	var show := _entry("show_exhaust", 1.4, 6.0)
 	show["emission_rate_hz"] = 112.0
 	show["dispersion_m2_s"] = 0.12

@@ -107,9 +107,10 @@ signal retiring
 ## Stage totals overlap when a synchronous renderer query occurs within a stage.
 class FrameCosts:
 	const CAPACITY := 512
-	enum { TOTAL, WORLD, LIGHTS, CLOTH, RECONCILE, MARKS, SUBMIT, STATUS, POLL, STRIDE }
+	enum { TOTAL, WORLD, LIGHTS, CLOTH, RECONCILE, MARKS, SUBMIT, STATUS, POLL,
+		LIGHT_DISCOVERY, LIGHT_SAMPLING, LIGHT_RANKING, STRIDE }
 	const NAMES := ["pre_draw", "static_world", "light_selection", "cloth", "reconcile",
-		"marks", "submission", "status_wait", "poll"]
+		"marks", "submission", "status_wait", "poll", "light_discovery", "light_sampling", "light_ranking"]
 	var values := PackedInt64Array()
 	var frames := 0
 	var _row := -1
@@ -192,6 +193,8 @@ var world_casters := false
 ## it draws traced. False, or without that ownership, the static world is exactly as before. Set before `configure`.
 var trace_whole_field := false
 var world_root: Node3D
+## Home's table and tools share one rigid mesh outside the field hierarchy.
+var workbench: MeshInstance3D
 var reflect_field := false
 var request_lamp_apertures := false
 var request_lamp_strips := false
@@ -278,7 +281,7 @@ var _submitted_light: DirectionalLight3D
 var _bounds := AABB()
 var _lamp_api := false
 var _lights_live := false
-var _lamp_candidates: Array[Dictionary] = [] # {light: WeakRef, kind, stop, id, dynamic}
+var _lamp_candidates: Array[Dictionary] = [] # {light: WeakRef, kind, stop, id, dynamic, sample when first lit}
 ## VQ-RT-N2 status: candidates per role at the last scan, lit candidates per role in the last selection, carried lights
 ## of no known role (listed by today's rule: a spot as a landing beam, an omni as a wash).
 var _native_neighbors: Dictionary = {}
@@ -395,18 +398,18 @@ var _fixture_casters := 0
 const SOURCE_BURST_FRAMES := 240
 const SOURCE_BURST_QUERIES := 16
 var _traced_queries := 0
-## Ownership mode health: the first engine_error text, the health checks that saw one (a warning: the affected
-## instances keep their shadow-map shadow), consecutive checks with an empty TLAS while casters are marked, and the
-## restarts of the engine scene (one is allowed; the next failure ends ray tracing).
+## Ownership mode health: per-mesh errors leave the affected instances in the shadow maps.
+## Sustained loss of the whole TLAS permits one restart before tracing ends.
 var _engine_error_seen := ""
 var _engine_error_checks := 0
-var _empty_tlas_checks := 0
+var _lost_tlas_checks := 0
 var _scene_restarts := 0
 ## Ownership mode: consecutive traced answers before a cue hides; the first untraced answer shows it again.
 const TRACED_CONFIRM := 6
 ## Ownership mode: the aircraft casters with the most triangles that are asked about.
 const TRACED_SAMPLE := 3
 var _engine_check_due_ms := 0
+var _last_health_draw := -1
 ## Confirmation checks that found BLAS builds still queued; they wait without counting as failed attempts.
 var _engine_pending_checks := 0
 ## Once owned, the engine status is checked at this cadence; a failed build or an emptied TLAS steps back.
@@ -447,16 +450,19 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 	_ambient_api = integrated and _engine_has(&"openrc_rt_set_ambient")
 	_specular_api = integrated and _engine_has(&"openrc_rt_set_specular")
 	var engine_owned := _select_caster_scene()
+	if workbench != null and not (engine_owned and _engine_ownership):
+		return _refuse("workbench requires integrated shadow ownership")
 	var shape := {}
-	if not EngineScene.shell_batches(_model).is_empty():
-		# The flight shell hides the separate meshes and casts through its own silhouettes: only the engine can take
-		# those out of the shadow maps, per instance and frame. The shape is not copied to the CPU (about a million
-		# triangles on the Extra 300 electric); the bounds come from the mesh boxes.
-		if not (engine_owned and _engine_ownership):
-			return _refuse("flight_shell")
-		_bounds = EngineScene.caster_bounds(_model, EngineScene.aircraft_casters(_model))
+	if not (engine_owned and _engine_ownership) and not EngineScene.shell_batches(_model).is_empty():
+		return _refuse("flight_shell")
+	if engine_owned:
+		# The engine builds its own geometry. Only carried lamps need a conservative aircraft box.
+		var casters := EngineScene.aircraft_casters(_model)
+		if casters.is_empty():
+			return _refuse("aircraft has no casting geometry")
+		_bounds = EngineScene.caster_bounds(_model, casters)
 	else:
-		shape = Projected.collect(_model, -INF, Callable(), false, Callable() if engine_owned else _remember_source)
+		shape = Projected.collect(_model, -INF, Callable(), false, _remember_source)
 		if shape.is_empty():
 			return _refuse("aircraft has no casting geometry")
 		_bounds = shape.get("bounds", AABB())
@@ -531,6 +537,11 @@ func owns_aircraft() -> bool:
 	if _engine_ownership:
 		return state == State.ACTIVE and _aircraft_traced # the engine's per-instance answers (patch 0011)
 	return state == State.ACTIVE and not _owned.is_empty()
+
+
+func traces_workbench() -> bool:
+	# Local lights and glossy rays still use the scene after the sun sets.
+	return _scene_live and is_instance_valid(workbench) and _is_traced(workbench)
 
 
 ## Hands the aircraft back to the shadow maps without ending the flight's ray tracing, and keeps it there until
@@ -876,6 +887,8 @@ func _prepare_static() -> void:
 		return
 	var policy: Variant = world_root.get_meta(StaticCasters.POLICY_META) if world_root.has_meta(StaticCasters.POLICY_META) else null
 	_static_policy = weakref(policy) if is_instance_valid(policy) else null
+	if is_instance_valid(workbench) and workbench.is_visible_in_tree() and workbench.mesh != null:
+		_static_plan.nodes.append({"node": workbench, "exclusive": false, "transform": workbench.global_transform})
 	for entry: Dictionary in _static_plan.nodes:
 		var node := entry.node as MeshInstance3D
 		_static_nodes.append({"node": weakref(node), "exclusive": bool(entry.exclusive),
@@ -1081,6 +1094,9 @@ func _confirm(traced: int, caster: DirectionalLight3D) -> void:
 	var waiting_for_owner: bool = player_full and _engine_ownership and (status.get("engine_scene") != true
 		or status.get("engine_shadow_ownership") != true)
 	if integrated and (_submitted_light != caster or not status_confirms(status) or waiting_for_owner):
+		if _engine_ownership and not waiting_for_owner and int(status.get("pending_builds", 0)) > 0:
+			_wait_for_engine_builds(traced)
+			return
 		_confirm_attempts += 1
 		_confirmed_from = traced
 		if _confirm_attempts >= MAX_CONFIRM_ATTEMPTS:
@@ -1095,10 +1111,7 @@ func _confirm(traced: int, caster: DirectionalLight3D) -> void:
 		# least one instance in its TLAS. Queued builds are progress (eight per frame): checked again later.
 		var verdict: String = EngineScene.verdict(status)
 		if verdict == EngineScene.PENDING:
-			_engine_pending_checks += 1
-			_confirmed_from = traced
-			if _engine_pending_checks > MAX_ENGINE_PENDING_CHECKS:
-				_fail("engine BLAS builds did not finish")
+			_wait_for_engine_builds(traced)
 			return
 		if verdict.begins_with("failed:"):
 			_fail(verdict.trim_prefix("failed: "))
@@ -1115,6 +1128,7 @@ func _confirm(traced: int, caster: DirectionalLight3D) -> void:
 		if _effect != null:
 			_effect.apply_shadow = true
 		_scene_confirmed = true
+		_lost_tlas_checks = 0
 		_confirm_attempts = 0
 		_engine_pending_checks = 0
 		_engine_check_due_ms = Time.get_ticks_msec() + ENGINE_CHECK_MS
@@ -1122,18 +1136,34 @@ func _confirm(traced: int, caster: DirectionalLight3D) -> void:
 		reason = ""
 
 
-## VQ-RT-E4, main thread, while owned: once per ENGINE_CHECK_MS the engine status is read (it waits for the render
-## thread). A failed build ends ray tracing; a scene that lost its instances (a mark dropped with a replaced mesh, a
-## disabled scene) hands the casters back to the shadow maps, takes the caster set again and must confirm anew.
+func _wait_for_engine_builds(traced: int) -> void:
+	_engine_pending_checks += 1
+	_confirmed_from = traced
+	if _engine_pending_checks > MAX_ENGINE_PENDING_CHECKS:
+		_fail("engine BLAS builds did not finish")
+
+
+func _drawn_frames() -> int:
+	return Engine.get_frames_drawn()
+
+
+## One synchronous read per interval and completed draw. At night the same result checks
+## the previous lamp buffer and repairs marks without taking ownership of the sun.
 func _recheck_engine_scene() -> void:
 	var now := Time.get_ticks_msec()
 	if now < _engine_check_due_ms:
 		return
+	var drawn := _drawn_frames()
+	if drawn <= _last_health_draw:
+		return
+	_last_health_draw = drawn
 	_engine_check_due_ms = now + ENGINE_CHECK_MS
 	var status := _engine_status()
 	if _engine_ownership:
 		# Lane patch 0011: a health check only; the engine owns each instance's shadow frame by frame.
 		if _ownership_health(status):
+			if _submitted_light == null and player_full:
+				_check_lamp_scene(status)
 			_engine_scene.refresh(_static_nodes, _static_batches)
 			if _sample_generation != _engine_scene.sample_generation:
 				_take_aircraft_sample()
@@ -1215,21 +1245,8 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 	RenderingServer.call_on_render_thread(_commit_frame.bind(_registry, frame, snapshot.instances, snapshot.spheres))
 
 
-## A fresh night start never reaches the sun's _confirm(). Check the previous light buffer
-## before replacing its list. Wait for real draws and use the same slow cadence as the
-## daytime health check. A match confirms selection in the scene, not a particular pixel.
-func _check_lamp_scene() -> void:
-	var drawn := Engine.get_frames_drawn()
-	if _lamp_check_draw < 0:
-		_lamp_check_draw = drawn + CONFIRM_FRAMES
-		return
-	if drawn < _lamp_check_draw:
-		return
-	var now := Time.get_ticks_msec()
-	if now < _engine_check_due_ms:
-		return
-	_engine_check_due_ms = now + ENGINE_CHECK_MS
-	var status := _engine_status()
+## A match confirms selection in the scene, not a particular pixel.
+func _check_lamp_scene(status: Dictionary) -> void:
 	_lamps_confirmed = _lights_live and status.get("enabled") == true and status.get("active") == true \
 		and status.get("engine_scene") == true and status.get("engine_shadow_ownership") == true \
 		and status.get("engine_error", "") == "" and int(status.get("tlas_instances", 0)) > 0 \
@@ -1242,11 +1259,18 @@ func _check_lamp_scene() -> void:
 ## these RenderingServer methods are queued commands, so they apply to this frame as the render-thread commit does in
 ## script mode. The marks follow the static world's exclusive state of this frame (no-ops when unchanged).
 func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) -> void:
-	if caster == null and player_full and not _scene_confirmed and _engine_ownership \
-			and not lamps.is_empty() and _current_generation():
-		_check_lamp_scene()
-	elif _lamp_check_draw >= 0:
+	if caster == null and _engine_ownership and _current_generation():
+		# A sunless scene may have only ambient or glossy rays. Wait for its own
+		# draws, including after restart, before inspecting the previous submission.
+		if _lamp_check_draw < 0 or not _scene_live or _submitted_light != null:
+			_lamp_check_draw = _drawn_frames() + CONFIRM_FRAMES
+		elif _drawn_frames() >= _lamp_check_draw:
+			_recheck_engine_scene()
+			if not _scene_live:
+				return # restart or failure withdrew the scene
+	else:
 		_lamp_check_draw = -1
+	if caster != null or lamps.is_empty() or not _lights_live:
 		_lamps_confirmed = false
 	var started := Time.get_ticks_usec() if _costs != null else 0
 	if _motion_proxies != null:
@@ -1316,6 +1340,7 @@ func _current_generation() -> bool:
 ## Turns tracing off for the current owner. A delayed retire cannot clear the next flight.
 func _stop_tracing() -> void:
 	_publication_epoch += 1
+	_lost_tlas_checks = 0
 	_scene_live = false
 	_scene_confirmed = false
 	_lamps_confirmed = false
@@ -1448,6 +1473,7 @@ static func _ambiguous(position: Vector3, instance: int, neighbors: Dictionary) 
 func _select_lamps() -> Array[Dictionary]:
 	if not _model.is_inside_tree():
 		return []
+	var started := Time.get_ticks_usec() if _costs != null else 0
 	if _lamp_watch == null:
 		_watch_lamps() # the aircraft entered the tree after configure
 	var managed := SceneLightPolicy.level > 0
@@ -1472,8 +1498,10 @@ func _select_lamps() -> Array[Dictionary]:
 	if _lamp_scan_in <= 0 or _scanned_maximum != (SceneLightPolicy.level == 5):
 		_scanned_maximum = SceneLightPolicy.level == 5
 		_scan_lamps()
+	if _costs != null:
+		_costs.add(FrameCosts.LIGHT_DISCOVERY, started)
+		started = Time.get_ticks_usec()
 	var candidates: Array = []
-	_lamp_role_lit.resize(Lights.Kind.size())
 	_lamp_role_lit.fill(0)
 	var to_model := Transform3D.IDENTITY
 	var metres_per_unit := 0.0
@@ -1492,36 +1520,48 @@ func _select_lamps() -> Array[Dictionary]:
 				_lamps_ambiguous += 1
 				_ambiguous_fixtures.append(str(light.get_meta("scene_light_fixture_id", entry.id)))
 				continue
-			var fixture_id := str(entry.id)
-			var binding_revision := 0
-			var id := fixture_id
+			# Reuse the scoring input until the next scan. select_ranked makes fresh
+			# output rows, so later samples cannot change a submitted frame.
+			if not entry.has("sample"):
+				entry.sample = {"kind": entry.kind, "stop": entry.stop, "active": true, "id": entry.id,
+					"fixture_id": null if managed else entry.id, "binding_revision": 0}
+			var sample: Dictionary = entry.sample
 			if managed:
-				fixture_id = str(light.get_meta("scene_light_fixture_id", entry.id))
-				binding_revision = int(light.get_meta("scene_light_binding_revision", 0))
-				id = "%s/%s@%d:%d" % [entry.id, fixture_id, light.get_instance_id(), binding_revision]
-			var stop := float(entry.stop)
-			if managed and int(entry.kind) == Lights.Kind.FIELD:
-				stop = Lights.field_stop(Lights.field_family(str(light.get_meta("role", "")), str(light.name)))
+				# Field nodes are reused. Both the fixture and its generation can
+				# change between draws without a tree notification.
+				var fixture_id := str(light.get_meta("scene_light_fixture_id", entry.id))
+				var revision := int(light.get_meta("scene_light_binding_revision", 0))
+				if fixture_id != sample.fixture_id or revision != sample.binding_revision:
+					sample.fixture_id = fixture_id
+					sample.binding_revision = revision
+					sample.id = "%s/%s@%d:%d" % [entry.id, fixture_id, light.get_instance_id(), revision]
+				if int(entry.kind) == Lights.Kind.FIELD:
+					sample.stop = Lights.field_stop(Lights.field_family(str(light.get_meta("role", "")), str(light.name)))
 			if entry.dynamic:
 				# The wash moves with the lamps that are lit (a flash pulls it to the strobe): stop from this frame's place.
 				if metres_per_unit <= 0.0:
 					to_model = (_render_transform(_model) if managed else _model.global_transform).affine_inverse()
 					metres_per_unit = _metres_per_unit()
-				stop = Lights.carried_stop(to_model * position, Vector3.ZERO, _bounds, metres_per_unit)
-			candidates.append({"kind": entry.kind, "stop": stop, "position": position,
-				"active": true, "id": id, "base_id": light.get_base().get_id(), "fixture_id": fixture_id, "binding_revision": binding_revision,
-				"energy": light.light_energy, "color": light.light_color.srgb_to_linear(),
-				"range": spot.spot_range if spot != null else (light as OmniLight3D).omni_range,
-				"direction": (-transform.basis.z).normalized() if spot != null else Vector3.ZERO,
-				"cone_deg": spot.spot_angle if spot != null else 0.0})
+				sample.stop = Lights.carried_stop(to_model * position, Vector3.ZERO, _bounds, metres_per_unit)
+			sample.position = position
+			sample.base_id = light.get_base().get_id()
+			sample.energy = light.light_energy
+			sample.color = light.light_color.srgb_to_linear()
+			sample.range = spot.spot_range if spot != null else (light as OmniLight3D).omni_range
+			if spot != null:
+				sample.direction = (-transform.basis.z).normalized()
+				sample.cone_deg = spot.spot_angle
 			if _lamp_apertures:
 				var diameter := float(entry.get("diameter_m", light.get_meta("lamp_diameter_m", 2.0 * light.light_size)))
-				candidates.back().radius_m = clampf(0.5 * diameter, 0.0, 10.0) if is_finite(diameter) else 0.0
+				sample.radius_m = clampf(0.5 * diameter, 0.0, 10.0) if is_finite(diameter) else 0.0
+				if entry.kind == Lights.Kind.STRIP:
+					sample.erase("strip_half_axis")
 				if _lamp_strips and entry.kind == Lights.Kind.STRIP and _emissive != null and _emission_wanted():
 					var axis := _strip_half_axis(light)
-					if axis != Vector3.ZERO and _isolated_strip(light, position, axis, stop, _emissive.marked_nodes()):
-						candidates.back().strip_half_axis = axis
-						candidates.back().radius_m = 0.0
+					if axis != Vector3.ZERO and _isolated_strip(light, position, axis, sample.stop, _emissive.marked_nodes()):
+						sample.strip_half_axis = axis
+						sample.radius_m = 0.0
+			candidates.append(sample)
 	# Scored at the observer (the camera) and at the aircraft.
 	var observer: Variant = null
 	if is_instance_valid(_camera) and _camera.is_inside_tree():
@@ -1531,11 +1571,15 @@ func _select_lamps() -> Array[Dictionary]:
 	if _lamp_view_in <= 0:
 		_lamp_view_in = LAMP_VIEW_FRAMES
 		_lamp_view = _camera_view(managed)
+	if _costs != null:
+		_costs.add(FrameCosts.LIGHT_SAMPLING, started)
+		started = Time.get_ticks_usec()
 	var result := Lights.select_ranked(candidates, aircraft, observer, _lamp_ids, _max_lights, managed, _lamp_view, SceneLightPolicy.level == 5, _lamp_audit)
+	if _costs != null:
+		_costs.add(FrameCosts.LIGHT_RANKING, started)
 	_lamp_ids = result.ids
 	_lamps_dropped = int(result.dropped) + _lamps_ambiguous
-	var chosen: Array[Dictionary] = []
-	chosen.assign(result.list)
+	var chosen: Array[Dictionary] = result.list
 	if _lamp_apertures:
 		for lamp in chosen:
 			lamp.radius_m = candidates[lamp.order].radius_m
@@ -1580,6 +1624,7 @@ func _scan_lamps() -> void:
 	_lamp_scans += 1
 	_lamp_candidates.clear()
 	_lamp_role_candidates.resize(Lights.Kind.size())
+	_lamp_role_lit.resize(Lights.Kind.size())
 	_lamp_role_candidates.fill(0)
 	_lamps_unclassified = 0
 	for kit_path in NIGHT_KITS:
@@ -1623,6 +1668,8 @@ func _scan_lamps() -> void:
 	if world == null:
 		return
 	var lamp_owners: Array[Node] = []
+	if is_instance_valid(workbench):
+		lamp_owners.append(workbench)
 	for owner_name: String in FIELD_LAMP_OWNERS:
 		lamp_owners.append(world.get_node_or_null(owner_name))
 	if is_instance_valid(world_root) and world_root.is_inside_tree():
@@ -2015,22 +2062,27 @@ func _note_engine_error(status: Dictionary) -> void:
 		push_warning("Ray tracing: the engine reported '%s'; the affected casters keep their shadow-map shadow." % error)
 
 
-## Lane patch 0011 health check while ACTIVE. Steps back only when the engine scene was turned off behind the
-## controller, or its TLAS stayed empty for two checks while casters are marked and the sun is traced: the scene is
-## then restarted once; a second time ends ray tracing. False when it stepped back or failed.
+## Patch 0006 counts TLAS inputs before the build. On failure that count can remain
+## positive even when the renderer traces nothing. An error string can be absent
+## or left over from one bad mesh, so use the completed scene's status instead.
 func _ownership_health(status: Dictionary) -> bool:
 	_note_engine_error(status)
 	if status.get("engine_scene", false) != true:
 		return _restart_engine_scene("engine scene was disabled")
 	if player_full and status.get("engine_shadow_ownership") != true:
 		return _restart_engine_scene("engine shadow ownership was disabled")
-	if _engine_scene.live and not _engine_scene.counts().values().all(func(count: int) -> bool: return count == 0) \
-			and _submitted_light != null and int(status.get("tlas_instances", 0)) <= 0:
-		_empty_tlas_checks += 1
-		if _empty_tlas_checks >= 2:
-			return _restart_engine_scene("engine TLAS stayed empty")
+	var empty := int(status.get("tlas_instances", 0)) <= 0
+	var inactive: bool = status.get("enabled") == false and status.get("active") == false \
+		and status.get("traced_instances") == 0
+	var hidden := int(status.get("skipped_hidden", 0))
+	if (empty or inactive) and int(status.get("pending_builds", 0)) == 0 \
+			and (hidden == 0 or hidden < int(status.get("instances", 0))) \
+			and _engine_scene.live and not _engine_scene.counts().values().all(func(count: int) -> bool: return count == 0):
+		_lost_tlas_checks += 1
+		if _lost_tlas_checks >= 2:
+			return _restart_engine_scene("engine TLAS stayed empty" if empty else "engine TLAS stayed inactive")
 	else:
-		_empty_tlas_checks = 0
+		_lost_tlas_checks = 0
 	return true
 
 
@@ -2041,7 +2093,6 @@ func _restart_engine_scene(why: String) -> bool:
 		_fail(why)
 		return false
 	_scene_restarts += 1
-	_empty_tlas_checks = 0
 	_restore_casting() # no cast setting in this mode: the cue verdicts reset and the static cues show
 	_stop_tracing()
 	_engine(EngineScene.OWNERSHIP, [false])

@@ -27,6 +27,8 @@ CASES = (
      "RCV_NATIVE_STEPS verdict=pass", "RCV_NEVE_NATIVE verdict=pass"),
     ("rcv-native-session", "res://tests/test_rcv_session.gd", "RCV_NATIVE_SESSION_GUARDS verdict=pass"),
     ("rcv-native-trajectory", "res://tests/test_rcv_vehicle_dynamics.gd", "RCV_NATIVE_TRAJECTORY verdict=pass"),
+    ("rcv-native-transport", "res://tests/test_rcv_surface_transport.gd",
+     "RCV-33 transport failures=0 native steps=960"),
 )
 
 
@@ -101,7 +103,8 @@ def run(root: Path, godot: Path, out: Path, *, host: str = sys.platform, import_
             return False
         results = []
         for label, script, *markers in CASES:
-            result = _check([*base, "--script", script], out, label=label, timeout=600, required=markers)
+            args = ["--", "--require-native"] if label == "rcv-native-transport" else []
+            result = _check([*base, "--script", script, *args], out, label=label, timeout=600, required=markers)
             results.append(result["ok"])
         # Do not accept evidence if the editor changed during its execution.
         if check_editor(root, godot, host) != version:

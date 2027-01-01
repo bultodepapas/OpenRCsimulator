@@ -76,6 +76,17 @@ func _run() -> void:
 	owner.environment.tonemap_exposure = 0.6
 	owner.stored_light._before_draw()
 	_check("by day the attributes are removed", owner.camera_attributes == null and StoredLight.Exposure.stored == 1.0)
+	# Exercise the same release path as a controller retiring while Home stays visible.
+	owner.stored_light.detach()
+	owner.environment.tonemap_exposure = 823803.0
+	owner.stored_light._watch(owner, true)
+	_check("moonless Home primes emission before the first draw", owner.stored_light.gain > 1.0
+		and owner.camera_attributes != null and owner.camera_attributes.exposure_multiplier == StoredLight.Exposure.stored
+		and StoredLight.Exposure.stored == owner.stored_light.gain)
+	owner.stored_light.detach()
+	_check("retiring Full restores the same night environment", owner.camera_attributes == null
+		and owner.environment.tonemap_exposure == 823803.0 and owner.stored_light.gain == 1.0
+		and StoredLight.Exposure.stored == 1.0 and not RenderingServer.frame_pre_draw.is_connected(owner.stored_light._before_draw))
 	owner.free()
 	print("%d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)

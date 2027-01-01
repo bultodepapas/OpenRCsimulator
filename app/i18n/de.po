@@ -7666,14 +7666,15 @@ msgid "Gentle"
 msgstr "Sanft"
 
 msgid ""
-"Constant size keeps a distant airplane the same size on screen. Keeps "
-"looming lets it shrink slowly, so you still see it come and go. Gentle zooms"
-" least. Z turns auto zoom off and on in flight."
+"Constant size keeps a distant airplane the same size on screen. Choose ×1.5 "
+"to track it against trees. Keeps looming lets it shrink gradually with "
+"distance. Gentle zooms least. Press Z to toggle auto zoom in flight."
 msgstr ""
 "„Konstante Größe“ hält ein entferntes Flugzeug auf dem Bildschirm gleich "
-"groß. „Annäherungseindruck erhalten“ lässt es langsam kleiner werden, sodass"
-" du es weiterhin kommen und gehen siehst. „Sanft“ zoomt am wenigsten. Mit Z "
-"schaltest du den automatischen Zoom im Flug ein und aus."
+"groß. Mit ×1.5 kannst du es vor Bäumen leichter verfolgen. "
+"„Annäherungseindruck erhalten“ lässt es mit der Entfernung langsam kleiner "
+"werden. „Sanft“ zoomt am wenigsten. Mit Z schaltest du den automatischen "
+"Zoom im Flug ein und aus."
 
 msgid "Keep the horizon in view"
 msgstr "Horizont im Blick behalten"
@@ -14896,8 +14897,8 @@ msgstr "Baumdetails"
 msgid "3D runway grass (experimental)"
 msgstr "3D-Pistengras (experimentell)"
 
-msgid "Experimental for high-end PCs. Blades bend under the propeller and wheels below one metre at Club. Requires Ultra ground, Forward+ and the Ugly Stik or Extra 300S."
-msgstr "Experimentell für leistungsstarke PCs. Unter einem Meter Höhe biegen Propellerwind und Räder das Gras auf dem Vereinsplatz. Erfordert Bodendetails auf Ultra, Forward+ und den Ugly Stik oder die Extra 300S."
+msgid "Experimental for high-end PCs. Wheels and rotor wash bend the grass near the ground at Club. Requires Ultra ground, Forward+ and a supported vehicle."
+msgstr "Experimentell für leistungsstarke PCs. Auf dem Vereinsplatz biegen Räder und Rotorwind das Gras in Bodennähe. Erfordert Bodendetails auf Ultra, Forward+ und ein unterstütztes Fahrzeug."
 
 msgid "Vehicle dirt and tracks"
 msgstr "Fahrzeugschmutz und Spuren"
@@ -15121,8 +15122,8 @@ msgstr "Raytracing-Qualität"
 msgid "Aircraft shadows"
 msgstr "Flugzeugschatten"
 
-msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "Experimentell. „Flugzeugschatten“ berechnet den Sonnenschatten des Flugzeugs per Raytracing auf Grafikkarten, die es unterstützen. „Vollständig“ berechnet zusätzlich Platz, Vegetation, Nachtlichter, Umgebungsschattierung und Spiegelungen; dafür ist der Raytracing-Build nötig, sonst wird nur der Flugzeugschatten berechnet. Die automatische Grafik schaltet es nie ein. Änderungen gelten ab dem nächsten Flug."
+msgid "Experimental. On graphics cards that support ray tracing, Aircraft shadows mode traces the aircraft's sun shadow. Full also traces the field, vegetation, night lights, ambient shading and reflections, but it needs the ray-tracing build and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight. With the ray-tracing build, Full shows shadows and reflections on the aircraft, workbench and tools when you return to the main menu."
+msgstr "Experimentell. „Flugzeugschatten“ berechnet auf kompatiblen Grafikkarten den Sonnenschatten des Flugzeugs per Raytracing. „Vollständig“ bezieht auch Flugplatz, Vegetation, Nachtlichter, Umgebungsschattierung und Spiegelungen ein. Ohne Raytracing-Version wird nur der Flugzeugschatten berechnet. Die automatische Grafik aktiviert Raytracing nie. Änderungen gelten ab dem nächsten Flug. In der Raytracing-Version zeigt „Vollständig“ schon bei der Rückkehr ins Hauptmenü Schatten und Spiegelungen auf Flugzeug, Werkbank und Werkzeugen."
 
 msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
 msgstr "Dieser Build enthält keine Raytracing-Engine; nur der Flugzeugschatten wird per Raytracing berechnet."
@@ -15144,6 +15145,9 @@ msgstr "Dieses Flugzeug benötigt den vollständigen Modus und die Version mit R
 
 msgid "Changes apply at the next flight."
 msgstr "Änderungen gelten ab dem nächsten Flug."
+
+msgid "Full can also take effect on supported workbenches when you return to the main menu."
+msgstr "„Vollständig“ kann auch auf unterstützten Werkbänken aktiv werden, wenn du ins Hauptmenü zurückkehrst."
 
 msgid "Ray tracing is turned off."
 msgstr "Raytracing ist ausgeschaltet."

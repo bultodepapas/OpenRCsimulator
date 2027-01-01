@@ -56,6 +56,8 @@ func _run() -> void:
 	_remove_fixture()
 	await _full_cases()
 	_remove_fixture()
+	await _workbench_feedback()
+	_remove_fixture()
 	await _flight_feedback()
 	_remove_fixture()
 	RayTracingSettings.test_delivered_modes = null
@@ -165,6 +167,7 @@ func _wording_cases() -> void:
 	var sentences: Array[String] = ["Ray tracing (experimental)", "Aircraft shadows", "Full", "Ray-tracing quality", tooltip,
 		SettingsScreen.RAY_TRACING_QUALITY_TOOLTIP, SettingsScreen.RAY_TRACING_UNTESTED, "Maximum (experimental)",
 		"Ray tracing: Requested %s → Expected %s", "Changes apply at the next flight.",
+		"Full can also take effect on supported workbenches when you return to the main menu.",
 		"Ray tracing this flight: %s", "Ray tracing last flight: %s", "Unconfirmed"]
 	for code: String in RayTracingSettings.SETTINGS_REASONS + RayTracingSettings.CAPABILITY_REASONS + RayTracingSettings.FLIGHT_REASONS:
 		sentences.append(RayTracingSettings.reason_text(code))
@@ -416,6 +419,7 @@ func _full_cases() -> void:
 	settings._refresh_ray_tracing_info()
 	_check("official engine: the info names Full as the request, never as active, and shows the note",
 		info.text.begins_with("Ray tracing: Requested Full → Expected ") and not info.text.contains("Expected Full")
+		and not info.text.contains("workbench")
 		and info.text.contains("This build has no ray-tracing engine; only the aircraft shadow is ray traced."))
 	TranslationServer.set_locale("es")
 	await process_frame
@@ -471,6 +475,55 @@ func _full_cases() -> void:
 	fresh.queue_free()
 	await process_frame
 	RayTracingSettings.test_scene_queries = null
+	Admission.device_override = {}
+
+
+## Settings opens before Home releases the workbench. The history is still the last flight's.
+func _workbench_feedback() -> void:
+	RayTracingSettings.test_scene_queries = true
+	Admission.device_override = {"renderer": "forward_plus", "supports_ray_query": true,
+		"supports_raytracing_pipeline": true, "adapter_type": "discrete", "adapter_name": "Test GPU"}
+	var config := DisplayPreferences.DEFAULTS.duplicate(true)
+	config.ray_tracing = "full"
+	_check("workbench fixture saves", DisplayPreferences.save_to(PREFS, config) == OK)
+	var live := Session.new()
+	_check("Home owns the marker", live._claim_latch("home", 16) == OK)
+	Session._workbench_session = weakref(live)
+	Session._last_flight = {"mode": "off", "quality": "", "reason": "crash_latch_open"}
+	var settings := SettingsScreen.new(DisplayPreferences.new(PREFS), "en")
+	root.add_child(settings)
+	var info: Label = settings.find_child("RayTracingInfo", true, false)
+	var instruction := RayTracingSettings.reason_text("crash_latch_open")
+	_check("a live workbench needs no recovery on entry", info.text.contains("Expected Full")
+		and info.text.contains("Ray tracing last flight: Off") and not info.text.contains(instruction))
+	_check("Full explains when the workbench changes", info.text.contains("next flight")
+		and info.text.contains("supported workbenches") and info.text.contains("return to the main menu"))
+	live.retire()
+	await process_frame
+	settings._show_category(3)
+	(settings.find_child("ShadowGroupToggle", true, false) as Button).button_pressed = true
+	await process_frame
+	settings._process(0.51)
+	_check("opening Graphics after release retains the result without recovery", info.is_visible_in_tree()
+		and info.text.contains("Expected Full") and not info.text.contains(instruction))
+	TranslationServer.set_locale("es")
+	await process_frame
+	_check("workbench timing follows the locale", info.text.contains("bancos de trabajo") and info.text.contains("menú principal"))
+	TranslationServer.set_locale("en")
+	await process_frame
+	_check("a foreign session can acquire the marker", live._claim_latch("other", 16) == OK)
+	settings._process(0.51)
+	_check("a foreign marker blocks Full and explains recovery once", info.text.contains("Expected Off")
+		and info.text.count(instruction) == 1 and not info.text.contains("workbench"))
+	_select(settings, "RayTracing", "off")
+	_check("Off still explains pending recovery", info.text.count(instruction) == 1)
+	Session._workbench_session = weakref(live)
+	settings._process(0.51)
+	_check("Off also recognizes the workbench owner", Admission.latch_open() and not info.text.contains(instruction))
+	live.retire()
+	Session._last_flight = {}
+	settings.queue_free()
+	await process_frame
 	Admission.device_override = {}
 
 

@@ -13,6 +13,16 @@ var transport: Transport
 var tracks: Tracks
 var quality := 0
 var throw_level := PackedFloat64Array([0, 0, 0, 0])
+# Accepted kinematics for the spray pool. The spin axis points left in the solver.
+var hubs_world := PackedVector3Array()
+var hub_velocities := PackedVector3Array()
+var right_axes := PackedVector3Array()
+var ground_planes: Array[Plane] = []
+var rim_speed := PackedFloat64Array()
+var gravity := 9.80665
+var sample_valid := false
+var throwing := false
+var _has_shell := false
 var _model: Dictionary
 var _vehicle: Node3D
 var _road: Callable
@@ -36,13 +46,15 @@ var _directions := PackedVector3Array()
 
 
 func setup(visual: Dictionary, model: Dictionary, road: Callable, field: Node3D, track: Node3D, tier: int) -> void:
-	_model = model
 	_road = road
 	_vehicle = visual.root
 	_belt = visual.has("belt_speed_mps")
-	_radius = model.tire_radius_m
-	_load = maxf(0.01, (model.sprung_mass_kg * 0.25 + model.unsprung_mass_kg) * model.gravity_m_per_s2)
-	transport = Transport.new(model)
+	_has_shell = visual.nodes.has("Body")
+	hubs_world.resize(4)
+	hub_velocities.resize(4)
+	right_axes.resize(4)
+	ground_planes.resize(4)
+	rim_speed.resize(4)
 	quality = tier
 	tracks = Tracks.new()
 	add_child(tracks)
@@ -51,7 +63,7 @@ func setup(visual: Dictionary, model: Dictionary, road: Callable, field: Node3D,
 	_directions.resize(4)
 	_shell = ShaderMaterial.new()
 	_shell.shader = load("res://vehicles/ground/surface_coat.gdshader")
-	_shell.set_shader_parameter("radius_m", _radius)
+	rebind_model(model)
 	_shell.set_shader_parameter("detail", quality)
 	for part: Variant in visual.get("body_nodes", []):
 		_receiver(part, _shell)
@@ -61,12 +73,11 @@ func setup(visual: Dictionary, model: Dictionary, road: Callable, field: Node3D,
 	_receiver(nitro_parts.get("Chasis_Placa"), _shell)
 	for i in 4:
 		var wheel := visual.nodes[CORNERS[i] + "_WheelMesh"] as MeshInstance3D
-		# Visual width only. The tracked adapter uses a rocker for this binding.
-		var extent := (_vehicle.global_transform.affine_inverse() * wheel.global_transform * wheel.get_aabb()).size
-		_widths.append(0.088 if _belt else clampf(extent.x, 0.35 * _radius, 1.4 * _radius))
-		_hubs.append(Vector3(model.corner_y_m[i] + model.get("cg_right_from_datum_m", 0.0),
-			-model.wheel_center_rest_below_chassis_datum_m,
-			-model.corner_x_m[i] - model.get("cg_forward_from_datum_m", 0.0)))
+		# The shortest dimension of a tire's local box is its axle width.
+		# Rotating that box into chassis space would bake steering into the print.
+		var dimensions := wheel.get_aabb().size * wheel.global_basis.get_scale().abs()
+		var width := dimensions[dimensions.min_axis_index()]
+		_widths.append(visual.belt_width_m if _belt else clampf(width, 0.35 * _radius, 1.4 * _radius))
 		var tire := _shell.duplicate() as ShaderMaterial
 		tire.set_shader_parameter("wheel", i)
 		_tires.append(tire)
@@ -90,9 +101,30 @@ func setup(visual: Dictionary, model: Dictionary, road: Callable, field: Node3D,
 			_receiver(visual.nodes.get(CORNERS[i] + suffix), _shell)
 	for part: Variant in visual.get("running_gear", []):
 		_receiver(part, _shell)
-	_shell.set_shader_parameter("hubs", _hubs)
 	if quality >= 2:
 		_build_chunks()
+
+
+## A garage experiment can replace mass, gravity and the centre of gravity.
+## The installed rig stays the same. Recompute its datum and normalization.
+func rebind_model(model: Dictionary) -> void:
+	_model = model
+	_radius = model.tire_radius_m
+	gravity = model.gravity_m_per_s2
+	_load = maxf(0.01, (model.sprung_mass_kg * 0.25 + model.unsprung_mass_kg) * gravity)
+	if transport == null:
+		transport = Transport.new(model, _has_shell)
+	else:
+		transport.configure(model, _has_shell)
+	_hubs.resize(4)
+	for i in 4:
+		_hubs[i] = Vector3(model.corner_y_m[i] + model.get("cg_right_from_datum_m", 0.0),
+			-model.wheel_center_rest_below_chassis_datum_m,
+			-model.corner_x_m[i] - model.get("cg_forward_from_datum_m", 0.0))
+	_shell.set_shader_parameter("hubs", _hubs)
+	_shell.set_shader_parameter("radius_m", _radius)
+	for tire in _tires:
+		tire.set_shader_parameter("radius_m", _radius)
 
 
 func _receiver(part: Variant, material: ShaderMaterial) -> void:
@@ -142,6 +174,8 @@ func clean() -> void:
 
 func interrupt() -> void:
 	throw_level.fill(0)
+	sample_valid = false
+	throwing = false
 	_last_tick = -1
 	for i in 4:
 		tracks.separate(i)
@@ -157,6 +191,7 @@ static func _axes(v: PackedFloat64Array) -> Vector3:
 
 
 func accept(tick: int, state: PackedFloat64Array, telemetry: Dictionary) -> void:
+	tracks.advance(Transport.DT)
 	if tick != _last_tick + 1:
 		interrupt()
 	var geometry := Dynamics._corner_geometry(state, _model, state[Dynamics.STEER],
@@ -169,6 +204,9 @@ func accept(tick: int, state: PackedFloat64Array, telemetry: Dictionary) -> void
 	for i in 4:
 		var hub: Vector3 = pose * _axes(geometry.hub_position_body[i])
 		var axle := pose.basis * _axes(geometry.spin_axis_body[i])
+		hubs_world[i] = hub
+		right_axes[i] = -axle
+		rim_speed[i] = state[Dynamics.WHEEL_SPIN + i] * _radius
 		var normal := Vector3.UP
 		var support := float(telemetry.wheel_load_n[i])
 		var immersion := float(env.wheel_submersion[i])
@@ -189,11 +227,14 @@ func accept(tick: int, state: PackedFloat64Array, telemetry: Dictionary) -> void
 			dust = Effects._surface_dust_factor(_surfaces[i])
 			normal = _axes(road.normal_ned)
 			_points[i] = hub - normal * ((hub.y - float(road.height_m)) * normal.y)
+			ground_planes[i] = Plane(normal, _points[i])
 		else:
 			support = 0
 			mud = 0.0
+			ground_planes[i] = Plane(Vector3.UP, hub.y - _radius)
 		_directions[i] = axle.cross(normal).normalized()
 		var velocity := pose.basis * _axes(geometry.hub_speed_body[i])
+		hub_velocities[i] = velocity
 		var ratio := clampf(state[13 + i] / maxf(0.001, _model.travel_bump_m), 0, 1)
 		transport.set_wheel(i, _radius, state[21 + i], velocity.dot(_directions[i]),
 			telemetry.wheel_slip_speed_m_per_s[i], support / _load, mud, dust, immersion, ratio)
@@ -201,24 +242,27 @@ func accept(tick: int, state: PackedFloat64Array, telemetry: Dictionary) -> void
 		interrupt()
 		return
 	_last_tick = tick
+	sample_valid = true
+	throwing = false
 	for i in 4:
 		var b := i * Transport.STRIDE
 		var thrown := transport.stocks[b + Transport.THROWN]
-		throw_level[i] = maxf(throw_level[i], minf(1.0, thrown * 145.0))
+		throw_level[i] = clampf(thrown * 145.0, 0.0, 1.0)
+		throwing = throwing or throw_level[i] >= 0.001
 		if _surfaces[i].is_empty():
 			tracks.separate(i)
 		else:
 			tracks.stamp(i, _points[i], _directions[i], _widths[i], telemetry.wheel_load_n[i],
 				telemetry.wheel_slip_speed_m_per_s[i], transport.stocks[b], transport.stocks[b + Transport.FILM],
-				_surfaces[i], state[25 + i])
+				_surfaces[i], state[Dynamics.WHEEL_ANGLE + i], transport.stocks[b + Transport.WIPED])
 
 
 func land(point: Vector3, velocity: Vector3, radius: float) -> void:
 	if radius < 0.09 * _radius or not tracks.can_splatter():
 		return
 	var road: Dictionary = _road.call(-point.z, point.x)
-	# The airborne pool integrates to a horizontal plane. Decline an ambiguous
-	# landing across a steep bank, a second road layer or open water.
+	# The launch tangent is local. Reject hits across a break in slope,
+	# a second road layer or open water.
 	if not road.get("in_bounds", true) or float(road.get("water_depth_m", 0.0)) > 0.0 \
 			or absf(point.y - float(road.height_m)) > 0.5 * _radius:
 		return
@@ -228,8 +272,8 @@ func land(point: Vector3, velocity: Vector3, radius: float) -> void:
 	tracks.splatter(point, velocity, radius)
 
 
-func draw(dt: float) -> void:
-	tracks.draw(dt)
+func draw(_dt: float) -> void:
+	tracks.draw(0.0)
 	var layers := PackedVector4Array()
 	var covered := false
 	var dust := Vector4.ZERO
@@ -238,11 +282,6 @@ func draw(dt: float) -> void:
 		var b := i * Transport.STRIDE
 		var s := transport.stocks
 		var coat := Vector4(s[b], s[b + 1], s[b + 2], s[b + 3])
-		# Both supported patches feed the same moving belt.
-		if _belt:
-			var other := (i ^ 2) * Transport.STRIDE
-			coat.x = 0.5 * (coat.x + s[other])
-			coat.w = maxf(coat.w, s[other + Transport.FILM])
 		dust[i] = s[b + Transport.FINE_DUST]
 		reverse[i] = s[b + Transport.REVERSE_PANEL]
 		layers.append(coat)

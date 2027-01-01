@@ -56,6 +56,9 @@ const FLASH_MAX_RADIUS_M := 1.2
 # exposure does not see crash fires until LGT-13. Until then the shared pool limit keeps them from whitening a night field.
 static var fire_lamp := LampTable.lamp("crash_fire")
 static var flash_lamp := LampTable.lamp("crash_flash")
+## The smallest pool worth lighting, as a share of sunlit ground. By day the fire adds 0.3% and the flash 1%: nobody
+## can see it, yet the first lamp on each material makes Compatibility compile a shader (4 s in all on a UHD 630).
+const LIGHT_MIN_POOL := 0.03
 var vent: CPUParticles3D # CR-22b: grey-white smoke from a damaged LiPo pack
 var _vent_start_s := INF
 var _vent_end_s := -INF
@@ -461,7 +464,7 @@ func start(point: Vector3, velocity: Vector3, severity: Dictionary, kerosene_fue
 		_emit(flame, _fire_duration > 0)
 		_emit(smoke, _fire_duration > 0)
 		light.position = _origin + Vector3.UP*0.6
-		light.visible = _fire_duration > 0
+		light.visible = _fire_duration > 0 and shows(fire_lamp)
 	if _ground_hit:
 		mark(_origin, slide, radius, _fire_duration > 0, surface)
 		_scorched = _fire_duration > 0
@@ -703,6 +706,11 @@ func update(delta: float, paused: bool) -> void:
 	last_update_usec = Time.get_ticks_usec()-began
 
 
+## Whether the eye, adapted to the present light, can see the pool of this lamp on the ground.
+static func shows(lamp: LampTable.Lamp) -> bool:
+	return lamp.base * Exposure.last >= LIGHT_MIN_POOL * lamp.pool_m * lamp.pool_m * LampTable.POOL_LIMIT
+
+
 func _update_thermal() -> void:
 	var burning := fire_strength()
 	var venting := _age >= _vent_start_s and _age < _vent_end_s
@@ -715,13 +723,13 @@ func _update_thermal() -> void:
 		_scorched = true
 	_emit(flame, burning > 0)
 	_emit(smoke, burning > 0)
-	light.visible = burning > 0
+	light.visible = burning > 0 and shows(fire_lamp)
 	# With reduced flashes the fire burns steadily and the ignition lights nothing: only its flame is drawn.
 	var flicker := 1.0 if LightingPolicy.reduced_flashes else 1.0 + 0.2 * sin(_age * 19.0) + 0.15 * sin(_age * 31.0)
 	light.light_energy = burning * flicker * fire_lamp.energy(Exposure.last)
 	var flash := 0.0 if LightingPolicy.reduced_flashes else flash_strength()
 	if flash > 0.0:
-		light.visible = true
+		light.visible = light.visible or shows(flash_lamp)
 		light.light_energy = maxf(light.light_energy, flash * flash_lamp.energy(Exposure.last))
 
 
@@ -838,7 +846,7 @@ func apply_energy(outcome: Dictionary) -> void:
 		fireball.visible = true
 		fireball.restart()
 		fireball.emitting = true
-		light.visible = true
+		light.visible = shows(flash_lamp)
 	# CR-AUD-13: the outcome is built from the accepted impact fuel sample, so it owns every fuel fire's duration;
 	# start()'s legacy declared-kerosene scalar only stands until it arrives. No fire kind → no fire.
 	var fire_kind := str(outcome.get("fire_kind", ""))
@@ -849,7 +857,7 @@ func apply_energy(outcome: Dictionary) -> void:
 	if outcome.has("fire_kind"):
 		_emit(flame, _fire_duration > 0.0)
 		_emit(smoke, _fire_duration > 0.0)
-		light.visible = _fire_duration > 0.0
+		light.visible = _fire_duration > 0.0 and shows(fire_lamp)
 		if _ground_hit and _scorched != (_fire_duration > 0.0):
 			_scorched = _fire_duration > 0.0
 			_tint_mark(0, SCORCH if _scorched else GOUGE)

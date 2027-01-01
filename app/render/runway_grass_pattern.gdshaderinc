@@ -41,6 +41,11 @@ vec3 runway_noise(vec2 p) {
 		mix(runway_seed(i + vec2(0.0, 1.0)), runway_seed(i + vec2(1.0)), t.x), t.y);
 }
 
+// The same small clumps govern shoot growth and uneven mud pickup.
+vec3 runway_clump(vec2 metres) {
+	return runway_noise(metres * 24.0 + vec2(23.4, 74.1));
+}
+
 // Irregular patches elongated along the cut. The same dry areas show through
 // the sparser leaves. Z biases the lay of adjacent crowns.
 vec3 runway_patch(vec2 metres) {
@@ -54,5 +59,8 @@ vec3 runway_patch(vec2 metres) {
 // A few small openings in the driest, weakest patches. Both shaders use
 // the same two traits, so the exposed soil follows the thinning canopy.
 float runway_wear(vec3 patch) {
-	return smoothstep(0.70, 0.98, patch.x - 0.55 * patch.y);
+	// Vary the margin with the local lay. The same weak areas interrupt
+	// both the standing canopy and the stubble underneath it.
+	float strength = patch.x - 0.55 * patch.y + 0.22 * (0.60 - patch.z);
+	return smoothstep(0.68, 0.98, strength);
 }

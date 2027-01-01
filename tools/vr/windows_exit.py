@@ -6,6 +6,11 @@ from pathlib import Path
 import shutil
 import subprocess
 
+HEADERS = {
+    "openxr.h": "6583dbced9d84b46f493d8de4f8500723eb72b0a01a385172e1ad43e0fc4b319",
+    "openxr_platform_defines.h": "59a5369c34013beeea505aa0465768acad558ac016bab3320780e2a653a07bfb",
+}
+
 
 def require(path: Path, digest: str) -> None:
     if sha256(path.read_bytes()).hexdigest() != digest:
@@ -20,12 +25,15 @@ def build(root: Path, tools: Path) -> Path:
     compiler = toolchain / "mingw/components-20.0/bin/g++.exe"
     archive = cpp / "bin/libgodot-cpp.windows.template_release.x86_64.a"
     require(archive, "8a97bcb04286fa0922e2dcb9c979cc238ca5ac7b788159f219c0e74af569e812")
-    headers = tools / "exit"
-    require(headers / "openxr/openxr.h", "6583dbced9d84b46f493d8de4f8500723eb72b0a01a385172e1ad43e0fc4b319")
-    require(headers / "openxr/openxr_platform_defines.h",
-            "59a5369c34013beeea505aa0465768acad558ac016bab3320780e2a653a07bfb")
     out = root / "app/native/vr_exit"
     out.mkdir(parents=True)
+    return compile_bridge(root, cpp, compiler, tools / "exit", out)
+
+
+def compile_bridge(root: Path, cpp: Path, compiler: Path, headers: Path, out: Path) -> Path:
+    archive = cpp / "bin/libgodot-cpp.windows.template_release.x86_64.a"
+    for name, digest in HEADERS.items():
+        require(headers / "openxr" / name, digest)
     (out / ".gdignore").touch()
     target = out / "openrc_vr_exit.dll"
     subprocess.run([str(compiler), "-std=c++17", "-shared", "-static", "-O2", "-Wl,--exclude-libs,ALL",

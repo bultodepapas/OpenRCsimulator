@@ -332,7 +332,7 @@ class DashboardCase(unittest.TestCase):
         self.assertIn('data-report="1">', page)
         self.assertIn('data-month="0" hidden', page)
         self.assertIn('data-month="1">', page)
-        self.assertIn('selected>2026-12 · Current series', page)
+        self.assertIn('selected>2026-12 · v0.3.4–v0.7.x and v4.0.x', page)
         self.assertIn('no disclosed rows', page)
         overview = page.split('id="panel-overview"')[1].split('id="panel-players"')[0]
         self.assertIn("Ugly Stik", overview)
@@ -462,9 +462,55 @@ class DashboardCase(unittest.TestCase):
         self.fleet_day("2027-01-20", {"v0.7.0": planes})
         data = snapshot.collect(self.config, NOW, floor=12)
         self.assertEqual([(r["month"], r["series"], r["tables"]) for r in data["fleet_months"]],
-                         [("2027-01", "current", {}), ("2027-01", "legacy", {}), ("2026-12", "current", {})])
+                         [("2027-01", "current", {}), ("2027-01", "legacy", {}),
+                          ("2027-01", "schema4", {}), ("2026-12", "current", {})])
         del data["fleet_months"]
         self.assertIn("Fetch a new receiver snapshot", dashboard.render(data))
+
+    def test_schema4_monthly_series_and_future_release_isolation(self):
+        stik = "jensen-das-ugly-stik-60"
+        self.fleet_day("2027-01-01", {"v0.7.2": {stik: 21}, "v0.8.1": {stik: 12}, "v0.9.0": {stik: 11},
+                                     "v0.10.0": {stik: 21}, "v0.10.1": {stik: 22},
+                                     "xr-hangar-03": {stik: 29}, "v0.9.1-rc.1": {stik: 29}})
+        self.fleet_day("2027-01-02", {"v0.9.0": {stik: 10}})
+        data = snapshot.collect(self.config, NOW, days=1, weeks=1)
+        fleet = {r["series"]: r for r in data["fleet_months"]}
+        self.assertEqual(set(fleet), {"current", "schema4", "v0.10.0", "v0.10.1"})
+        self.assertEqual(fleet["schema4"]["releases"], ["v0.8.1", "v0.9.0"])
+        self.assertFalse(fleet["current"]["tables"])
+        self.assertFalse(fleet["v0.10.0"]["tables"])
+        self.assertTrue(fleet["v0.10.1"]["tables"])
+        usage, = fleet["schema4"]["tables"]["usage_vehicle"]["published"]
+        self.assertEqual((usage["sessions"], usage["metrics"]["summaries"]), (22, 33))
+        self.assertEqual(usage["metrics"]["active_seconds"], 1980)
+        self.assertEqual(fleet["schema4"]["tables"]["flight_vehicle"]["published"][0]["sessions"], 22)
+        mix, = [r for r in data["hardware_months"] if r["series"] == "schema4"]
+        self.assertEqual(mix["tables"]["mix_os"]["published"][0]["sessions"], 22)
+        cadence = [r for r in data["hardware_months"] if r["kind"] == "cadence" and r["tables"]]
+        self.assertEqual([r["series"] for r in cadence], ["v0.10.1"])
+        self.assertEqual({r["release_id"] for r in data["monthly_exclusions"]}, {"xr-hangar-03", "v0.9.1-rc.1"})
+        page = dashboard.fleet_section(data)
+        for label in ("selected>2027-01 · v0.8.x–v0.9.x", "v0.8.1, v0.9.0", "v0.10.0 · unreviewed",
+                      "xr-hangar-03 · Preview or unsupported tag", "partial coverage",
+                      "Vehicle activity · Below the disclosure floor", "33 summaries"):
+            self.assertIn(label, page)
+        self.assertNotIn("sessions_by_day", json.dumps(data))
+        self.assertIn("v0.8.x–v0.9.x", dashboard.render(data))
+        self.assertIn("Lab origin unverified", dashboard.render(data))
+
+    def test_monthly_explains_absent_activity_and_incomplete_rollups(self):
+        reports = {k: {"status": "no_data", "rows": []} for k in ("vehicle", "gpu")}
+        self.agg.put_rollup("2027-01-01", {"v0.8.1": (reports, [])}, NOW)
+        self.agg.put_cells("2027-01-02", "v0.9.0", [], NOW)
+        data = snapshot.collect(self.config, NOW)
+        self.assertFalse(data["fleet_months"])
+        for section in (dashboard.fleet_section(data), dashboard.hardware_section(data)):
+            self.assertIn("v0.8.1 · No data in completed rollups", section)
+            self.assertIn("v0.9.0 · Incomplete rollup", section)
+        self.pilot_day("2027-01-03")
+        page = dashboard.fleet_section(snapshot.collect(self.config, NOW))
+        self.assertIn("Vehicle activity · No data", page)
+        self.assertIn("Flight frame cadence · No data", page)
 
     def test_monthly_fleet_combines_small_models_without_leaking_names(self):
         planes = {"f4u-corsair-250": 6, "p51d-mustang-120": 5}

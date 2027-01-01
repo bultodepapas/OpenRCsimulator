@@ -9,7 +9,7 @@ if [[ $(uname -sm) != 'Linux x86_64' || ! -f $archive || ! -f "$headers/openxr/o
     echo "Requires Linux x86_64, $archive and OpenXR headers under $headers/openxr" >&2
     exit 1
 fi
-out=app/native/vr_exit
+out=${OPENRC_VR_EXIT_OUTPUT:-app/native/vr_exit}
 mkdir -p "$out"
 touch "$out/.gdignore"
 tmp=$(mktemp -d "$out/.build.XXXXXX")

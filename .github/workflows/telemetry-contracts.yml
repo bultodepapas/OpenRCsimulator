@@ -8,7 +8,7 @@ on:
     branches-ignore: [main]
     tags-ignore: ['v*']
     paths:
-      - 'app/telemetry/telemetry_categories.gd'
+      - 'app/telemetry/**'
       - 'research/telemetry/**'
       - 'services/telemetry/**'
       - 'tools/telemetry/**'
@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 20
     env:
       PYTHONDONTWRITEBYTECODE: '1'
+      OPENRC_TELEMETRY_DISABLE: '1'
     steps:
       - name: Check out the reviewed telemetry source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # Same immutable pin as repository CI.
@@ -66,6 +67,23 @@ jobs:
             git ls-tree "$tag" -- research/telemetry/contracts/batch.schema.json
           done | awk '{print $3}' | sort -u | git cat-file --batch > /dev/null
           "$RUNNER_TEMP/receiver-venv/bin/python" research/telemetry/check_retained_catalogues.py check
+      - name: Record monthly reporting classification for a release tag
+        if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+        env:
+          PYTHONPATH: services/telemetry:tools/telemetry
+        run: |
+          "$RUNNER_TEMP/receiver-venv/bin/python" - <<'PY'
+          import os
+          from snapshot import monthly_series
+          tag = os.environ["GITHUB_REF_NAME"]
+          groups = monthly_series(tag)
+          if groups is None:
+              print("Preview excluded from monthly comparisons", tag)
+          elif groups == (tag, tag):
+              print(f"::warning::{tag} will be reported separately pending compatibility review")
+          else:
+              print("Reviewed reporting groups", tag, "fleet", groups[0], "hardware", groups[1])
+          PY
       - name: Receiver tests (the Godot end-to-end test skips without OPENRC_GODOT)
         working-directory: services/telemetry
         run: |

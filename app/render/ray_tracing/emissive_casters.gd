@@ -191,7 +191,7 @@ func _apply(entry: Dictionary, kit: Node3D, clock: float, exposure: float) -> vo
 	if material != null:
 		radiance = strip_radiance(material, exposure) if bool(entry.strip) else lamp_radiance(material, clock, exposure)
 	var linear := Color(radiance.r, radiance.g, radiance.b) * (LENS_SHAPE * float(entry.fill))
-	var key := emission_key(linear)
+	var key := emission_key(linear, exposure)
 	var base := target.mesh.get_rid() if target.mesh != null else RID()
 	var known: Variant = _marks.get(id)
 	if known == null or (known as Dictionary).base != base:
@@ -233,9 +233,12 @@ func _unmark(id: int) -> void:
 
 ## The quantized emission of a scene-linear radiance: 8-bit sRGB of its hue at full brightness and the energy step of
 ## its brightest channel; _OFF for none.
-static func emission_key(linear: Color) -> Vector4i:
+static func emission_key(linear: Color, exposure := 1.0) -> Vector4i:
 	var peak := maxf(linear.r, maxf(linear.g, linear.b))
-	if not (peak > 1e-6) or not is_finite(peak):
+	# A moonless flight can have unit storage gain and high final exposure.
+	# Reject only light negligible in both. Keep the key in scene units so
+	# patch 0016 still applies the camera multiplier exactly once.
+	if not (peak * maxf(Exposure.stored, exposure) > 1e-6) or not is_finite(peak):
 		return _OFF
 	var hue := Color(maxf(linear.r, 0.0) / peak, maxf(linear.g, 0.0) / peak, maxf(linear.b, 0.0) / peak).linear_to_srgb()
 	return Vector4i(roundi(hue.r * 255.0), roundi(hue.g * 255.0), roundi(hue.b * 255.0), roundi(log(peak) / log(2.0) * ENERGY_STEPS))

@@ -32,6 +32,31 @@ const TECHNICAL_ENVIRONMENT: Array[String] = ["OPENRC_PACKAGE_DEFAULT_PROBE", "O
 	"OPENRC_TESTQUEUE_CONTEXT", "GITHUB_ACTIONS"]
 
 
+## An administrator can deny production telemetry independently of preferences or launcher flags.
+## Only test the marker itself. Never read its contents or send machine information.
+const DISABLE_MARKER := "openrc-telemetry.disabled"
+
+
+static func production_disabled() -> bool:
+	if OS.get_environment("OPENRC_TELEMETRY_DISABLE") != "":
+		return true
+	match OS.get_name():
+		"Linux":
+			return has_marker("/etc", DISABLE_MARKER)
+		"macOS":
+			return has_marker("/Library", DISABLE_MARKER) or has_marker(OS.get_environment("HOME"), "." + DISABLE_MARKER)
+		"Windows":
+			return OS.get_environment("OPENRC_LAB_POLICY") != "" or has_marker(OS.get_environment("ProgramData"), DISABLE_MARKER)
+	return true
+
+
+static func has_marker(parent: String, marker: String) -> bool:
+	if not parent.is_absolute_path():
+		return true
+	var directory := DirAccess.open(parent)
+	return directory == null or directory.dir_exists(marker) or directory.file_exists(marker) or directory.is_link(marker)
+
+
 ## facts: {release: Dictionary from TelemetryRelease.current() ({ok, ...}), interactive: bool, locale: String,
 ## choice: "unset"|"seen"|"enabled"|"disabled"|"unreadable", notice: String (the notice a saved grant accepted),
 ## suspended: bool}. Returns {state, reason}.

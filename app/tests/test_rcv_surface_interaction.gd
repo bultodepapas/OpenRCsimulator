@@ -58,6 +58,19 @@ func _run() -> void:
 		var view := Interaction.new()
 		root.add_child(view)
 		view.setup(visual, model, _road, null, null, 3)
+		var wheel := visual.nodes.FL_WheelMesh as MeshInstance3D
+		if id == "sendero-318" or id == "mt8-bisonte":
+			var neutral := wheel.transform
+			wheel.rotate_y(deg_to_rad(21))
+			wheel.rotate_object_local(Vector3.RIGHT, 0.6)
+			var steered := Interaction.new()
+			root.add_child(steered)
+			steered.setup(visual, model, _road, null, null, 1)
+			check(is_equal_approx(steered._widths[0], view._widths[0]), id + " constant print width at lock")
+			if id == "sendero-318":
+				check(absf(steered._widths[0] - 0.048) < 0.001, "Sendero uses its 48 mm tire width")
+			steered.free()
+			wheel.transform = neutral
 		var before: Image
 		if rendered:
 			before = await _image()
@@ -77,7 +90,6 @@ func _run() -> void:
 			state[25] += state[21] / 240
 			view.accept(tick, state, telemetry)
 		view.draw(1.0)
-		var wheel := visual.nodes.FL_WheelMesh as MeshInstance3D
 		var saved := view.transport.stocks.duplicate()
 		check(saved[0] > 0.25 and saved[1] > 0.1 and saved[2] > 0.05 and saved[Interaction.Transport.STRIDE] == 0, id + " local uptake")
 		check(wheel.material_overlay != null and view._chunks.multimesh.visible_instance_count > 0, id + " tread and liners")

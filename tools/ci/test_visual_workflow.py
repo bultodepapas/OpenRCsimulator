@@ -46,8 +46,9 @@ class VisualWorkflowTests(unittest.TestCase):
 
     def test_shadow_campaign_requires_explicit_manual_opt_in(self):
         source = WORKFLOW.read_text(encoding='utf-8')
-        self.assertRegex(source, r'workflow_dispatch:\s+inputs:\s+visual_shadow:')
-        trigger = source.split('  workflow_dispatch:', 1)[1].split('\npermissions:', 1)[0]
+        inputs = source.split('  workflow_dispatch:\n    inputs:\n', 1)[1].split('\npermissions:', 1)[0]
+        trigger = re.split(r'^      [\w-]+:', inputs.split('      visual_shadow:\n', 1)[1],
+                           maxsplit=1, flags=re.M)[0]
         self.assertIn('type: boolean', trigger)
         self.assertIn('default: false', trigger)
         jobs = dict(re.findall(r'^  ([\w-]+):\n(.*?)(?=^  [\w-]+:|\Z)', source, re.M | re.S))

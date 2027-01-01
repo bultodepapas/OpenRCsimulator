@@ -127,7 +127,7 @@ fixed rosters and phases, so they refuse `--phase` or `--vehicle` overrides; `ca
 | `stik-club` | Take off, turn right, cross the pavilion westbound and stabilize. |
 | `jet-circuit`, `runway-menus` | Avanti right circuit; one tour case with a runway circuit and menus. |
 | `club-circuit` | The flight a player gets by default: the Stik flies around the runway with the [RC car circuit](#rc-car-circuit) installed. |
-| `transitions`, `green-paradise` | Settings and environment changes; a flight at the second landscape. |
+| `transitions`, `green-paradise`, `kyoto` | Settings and environment changes; a flight at the second and third landscapes. |
 | `porter-pass`, `mustang-pass`, `a10-pass` | Short airborne flights. The A-10 is experimental. |
 | [`corsair-fireworks`](#corsair-fireworks) | Check toy releases, sounds, trails, impacts and cleanup on any airplane, the helicopter or the blimp. The Corsair is the default. |
 | `big-gasser-pass`, `mega-stick-pass` | Short airborne flights of **experimental** aircraft. See [Big Gasser flight limits](../../docs/research/big-gasser/2026-12-16-flight.md). |

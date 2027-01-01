@@ -43,6 +43,13 @@ const ENHANCED_SETTINGS := {"msaa_3d": Viewport.MSAA_4X, "shadow_quality": "high
 ## Every card that passes Extreme's gate also gets these. On an RTX 3060 Ti, the slowest such card, both stayed within
 ## run-to-run noise by day, at sunset, at night and at 1440p: docs/research/god-test/2026-12-23-graphics-options.md.
 const EXTREME_EXTRAS := {"aircraft_lighting_quality": "high", "birds": "many"}
+## Exact desktop rows only. Extreme also covers slower cards and varies with CPU and output size.
+const RUNWAY_GRASS_GPUS: Array[String] = [
+	"rtx_3080", "rtx_3080_ti", "rtx_3090", "rtx_3090_ti",
+	"rtx_4080", "rtx_4080_super", "rtx_4090", "rtx_5080", "rtx_5090",
+	"rx_6800", "rx_6800_xt", "rx_6900_xt", "rx_6950_xt", "rx_7800_xt",
+	"rx_7900_gre", "rx_7900_xt", "rx_7900_xtx", "rx_9070_gre", "rx_9070", "rx_9070_xt",
+]
 const BASIC_SETTINGS := {
 	"msaa_3d": Viewport.MSAA_DISABLED, "shadow_quality": "low", "shadow_technique": "projected",
 	"shadow_cloud": "off", "runway_meadow": "off", "birds": "few",
@@ -270,6 +277,10 @@ static func first_run(adapter: String, os_name: String = "", screen_scale: float
 		settings["msaa_3d"] = Viewport.MSAA_DISABLED if float(gpu.rel) < MSAA_OFF_BELOW else Viewport.MSAA_2X
 		settings["shadow_quality"] = "low"
 		return settings
+	# The requested preference survives renderer restarts. Flight still requires desktop Forward+.
+	if os_name in AUTO_HIGH_OSES and not arm64 and gpu_class == "discrete" and gpu.id in RUNWAY_GRASS_GPUS:
+		settings["ground_detail"] = "ultra"
+		settings["interactive_grass"] = true
 	var passes_extreme := bool(extreme({adapter = adapter, os = os_name, pixels = target_pixels, arm64 = arm64,
 		cpu_threads = int(facts.get("cpu_threads", 0)), forward_plus = bool(facts.get("forward_plus", false))}).extreme)
 	if passes_extreme:

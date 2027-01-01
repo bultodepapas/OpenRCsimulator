@@ -37,8 +37,23 @@ func _run() -> void:
 	await _contact_readings()
 	await _cost_plan_behavior()
 	await _reveal_behavior()
+	await _closed_before_focus()
 	print("accident report: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## Leaving for Home in the frame that opens the card must not focus a button outside the tree (an engine error, which the
+## checked runner reports).
+func _closed_before_focus() -> void:
+	var view := AccidentReport.new()
+	root.add_child(view)
+	await _ui.settle()
+	view.show_assessment({currency = "USD", complete = true, total_minor = 6000, known_subtotal_minor = 6000, low_minor = 6000,
+		high_minor = 6000, outcome = "repair", incident_id = "closed-fixture", lines = [], assumptions = [], unresolved = []}, true)
+	root.remove_child(view)
+	await _ui.settle()
+	_check("a card closed in the frame it opens takes no focus", root.gui_get_focus_owner() == null)
+	view.free()
 
 
 ## CR-22e: a live terminal card waits a short beat, then counts its headline up to the exact text.

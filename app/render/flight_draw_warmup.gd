@@ -126,8 +126,6 @@ static func _prepare(candidate: Node, ready: Callable, adaptive: bool) -> Dictio
 	var started := Time.get_ticks_usec()
 	var capture := probe.prepare_capture() if probe != null else null
 	var smoke := candidate.get_node_or_null("Smoke")
-	if capture == null and smoke == null and not adaptive:
-		return {}
 	if capture != null:
 		# Queue the cube and start filtering before the horizon draws.
 		# Two turns here left the first visible reflection black on UHD 630.
@@ -176,6 +174,7 @@ static func _draw_horizon(candidate: Node, ready: Callable, adaptive: bool = fal
 				sample.global_position = origin + Vector3.FORWARD
 				sample.restart()
 				break
+	_sample_debris(candidate, viewport, origin)
 	# Cover the horizon from the pilot's position. Scaled and native draws
 	# can select different tone mapping specializations on Compatibility.
 	var scales: Array[float] = [output.scaling_3d_scale]
@@ -194,6 +193,27 @@ static func _draw_horizon(candidate: Node, ready: Callable, adaptive: bool = fal
 	if is_instance_valid(viewport):
 		viewport.free()
 	return passes
+
+
+## Crash chips need the field's own light and reflections: an isolated sample compiles another shader variant, and the
+## first crash then freezes for most of a second.
+static func _sample_debris(candidate: Node, viewport: SubViewport, origin: Vector3) -> void:
+	var director: Variant = candidate.get(&"_crash_director")
+	if director == null or director.effects == null or director.effects.fragments == null:
+		return
+	var live: MultiMeshInstance3D = director.effects.fragments
+	for turn in 3:
+		var chip := MultiMeshInstance3D.new()
+		chip.multimesh = MultiMesh.new()
+		chip.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		chip.multimesh.use_colors = live.multimesh.use_colors
+		chip.multimesh.mesh = live.multimesh.mesh
+		chip.multimesh.instance_count = 1
+		chip.multimesh.set_instance_transform(0, Transform3D.IDENTITY)
+		chip.multimesh.set_instance_color(0, Color.WHITE)
+		chip.cast_shadow = live.cast_shadow
+		viewport.add_child(chip)
+		chip.global_position = origin + Vector3.FORWARD.rotated(Vector3.UP, turn * TAU / 3.0)
 
 
 static func _draw(viewport: SubViewport, ready: Callable, frames := 2) -> bool:

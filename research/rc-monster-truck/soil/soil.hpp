@@ -1,6 +1,6 @@
 #pragma once
 
-// RCV-33.6. Single axis-aligned patch on a closed tray. SI units throughout.
+// RCV-33.6. Axis-aligned patches on a closed tray. SI units throughout.
 // All parameters are synthetic bench inputs. See README.md for their domains.
 #include <algorithm>
 #include <array>
@@ -70,16 +70,15 @@ inline double share(const Cell &to, double demand) {
     return std::clamp((ridge - to.height()) / demand, 0.0, 1.0);
 }
 
-// Transactional bench boundary. Reject invalid snapshots and samples before
-// publication. Ring cells are disjoint from every loaded column.
-inline bool step(Tray &tray, const Sample &s, Result &out) {
-    if (s.north < 1 || s.north >= rows - length || s.east < 1 || s.east >= cols - width ||
-        !(s.intrusion >= -0.1 && s.intrusion <= 0.06) ||
-        !(std::abs(s.slip_n) <= 40 && std::abs(s.slip_e) <= 40) ||
-        !(s.dt > 0 && s.dt <= 1.0 / 240)) return false;
-    for (const auto &cell : tray) if (!cell.valid()) return false;
+inline bool valid(const Sample &s) {
+    return s.north >= 1 && s.north < rows - length && s.east >= 1 && s.east < cols - width &&
+           s.intrusion >= -0.1 && s.intrusion <= 0.06 &&
+           std::abs(s.slip_n) <= 40 && std::abs(s.slip_e) <= 40 &&
+           s.dt > 0 && s.dt <= 1.0 / 240;
+}
 
-    Tray next = tray;
+namespace detail {
+inline Result apply_patch(const Tray &tray, Tray &next, const Sample &s) {
     Result r;
     const double speed = std::sqrt(s.slip_n * s.slip_n + s.slip_e * s.slip_e);
     std::array<double, width * length> cuts{};
@@ -122,9 +121,37 @@ inline bool step(Tray &tray, const Sample &s, Result &out) {
             r.displaced_kg += (moved_n + moved_e) * area * density;
         }
     }
+    return r;
+}
+} // namespace detail
+
+// All contacts read one committed surface. Disjoint one-cell margins ensure
+// no source or lip can be updated twice, even with opposite slip directions.
+template <std::size_t N>
+inline bool step_patches(Tray &tray, const std::array<Sample, N> &samples, std::array<Result, N> &out) {
+    static_assert(N >= 1 && N <= 4);
+    for (std::size_t i = 0; i < N; ++i) {
+        const auto &s = samples[i];
+        if (!valid(s) || s.dt != samples[0].dt) return false;
+        for (std::size_t j = 0; j < i; ++j)
+            if (std::abs(s.north - samples[j].north) < length + 2 &&
+                std::abs(s.east - samples[j].east) < width + 2) return false;
+    }
+    for (const auto &cell : tray) if (!cell.valid()) return false;
+    Tray next = tray;
+    std::array<Result, N> results;
+    for (std::size_t i = 0; i < N; ++i)
+        results[i] = detail::apply_patch(tray, next, samples[i]);
     for (const auto &cell : next) if (!cell.valid()) return false;
     tray = next;
-    out = r;
+    out = results;
+    return true;
+}
+
+inline bool step(Tray &tray, const Sample &s, Result &out) {
+    std::array<Result, 1> results;
+    if (!step_patches(tray, std::array<Sample, 1>{s}, results)) return false;
+    out = results[0];
     return true;
 }
 } // namespace soil

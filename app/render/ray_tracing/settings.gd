@@ -168,7 +168,9 @@ static func resolve(raw: Dictionary, facts: Dictionary, delivered_modes: Array =
 		if not _fact_is(facts, "renderer", "forward_plus"):
 			reasons.append("renderer_unsupported")
 		var activity: Variant = facts.get("activity", null)
-		if not (activity is String and ACTIVITIES.has(activity)):
+		# Only a seated Home model in the main camera can use the integrated scene.
+		var workbench: bool = activity is String and activity == "home_workbench" and effective_mode == "full"
+		if not workbench and not (activity is String and ACTIVITIES.has(activity)):
 			reasons.append("activity_unsupported")
 		if not _fact_is(facts, "main_viewport", true):
 			reasons.append("viewport_unsupported")

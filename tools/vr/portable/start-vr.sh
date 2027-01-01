@@ -19,7 +19,7 @@ case "$mode" in
         if [ ! -t 0 ] || [ ! -t 1 ]; then usage; fi
         cat <<'MENU'
 
-  OPENRC SIMULATOR     /     VR HANGAR 04
+  OPENRC SIMULATOR     /     VR @VERSION@
   -------------------------------------------------------
 
     1   Play with my headset    Active PC OpenXR runtime
@@ -48,14 +48,15 @@ require_executable() {
     if [ ! -f "$1" ] || [ ! -s "$1" ] || [ -L "$1" ]; then incomplete; fi
     [ -x "$1" ] || chmod u+x "$1" || incomplete
 }
-require_executable openrc-simulator-vr.x86_64
+require_executable @GAME@
+[ -s override.cfg ] && [ ! -L override.cfg ] || incomplete
 if [ "$mode" = desktop ]; then
     # Setup remains available without the native XR helper or shortcuts.
-    exec ./openrc-simulator-vr.x86_64 --xr-mode off --rendering-method gl_compatibility --rendering-driver opengl3 -- --vr-setup
+    exec ./@GAME@ --xr-mode off --rendering-method gl_compatibility --rendering-driver opengl3 -- --vr-setup
 fi
 require_executable openrc-vr.sh
 require_executable openrc-vr-hangar.sh
-for file in libopenrc_vr_exit.so override.cfg app_state/vr_hangar.gd app_state/vr_hangar.tscn app_state/vr_hangar_actions.tres; do
+for file in libopenrc_vr_exit.so @LOOSE@; do
     if [ ! -f "$file" ] || [ ! -s "$file" ] || [ -L "$file" ]; then incomplete; fi
 done
 if [ "$mode" = check ]; then exec ./openrc-vr-hangar.sh check; fi

@@ -375,6 +375,16 @@ func _test_state() -> void:
 		and Admission.latch_open())
 	session.retire()
 	check("a clean retirement closes the latch it opened", not Admission.latch_open() and not session.latched)
+	var bench := Session.new()
+	var failed := Session.Controller.new()
+	bench.controller = failed
+	failed.state = Session.Controller.State.BINDING
+	check("a binding preview keeps its marker", bench._claim_latch("Home", 4) == OK
+		and bench.poll_workbench() == failed and Admission.latch_open())
+	failed.state = Session.Controller.State.FAILED
+	check("a late preview failure releases its marker once and stays dormant",
+		bench.poll_workbench() == null and not Admission.latch_open() and not bench.latched
+		and failed.is_queued_for_deletion() and bench.poll_workbench() == null)
 	Admission.open_latch({"aircraft": "other"})
 	session.retire()
 	check("a session that never opened the latch leaves it alone", Admission.latch_open())
@@ -468,6 +478,16 @@ func _test_runtime_outcomes() -> void:
 		check(activity + " configuration failure leaves raster and releases the lease", session.controller == null
 			and not Admission.latch_open() and session.status().admission.effective_mode == "off"
 			and session.status().admission.runtime_reason == "bind_failed" and Session.menu_result().reason == "bind_failed")
+	session.retire()
+	var last := Session.menu_result()
+	var preview := Session.new()
+	var bench := MeshInstance3D.new()
+	preview.start(request(host, {"workbench": bench, "args": {"rt": "aircraft_shadows"}}))
+	preview.retire()
+	check("a refused workbench request ignores flight overrides and preserves the last flight",
+		preview.controller == null and preview.admission.requested.ray_tracing == "full"
+		and not Admission.latch_open() and Session.menu_result() == last and not last.is_empty())
+	bench.free()
 	Admission.set_preference({"ray_tracing": "off"})
 	session.start(request(host, {"interactive": true}))
 	check("an Off flight clears stale feedback", Session.menu_result().is_empty() and host.get_child_count() == 0)

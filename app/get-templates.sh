@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # Download the pinned Godot export templates and verify the archive and installed
 # release templates (Linux x86_64, Windows x86_64, macOS universal).
-# Prints the install folder. The official installed templates stay unchanged.
+# Prints the desktop install folder. --archive returns the verified TPZ for
+# other targets without touching the installed desktop templates.
 set -euo pipefail
+case "$#:${1:-}" in
+  0:|1:--archive) ;;
+  *) echo "Usage: app/get-templates.sh [--archive]" >&2; exit 1 ;;
+esac
 VERSION=4.8-beta2
 TEMPLATE_DIR_NAME=4.8.beta2 # Godot reads the folder name from version.txt, not the archive suffix.
 FILE=Godot_v${VERSION}_export_templates.tpz
@@ -52,7 +57,7 @@ if ! mkdir "$LOCK" 2>/dev/null; then
   echo "Template cache is locked: $LOCK (inspect a stale lock before removing it)." >&2; exit 1
 fi
 trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
-if [ -e "$DEST" ] || [ -L "$DEST" ]; then
+if [[ "${1:-}" != --archive ]] && { [ -e "$DEST" ] || [ -L "$DEST" ]; }; then
   if [ ! -d "$DEST" ] || [ -L "$DEST" ] || ! verify_members "$DEST"; then
     echo "Installed template cache is changed or incomplete; retained at $DEST. Move it aside before retrying." >&2; exit 1
   fi
@@ -73,6 +78,15 @@ if [ ! -f "$ARCHIVE" ]; then
 fi
 if ! (cd "$(dirname "$ARCHIVE")" && printf '%s  %s\n' "$SHA512" "$(basename "$ARCHIVE")" | "${CHECKSUM[@]}" -c -) >&2; then
   echo "Template archive failed SHA-512; retained at $ARCHIVE" >&2; exit 1
+fi
+if [[ "${1:-}" == --archive ]]; then
+  if [ -n "$DOWNLOAD_DIR" ]; then
+    ln "$ARCHIVE" "$TOOLS/$FILE"
+    rm "$ARCHIVE"
+    rmdir "$DOWNLOAD_DIR"
+  fi
+  echo "$TOOLS/$FILE"
+  exit 0
 fi
 STAGING="$(mktemp -d "$TEMPLATE_ROOT/.openrc-$TEMPLATE_DIR_NAME.XXXXXXXX")"
 if ! unzip -q -j "$ARCHIVE" $(printf 'templates/%s ' "${NEEDED[@]}") -d "$STAGING" || ! verify_members "$STAGING"; then

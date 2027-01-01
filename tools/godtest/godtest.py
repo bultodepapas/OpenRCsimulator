@@ -79,7 +79,7 @@ def parser():
         command.add_argument("--weather", choices=sorted(catalog.WEATHER))
         command.add_argument("--sky", choices=sorted(catalog.SKIES))
         command.add_argument("--start", choices=("runway", "airborne", "hand_launch", "track", "lake"))
-        command.add_argument("--landscape", choices=("club_field", "green_paradise"))
+        command.add_argument("--landscape", choices=catalog.LANDSCAPES)
         command.add_argument("--rc-track", choices=catalog.RC_TRACK_CHOICES,
                              help="RC car circuit at Club Field; the product default is on")
         command.add_argument("--resolution", default=None, help="1920x1080 is primary")

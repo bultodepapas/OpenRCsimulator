@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_test_lookup()
 	_test_prediction()
 	_test_first_run()
+	_test_runway_grass()
 	_test_steam_coverage()
 	_test_mac_native()
 	_test_extreme()
@@ -278,6 +279,44 @@ func _test_steam_coverage() -> void:
 	for raw: String in spot:
 		_check("Steam name %s resolves to %s" % [raw, spot[raw]], GpuCapability.lookup(raw).id == spot[raw],
 			GpuCapability.lookup(raw).id)
+
+
+func _test_runway_grass() -> void:
+	var previous := DisplayPreferences.first_run_defaults
+	for model: String in ["3080", "3080 Ti", "3090", "3090 Ti", "4080", "4080 SUPER", "4090", "5080", "5090"]:
+		var adapter := "NVIDIA GeForce RTX " + model
+		DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run(adapter, "Windows")
+		var config := DisplayPreferences.recommended_defaults()
+		_check(adapter + " recommends the complete grass bundle before renderer selection",
+			config.ground_detail == "ultra" and config.interactive_grass)
+	for model: String in ["6800", "6800 XT", "6900 XT", "6950 XT", "7800 XT", "7900 GRE", "7900 XT", "7900 XTX",
+			"9070 GRE", "9070", "9070 XT"]:
+		var adapter := "AMD Radeon RX " + model + " (RADV)"
+		var result := AutoGraphicsPolicy.decide({adapter = adapter, os = "Linux", forward_plus = true,
+			cpu_threads = 6, output_pixels = 3840 * 2160})
+		_check(adapter + " recommends grass independently of Extreme", result.first_run.get("interactive_grass") == true
+			and result.first_run.get("ground_detail") == "ultra" and result.scene_detail != "extreme")
+	for adapter: String in ["NVIDIA GeForce RTX 3060 Ti", "RTX 4070 SUPER", "RTX 5070 Ti", "RTX 5090 Laptop GPU",
+			"RTX 3080 Ti Laptop GPU", "AMD Radeon RX 6800M", "AMD Radeon RX 7700 XT", "AMD Radeon Graphics (navi31)",
+			"Intel(R) UHD Graphics 630", "llvmpipe", "unknown"]:
+		DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run(adapter, "Linux", 1.0, 60.0,
+			{forward_plus = true, cpu_threads = 16})
+		var config := DisplayPreferences.recommended_defaults()
+		_check(adapter + " keeps grass optional", not config.interactive_grass and config.ground_detail != "ultra")
+	_check("the desktop policy excludes other platforms",
+		not AutoGraphicsPolicy.first_run("RTX 4090", "macOS").has("interactive_grass")
+		and not AutoGraphicsPolicy.first_run("RTX 4090", "Windows", 1.0, 60.0, {arm64 = true}).has("interactive_grass"))
+	var hardware := {adapter = "NVIDIA GeForce RTX 4090", os = "Windows", cpu_threads = 16,
+		screen = Vector2i(1920, 1080), forward_plus = false}
+	var standard := AutoGraphicsPolicy.decide(hardware)
+	hardware.forward_plus = true
+	var high := AutoGraphicsPolicy.decide(hardware)
+	_check("a renderer restart preserves the requested bundle",
+		standard.first_run.get("interactive_grass") == true and standard.first_run.get("ground_detail") == "ultra"
+		and high.first_run.get("interactive_grass") == true and high.first_run.get("ground_detail") == "ultra")
+	DisplayPreferences.first_run_defaults = {"interactive_grass": "true"}
+	_check("the recommendation requires a real boolean", not DisplayPreferences.recommended_defaults().interactive_grass)
+	DisplayPreferences.first_run_defaults = previous
 
 
 func _test_first_run() -> void:

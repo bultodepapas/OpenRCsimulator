@@ -27,7 +27,8 @@ from tools.vr.windows_edition import EXE, PRODUCT
 
 ROOT = Path(__file__).resolve().parents[2]
 PART = "vr-simulator"
-ARCHIVE = Path(r"D:\OpenRC\tools\vr\OpenXR-Simulator-v1.7.1-windows.zip")
+RUNTIME = "OpenXR-Simulator-v1.7.1-windows"
+ARCHIVE = Path(r"D:\OpenRC\tools\vr") / (RUNTIME + ".zip")
 SHA256 = "8bc7039f9762cfebbec583884c1cec4abb3095733323230eb9ba741bc86f976a"
 EYE_SIZE = (640, 704)
 # The exported edition must select its own OpenXR route and renderer.
@@ -103,15 +104,20 @@ def startup_hold(text: str) -> str:
     return reason
 
 
-def unpack(folder: Path) -> Path:
+def runtime_files(source: Path) -> dict[str, bytes]:
     # Read once so the bytes checked are exactly those loaded by the attempt.
-    package = ARCHIVE.read_bytes()
+    package = source.read_bytes()
     if sha256(package).hexdigest() != SHA256:
-        raise ValueError(f"Unexpected simulator archive digest at {ARCHIVE}")
-    folder.mkdir()
+        raise ValueError(f"Unexpected simulator archive digest at {source}")
     with ZipFile(BytesIO(package)) as archive:
-        for name in ("openxr_simulator.dll", "openxr_simulator.json", "LICENSE"):
-            (folder / name).write_bytes(archive.read(name))
+        return {name: archive.read(name) for name in ("openxr_simulator.dll", "openxr_simulator.json", "LICENSE")}
+
+
+def unpack(folder: Path) -> Path:
+    files = runtime_files(ARCHIVE)
+    folder.mkdir()
+    for name, data in files.items():
+        (folder / name).write_bytes(data)
     return folder / "openxr_simulator.json"
 
 

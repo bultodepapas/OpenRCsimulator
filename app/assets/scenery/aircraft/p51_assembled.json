@@ -90,8 +90,8 @@
 	"source_triangles": 222290,
 	"triangles": 40807,
 	"lod_triangles": [
-		12319,
-		9706
+		12293,
+		9680
 	],
 	"surfaces": 36,
 	"ground_pitch_deg": 13.89,
@@ -118,8 +118,8 @@
 	"source_identity": {
 		"manifest": {
 			"path": "res://data/aircraft_models/p51d-mustang-120.json",
-			"sha256": "5a3e7df5aac3954293b3b39194be64999248ebdf65943957759bd34d66b4a3dc",
-			"pinned_sha256": "5a3e7df5aac3954293b3b39194be64999248ebdf65943957759bd34d66b4a3dc",
+			"sha256": "e45b2d92ccedbbdd8ca50c71741ff03f1ee37e89d8d5e10179bc0c24cf8b830e",
+			"pinned_sha256": "e45b2d92ccedbbdd8ca50c71741ff03f1ee37e89d8d5e10179bc0c24cf8b830e",
 			"matches_pin": true
 		},
 		"builder": {
@@ -148,8 +148,8 @@
 		},
 		"baker": {
 			"path": "res://../tools/scenery/bake_parked_aircraft.gd",
-			"sha256": "95758e6c0b9adc11f549c4c91303d306693e54e54c6edf8a74a843a7d9d595e0",
-			"pinned_sha256": "95758e6c0b9adc11f549c4c91303d306693e54e54c6edf8a74a843a7d9d595e0",
+			"sha256": "5c06430185dbbe1e255e973d449b0f4173150e9e56498ac1c97e0cc11e0b9372",
+			"pinned_sha256": "5c06430185dbbe1e255e973d449b0f4173150e9e56498ac1c97e0cc11e0b9372",
 			"matches_pin": true
 		},
 		"geometry_source": {

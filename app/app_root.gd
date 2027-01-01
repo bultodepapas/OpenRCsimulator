@@ -173,6 +173,7 @@ var _trace_recording_generation := -1
 
 ## Set before adding the node to change the route or the settings file (tests never touch the player's files).
 var user_args: PackedStringArray = BuildInfo.launch_args(OS.get_cmdline_user_args())
+var android_preview := OS.has_feature("openrc_android_preview")
 ## Allocated only for the isolated direct OpenXR flight.
 var _vr_pilot: Node
 var preferences_path := Preferences.DEFAULT_PATH
@@ -198,6 +199,7 @@ var home: Control:
 	get:
 		return screens.get_screen("home") as Control
 var home_scene: Node3D
+var _workbench_quality := ""
 ## TPD-14b: the toy parachutes packed for each airplane and saved build. Read when Home or the Workshop first needs it.
 var toy_loads: ToyLoadStore:
 	get:
@@ -369,9 +371,8 @@ var _telemetry_automatic := false
 var _telemetry_reset_source: WeakRef
 var _telemetry_reset_signal: StringName
 var _telemetry_activity_revision := 0
-## Whether the OS window is minimized; tests replace it (a headless window reports itself minimized).
-var window_minimized_probe: Callable = func() -> bool:
-	return DisplayServer.window_get_mode(get_window().get_window_id()) == DisplayServer.WINDOW_MODE_MINIMIZED
+## Headless tests may override the minimized state independently of the reported mode.
+var window_minimized_probe := Callable()
 ## UI-16 update notice seams. `update_check_url` "" means the default policy (_start_update_check); tests point it
 ## at a local server, give the cache its own file and name the running version. `open_url` is what Download calls.
 var update_check_url := ""
@@ -404,6 +405,8 @@ func _enter_tree() -> void:
 		return
 	_auto_accept_quit_before_root = _auto_accept_quit_tree.auto_accept_quit
 	_auto_accept_quit_tree.set_auto_accept_quit(false)
+	if android_preview:
+		_auto_accept_quit_tree.root.go_back_requested.connect(_android_back)
 
 
 func _ready() -> void:
@@ -447,8 +450,8 @@ func _ready() -> void:
 		load("res://render/frame_generation.gd").install(self)
 	# UI-28-R5: the staged first Home attaches the bridge once Home exists, so "bridge answers" keeps
 	# meaning a usable route for agents that act right after launch.
-	_debug_bridge_deferred = DebugBridge.requested() and _first_home_staged_requested()
-	if DebugBridge.requested() and not _debug_bridge_deferred: # PT1h-R7: opt-in agent debug bridge; never changes the route
+	_debug_bridge_deferred = not android_preview and DebugBridge.requested() and _first_home_staged_requested()
+	if not android_preview and DebugBridge.requested() and not _debug_bridge_deferred: # PT1h-R7: opt-in agent debug bridge
 		add_child(DebugBridge.new())
 	if InputReport.requested(user_args):
 		var options: Dictionary = InputReport.options(user_args)
@@ -569,7 +572,7 @@ func _ready() -> void:
 			start_flight()
 		return
 	renderer_guard_path = preferences_path + ".renderer"
-	if RendererGuard.begin(get_tree(), renderer_guard_path):
+	if not android_preview and RendererGuard.begin(get_tree(), renderer_guard_path):
 		return # restarting into Compatibility after an unconfirmed RD launch of this build
 	has_home = true
 	var ui_window: Window = get_tree().root
@@ -602,7 +605,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		AutoGraphicsPolicy.startup_output_pixels = AutoGraphicsPolicy.output_pixels(
 			DisplayServer.screen_get_size(ui_window.current_screen), display_preferences.config, ui_window.size)
-	if RendererPreference.apply_at_startup(get_tree(), RendererGuard.load_state(renderer_guard_path),
+	if not android_preview and RendererPreference.apply_at_startup(get_tree(), RendererGuard.load_state(renderer_guard_path),
 			RendererGuard.build_identity(), preferences_path == Preferences.DEFAULT_PATH):
 		RendererGuard.confirm(renderer_guard_path) # a deliberate restart is not a renderer failure
 		return # restarting into the saved graphics mode (exported builds only)
@@ -1373,7 +1376,7 @@ func _install_home(setup: Dictionary) -> void:
 	var home_weather: Dictionary = setup.home_weather
 	var lighting_config: Dictionary = setup.lighting_config
 	var world_preset: String = setup.world_preset
-	var home := Home.new(online_factory.is_valid())
+	var home := Home.new(not android_preview and online_factory.is_valid())
 	if home.online_button:
 		home.online_requested.connect(_start_online)
 	home.boat_waves = _boat_waves
@@ -2251,6 +2254,10 @@ func _tick_home_showcase(delta: float) -> void:
 			if picker != null:
 				area = picker.showcase_area()
 	home_scene.update_showcase(delta, travel, area)
+	# The camera can isolate the plane below the deck. Decide after this frame's orbit.
+	if _workbench_quality != "" or home_scene._workbench_rt != null:
+		var shown := _home_showcase_visible() and (screens.is_top("home") or screens.is_top("liveries") or screens.is_top("variants"))
+		home_scene.sync_workbench_rt(_workbench_quality if shown else "", delta)
 
 
 func _light_geometry_worker() -> Node:
@@ -2404,7 +2411,7 @@ func _start_imported_flight(revision: String) -> void:
 
 
 func _online_blocked() -> bool:
-	return not online_factory.is_valid() or not screens.is_top("home") or online or flight or ground_vehicle \
+	return android_preview or not online_factory.is_valid() or not screens.is_top("home") or online or flight or ground_vehicle \
 			or _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active \
 			or home_build_pending or _exit_request_active or _quit_audio_pending \
 			or not home.activity_id.is_empty() or Catalog.is_rotorcraft(home.aircraft_id)
@@ -2686,7 +2693,10 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	if not imported_field_name.is_empty():
 		flight.set_meta("installed_field_name", imported_field_name)
 	if flight.has_method("set_user_args"):
-		flight.call("set_user_args", user_args)
+		var flight_args := user_args
+		if android_preview and has_home and not helicopter_route:
+			flight_args = user_args + PackedStringArray(["--physics-backend=gdscript_reference"])
+		flight.call("set_user_args", flight_args)
 	# The legacy airplane entry point still reads direct --aircraft options itself. Rotorcraft needs its route ID.
 	flight.aircraft_id = route_aircraft_id if has_home or is_random or helicopter_route else ""
 	flight.start_choice = chosen_start
@@ -2859,6 +2869,13 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 					_save_preferences_after_flying())
 			if flight.has_signal("scenario_changed"):
 				flight.scenario_changed.connect(_on_scenario_changed)
+		if android_preview and has_home and not helicopter_route and not lesson and flight.session.input_enabled:
+			var touch := preload("res://ui/touch_flight.gd").new(flight.session)
+			touch.set_mode(preferences.get("touch_stick_mode", 2))
+			touch.pause_requested.connect(open_pause)
+			flight.add_child(touch)
+			flight.session.read_raw = touch.sticks.read_raw
+			flight.session.sim.stepped.connect(_android_first_tick.unbind(5), CONNECT_ONE_SHOT)
 		_keyboard_reader = flight.session.read_raw
 		if _vr_pilot == null:
 			_attach_calibration_card(flight)
@@ -3172,6 +3189,9 @@ func open_settings(from: Control = null, review_gpu := false) -> void:
 		return
 	_automatic_window_size = get_window().size if _display_window_mode == "windowed" else _windowed_size
 	var settings := SettingsScreen.new(display_preferences, preferences.get("language", "en"))
+	if android_preview:
+		settings.configure_android_preview(preferences.get("touch_stick_mode", 2))
+		settings.touch_mode_changed.connect(_set_touch_mode)
 	_configure_ray_tracing_preview(settings, _context_vehicle_id())
 	settings.window_close_managed = true
 	settings.presentation_changed.connect(_apply_presentation)
@@ -3217,8 +3237,20 @@ func open_settings(from: Control = null, review_gpu := false) -> void:
 		settings.preview_gpu_review()
 
 
+func _set_touch_mode(mode: int) -> void:
+	if not android_preview or mode not in [1, 2] or not screens.is_top("settings"):
+		return
+	if is_instance_valid(flight) and flight.has_node("TouchFlight"):
+		flight.get_node("TouchFlight").set_mode(mode)
+	preferences.touch_stick_mode = mode
+	var err := Preferences.save_to(preferences_path, preferences)
+	if err != OK:
+		_menu_feedback(&"reject")
+		screens.top()._set_status("save_error", err)
+
+
 func _can_restart_graphics() -> bool:
-	if OS.has_feature(BuildInfo.VR_VARIANT):
+	if android_preview or OS.has_feature(BuildInfo.VR_VARIANT):
 		return false # Setup uses OpenGL. A normal renderer restart would launch the headset.
 	return has_home and flight == null and ground_vehicle == null and _workshop_screens.is_empty() \
 		and not _exit_request_active
@@ -3250,7 +3282,7 @@ func _perform_graphics_restart(profile: String) -> void:
 
 
 func _capture_display_window_state() -> Dictionary:
-	if DisplayServer.get_name() == "headless":
+	if android_preview or DisplayServer.get_name() == "headless":
 		return {}
 	var window := get_window()
 	return {"mode": window.mode, "borderless": window.borderless, "size": window.size,
@@ -3383,12 +3415,15 @@ func _apply_presentation(config: Dictionary) -> void:
 	get_tree().call_group(RunwayMeadow.GROUP, "set_visible", RunwayMeadow.preference() == "on")
 	# RC-TRACK: the circuit (and its physics) changes at the next airplane flight, never during one.
 	RcTrackOption.set_preference(str(config.get("rc_track", DisplayPreferences.DEFAULTS.rc_track)))
-	# VQ-RT-F4: the experimental ray-traced shadow starts or stays off at the next menu-launched flight, never mid-flight.
+	# Home reads this after Settings closes. Flights still take the request once at launch.
 	RayTracingAdmission.set_preference(config)
+	_workbench_quality = ""
+	if config.get("ray_tracing") == "full" and RayTracingAdmission.RayTracingSettings.engine_offers_scene_queries():
+		_workbench_quality = str(config.get("ray_tracing_quality", "high"))
 	# CAM-17: a Home flight takes camera changes at once (the flight ignores them on direct routes).
 	if is_instance_valid(flight) and flight.has_method("apply_camera_preferences"):
 		flight.apply_camera_preferences(config)
-	if DisplayServer.get_name() == "headless":
+	if android_preview or DisplayServer.get_name() == "headless":
 		return
 	var requested_vsync := DisplayServer.VSYNC_ENABLED if config.get("vsync_mode", "enabled") == "enabled" else DisplayServer.VSYNC_DISABLED
 	if DisplayServer.window_get_vsync_mode() != requested_vsync:
@@ -4407,6 +4442,8 @@ func _refresh_first_flight_hint() -> void:
 	if previous != null:
 		flight.remove_child(previous)
 		previous.queue_free()
+	if android_preview and source == "keyboard" and flight.has_node("TouchFlight"):
+		return
 	if bool(seen.get(key, seen.is_empty() and source == "keyboard" and preferences.get("first_flight_hint_seen", false))):
 		return
 	var hint := FirstFlightHint.new(flight.session, family, source)
@@ -4447,7 +4484,7 @@ func _flush_preferences() -> void:
 ## checks when OPENRC_UPDATE_URL names a source) and only while the preference allows it. Home never waits for it.
 ## One checker serves the whole session: a Home rebuilt after a flight reuses it and its announced release.
 func _start_update_check() -> void:
-	if OS.has_feature(BuildInfo.VR_VARIANT):
+	if android_preview or OS.has_feature(BuildInfo.VR_VARIANT):
 		return # The private setup menu has no release or telemetry channel.
 	_start_telemetry() # TELEM-02: the same once-per-session "Home exists" moment; independent of the update choice
 	if home == null or is_instance_valid(update_checker) or not bool(preferences.get("check_updates", true)):
@@ -4481,6 +4518,7 @@ func _start_telemetry() -> void:
 	telemetry.consent_path = telemetry_consent_path
 	telemetry.locale = TranslationServer.get_locale()
 	telemetry.context_provider = _telemetry_context
+	telemetry.backend_provider = _telemetry_backend
 	add_child(telemetry)
 	telemetry.state_changed.connect(_on_telemetry_state_changed)
 	if statistics_service != null and statistics_service.has_signal("flight_events_accepted"):
@@ -4656,6 +4694,20 @@ func _telemetry_note() -> String:
 	return ""
 
 
+## Query only when opening a summary. Keep refusal text and session objects out of the observation.
+func _telemetry_backend(activity_id: int) -> String:
+	if not _telemetry_is_on() or _loading_active:
+		return "unknown"
+	var activity: Node = flight if is_instance_valid(flight) else ground_vehicle
+	if not is_instance_valid(activity) or not &"session" in activity:
+		return "unknown"
+	var session: Variant = activity.get("session")
+	if not session is Object or not is_instance_valid(session) or session.get_instance_id() != activity_id:
+		return "unknown"
+	return NativeFallback.classify(session.call("stage_backend_status")) \
+		if session.has_method("stage_backend_status") else "not_applicable"
+
+
 ## TELEM-04: what the telemetry service may observe this frame, from state AppRoot already owns. Never inputs,
 ## forces or replay data. Loading, menus over an activity, a paused tree and an unfocused or minimized window are
 ## not eligible (the service closes its open window and re-primes its clock).
@@ -4675,7 +4727,6 @@ func _telemetry_context() -> Dictionary:
 	var fixed_wing := false
 	var runway_start := false
 	var airborne_seconds := -1.0
-	var physics_backend := "unknown"
 	var activity_id := 0
 	var activity: Node = flight if is_instance_valid(flight) else ground_vehicle if is_instance_valid(ground_vehicle) else null
 	# A vehicle activity begins once its session runs: not while it loads behind the loading screen, when neither its
@@ -4714,9 +4765,6 @@ func _telemetry_context() -> Dictionary:
 		if fixed_wing and statistics_service.has_method("observed_airborne_seconds"):
 			runway_start = session.get("start_choice") == FlightSession.START_RUNWAY
 			airborne_seconds = statistics_service.observed_airborne_seconds(session)
-		# Telemetry v2: only the backend kind (native_fallback.gd), never the refusal text.
-		physics_backend = str(NativeFallback.summary(session.call("stage_backend_status")).kind) \
-			if session.has_method("stage_backend_status") else "not_applicable"
 	elif not _workshop_screens.is_empty():
 		mode = "workshop" # editing in the Workshop: measured, but not a vehicle activity
 	elif home != null or home_build_pending:
@@ -4724,7 +4772,10 @@ func _telemetry_context() -> Dictionary:
 	if activity == null and not _loading_active:
 		_bind_telemetry_reset(null, &"")
 	var window := get_window()
-	var minimized := bool(window_minimized_probe.call())
+	# Reuse one OS read for eligibility and the window boundary.
+	var window_mode := DisplayServer.window_get_mode(window.get_window_id())
+	var minimized := bool(window_minimized_probe.call()) if window_minimized_probe.is_valid() \
+		else window_mode == DisplayServer.WINDOW_MODE_MINIMIZED
 	var menu_over_activity := activity != null and screens.top() != null
 	var eligible: bool = not _loading_active and not home_build_pending and not screens.is_top("loading") \
 		and not get_tree().paused and not simulation_paused and not menu_over_activity \
@@ -4740,9 +4791,9 @@ func _telemetry_context() -> Dictionary:
 			var kind := str(controllers.registry.device_for_id(flight_device).get("kind", ""))
 			input_class = "rc" if kind == "radio" else "gamepad" if kind == "gamepad" else "other"
 	return {"mode": mode, "activity": activity != null, "vehicle": vehicle, "custom": custom, "eligible": eligible,
-		"simulated_seconds": simulated, "physics_backend": physics_backend,
+		"simulated_seconds": simulated,
 		"fixed_wing_accepted": fixed_wing, "window_size": window.size,
-		"window_mode": window.mode, "screen": window.current_screen, "viewport_size": Reconstruction.viewport_output_size(window),
+		"window_mode": window_mode, "screen": window.current_screen, "viewport_size": Reconstruction.viewport_output_size(window),
 		"scaling_mode": window.scaling_3d_mode, "msaa": window.msaa_3d, "scene_detail": window.get_meta(SceneDetail.APPLIED_LEVEL, "unknown"),
 		"scale_3d": window.scaling_3d_scale, "dynamic_scale": int(_telemetry_graphics_values.get("dynamic_resolution_fps", 0)) > 0,
 		"shadows": _telemetry_graphics_values.get("shadow_quality", "unknown"),
@@ -4756,7 +4807,7 @@ func _telemetry_context() -> Dictionary:
 
 ## The releases source this run may ask, or "" (a development run without OPENRC_UPDATE_URL, or not http(s)).
 func _update_source_url() -> String:
-	if OS.has_feature(BuildInfo.VR_VARIANT):
+	if android_preview or OS.has_feature(BuildInfo.VR_VARIANT):
 		return ""
 	var url := update_check_url
 	if url == "":
@@ -4874,7 +4925,53 @@ func _on_update_download(url: String) -> void:
 		home.set_note(tr("Could not open the browser (error %d).") % err)
 
 
+func _android_first_tick(tick: int) -> void:
+	print("ANDROID_FLIGHT ", JSON.stringify({commit = BuildInfo.current().commit, tick = tick,
+		aircraft = flight.aircraft_id, field = flight.landscape_id,
+		renderer = RenderingServer.get_current_rendering_method(),
+		driver = RenderingServer.get_current_rendering_driver_name(),
+		backend = flight.session.stage_backend_identity().backend}))
+
+
+## Window emits this signal after propagating the Back notification. Let each surface own cancellation.
+func _android_back() -> void:
+	if not is_inside_tree() or _quit_audio_pending or home_build_pending:
+		return
+	var popup := _radio_menu_popup()
+	if popup is Popup:
+		popup.hide()
+		return
+	if _dismiss_exit_modal() or _exit_request_active:
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused is LineEdit and focused.is_editing():
+		focused.unedit()
+		return
+	if _loading_active:
+		if is_instance_valid(_loading_screen):
+			_loading_screen.surface.close_requested.emit()
+	elif screens.is_top("pause"):
+		pause_menu.back_without_resume()
+	elif screens.is_top("home"):
+		home.android_back()
+	elif screens.top() != null:
+		ScreenStack._surface(screens.top()).close_requested.emit()
+	elif is_instance_valid(flight):
+		open_pause()
+
+
+func _android_show_pause(session: Node) -> void:
+	if not is_inside_tree() or not is_instance_valid(session) or not is_instance_valid(flight) or flight.session != session:
+		return
+	open_pause()
+	session.release("android_interruption") # Only Continue can resume the paused simulation.
+
+
 func _notification(what: int) -> void:
+	if android_preview and what == NOTIFICATION_APPLICATION_PAUSED:
+		_flush_preferences()
+		# Android can suspend without sending application focus loss first.
+		what = NOTIFICATION_APPLICATION_FOCUS_OUT
 	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		_cancel_home_drag()
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN] and _radio_menu_input != null:
@@ -4901,6 +4998,12 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and flight != null and flight.session != null and flight.session.input_enabled:
 		_clear_controller_actions()
 		flight.session.controller_focus_lost()
+		if android_preview:
+			var session: Node = flight.session
+			if not session.holds.has("android_interruption") and pause_menu == null:
+				session.hold("android_interruption")
+				_android_show_pause.call_deferred(session)
+			return
 		open_pause.call_deferred()
 
 
@@ -5583,6 +5686,8 @@ func _exit_tree() -> void:
 	if _workshop_home_detached and is_instance_valid(home_scene):
 		home_scene.free()
 	if is_instance_valid(_auto_accept_quit_tree):
+		if _auto_accept_quit_tree.root.go_back_requested.is_connected(_android_back):
+			_auto_accept_quit_tree.root.go_back_requested.disconnect(_android_back)
 		_auto_accept_quit_tree.set_auto_accept_quit(_auto_accept_quit_before_root)
 		_auto_accept_quit_tree = null
 

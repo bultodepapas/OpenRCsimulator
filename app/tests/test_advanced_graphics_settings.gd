@@ -4,6 +4,7 @@ extends SceneTree
 
 const UiDriver := preload("res://tests/ui_driver.gd")
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
+const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
 const FieldDetail := preload("res://render/field_detail_preferences.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
 const RendererGuard := preload("res://app_state/renderer_guard.gd")
@@ -102,7 +103,7 @@ func _run() -> void:
 	settings._show_category(3)
 	var rainbow: CheckButton = settings.find_child("MountainRainbow", true, false)
 	var grass: CheckButton = settings.find_child("InteractiveGrass", true, false)
-	_check("interactive runway grass is opt-in", not grass.button_pressed and not FieldDetail.interactive_grass)
+	_check("private profiles start without runway grass", not grass.button_pressed and not FieldDetail.interactive_grass)
 	grass.button_pressed = true
 	_check("mountain rainbows are enabled on a new profile", rainbow.button_pressed and FieldDetail.mountain_rainbow)
 	rainbow.button_pressed = false
@@ -204,11 +205,26 @@ func _run() -> void:
 	_check("graphics defaults restore the mountain rainbow", rainbow.button_pressed and FieldDetail.mountain_rainbow)
 	_check("graphics defaults turn vehicle dirt off", dirt.get_selected_metadata() == "off" and FieldDetail.vehicle_dirt == "off"
 		and DisplayPreferences.load_from(PREFS + ".display").vehicle_dirt == "off")
-	_check("graphics defaults turn interactive grass off", not grass.button_pressed and not FieldDetail.interactive_grass)
+	_check("generic graphics defaults turn interactive grass off", not grass.button_pressed and not FieldDetail.interactive_grass)
 	_check("graphics defaults restore advanced glass", glass_toggle.button_pressed and UiTheme.advanced_glass)
 	_check("restoring graphics defaults returns the balloon to Automatic",
 		balloon_picker.get_selected_metadata() == "auto" and FieldDetail.balloon_model("low") == "off"
 		and FieldDetail.balloon_model("high") == "detailed" and DisplayPreferences.load_from(PREFS + ".display").balloon_model == "auto")
+	var previous_recommendation := DisplayPreferences.first_run_defaults
+	DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run("AMD Radeon RX 7900 XTX", "Windows")
+	settings._restore_graphics_defaults()
+	_check("high-end Restore previews Ultra grass without writing it",
+		grass.button_pressed and FieldDetail.interactive_grass and settings._draft.ground_detail == "ultra"
+		and not DisplayPreferences.load_from(PREFS + ".display").interactive_grass)
+	settings._revert()
+	_check("cancelling the preview recovers the saved grass choice", not grass.button_pressed and not FieldDetail.interactive_grass)
+	settings._restore_graphics_defaults()
+	settings.keep_changes()
+	var kept_grass := DisplayPreferences.load_from(PREFS + ".display")
+	_check("Keep saves both high-end grass settings", kept_grass.interactive_grass and kept_grass.ground_detail == "ultra")
+	DisplayPreferences.first_run_defaults = previous_recommendation
+	settings._restore_graphics_defaults()
+	settings.keep_changes()
 	settings._show_category(3) # UI-24 T10: the report is rebuilt only while Graphics is visible.
 	# VQ-07h-A7: the info tooltip explains Automatic's choice for this GPU and its measurement state.
 	settings._refresh_graphics_info()

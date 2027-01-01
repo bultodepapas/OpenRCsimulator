@@ -281,6 +281,10 @@ func _enable_button_and_send() -> void:
 	for i: int in 20:
 		await process_frame
 	var in_flight: Dictionary = app._telemetry_context()
+	if flying:
+		_check("backend belongs only to the observed session",
+			Contract.physics_backend(app._telemetry_backend(in_flight.activity_id)) == app.telemetry._activity.physics_backend
+			and app._telemetry_backend(-1) == "unknown")
 	# Behind the loading screen the flight exists but its session and statistics do not run yet: no activity starts.
 	app._loading_active = true
 	var loading: Dictionary = app._telemetry_context()

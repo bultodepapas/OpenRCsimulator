@@ -40,6 +40,8 @@ const STOCK_VEHICLES: Array[String] = [
 	"openrc-speedboat-460", "openrc-manta-720-electric", "openrc-manta-720-nitro",
 	"heron-110-g30", "heron-110-n120", "heron-110-e6s",
 ]
+const ACTIVITY_VEHICLES := ["custom", "unknown"] + STOCK_VEHICLES
+const PERFORMANCE_VEHICLES := ["none"] + ACTIVITY_VEHICLES
 const MODES: Array[String] = ["home", "flight", "workshop", "other"]
 const PHASES: Array[String] = ["warmup", "steady"]
 const OUTCOMES: Array[String] = ["returned_home", "reset", "interrupted", "slice", "unknown"]
@@ -94,7 +96,7 @@ const PILOT_MILESTONES: Array[String] = [
 ]
 
 
-## The wire value for a NativeFallback.summary() kind; "not_applicable" for a vehicle without a backend choice.
+## The wire value for a NativeFallback.classify() kind; "not_applicable" for a vehicle without a backend choice.
 static func physics_backend(kind: Variant) -> String:
 	if typeof(kind) != TYPE_STRING:
 		return "unknown"
@@ -110,9 +112,16 @@ static func vehicle_id(raw: String, custom := false) -> String:
 	return raw if raw in STOCK_VEHICLES else "unknown"
 
 
+# Compile on first use. The same closed patterns apply to every batch.
+static var _release_regex: RegEx
+static var _id_regex: RegEx
+
+
 ## Whether `tag` is a published release identity the wire accepts (v0.2.8, v0.1.0-rc2, v0.1.9-beta.1).
 static func valid_release(tag: String) -> bool:
-	return tag.length() <= 32 and RegEx.create_from_string(RELEASE_PATTERN).search(tag) != null
+	if _release_regex == null:
+		_release_regex = RegEx.create_from_string(RELEASE_PATTERN)
+	return tag.length() <= 32 and _release_regex.search(tag) != null
 
 
 static func random_id() -> String:
@@ -138,6 +147,21 @@ static func encode(batch: Dictionary) -> PackedByteArray:
 ## "" when `batch` satisfies the current schema plus the receiver's semantic rules, otherwise a fixed category.
 ## The receiver validates independently; this check keeps a client defect from ever leaving the machine.
 static func check_batch(batch: Variant) -> String:
+	return checked_encoding(batch).error
+
+
+## The queue takes these exact bytes. Never return a payload on schema or size failure.
+static func checked_encoding(batch: Variant) -> Dictionary:
+	var error := _validate_batch(batch)
+	if error != "":
+		return {"error": error}
+	var body := encode(batch)
+	if body.size() > MAX_BODY_BYTES:
+		return {"error": "body_too_large"}
+	return {"error": "", "body": body}
+
+
+static func _validate_batch(batch: Variant) -> String:
 	if not batch is Dictionary:
 		return "batch"
 	var keys: Array[String] = ["schema_version", "notice_version", "session_id", "batch_id", "build", "context", "events"]
@@ -145,8 +169,10 @@ static func check_batch(batch: Variant) -> String:
 		return "batch_keys"
 	if not _int_in(batch.schema_version, SCHEMA_VERSION, SCHEMA_VERSION) or not same_text(batch.notice_version, NOTICE_VERSION):
 		return "version"
+	if _id_regex == null:
+		_id_regex = RegEx.create_from_string(ID_PATTERN)
 	for key: String in ["session_id", "batch_id"]:
-		if typeof(batch[key]) != TYPE_STRING or RegEx.create_from_string(ID_PATTERN).search(batch[key]) == null:
+		if typeof(batch[key]) != TYPE_STRING or _id_regex.search(batch[key]) == null:
 			return key
 	var build: Variant = batch.build
 	if not _closed(build, ["release_id", "channel", "engine_minor"]) or typeof(build.release_id) != TYPE_STRING \
@@ -167,8 +193,6 @@ static func check_batch(batch: Variant) -> String:
 		if int(event.seq) <= previous:
 			return "sequence_order"
 		previous = int(event.seq)
-	if encode(batch).size() > MAX_BODY_BYTES:
-		return "body_too_large"
 	return ""
 
 
@@ -229,7 +253,7 @@ static func check_event(event: Variant) -> String:
 static func _check_performance(e: Dictionary) -> String:
 	if not _closed(e, PERFORMANCE_KEYS):
 		return "event_keys"
-	if not _string_in(e.mode, MODES) or not _string_in(e.vehicle_id, ["none", "custom", "unknown"] + STOCK_VEHICLES) \
+	if not _string_in(e.mode, MODES) or not _string_in(e.vehicle_id, PERFORMANCE_VEHICLES) \
 			or not _string_in(e.phase, PHASES) or typeof(e.window_complete) != TYPE_BOOL \
 			or not _int_in(e.interval_count, 1, WINDOW_MAX_COUNT) or not _int_in(e.interval_sum_us, 1, WINDOW_HARD_US) \
 			or not _int_in(e.excluded_gap_count, 0, MAX_EXCLUDED) or not _string_in(e.gpu_status, GPU_STATUSES):
@@ -255,11 +279,13 @@ static func _check_performance(e: Dictionary) -> String:
 	var maximum := 0
 	var lower := 1
 	for index: int in histogram.size():
-		if not _int_in(histogram[index], 0, WINDOW_MAX_COUNT):
+		var sample: Variant = histogram[index]
+		if typeof(sample) != TYPE_INT or sample < 0 or sample > WINDOW_MAX_COUNT:
 			return "histogram"
-		count += int(histogram[index])
-		minimum += int(histogram[index]) * lower
-		maximum += int(histogram[index]) * HISTOGRAM_UPPER_US[index]
+		var frequency: int = sample
+		count += frequency
+		minimum += frequency * lower
+		maximum += frequency * HISTOGRAM_UPPER_US[index]
 		lower = HISTOGRAM_UPPER_US[index] + 1
 	if count != int(e.interval_count):
 		return "histogram_count"
@@ -271,7 +297,7 @@ static func _check_performance(e: Dictionary) -> String:
 static func _check_activity(e: Dictionary) -> String:
 	if not _closed(e, ACTIVITY_KEYS):
 		return "event_keys"
-	if not _string_in(e.vehicle_id, ["custom", "unknown"] + STOCK_VEHICLES) \
+	if not _string_in(e.vehicle_id, ACTIVITY_VEHICLES) \
 			or not _int_in(e.active_seconds, 0, ACTIVITY_MAX_ACTIVE_S) \
 			or not _int_in(e.simulated_seconds, 0, ACTIVITY_MAX_SIMULATED_S) or not _string_in(e.outcome, OUTCOMES) \
 			or typeof(e.complete_observation) != TYPE_BOOL or not _string_in(e.physics_backend, PHYSICS_BACKENDS):
@@ -307,12 +333,7 @@ static func same_text(value: Variant, expected: String) -> bool:
 
 ## Exactly `keys`, compared as strings (GDScript literal keys may be StringNames).
 static func _closed(value: Variant, keys: Array[String]) -> bool:
-	if not value is Dictionary or value.size() != keys.size():
-		return false
-	for key: String in keys:
-		if not value.has(key):
-			return false
-	return true
+	return value is Dictionary and value.size() == keys.size() and value.has_all(keys)
 
 
 static func _int_in(value: Variant, low: int, high: int) -> bool:

@@ -481,13 +481,18 @@ func prepare(session: Node) -> Dictionary:
 		return _refuse("native contract differs from the loaded application")
 	var boundary: Dictionary
 	var result: Dictionary
+	var float_plan := {}
 	if session.get_script() == load("res://sim/helicopter_flight_session.gd"):
 		_family = "helicopter"
 		boundary = NativeConfiguration.prepare_helicopter(session)
 		if not boundary.get("ok", false): return _refuse(str(boundary.get("reason", "helicopter configuration refused")))
 		result = _native.prepare_heli_stage(boundary.snapshot, boundary.weather)
 		_config = boundary.snapshot
-	elif session.get_script() == load("res://sim/flight_session.gd"):
+	elif session.get_script() == load("res://sim/flight_session.gd") or session.has_method("native_float_plan"):
+		# A floatplane is an ordinary fixed-wing stage plus the loads of its floats, which the kernel owns.
+		float_plan = session.native_float_plan() if session.has_method("native_float_plan") else {}
+		if session.has_method("native_float_plan") and (is_macos or float_plan.is_empty()):
+			return _refuse("floatplane stage needs prepared floats on Linux or Windows")
 		var builder: Callable
 		if Propulsion.is_absent(session.aircraft.model.propulsion):
 			# SG-01 uses only the airframe and soft hull. No shaft, wheel or wash state.
@@ -517,6 +522,8 @@ func prepare(session: Node) -> Dictionary:
 	else:
 		return _refuse("unsupported session owner")
 	if not result.get("ok", false): return _refuse("native stage refused: " + str(result.get("error", "invalid prepared source")))
+	if not float_plan.is_empty() and not (_native.has_method("prepare_floats") and _native.prepare_floats(float_plan)):
+		return _refuse("native stage refused the floats")
 	_configuration_identity = boundary.identity
 	_weather_identity = boundary.weather_identity
 	if not _macos_domain_context.is_empty():

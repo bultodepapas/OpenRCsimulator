@@ -8,6 +8,7 @@ const AirplaneBuilder = preload("res://render/airplane.gd")
 const SkinQuality = preload("res://render/skin_quality.gd")
 const Builder = preload("res://aircraft/hx700_model.gd")
 const SurfaceWash = preload("res://render/rotor/surface_wash.gd")
+const FieldDetail = preload("res://render/field_detail_preferences.gd")
 const RotorVisual = preload("res://render/rotor/heli_rotor_visual.gd")
 const NightLights = preload("res://render/rotor/heli_night_lights.gd")
 const CrashPresentation = preload("res://render/rotor/heli_crash_presentation.gd")
@@ -104,6 +105,7 @@ var _sun: DirectionalLight3D
 ## VQ-RT: this flight's optional ray tracing (render/ray_tracing/flight_session.gd, shared by every vehicle family).
 var _ray_tracing := RayTracingSession.new()
 var _field_node: Node3D
+var _grass: Node3D
 var _people_watch: RefCounted=PeopleWatch.new()
 var _field_world_lighting: bool=false
 var _overlays: RefCounted
@@ -279,6 +281,11 @@ func _prepare_flight() -> void:
    display.environment=session.environment
    _fireworks=display
    _firework_ceiling=display.ceiling(session.environment)
+ if session.physics_enabled and creator_visual.is_empty() and workshop_trial.is_empty() \
+  and landscape_id==Landscapes.DEFAULT_ID and field_path==FieldLoader.DEFAULT_PATH \
+  and RenderingServer.get_current_rendering_method()=="forward_plus":
+  add_to_group(FieldDetail.GRASS_HOSTS)
+  refresh_runway_grass()
  if _rig.view=="fpv" or _fireworks!=null: _present(0.0,1.0)
  print("HELICOPTER READY: ",session.aircraft.qualification)
  if args.has("trace"):
@@ -487,6 +494,13 @@ func _lens_crash() -> void:
  var struck: String=str(session.crash.get("obstacle_kind",""))
  _lens.strike_from_crash(point,speed,_camera_obstacles,"heli:%d" % int(session.crash.get("tick",0)),1.2,struck)
 
+func refresh_runway_grass() -> void:
+ if not FieldDetail.interactive_grass:
+  if is_instance_valid(_grass): _grass.free()
+  _grass=null
+ elif not is_instance_valid(_grass) and is_instance_valid(_field_node):
+  _grass=load("res://render/runway_grass.gd").install_rotor(_field_node,_camera,{})
+
 func _present(dt: float, requested_fraction: float=-1.0) -> void:
  if session==null or session.sim.state.is_empty(): return
  _ensure_rotor_phase_current()
@@ -540,6 +554,11 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
  if session.physics_enabled: # captures and traces keep the exact rest poses
   _people_watch.update(_field_node,session.sim.time(),s,not session.crash.is_empty(),presentation_paused,dt)
  World.update(_environment,session.sim.time(),wind_world,pos,_camera,true,wash)
+ if is_instance_valid(_grass):
+  if session.crash.is_empty() and session.sim.fault_reason.is_empty():
+   _grass.present_skids(pos,body,session.aircraft.skids)
+  else:
+   _grass.sleep()
  if _night_kit!=null and not wreck_active:
   _night_kit.update_visual(NightLights.sun_elevation(_lighting_snapshot,World.Atmosphere.state),World.Exposure.last,rotor_display,phase[0],phase[1],session.power.armed)
  if _hud_layer.visible: _update_hud(s,wreck_active)

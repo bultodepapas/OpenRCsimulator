@@ -65,6 +65,8 @@ Import, each desktop export and each package-resource smoke use the [checked God
 
 The workflow invokes `tools/release/publish.py` for this same-run handoff. It also checks the checkout/origin and tagged notes. If the release exists, it verifies published/draft and prerelease state, title/notes, the exact selected assets and their downloaded bytes; an identical retry is a no-op. Incomplete drafts or different files/metadata fail without overwriting assets. Newly created downloads are verified too. All credentials remain in the environment. Publication tests use disposable Git remotes and mocked GitHub calls; a passing fixture is not a real package/publication rehearsal.
 
+The [PC VR companion jobs](../vr/README.md#automatic-desktop-companions) consume the same Windows and Linux ZIPs. Rehearse on a branch with `vr_trial`. On a release tag, check `vr-build`, both `vr-smoke` results and `vr-publish` separately. VR assets belong to their own experimental prerelease and stay outside this desktop inventory.
+
 To inspect a downloaded set, put all six or seven files into an otherwise empty directory:
 
 ```sh

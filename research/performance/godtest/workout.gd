@@ -8,14 +8,21 @@ const PROFILE := "experimental-god-workout-v1"
 const PHASES := ["full_throttle", "high_climb", "stunts"]
 const PASS_AGL_M := 40.0
 const PASS_LIMIT_S := 90.0
+## Height of the turn back to the field: clear of the tallest trees around it.
+const TURN_AGL_M := 60.0
+const PASS_NEAR_M := 300.0
 const CLIMB_AGL_M := 250.0
 const CLIMB_LIMIT_S := 120.0
 const TURN_HOME_M := 250.0
 const CEILING_M := 320.0
 const STUNT_FLOOR_M := 35.0
 const STUNT_ENTRY_M := 200.0
+## Seconds of cruise flight to stay above the ground: a jet needs about 160 m to leave a spin and pull out of the dive.
+const STUNT_ENTRY_S := 5.5
 const RECOVERY_LIMIT_S := 25.0
 const RECOVERY_HOLD_S := 1.0
+## Let go of the sticks this long before opposing a spin: full down elevator keeps the jet tumbling after a snap roll.
+const RELEASE_S := 5.0
 ## Time to fly home and climb back to the entry height between two stunts; a weak airplane then starts lower.
 const REGAIN_LIMIT_S := 30.0
 ## `turn` is the body axis (0 roll, 1 pitch) whose full rotation ends the stunt; otherwise it ends at `limit_s`.
@@ -51,6 +58,7 @@ var recovering := true
 var stage_s := 0.0
 var level_s := -1.0
 var climb_rate := 0.0
+var lift_trim := 0.0
 var last_agl := INF
 var turned := 0.0
 
@@ -77,7 +85,7 @@ func step(guide: Callable, state: PackedFloat64Array, euler: PackedFloat64Array,
 	stunt_min_agl = minf(stunt_min_agl, agl)
 	for axis: int in 3: peak_rates[axis] = maxf(peak_rates[axis], absf(rad_to_deg(state[10 + axis])))
 	var distance := sqrt(state[0] * state[0] + state[1] * state[1])
-	if kind == "full_throttle": return _pass(guide, state, euler, agl, distance)
+	if kind == "full_throttle": return _pass(guide, state, euler, agl, distance, dt)
 	if distance > TURN_HOME_M and (kind == "high_climb" or level_s >= 0.0): heading = atan2(-state[1], -state[0])
 	if kind == "high_climb": return _climb(guide, state, euler, agl, speed, dt)
 	return _stunt(guide, state, euler, agl, speed, dt)
@@ -87,19 +95,23 @@ func step(guide: Callable, state: PackedFloat64Array, euler: PackedFloat64Array,
 ## with the climb rate instead, and waits for the wings before it pulls.
 func _hold_height(guide: Callable, state: PackedFloat64Array, euler: PackedFloat64Array, agl: float, target: float, speed: float) -> Dictionary:
 	var packet: Dictionary = guide.call(heading, target, base_speed)
-	var sink := clampf((target - agl) * 0.25, -8.0, 5.0) - climb_rate
+	var sink := clampf((target - agl) * 0.25, -8.0, maxf(5.0, 0.2 * base_speed)) - climb_rate
 	var pitch := clampf(euler[1] + sink / maxf(speed, 8.0), -0.45, 0.35)
 	var wings := clampf(cos(euler[2]), 0.0, 1.0)
 	packet.pitch = clampf((1.1 * (pitch - euler[1])) * wings - 0.12 * state[11], -0.5, 0.6)
 	return packet
 
 
-func _pass(guide: Callable, state: PackedFloat64Array, euler: PackedFloat64Array, agl: float, distance: float) -> Dictionary:
+func _pass(guide: Callable, state: PackedFloat64Array, euler: PackedFloat64Array, agl: float, distance: float, dt: float) -> Dictionary:
 	if distance > 120.0 and not over_field: heading = atan2(-state[1], -state[0])
 	elif distance <= 120.0: over_field = true
 	var speed := sqrt(state[3] * state[3] + state[4] * state[4] + state[5] * state[5])
-	var packet := _hold_height(guide, state, euler, agl, PASS_AGL_M, speed)
+	var target := PASS_AGL_M if distance < PASS_NEAR_M else TURN_AGL_M
+	var packet := _hold_height(guide, state, euler, agl, target, speed)
 	packet.throttle = 1.0
+	# A steep turn needs more lift than level flight; without this slow correction a fast airplane sinks into the trees.
+	lift_trim = clampf(lift_trim + 0.8 * (clampf((target - agl) * 0.25, -8.0, 5.0) - climb_rate) / maxf(speed, 8.0) * dt, -0.3, 0.3)
+	packet.pitch = clampf(packet.pitch + lift_trim, -0.5, 0.6)
 	# The shared 26 degrees of bank would carry a jet out of sight before it came round.
 	var bank := clampf(wrapf(heading - euler[0], -PI, PI) * 1.4, -0.9, 0.9)
 	packet.roll = clampf(1.8 * (bank - euler[2]) - 0.35 * state[10], -1.0, 1.0)
@@ -128,11 +140,17 @@ func _stunt(guide: Callable, state: PackedFloat64Array, euler: PackedFloat64Arra
 	var stunt: Dictionary = STUNTS[index]
 	var packet: Dictionary = stunt.sticks.duplicate()
 	if stunt.turn >= 0: turned += state[10 + stunt.turn] * dt
+	if stunt.id == "loop":
+		# Ease the pull before the stall, as a person does: a jet held there rolls out of the loop instead.
+		packet.pitch = clampf(4.0 * (0.27 - atan2(state[5], state[3])), 0.0, packet.pitch)
 	elif stunt.id == "inverted":
 		# Roll to inverted first, then hold it there.
 		var error := wrapf(PI - euler[2], -PI, PI)
 		packet.roll = clampf(1.8 * error - 0.35 * state[10], -1.0, 1.0)
-		turned += dt if absf(error) < 0.4 else 0.0
+		# A steady push points a fast airplane straight up, so hold the nose just above the horizon.
+		if absf(error) < 0.4:
+			turned += dt
+			packet.pitch = clampf(-0.05 - 1.2 * (0.08 - euler[1]), -0.3, 0.05)
 	var finished: bool = absf(turned) >= TAU - 0.15 if stunt.turn >= 0 else (turned >= 2.0 if stunt.id == "inverted" else stage_s >= stunt.limit_s)
 	if finished or stage_s >= stunt.limit_s:
 		results[index].merge({completed = finished, seconds = stage_s, exit_speed_mps = speed, exit_agl_m = agl,
@@ -144,6 +162,7 @@ func _stunt(guide: Callable, state: PackedFloat64Array, euler: PackedFloat64Arra
 
 
 func _recover(guide: Callable, state: PackedFloat64Array, euler: PackedFloat64Array, agl: float, speed: float, dt: float) -> Dictionary:
+	var entry := maxf(STUNT_ENTRY_M, STUNT_ENTRY_S * base_speed)
 	if level_s < 0.0:
 		var level := absf(euler[2]) < 0.6 and absf(euler[1]) < 0.45 and absf(state[10]) < 0.8 and speed > 0.7 * base_speed
 		held = held + dt if level else 0.0
@@ -155,13 +174,14 @@ func _recover(guide: Callable, state: PackedFloat64Array, euler: PackedFloat64Ar
 	elif index + 1 == STUNTS.size():
 		done = true
 		reached = results.all(func(r: Dictionary) -> bool: return r.completed)
-	elif agl >= STUNT_ENTRY_M and agl <= CEILING_M and absf(euler[2]) < 0.35 and absf(euler[1]) < 0.35 or stage_s - level_s > REGAIN_LIMIT_S:
+	elif agl >= entry and agl <= entry + CEILING_M - STUNT_ENTRY_M and absf(euler[2]) < 0.35 and absf(euler[1]) < 0.35 or stage_s - level_s > REGAIN_LIMIT_S:
 		_enter(agl, speed)
-	var packet := _hold_height(guide, state, euler, agl, CLIMB_AGL_M, speed)
+	var packet := _hold_height(guide, state, euler, agl, entry + CLIMB_AGL_M - STUNT_ENTRY_M, speed)
 	var alpha := atan2(state[5], state[3])
 	if absf(alpha) > 0.5 or level_s < 0.0 and (speed < 0.6 * base_speed or absf(state[12]) > 1.5 and speed < 1.2 * base_speed):
-		# Spinning or stalled (a fast turn is a spiral dive, which needs the ailerons): power off, rudder against the rotation, nose down until it flies again.
-		packet = {roll = 0.0, pitch = -1.0 if alpha > 0.0 else 0.0, yaw = clampf(-state[12], -1.0, 1.0), throttle = 0.0}
+		# Spinning or stalled (a fast turn is a spiral dive, which needs the ailerons): power off and let go, then rudder against the rotation and nose down until it flies again.
+		var oppose := 1.0 if level_s >= 0.0 or stage_s > RELEASE_S else 0.0
+		packet = {roll = 0.0, pitch = -oppose if alpha > 0.0 else 0.0, yaw = oppose * clampf(-state[12], -1.0, 1.0), throttle = 0.0}
 	else:
 		# Ease the pull near the stall and keep the rudder gentle, or the dive ends in one new stall after another.
 		packet.pitch = minf(packet.pitch, clampf(3.0 * (0.20 - alpha), -0.5, 0.6))

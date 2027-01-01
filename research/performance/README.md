@@ -1380,6 +1380,25 @@ python3 tools/godot/run_checked.py --timeout 1400 -- "$(app/get-godot.sh)" --hea
 
 [GP-19f evidence](../../docs/research/ground-physics/GP-19/evidence/unloaded-rows/README.md).
 
+## Product telemetry observer cost
+
+Use [telemetry_observer_cost.gd](telemetry_observer_cost.gd) on a [free exclusive host](../../docs/tools/test-hosts.md#benchmark-turns). Keep the project, credentials and player preferences isolated. The checked runner disables production telemetry. The probe requires a debug engine, a local qualification URL and a fake sender. It never contacts a receiver.
+
+```sh
+python3 tools/godot/run_checked.py --timeout 150 --require-text "OBSERVER PASS" -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/performance/telemetry_observer_cost.gd" -- --app-context
+```
+
+- Omit `--app-context` to measure the service with a fixed synthetic provider. With it, the probe loads the Ugly Stik on the runway, simulates focus and keeps the scene fixed during timing. Both drive the observer clock at 60 Hz. No frame renders. Use `--smoke` for wiring only.
+- For a paired run use `--baseline` in a disposable project copy. Place the prior compatible telemetry scripts under `res://baseline/` and redirect only their `res://telemetry/` preload paths to `res://baseline/`. When comparing against the old eager backend reader with `--app-context`, also copy the old AppRoot context method into the disposable AppRoot as `_baseline_telemetry_context()`. Record the source hashes before rewriting. Both versions must support the same test seam and notice. Never package this tree.
+- Preserve the checked log. Exclude warmup cycle −1 and report all six alternating cycles. The off case measures timer overhead. Normal uses five-minute summaries. Early splits the first into 30 and 270 seconds. `us`, `seal_2` and `seal_16` are median, p95 and maximum microseconds. Divide `total_us` by `frames` for the inclusive mean. Each seal series times 64 synchronous seals including validation, JSON encoding and queue insertion. Sixteen performance windows exercise the event count limit. This does not prove the largest possible byte payload.
+- Compare normalized messages only within a mode. Random IDs are removed before equality checks. A passing full run also requires five fake acknowledgements and 300 seconds of summarized activity without drops. These timings exclude real HTTP, driver work, display presentation and gameplay cadence. Use the [target campaign](../../docs/plans/telemetry/verification.md#target-hardware-performance-campaign) for release decisions.
+
+For a rendered diagnostic, replace `--headless` with `--rendering-method gl_compatibility --rendering-driver opengl3 --fullscreen --resolution 1920x1080`, use `--rendered` as the sole user argument and require `RENDERED PASS` with a 300-second timeout. Confirm the real GPU in the engine log. Keep controllers disconnected. The probe loads the runway on an isolated display, requests uncapped rendering and keeps the native simulation advancing. Each of six pairs after warmup alternates the order of two six-second legs. Each enabled leg closes and seals one partial window near the midpoint with a fake acknowledgement. Disabled legs leave processing off. Compare the observer median, p95, maximum and the observer duration in the slowest frame with the separate forced seal duration and its enclosing frame. Times are in microseconds. The final DISPLAY rows report median, p95 and maximum across 64 separate calls per query after timing. Report draws divided by measured elapsed time, frame interval percentiles, backend, viewport and observed scale. Account for drift between legs. This is a short source-build diagnostic under neutral controls. It cannot qualify a shipped flight tape or physical display.
+
+For a visible [Apple Silicon run](../../docs/tools/macos-m1.md#select-the-mac-first), use an isolated research project with a verified source kernel. Set `OPENRC_RC_TRACK=off` for this process and append `--mac-stock` to the user arguments for the headless AppRoot or rendered probe. This selects the fixed Club inventory and calm weather. The interactive default may select reference physics. Confirm the backend from the checked log. Request the arm64 default Mobile renderer with Metal and 2560×1600 fullscreen for the M1 Air. The rendered probe uses real focus on macOS, preserves the requested size and fails if the window loses focus or stops drawing during the measured pairs. Use `--visible` on other platforms for the same checks. Record actual output and nominal internal sizes separately.
+
 ## Statistics observer cost (UI-FS-08-R1)
 
 `statistics_sample_pair.gd` compares an explicit prior `fixed_wing_adapter.gd` with the

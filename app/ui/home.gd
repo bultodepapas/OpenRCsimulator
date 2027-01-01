@@ -1410,7 +1410,7 @@ func _toggle_flight_details() -> void:
 
 
 ## Home stays on the stack. Back moves toward the launch action without activating it.
-func _on_back_requested() -> void:
+func _on_back_requested(offer_quit := false) -> void:
 	if not _active or _fly_sent:
 		return
 	var focused := get_viewport().gui_get_focus_owner()
@@ -1426,6 +1426,21 @@ func _on_back_requested() -> void:
 	elif _flight_details.visible:
 		_toggle_flight_details()
 		_details_button.grab_focus()
+	elif offer_quit:
+		var dialog := ConfirmationDialog.new()
+		dialog.title = "OpenRC Simulator"
+		dialog.dialog_text = tr("Quit")
+		dialog.ok_button_text = tr("Quit")
+		dialog.cancel_button_text = tr("Cancel")
+		dialog.confirmed.connect(quit_requested.emit)
+		dialog.visibility_changed.connect(func() -> void:
+			if not dialog.visible: dialog.queue_free())
+		add_child(dialog)
+		dialog.popup_centered()
+
+
+func android_back() -> void:
+	_on_back_requested(true)
 
 
 func _update_details_disclosure() -> void:

@@ -536,10 +536,15 @@ void fragment() {
 			base = club_wear(base, 0.56 * patch.x);
 			// Darker soil, a few cut stems and low crowns. Shade the relief
 			// without displacing the surface that supports the wheels.
-			base = mix(base, vec3(0.076, 0.046, 0.026) * (0.6 + fibre), strip_wear);
+			// Leave narrow surviving fibres across the edges of bare spots.
+			// At grazing angles the packed slopes and fibre masks both mip out.
+			float crumbs = clamp(0.5 + 1.8 * (cut.r - cut.g), 0.0, 1.0);
+			float soil = smoothstep(0.07, 0.93, strip_wear + 0.45 * (crumbs - fibre)
+				* (4.0 * strip_wear * (1.0 - strip_wear)));
+			base = mix(base, vec3(0.088, 0.059, 0.035) * (0.66 + 0.55 * fibre + 0.38 * crumbs), soil);
 			base += vec3(0.115, 0.089, 0.053) * smoothstep(0.69 - 0.14 * patch.x, 0.89, cut.b);
 			ALBEDO = mix(ALBEDO, base, close);
-			vec2 slope = (cut.rg - 0.5) * (1.18 - 0.65 * strip_wear);
+			vec2 slope = (cut.rg - 0.5) * (1.18 - soil * (0.65 - 0.56 * crumbs));
 			slope = (slope + 0.14 * (patch.yz - 0.5)) * close;
 			NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(slope.x, 0.0, slope.y));
 		}

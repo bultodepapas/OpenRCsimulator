@@ -180,7 +180,8 @@ func _exit_guards() -> void:
 	dialog.exclusive = true
 	dialog.popup_centered()
 	await process_frame
-	room._window_close()
+	# Window forwards the notification through SubViewports to AppRoot.
+	room.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	await process_frame
 	await process_frame
 	check(not dialog.visible and not room._closing, "window close respects the innermost dialog")

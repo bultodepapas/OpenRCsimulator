@@ -5,6 +5,9 @@ eval expr="tree.root.set_size(Vector2i(1920,1080))"
 wait frames=4
 eval expr="controllers.set_process(false)"
 open screen=controls
+# The keyboard map is fixed and hides these fields, so give the screen a radio.
+eval expr="controllers.registry.update_devices([{'id':15,'name':'Synthetic radio','guid':'jeti-debug','kind':'radio','known':true}])"
+choose field="Flight controller" value="Synthetic radio · Radio"
 eval expr="screens.top()._set_draft_profile(screens.top().ControllerProfile.defaults('radio','jeti_mode2'))"
 eval expr="screens.top().select_section('buttons')"
 wait frames=4

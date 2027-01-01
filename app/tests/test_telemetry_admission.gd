@@ -25,6 +25,7 @@ func _check(label: String, ok: bool, detail := "") -> void:
 
 func _initialize() -> void:
 	_policy()
+	_local_policy()
 	_route()
 	_release()
 	_store()
@@ -65,6 +66,24 @@ func _policy() -> void:
 		_check("policy %s -> %s/%s" % [str(row[0]), row[1], row[2]], got.state == row[1] and got.reason == row[2], str(got))
 	_check("policy refuses a non-dictionary", Policy.evaluate("on").state == Policy.UNAVAILABLE)
 	_check("only English and Spanish notices are reviewed", Policy.REVIEWED_NOTICE_LOCALES == ["en", "es"])
+
+
+func _local_policy() -> void:
+	var parent := ProjectSettings.globalize_path("user://")
+	var marker := "test-telemetry-disabled-%d" % OS.get_process_id()
+	var path := parent.path_join(marker)
+	_check("missing policy root fails closed", Policy.has_marker("", marker) and Policy.has_marker(path, marker))
+	_check("ordinary installation has no veto", not Policy.has_marker(parent, marker))
+	_check("empty marker directory vetoes", DirAccess.make_dir_absolute(path) == OK and Policy.has_marker(parent, marker))
+	DirAccess.remove_absolute(path)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file != null:
+		file.close()
+	_check("empty marker file vetoes", Policy.has_marker(parent, marker))
+	DirAccess.remove_absolute(path)
+	_check("removing the test marker restores eligibility", not Policy.has_marker(parent, marker))
+	if OS.get_environment("OPENRC_TELEMETRY_DISABLE") != "":
+		_check("checked launch disables production", Policy.production_disabled())
 
 
 func _route() -> void:

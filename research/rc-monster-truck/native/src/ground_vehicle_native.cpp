@@ -1076,6 +1076,8 @@ protected:
 		godot::ClassDB::bind_method(godot::D_METHOD("abi_info"), &OpenRCGroundVehicleNative::abi_info);
 		godot::ClassDB::bind_method(godot::D_METHOD("backend_identity"), &OpenRCGroundVehicleNative::backend_identity);
 		godot::ClassDB::bind_method(godot::D_METHOD("echo_float64", "values"), &OpenRCGroundVehicleNative::echo_float64);
+		godot::ClassDB::bind_method(godot::D_METHOD("surface_transport_v2", "stocks", "samples",
+				"gravity", "has_shell", "belt"), &OpenRCGroundVehicleNative::surface_transport_v2);
 		godot::ClassDB::bind_method(godot::D_METHOD("surface_transport_v1", "stocks", "samples"), &OpenRCGroundVehicleNative::surface_transport);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_lake_terrain", "lake", "north", "east", "base"), &OpenRCGroundVehicleNative::sample_lake_terrain);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_airfield_geometry", "north", "east", "surfaces", "track"), &OpenRCGroundVehicleNative::sample_airfield_geometry);
@@ -1096,6 +1098,14 @@ protected:
 	}
 
 public:
+	godot::PackedFloat64Array surface_transport_v2(godot::PackedFloat64Array stocks,
+			const godot::PackedFloat64Array &samples, double gravity, bool has_shell, bool belt) const {
+		namespace fx = openrc::surface;
+		if (stocks.size() != fx::wheels * fx::stride || samples.size() != fx::wheels * fx::inputs) return {};
+		if (!fx::advance_all(stocks.ptrw(), samples.ptr(), gravity, has_shell, belt)) return {};
+		return stocks;
+	}
+
 	godot::PackedFloat64Array surface_transport(godot::PackedFloat64Array stocks,
 			const godot::PackedFloat64Array &samples) const {
 		namespace fx = openrc::surface;

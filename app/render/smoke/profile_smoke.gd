@@ -65,8 +65,9 @@ void vertex() {
 	float wide = flat_view ? size : max(size, 3.0 * distance_m / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y));
 	depth *= size / max(wide, 0.00001);
 	float overlap = path_m > 0.00001 ? clamp(0.9 * (size + back_m) / path_m, 1.0, 6.0) : 1.0;
+	float line_ratio = smoothstep(0.02, 0.1, path_m / max(size, 0.0001));
 	look = vec4(depth, mix(0.35, 0.75, smoothstep(0.0, 0.5, INSTANCE_CUSTOM.y)), overlap,
-		smoothstep(0.02, 0.1, path_m / max(size, 0.0001)) * smoothstep(0.0, 0.3, side_on));
+		line_ratio * smoothstep(0.0, 0.3, side_on));
 	// Billows are about as large as the trail is wide. While it widens, wider ones fade in over the finer ones, and
 	// each stays where it is in the smoke.
 	float level = log2(max(3.0 * size, 0.01));
@@ -78,7 +79,8 @@ void vertex() {
 	vec2 offset = spot * vec2(wide + stretch, wide) * 0.5;
 	// Smoke that was drawn out after its birth takes its billows with it.
 	float drawn = path_m > 0.00001 ? min(MODEL_MATRIX[2].y * 1.7 / path_m, 4.0) : 1.0;
-	trail = vec2(MODEL_MATRIX[1].z + (offset.x / max(side_on, 0.25) - back_m * 0.5) * drawn, offset.y);
+	float foreshorten = mix(1.0, max(side_on, 0.25), line_ratio);
+	trail = vec2(MODEL_MATRIX[1].z + (offset.x / foreshorten - back_m * 0.5) * drawn, offset.y);
 	VERTEX = centre + (across * offset.x + up * offset.y) * (alpha > 0.004 ? 1.0 : 0.0);
 	NORMAL = facing;
 }
@@ -225,6 +227,8 @@ var _paused := false
 var _stopped := false
 var _last_presented_s := -1.0
 var _last_tick := -1
+const DEFAULT_EXHAUST_PARAMS := Vector4(1.0, 0.45, 0.35, 0.25)
+var _exhaust_params: Variant = null
 var _last_interval_s := 0.0
 var _fault := ""
 
@@ -349,6 +353,7 @@ func reset() -> void:
 	_air = {}
 	_shadow = {}
 	_shadow_drawn = {}
+	_exhaust_params = null
 	_maximum_bore_radius = 0.0
 	_last_transforms.clear()
 	_primed_slots.clear()
@@ -460,6 +465,7 @@ func advance(dt: float, pose: Dictionary, wind: Vector3, request: Variant,
 	_air = pose.get("air", {})
 	_pack_air()
 	_shadow = pose.get("shadow", {})
+	_exhaust_params = pose.get("exhaust_params", null)
 	_record_history(tick, segment_data, wind, interval_s)
 	if bool(schedule_result.get("ok", false)):
 		for slot: String in _emitters.keys():
@@ -658,6 +664,8 @@ func _make_emitter(slot: String, count: int, entry: Dictionary, mask: ImageTextu
 	_event_buffers[slot].wash.resize(MAX_BIRTH_EVENTS)
 	process.set_shader_parameter("birth_rate_hz", float(_resolved[slot].resolved_hz))
 	process.set_shader_parameter("mass_scale", clampf(float(_resolved[slot].requested_hz) / maxf(float(_resolved[slot].resolved_hz), 0.001), 1.0, 4.0))
+	if _is_v2_source(slot):
+		process.set_shader_parameter("exhaust_params", DEFAULT_EXHAUST_PARAMS)
 	emitter.process_material = process
 	_sent[slot] = {}
 	if int(_profile.get("version", 1)) == 1:
@@ -739,10 +747,12 @@ func _update_shadow() -> void:
 		material.set_shader_parameter(&"sun", sun)
 		material.set_shader_parameter(&"ground_m", ground_m)
 		material.set_shader_parameter(&"strength", strength)
-	for emitter: GPUParticles3D in _emitters.values():
-		if (emitter.draw_passes == 2) != shown:
-			emitter.draw_passes = 2 if shown else 1
-			if shown:
+	for slot: String in _emitters:
+		var emitter: GPUParticles3D = _emitters[slot]
+		var show_shadow := shown and not _is_v2_source(slot)
+		if (emitter.draw_passes == 2) != show_shadow:
+			emitter.draw_passes = 2 if show_shadow else 1
+			if show_shadow:
 				emitter.draw_pass_2 = _shadow_mesh
 
 
@@ -828,6 +838,10 @@ func _update_emitter(slot: String, raw_events: Array, segment: Dictionary,
 			event_count = raw_events.size()
 			has_active_event = _send_births(slot, material, raw_events)
 	_send(slot, material, &"wind_velocity", wind)
+	if _is_v2_source(slot) and _exhaust_params is Vector4:
+		var ep: Vector4 = _exhaust_params
+		if is_finite(ep.y) and is_finite(ep.z) and is_finite(ep.w):
+			_send(slot, material, &"exhaust_params", Vector4(1.0, clampf(ep.y, 0.0, 1.0), clampf(ep.z, 0.0, 1.0), clampf(ep.w, 0.0, 1.0)))
 	_send_air(slot, material)
 	_send(slot, material, &"interval_s", interval_s)
 	_send(slot, material, &"lod", lod if can_birth else 0.0)
@@ -945,10 +959,13 @@ func _plume_extents() -> Dictionary:
 		if str(entry.shape) == "cloud":
 			result.spawn = maxf(result.spawn, width * 0.71)
 		if v2:
-			result.jet = maxf(result.jet, float(entry.jet_speed_mps))
+			var is_source := str(_endpoint_by_id.get(str(entry.slot), {}).get("kind", "")) == "source"
+			result.jet = maxf(result.jet, float(entry.jet_speed_mps) * (1.85 if is_source else 1.0))
 			result.drag = maxf(result.drag, float(entry.drag_s))
-			result.puff = maxf(result.puff, sqrt(width * width * 0.04 + 2.0 * float(entry.dispersion_m2_s) * MAX_STIR * lifetime) * 1.56)
-			result.flow = maxf(result.flow, absf(float(entry.buoyancy_mps)) + float(entry.turbulence_mps) * MAX_STIR)
+			result.puff = maxf(result.puff, sqrt(width * width * (0.10 if is_source else 0.04) + 2.0 * float(entry.dispersion_m2_s) * MAX_STIR * lifetime) * 1.56)
+			var flow_b := absf(float(entry.buoyancy_mps)) * (1.8 if is_source else 1.0)
+			var flow_t := float(entry.turbulence_mps) * MAX_STIR * (1.65 if is_source else 1.0)
+			result.flow = maxf(result.flow, flow_b + flow_t)
 			# A stretched puff reaches back to the previous birth. Births thin to a quarter far away.
 			result.gap_s = maxf(result.gap_s, 1.7 * 4.0 / maxf(float(entry.emission_rate_hz), 1.0))
 		else:
@@ -988,7 +1005,8 @@ func _update_bounds(tick: int, segments: Dictionary, wind_speed: float) -> void:
 	if not _air.is_empty():
 		drift_extent += WAKE_REACH_M
 	box = box.grow(1.0 + puff_extent + drift_extent)
-	if not _emitters.is_empty() and _emitters.values()[0].draw_passes == 2:
+	var any_shadow := _emitters.values().any(func(e: GPUParticles3D) -> bool: return e.draw_passes == 2)
+	if any_shadow:
 		var way := minf(maxf(box.end.y - float(_shadow.ground_m), 0.0) / _shadow.sun.y, SHADOW_REACH_M)
 		box = box.merge(AABB(box.position - _shadow.sun * way, box.size))
 	for emitter: GPUParticles3D in _emitters.values():
@@ -1077,6 +1095,10 @@ func _mask_texture() -> ImageTexture:
 			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
 	_shared_mask = ImageTexture.create_from_image(image)
 	return _shared_mask
+
+
+func _is_v2_source(slot: String) -> bool:
+	return int(_profile.get("version", 1)) >= 2 and str(_endpoint_by_id.get(slot, {}).get("kind", "")) == "source"
 
 
 func _invalid(message: String) -> Dictionary:

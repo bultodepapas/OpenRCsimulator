@@ -29,6 +29,8 @@ const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const Magnifier := preload("res://render/camera/magnifier.gd")
 const Showcase := preload("res://ui/home_showcase.gd")
 const Workbench := preload("res://ui/home_workbench.gd")
+const BenchSignals := preload("res://ui/home_bench_signals.gd")
+const RayTracingSession := preload("res://render/ray_tracing/flight_session.gd")
 const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
 const Presentation := preload("res://ui/home_presentation.gd")
 const PreviewGeometry := preload("res://ui/home_preview_geometry.gd")
@@ -92,12 +94,16 @@ var _shown_quality := ""
 var _requested_quality := ""
 var _navigation: LightingVfx
 var _navigation_kit: Node3D
+var _bench_signals: BenchSignals
 var _navigation_fade := -1.0
 var showcase: Showcase
 var _scene_mask := 0
 var _inspection_model := 0
 var _inspection_aircraft := ""
 var _bench: Workbench
+var _workbench_rt: RayTracingSession
+var _workbench_quality := ""
+var _traced_aircraft := false
 var _showcase_area := Rect2(0.36, 0.15, 0.58, 0.70)
 var _render_budget: HomeRenderBudget
 
@@ -518,6 +524,7 @@ func show_aircraft(id: String, livery := "", defer_presentation := false) -> boo
 	var built: Dictionary = _preview_models[key] if retained else _build_model(id, livery)
 	if built.is_empty():
 		return false
+	_stop_workbench_rt()
 	if not airplane.is_empty():
 		if showcase != null and showcase.manual and _inspection_aircraft != id:
 			showcase.reset_view()
@@ -569,6 +576,7 @@ func show_aircraft(id: String, livery := "", defer_presentation := false) -> boo
 
 func _refresh_covering_shadow(model: Node3D) -> void:
 	if airplane.get("root") == model and _preview_geometry.has(_shown_key):
+		_stop_workbench_rt()
 		_inspection_model = 0
 		_bind_preview_shadow()
 		_refresh_shown_presentation()
@@ -616,13 +624,80 @@ func _seat_preview() -> void:
 	_bench.place(airplane.root, _presentation, yaw, Vector3(pit.x, 0, pit.y))
 
 
-## Time and sky changes affect the parked model and its bound shadow, even while a new paint is loading.
-func _refresh_shown_presentation() -> void:
+## One renderer owner for the displayed model, never the hidden preview cache.
+## A denied attempt stays dormant until the model, screen or quality changes.
+func sync_workbench_rt(quality: String, delta: float) -> void:
+	var family: String = airplane.get("vehicle", "")
+	if quality.is_empty() or _bench == null or not _bench.is_visible_in_tree() \
+			or family not in ["", VehiclePreview.Roster.GLIDER, VehiclePreview.Roster.FLOATPLANE] \
+			or showcase == null or showcase.isolated or not camera.is_current() or get_viewport() != get_tree().root \
+			or get_viewport().use_xr or not RayTracingSession.ShadowSettings.native_enabled():
+		_stop_workbench_rt()
+		return
+	if _workbench_quality != quality:
+		_stop_workbench_rt()
+		_workbench_rt = RayTracingSession.new()
+		_workbench_quality = quality
+		_workbench_rt.start({"host": self, "vehicle": airplane, "camera": camera, "sun": _world.sun,
+			"environment": _environment, "world_root": get_node_or_null("Field"), "workbench": _bench,
+			"label": "Home " + _shown_key})
+		if is_instance_valid(_workbench_rt.controller):
+			var owner_environment: World.OwnedWorldEnvironment = _world.world_environment
+			if owner_environment.stored_light.attach_workbench(owner_environment):
+				_workbench_rt.controller.retiring.connect(owner_environment.stored_light.detach, CONNECT_ONE_SHOT)
+			var sky := _lighting if lighting_config.get("mode", "legacy") != "legacy" else {}
+			_bench.prepare_tracing(night_options, World.aircraft_sun_elevation(sky))
+	var tracer := _workbench_rt.poll_workbench()
+	var traced: bool = is_instance_valid(tracer) and tracer.traces_workbench()
+	_bench.set_traced(traced)
+	_sync_bench_signals(traced, delta)
+	var owned: bool = is_instance_valid(tracer) and tracer.owns_aircraft()
+	if _traced_aircraft != owned:
+		_traced_aircraft = owned
+		_refresh_preview_shadow()
+
+
+func _sync_bench_signals(traced: bool, delta: float) -> void:
+	var live := traced and is_instance_valid(_navigation_kit) and _navigation_kit.is_visible_in_tree() \
+		and BenchSignals.Policy.quality != "low"
+	if _bench_signals != null and (not live or _bench_signals.kit != _navigation_kit):
+		_bench_signals.restore()
+		_bench_signals = null
+		if is_instance_valid(_navigation_kit) and not _exiting:
+			_update_navigation(_navigation_kit, true)
+	if not live:
+		return
+	var newly_bound := _bench_signals == null
+	if newly_bound:
+		_bench_signals = BenchSignals.new(_navigation_kit)
+	if _bench_signals.advance(delta) or newly_bound:
+		_update_navigation(_navigation_kit, true)
+
+
+func _stop_workbench_rt() -> void:
+	if _workbench_rt == null:
+		return
+	_workbench_rt.retire()
+	if is_instance_valid(_workbench_rt.controller):
+		_workbench_rt.controller.queue_free()
+	_workbench_rt = null
+	_workbench_quality = ""
+	_sync_bench_signals(false, 0.0)
+	_bench.set_traced(false)
+	if _traced_aircraft:
+		_traced_aircraft = false
+		if not _exiting:
+			_refresh_preview_shadow()
+
+
+func _refresh_preview_shadow() -> void:
 	var model: Node3D = airplane.root
 	var extent: Vector2 = _preview_geometry[_shown_key].extent
 	var snapshot_lighting: bool = lighting_config.get("mode", "legacy") != "legacy"
 	var celestial: float = Atmosphere.shadow_strength(_lighting) if snapshot_lighting else Atmosphere.shadow_strength() # FW-MOON-03
 	var strength := Shadow.cue_strength("auto", celestial) # SA-09: the saved Vertical aid matches flight
+	if _traced_aircraft and RayTracingSession.ShadowSettings.aircraft_cue() != "vertical":
+		strength = 0.0
 	_shadow.visible = strength > 0.0
 	# SA-06: the same bounded planar direction as flight and the field cues, in fixed and flowing time.
 	var direction: Vector3 = Atmosphere.shadow_direction(_lighting) if snapshot_lighting else Atmosphere.shadow_direction()
@@ -630,6 +705,11 @@ func _refresh_shown_presentation() -> void:
 		"auto", NAN, _lighting if snapshot_lighting else {})
 	if _bench != null:
 		_bench.light(_shadow, direction, celestial)
+
+
+## Time and sky changes affect the parked model and its bound shadow, even while a new paint is loading.
+func _refresh_shown_presentation() -> void:
+	_refresh_preview_shadow()
 	if is_inside_tree() and camera != null:
 		# On re-entry the model can refresh its covering before the camera
 		# joins the tree. _enter_tree already schedules the final camera fit.
@@ -727,6 +807,9 @@ func refresh_aircraft_lighting() -> void:
 						layout = cached.get("light_layout", {})
 						break
 		kit = World.dress_aircraft(airplane.root, _lighting, layout)
+		# A parked airplane shows its position lights. The landing beam would burn a white patch on the table at night.
+		if kit != null and str(kit.get_meta("mode", "")) == "all":
+			World.AircraftLights.set_mode(kit, "nav")
 		if kit != null and kit != _navigation_kit and _inspection_model == airplane.root.get_instance_id():
 			Magnifier.tag(kit)
 		_navigation_kit = kit
@@ -1026,6 +1109,7 @@ func _repaint_ready(ok: bool, id: String, livery: String, generation: int) -> vo
 		_request_model(id, livery, generation)
 		return
 	# Transfer the single owner. A return to the previous colour must never find a stale hit.
+	_stop_workbench_rt()
 	var key := _preview_key(id, livery)
 	_preview_geometry[key] = _preview_geometry[_shown_key]
 	_preview_geometry.erase(_shown_key)
@@ -1084,6 +1168,7 @@ var retain_resources_on_exit := false
 
 ## Loading owns the next scene. Invalidate callbacks before they can block its first feedback frame.
 func suspend_preview() -> void:
+	_stop_workbench_rt()
 	_release_detached_previews()
 	_preview_generation += 1
 	_presentation_generation += 1
@@ -1111,8 +1196,14 @@ func _update_navigation(kit: Node3D, force := false) -> void:
 	if not force and is_equal_approx(fade, _navigation_fade):
 		return
 	_navigation_fade = fade
+	var preview := _bench_signals != null and is_instance_valid(kit) and kit == _bench_signals.kit and kit.visible
+	var slots := BenchSignals.Navigation.tape_slots() if preview else 0
+	var current := _navigation as BenchSignals.Navigation
+	if _navigation != null and slots != (current.slots if current != null else 0):
+		_navigation.dispose()
+		_navigation = null
 	if _navigation == null and is_instance_valid(kit) and kit.visible and fade > 0.0:
-		_navigation = LightingVfx.new()
+		_navigation = BenchSignals.Navigation.new() if slots > 0 else LightingVfx.new()
 	if _navigation != null:
 		_navigation.drive_stock(airplane.root, kit, CLOCK, World.Exposure.last, distance, 1.0, 0)
 
@@ -1128,6 +1219,7 @@ func _exit_tree() -> void:
 	if showcase != null:
 		showcase.cancel_drag()
 	_exiting = true
+	_stop_workbench_rt()
 	# A detached field has already returned the screen and contact meshes.
 	# Retained Home must acquire a fresh map on re-entry, just like its bench.
 	var manager := get_node_or_null("Field/ProjectedFieldShadows")
@@ -1157,7 +1249,8 @@ func _enter_tree() -> void:
 	get_tree().process_frame.connect(_relay_preview_frame)
 	if is_node_ready():
 		_bind_club_shadows.call_deferred()
-		_frame_aircraft.call_deferred()
+		if not airplane.is_empty():
+			_refresh_shown_presentation.call_deferred()
 	# Ground-vehicle/failed-flight routes may temporarily detach the same Home.
 	resume_preview()
 
@@ -1388,6 +1481,7 @@ func _commit_presentation(generation: int) -> bool:
 	if not result.get("ok", false):
 		_publish_preview_state()
 		return false
+	_stop_workbench_rt()
 	_world = result
 	_environment = result.environment
 	lighting_config = request.config

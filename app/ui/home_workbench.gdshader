@@ -3,6 +3,8 @@ shader_type spatial;
 // All boards and fittings share one surface. Vertex alpha selects a cut from the timber atlas.
 #include "res://scenery/vertex_color_linear.gdshaderinc"
 uniform sampler2D timber : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grain_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+instance uniform bool traced = false;
 uniform sampler2D silhouette : filter_linear, repeat_disable;
 uniform vec2 shadow_center;
 uniform float shadow_scale;
@@ -98,6 +100,13 @@ void fragment() {
 		float oil = oil_mark(local_xz - vec2(engine_x, 0.0), pores);
 		color *= vec3(1.0) - oil * vec3(0.32, 0.43, 0.53);
 		roughness = mix(roughness, 0.39, oil);
+		if (traced) {
+			// The deck UV axes are local +X and +Z. MeshKit has no tangent stream.
+			vec2 relief = texture(grain_normal, UV).xy * 2.0 - 1.0;
+			NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX * MODEL_MATRIX) * vec3(relief.x, 0.0, relief.y) * 0.32);
+			// A thin oil film catches a local reflection. Keep dry boards diffuse.
+			roughness = mix(clamp(0.53 - 0.20 * pores, 0.39, 0.67), 0.18, oil);
+		}
 		vec2 edge = half_deck - abs(local_xz);
 		float rub = (1.0 - smoothstep(0.002, 0.022, min(edge.x, edge.y))) * clamp(0.48 + pores, 0.0, 1.0);
 		color = mix(color, vec3(0.91, 0.76, 0.54), rub * 0.24);
@@ -129,6 +138,8 @@ void fragment() {
 		color *= 1.0 - 0.42 * shade;
 	}
 	ALBEDO = color;
-	ROUGHNESS = roughness;
+	// Only the tagged fasteners and tool steel, including the shelf's baked steel.
+	METALLIC = traced && metal ? 1.0 : 0.0;
+	ROUGHNESS = traced && metal ? 0.20 : roughness;
 	SPECULAR = metal ? 0.7 : 0.27;
 }

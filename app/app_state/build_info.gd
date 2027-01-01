@@ -33,6 +33,10 @@ static func current(path := PATH) -> Dictionary:
 			info.dirty = data.get("dirty", false) == true
 			if data.get("variant") in [RT_VARIANT, VR_VARIANT]:
 				info.variant = data.variant
+			elif OS.has_feature(VR_VARIANT):
+				# The companion runs the unmodified desktop executable.
+				info.variant = VR_VARIANT
+				info.vr_bridge_sha256 = str(data.get("vr_bridge_sha256", ""))
 	info.parsed = parse_describe(info.describe, numeric)
 	info.label = info.parsed.semver if info.source == "export" else ""
 	if info.get("variant") == RT_VARIANT:

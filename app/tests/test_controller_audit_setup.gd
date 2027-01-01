@@ -137,6 +137,17 @@ func _radio_test() -> void:
 	var verified: Dictionary = screen.current_profile()
 	_check("committed mapping reloads as explicitly saved", screen.load_selected_profile(str(verified.profile_id))
 		and screen.radio_mapping_verified(screen.current_profile()))
+	var reversed: Dictionary = verified.duplicate(true)
+	reversed.pitch.invert = not reversed.pitch.invert
+	screen._set_draft_profile(reversed)
+	_check("a saved radio can reverse a channel without a new calibration", screen._save_profile(false)
+		and screen.current_profile().pitch.invert == reversed.pitch.invert, screen.status_label.text)
+	var moved: Dictionary = screen.current_profile()
+	moved.pitch.axis = int(moved.yaw.axis)
+	moved.yaw.axis = int(verified.pitch.axis)
+	screen._set_draft_profile(moved)
+	_check("a saved radio with moved channels still needs calibration", not screen._save_profile(false))
+	screen._set_draft_profile(reversed)
 	await _capture_tests(screen, registry, store, raw)
 	# Selecting an existing profile is explicit and remains a compatible recovery path.
 	_check("explicitly selecting a saved radio keeps its mapping", screen.load_selected_profile(str(other.profile_id))

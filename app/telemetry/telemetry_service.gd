@@ -9,6 +9,7 @@
 ## provider only reads state AppRoot already owns.
 extends Node
 
+const Release := preload("res://telemetry/telemetry_release.gd")
 const Contract := preload("res://telemetry/telemetry_contract.gd")
 const Pilot := preload("res://telemetry/telemetry_pilot.gd")
 const Policy := preload("res://telemetry/telemetry_policy.gd")
@@ -40,6 +41,8 @@ var locale := "en"
 ## graphics_profile, graphics_revision, activity_id, activity_revision}.
 ## See AppRoot._telemetry_context().
 var context_provider := Callable()
+## Read the backend once per summary, keyed by the currently observed session.
+var backend_provider := Callable()
 ## Injected clocks for tests.
 var clock_usec: Callable = func() -> int: return Time.get_ticks_usec()
 var system_language: Callable = func() -> String: return OS.get_locale_language()
@@ -61,6 +64,7 @@ var local_drops := 0
 
 var _session_id := ""
 var _session_start_usec := 0
+var _next_policy_check := 0
 var _session_day := 0
 var _seq := 0
 var _pending: Array[Dictionary] = []
@@ -111,6 +115,7 @@ func _ready() -> void:
 
 ## A persisted positive choice can predate a failed revocation. Only Enable in this launch grants collection.
 func refresh() -> void:
+	_enforce_local_policy()
 	var saved := ConsentStore.load_choice(consent_path) if Contract.is_true(release.get("ok")) and interactive else \
 		{"choice": "unset", "notice": ""}
 	choice = "seen" if saved.choice in ["enabled", "ask"] else str(saved.choice)
@@ -134,6 +139,9 @@ func facts() -> Dictionary:
 ## The deliberate, telemetry-specific Enable action (first-launch choice or Settings). Returns the save result;
 ## a failed save still enables this session (the player asked) and Settings says it was not saved.
 func enable() -> Error:
+	if _enforce_local_policy():
+		_apply()
+		return ERR_UNAVAILABLE
 	if not Contract.is_true(release.get("ok")) or not interactive or suspended:
 		return ERR_UNAVAILABLE
 	var decision := Policy.evaluate(_facts_with("enabled", str(release.notice)))
@@ -248,6 +256,11 @@ func _process(_delta: float) -> void:
 		set_process(false)
 		return
 	var now := int(clock_usec.call())
+	if now >= _next_policy_check:
+		_next_policy_check = now + SEAL_INTERVAL_US
+		if _enforce_local_policy():
+			_apply()
+			return
 	_rotate_if_due(now)
 	_expire_unsealed(now)
 	_observe(now)
@@ -264,7 +277,21 @@ func _exit_tree() -> void:
 	_stop() # quitting drops pending data; nothing is flushed or retried
 
 
+## A new local veto is sticky until restart. The sender separately gates every request.
+func _enforce_local_policy() -> bool:
+	if not Contract.is_true(release.get("ok")):
+		return false
+	if OS.is_debug_build() and not OS.has_feature("template_release") and Contract.is_true(release.get("qualification")) \
+			and Release.valid_endpoint(str(release.get("endpoint", "")), true):
+		return false
+	if not Policy.production_disabled():
+		return false
+	release = {"ok": false, "reason": "local_policy"}
+	return true
+
+
 func _apply() -> void:
+	_enforce_local_policy()
 	var decision := Policy.evaluate(facts())
 	var was_on := state == Policy.ON
 	state = decision.state
@@ -344,6 +371,10 @@ func _expire_unsealed(now: int) -> void:
 	if _pilot != null and (_pilot.stage == Pilot.Stage.DONE \
 			or now - _session_start_usec >= mini(PILOT_WINDOW_US, Queue.TTL_USEC)):
 		_pilot = null
+	# Session rotation discards every unsealed origin. Before the first TTL
+	# none can have expired, even if the pending array is out of time order.
+	if cutoff < _session_start_usec:
+		return
 	var before := _pending.size()
 	for index: int in range(before - 1, -1, -1):
 		if _pending_origins[index] <= cutoff:
@@ -446,6 +477,13 @@ func _observe(now: int) -> void:
 	_last_drawn = drawn
 	if interval > 0 and interval <= Contract.GAP_EXCLUDE_US and not _activity.is_empty():
 		_activity.active_us = int(_activity.active_us) + now - maxi(interval_origin, int(_activity.origin))
+		# Cut on the threshold frame. Waiting for the next observation drops the interval
+		# between the last sampled frame and the new origin from both active and simulated time.
+		if int(_activity.active_us) >= int(_activity.slice_us):
+			_end_activity(now, "slice", false)
+			_activity_from_start = false
+			_update_summary(ctx, mode, vehicle, now, true)
+			_activity.continuation = true
 	if _window == null:
 		_window = FrameWindow.new()
 		_window_origin = interval_origin
@@ -502,12 +540,11 @@ func _track_activity(ctx: Dictionary, mode: String, vehicle: String, now: int, a
 
 
 func _update_summary(ctx: Dictionary, mode: String, vehicle: String, now: int, active: bool) -> bool:
-	var key := (mode + "|" + vehicle) if active else ""
 	var simulated := float(ctx.get("simulated_seconds", -1.0))
 	var activity_id := int(ctx.get("activity_id", 0))
 	var restarted := false
 	if not _activity.is_empty():
-		if key != _activity["key"]:
+		if not active or mode != _activity.mode or vehicle != _activity.vehicle:
 			_end_activity(now, "returned_home" if mode == "home" else "unknown", true)
 			_activity_from_start = true
 		elif activity_id != int(_activity.id):
@@ -517,33 +554,35 @@ func _update_summary(ctx: Dictionary, mode: String, vehicle: String, now: int, a
 			_end_activity(now, "reset", true)
 			_activity_from_start = true
 			restarted = true
-		elif int(_activity["active_us"]) >= ACTIVITY_SLICE_US:
-			_end_activity(now, "slice", false) # the activity continues in a new, incomplete part
-			_activity_from_start = false
 		else:
 			if simulated >= 0.0:
 				_activity["sim_last"] = simulated
 			return false
-	if key == "":
+	if not active:
 		_activity_from_start = true
 		_last_crash_generation = ""
 		return false
 	var fixed_wing := Contract.is_true(ctx.get("fixed_wing_accepted")) and vehicle in Contract.FIXED_WING_VEHICLES
+	var backend: Variant = backend_provider.call(activity_id) if backend_provider.is_valid() else ctx.get("physics_backend")
 	# Without a simulated clock the summary reports 0 simulated seconds and says the observation is incomplete.
-	_activity = {"key": key, "vehicle": vehicle, "active_us": 0, "id": activity_id, "origin": now,
-		"context": _context(ctx),
+	_activity = {"mode": mode, "vehicle": vehicle, "active_us": 0, "id": activity_id, "origin": now,
+		"context": _context(ctx), "slice_us": ACTIVITY_SLICE_US,
 		"sim_start": maxf(simulated, 0.0), "sim_last": maxf(simulated, 0.0),
 		"complete": _activity_from_start and simulated >= 0.0,
 		"classification": "accepted_fixed_wing" if fixed_wing else "unsupported",
 		"takeoffs": 0, "landings": 0, "aircraft_crashes": 0,
 		# Captured at the activity start: a backend change needs a new flight or reset, which ends this activity.
-		"physics_backend": Contract.physics_backend(ctx.get("physics_backend"))}
+		"physics_backend": Contract.physics_backend(backend)}
 	return restarted
 
 
 func _end_activity(now: int, outcome: String, finished: bool) -> void:
 	var a := _activity
 	_activity = {}
+	# Returning Home directly on the cut must not add an empty summary to vehicle counts.
+	if a.get("continuation", false) and a.active_us == 0 and a.sim_start == a.sim_last \
+			and a.takeoffs == 0 and a.landings == 0 and a.aircraft_crashes == 0:
+		return
 	var fixed := str(a["classification"]) == "accepted_fixed_wing"
 	_append({"name": "activity_summary", "vehicle_id": str(a.vehicle),
 		"active_seconds": clampi(int(a.active_us) / 1000000, 0, Contract.ACTIVITY_MAX_ACTIVE_S),
@@ -600,13 +639,14 @@ func _seal_pending(now: int) -> void:
 		return
 	var batch := _batch(_pending, _pending_context, _pending_session, Contract.random_id())
 	var oldest := int(_pending_origins.min())
+	# Encode synchronously before clearing the borrowed event list.
+	var checked := Contract.checked_encoding(batch)
 	_clear_pending()
-	var error := Contract.check_batch(batch)
-	if error != "":
+	if checked.error != "":
 		local_drops += 1
-		push_warning("telemetry: dropped a batch that failed the local contract check (%s)" % error)
+		push_warning("telemetry: dropped a batch that failed the local contract check (%s)" % checked.error)
 		return
-	queue.push(Contract.encode(batch), generation, now / 1000000.0, oldest / 1000000.0)
+	queue.push(checked.body, generation, now / 1000000.0, oldest / 1000000.0)
 	if sender.busy() and queue.active_serial < 0:
 		sender.cancel()
 	# Observers may change admission or record errors. Notify after the collector transition finishes.
@@ -632,7 +672,7 @@ func _batch(events: Array[Dictionary], context: Dictionary, session_id: String, 
 		"session_id": session_id, "batch_id": batch_id,
 		"build": {"release_id": str(release.get("release_id", "")), "channel": str(release.get("channel", "")),
 			"engine_minor": Contract.ENGINE_MINOR},
-		"context": context, "events": events.duplicate(true)}
+		"context": context, "events": events}
 
 
 func _read_context() -> Dictionary:

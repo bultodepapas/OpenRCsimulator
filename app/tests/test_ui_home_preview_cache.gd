@@ -193,6 +193,8 @@ func _corsair_light_layouts(script: Script) -> void:
 	home.show_aircraft("f4u-corsair-250") # the default paint, as the daylight Home below requests
 	var night_root: Node3D = home.airplane.root
 	_check("the night Home's model wears its kit", night_root.get_node_or_null("NightKit") != null)
+	_check("parked on the table it shows position lights and no landing beam", night_root.get_node("NightKit/nav_left").visible
+		and not night_root.get_node("NightKit/landing_light").visible)
 	home.free()
 	# UI-T2: a daylight Home that adopts the parked night model shows it without a kit, keeping its measurements.
 	lighting.local_seconds = 12 * 3600

@@ -1,4 +1,4 @@
-OpenRC Simulator VR   /   Hangar 04                   PC edition
+OpenRC Simulator VR   /   @VERSION@     PC edition
 
 Everything is in this folder. Keep the files together.
 Highly experimental. Headset behavior is unverified. Stop if uncomfortable.
@@ -7,8 +7,9 @@ Highly experimental. Headset behavior is unverified. Stop if uncomfortable.
 
 YOUR FIRST RUN
 Start seated and facing forward. Keep the game window focused. Let the
-first scene load. Use arrows and Enter to navigate. If a radio is connected, configure it under Controls
-in desktop mode first. For a keyboard trial, disconnect flight devices.
+first scene load. Use arrows and Enter to navigate. If a radio is connected,
+configure it under Controls in desktop mode first. For a keyboard trial,
+disconnect flight devices.
 
 On Home, choose your model and landscape, then select Fly. Try Club field
 for the Extra 300S or X-Cell, Green paradise for the FPV quad or Bisonte,
@@ -36,14 +37,13 @@ headset's PC software before selecting headset mode. The game needs
 Vulkan and an existing PC OpenXR runtime for VR. No runtime is installed
 or selected system-wide. Close the game before starting another session.
 
-This is a portable build of Pilot 01 with Hangar 04 already applied.
-The older instructions inside OpenRC refer to the separate components.
+@BASE@
 No additional ZIP, account, installer or manual file merge is needed.
 The VR profile is shared with previous VR trials. To remove the program,
 close it and delete this extracted folder. Your settings are retained
 separately in @PROFILE@.
 
-For feedback, include Hangar 04, your operating system, headset or
+For feedback, include @VERSION@, your operating system, headset or
 simulation mode, runtime, model and what you saw in each eye. Keep
 device IDs, private paths and raw logs out of public reports.
 https://github.com/bultodepapas/OpenRCsimulator/issues

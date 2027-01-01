@@ -57,6 +57,7 @@ func _initialize() -> void:
 	await process_frame # the root must be in the tree so add_child() runs _ready() at once
 	_remove()
 	_unavailable()
+	_lab_veto()
 	_audience()
 	_lifecycle()
 	_failed_revocation_restart()
@@ -73,6 +74,8 @@ func _initialize() -> void:
 	_observation_retention()
 	_sealing_can_evict_the_active_batch()
 	await _notification_can_disable_after_rotation()
+	_activity_delivery_boundaries()
+	_activity_retry_and_withdrawal()
 	_quit_in_flight_keeps_slices()
 	_remove()
 	print("all telemetry service checks passed" if _failures == 0 else "%d failed" % _failures)
@@ -134,6 +137,27 @@ func _events(s: Node, name: String) -> Array:
 		if event.name == name:
 			out.append(event)
 	return out
+
+
+func _lab_veto() -> void:
+	if OS.get_environment("OPENRC_TELEMETRY_DISABLE") == "":
+		return
+	var blocked := _service({"ok": true, "notice": Contract.NOTICE_VERSION, "qualification": true,
+		"endpoint": "https://telemetry.example.invalid/v1/batches"})
+	_check("a qualification label cannot bypass the lab veto for a remote endpoint",
+		blocked.state == "unavailable" and blocked.enable() == ERR_UNAVAILABLE and blocked._session_id == "")
+	blocked.free()
+	var s := _enabled_service()
+	s._seal(_now)
+	_check("loopback fixture has pending bytes", not s.queue.items.is_empty())
+	s.release.qualification = false
+	_now += Service.SEAL_INTERVAL_US
+	s._process(0.0)
+	_check("local policy purges a live session and stays closed",
+		s.state == "unavailable" and s.queue.items.is_empty() and s._session_id == ""
+		and s.sender.sent.is_empty() and s.enable() == ERR_UNAVAILABLE)
+	s.free()
+	_remove()
 
 
 func _unavailable() -> void:
@@ -368,12 +392,13 @@ func _pilot_funnel() -> void:
 		_milestones(s) == ["ready", "chosen", "takeoff_60_179"], str(_milestones(s)))
 	_ctx.airborne_seconds = 30.0
 	s._process(0.0)
-	s._activity.active_us = Service.ACTIVITY_SLICE_US
+	s._activity.active_us = Service.ACTIVITY_SLICE_US - FRAME_US
+	_now += FRAME_US
 	s._process(0.0)
 	_ctx.airborne_seconds = 119.999
 	s.note_flight_events([FlightEvent.make({}, "LANDING_SUCCESS", 3, 2, "wrong", "", "")])
 	_check("a slice preserves one accepted flight, no time from a different landing",
-		_milestones(s) == ["ready", "chosen", "takeoff_60_179", "airborne_30"])
+		_events(s, "activity_summary").size() == 1 and _milestones(s) == ["ready", "chosen", "takeoff_60_179", "airborne_30"])
 	_ctx.airborne_seconds = 120.0
 	s.note_flight_events([FlightEvent.make({}, "LANDING_SUCCESS", 4, 3, "local-flight", "", ""),
 		FlightEvent.make({}, "TOUCH_AND_GO", 4, 4, "local-flight", "", ""), takeoff])
@@ -445,6 +470,10 @@ func _pilot_boundaries() -> void:
 
 func _activities() -> void:
 	var s := _enabled_service()
+	var queries: Array[int] = []
+	s.backend_provider = func(id: int) -> String:
+		queries.append(id)
+		return "native" if queries.size() == 1 else "not_applicable"
 	_run(s, 1.0)
 	_ctx.merge({"mode": "flight", "activity": true, "vehicle": "f4u-corsair-250", "fixed_wing_accepted": true, "simulated_seconds": 0.0}, true)
 	_run(s, 5.0)
@@ -458,6 +487,7 @@ func _activities() -> void:
 	_check("a fixed-wing flight is summarized when it returns home", summaries.size() == 1, str(summaries))
 	if summaries.size() == 1:
 		var a: Dictionary = summaries[0]
+		_check("backend read once per flight, never on Home", queries == [0] and a.physics_backend == "native")
 		_check("accepted classifier counts, durations and outcome", a.vehicle_id == "f4u-corsair-250"
 			and a.classification == "accepted_fixed_wing" and int(a.takeoffs) == 1 and int(a.landings) == 1
 			and int(a.aircraft_crashes) == 1 and a.outcome == "returned_home" and a.complete_observation == true
@@ -472,6 +502,7 @@ func _activities() -> void:
 	_ctx.erase("simulated_seconds")
 	_run(s, 1.0)
 	summaries = _events(s, "activity_summary")
+	_check("a vehicle change and reset each refresh the backend", queries.size() == 4)
 	_check("a restart closes the car's activity as reset, with no classifier counts", summaries.size() == 4
 		and summaries[1].outcome == "reset" and summaries[1].classification == "unsupported"
 		and summaries[1].takeoffs == null and summaries[1].vehicle_id == "mt8-bisonte", str(summaries))
@@ -737,6 +768,106 @@ func _notification_can_disable_after_rotation() -> void:
 		and s.queue.items.is_empty() and s._errors.is_empty())
 	s.queue_free()
 	_day = 20775
+
+
+## TELEM-30: exact synthetic 10 Hz intervals avoid truncation in whole-second reports.
+func _advance_second(s: Node) -> void:
+	var start := float(_ctx.simulated_seconds)
+	for frame: int in 10:
+		_now += 100000
+		_frames += 1
+		_ctx.simulated_seconds = start + (frame + 1) / 10.0
+		s._process(0.0)
+
+
+func _reported_seconds(events: Array, field := "active_seconds") -> int:
+	var total := 0
+	for event: Dictionary in events:
+		if event.name == "activity_summary":
+			total += int(event[field])
+	return total
+
+
+func _activity_delivery_boundaries() -> void:
+	# Test only. Split the first five minutes at 30 seconds, preserving later boundaries.
+	# Receipt here means a fake 202, never a claim about persisted server rollups.
+	for early: bool in [false, true]:
+		var s := _enabled_service()
+		var reads: Array[int] = []
+		s.backend_provider = func(id: int) -> String:
+			reads.append(id)
+			return "native"
+		s.queue.random = func() -> float: return 0.0
+		_runway(s)
+		if early:
+			s._activity.slice_us = 30000000
+		var acknowledged := 0
+		var simulated := 0
+		for second: int in range(1, 302):
+			_advance_second(s)
+			if early and second == 30:
+				s._activity.slice_us = Service.ACTIVITY_SLICE_US - 30000000
+			if s.sender.busy():
+				var batch: Dictionary = JSON.parse_string(s.sender.sent[-1].body.get_string_from_utf8())
+				acknowledged += _reported_seconds(batch.events)
+				simulated += _reported_seconds(batch.events, "simulated_seconds")
+				s.sender.answer(202)
+			if second in [15, 60, 299, 301]:
+				var waiting := _reported_seconds(_events(s, "activity_summary"))
+				var open := int(s._activity.active_us) / 1000000
+				var expected := 300 if second == 301 else 30 if early and second >= 60 else 0
+				_check("one backend read per slice", reads.size() == 1 + int(early and second >= 30) + int(second >= 300))
+				var detail := "early=%s active=%d open=%d waiting=%d ack=%d requests=%d bytes=%d" % [
+					early, second, open, waiting, acknowledged, s.queue.hour_attempts, s.queue.hour_bytes]
+				_check("quit snapshot " + detail, acknowledged == expected and simulated == expected and waiting == 0
+					and open + waiting + acknowledged == second and s.queue.hour_attempts == second / 60
+					and s.queue.dropped == 0 and s.local_drops == 0)
+		s.free()
+
+	# Maximum jitter delays the fifth normal send until second 340. A queued slice is
+	# distinct from an acknowledged one even with a responsive receiver.
+	var delayed := _enabled_service()
+	delayed.queue.random = func() -> float: return 1.0
+	_runway(delayed)
+	for _second: int in 300:
+		_advance_second(delayed)
+		if delayed.sender.busy():
+			delayed.sender.answer(202)
+	_ctx.merge({"mode": "home", "activity": false}, true)
+	delayed._process(0.0)
+	var pending := _events(delayed, "activity_summary")
+	_check("Home at a slice boundary leaves one queued summary and no empty tail",
+		delayed.queue.sent_ok == 4 and delayed.queue.items.size() == 1 and pending.size() == 1
+		and _reported_seconds(pending) == 300 and _reported_seconds(_batches(delayed)[0].events) == 300)
+	delayed.free()
+
+
+func _activity_retry_and_withdrawal() -> void:
+	var s := _enabled_service()
+	s.queue.random = func() -> float: return 0.0
+	_runway(s)
+	for _second: int in 300:
+		_advance_second(s)
+		if s.sender.busy() and s.queue.hour_attempts < 5:
+			s.sender.answer(202)
+	_check("the threshold frame seals exactly 300 seconds", s.sender.busy()
+		and _reported_seconds(_events(s, "activity_summary")) == 300 and s._activity.active_us == 0)
+	var original: PackedByteArray = s.sender.sent[-1].body
+	s.sender.answer(0)
+	_advance_second(s)
+	_check("a lost response retries identical bytes and preserves the next interval",
+		s.sender.busy() and s.sender.sent[-1].body == original and s._activity.active_us == 1000000)
+	s.sender.answer(202)
+	_ctx.merge({"mode": "home", "activity": false}, true)
+	s._process(0.0)
+	var tail := _events(s, "activity_summary")
+	_check("returning Home after retry accounts only for the new interval",
+		tail.size() == 1 and tail[0].active_seconds == 1 and tail[0].simulated_seconds == 1 and not tail[0].complete_observation
+		and tail[0].outcome == "returned_home")
+	s.disable()
+	_check("withdrawal discards the remaining activity without another send",
+		s.sender.sent.size() == 6 and s._pending.is_empty() and s.queue.items.is_empty() and not s.sender.busy())
+	s.free()
 
 
 ## TELEM-19: a 12-minute flight that ends by quitting (no return to Home) still reports 10 minutes of usage in
